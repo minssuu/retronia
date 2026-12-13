@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   BottomSheet,
   Button,
@@ -10,12 +10,20 @@ import {
   useToast,
 } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
-import type { AuthSession } from '@/services';
+import {
+  isFullscreenSupported,
+  validateRealName,
+  type AuthSession,
+  type SaveData,
+} from '@/services';
 import type { RoutePath } from '@/app/router';
 
 interface SharedScreenProps {
   session: AuthSession | null;
+  saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
+  onUpdateRealName: (realName: string) => void | Promise<void>;
+  onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
   onSignOut: () => void;
   isDev?: boolean;
 }
@@ -49,20 +57,133 @@ const TAB_ICONS = {
   ),
 };
 
+function SettingsSheet({
+  open,
+  saveData,
+  onClose,
+  onUpdateRealName,
+  onToggleFullscreen,
+  onRequestLogout,
+}: {
+  open: boolean;
+  saveData: SaveData | null;
+  onClose: () => void;
+  onUpdateRealName: (realName: string) => void | Promise<void>;
+  onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
+  onRequestLogout: () => void;
+}) {
+  const { showToast } = useToast();
+  const [nameDraft, setNameDraft] = useState(saveData?.profile.realName ?? '');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const canFullscreen = isFullscreenSupported();
+  const fullscreenOn = saveData?.settings.fullscreen ?? true;
+
+  const handleRealNameSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const err = validateRealName(nameDraft);
+    if (err) {
+      setNameError(err);
+      return;
+    }
+    setNameError(null);
+    await onUpdateRealName(nameDraft);
+    showToast('본명이 변경되었어요.', 'success');
+  };
+
+  return (
+    <BottomSheet open={open} title="설정" onClose={onClose}>
+      <div className="rt-card-stack">
+        <form onSubmit={handleRealNameSave} noValidate className="rt-card-stack">
+          <div className="rt-field">
+            <label htmlFor="settings-realname" className="rt-field__label">
+              본명 변경 (완성형 한글 1~6자 · 현재: {saveData?.profile.realName ?? '미설정'})
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                id="settings-realname"
+                type="text"
+                maxLength={6}
+                placeholder="한글 1~6자"
+                value={nameDraft}
+                className={`rt-field__input ${nameError ? 'rt-field__input--error' : ''}`.trim()}
+                onChange={(e) => {
+                  setNameDraft(e.target.value);
+                  if (nameError) setNameError(null);
+                }}
+              />
+              <Button type="submit" variant="primary" style={{ flex: 'none' }}>
+                변경
+              </Button>
+            </div>
+            {nameError && (
+              <p className="rt-field__error" role="alert">
+                {nameError}
+              </p>
+            )}
+          </div>
+        </form>
+
+        <div className="rt-setting-row">
+          <div>
+            <strong>전체화면 (안드로이드)</strong>
+            <small>
+              {canFullscreen
+                ? '로그인할 때 자동으로 전체화면에 들어가요.'
+                : '이 기기는 전체화면 API를 지원하지 않아 PWA로 대체돼요.'}
+            </small>
+          </div>
+          <Button
+            variant={fullscreenOn ? 'primary' : 'default'}
+            disabled={!canFullscreen}
+            onClick={() => void onToggleFullscreen(!fullscreenOn)}
+          >
+            {fullscreenOn ? '켜짐' : '꺼짐'}
+          </Button>
+        </div>
+
+        <Button
+          variant="danger"
+          fullWidth
+          onClick={() => {
+            onClose();
+            onRequestLogout();
+          }}
+        >
+          로그아웃
+        </Button>
+      </div>
+    </BottomSheet>
+  );
+}
+
 function AppBottomNavigation({
   activeId,
+  saveData,
   onNavigate,
+  onUpdateRealName,
+  onToggleFullscreen,
   onSignOut,
+  settingsOpen: controlledSettingsOpen,
+  onSettingsOpenChange,
   isDev = import.meta.env.DEV,
 }: {
   activeId: 'home' | 'story' | 'field' | 'wardrobe';
+  saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
+  onUpdateRealName: (realName: string) => void | Promise<void>;
+  onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
   onSignOut: () => void;
+  settingsOpen?: boolean;
+  onSettingsOpenChange?: (open: boolean) => void;
   isDev?: boolean;
 }) {
   const [fieldSheetOpen, setFieldSheetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [internalSettingsOpen, setInternalSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  const settingsOpen = controlledSettingsOpen ?? internalSettingsOpen;
+  const setSettingsOpen = onSettingsOpenChange ?? setInternalSettingsOpen;
 
   const items: TabBarItem[] = [
     { id: 'home', label: '홈', icon: TAB_ICONS.home },
@@ -103,7 +224,7 @@ function AppBottomNavigation({
       >
         <div className="rt-card-stack">
           <p style={{ margin: 0, fontSize: 14, color: 'var(--rt-text-secondary)' }}>
-            자유 전투 필드는 첫 빌드 이후 단계에서 열립니다. 지금은 1-1 전투 셸에서 화면 분할과 7버튼 패드를 먼저 확인해 볼 수 있어요.
+            자유 전투 필드는 첫 빌드 이후 단계에서 열립니다. 지금은 1-1 전투에서 조작과 패드를 바로 확인해 볼 수 있어요.
           </p>
           <Button
             variant="primary"
@@ -124,6 +245,16 @@ function AppBottomNavigation({
       <BottomSheet open={menuOpen} title="화면 이동 및 메뉴" onClose={() => setMenuOpen(false)}>
         <div className="rt-card-stack">
           <Button
+            variant="primary"
+            fullWidth
+            onClick={() => {
+              setMenuOpen(false);
+              setSettingsOpen(true);
+            }}
+          >
+            설정 (본명 변경 · 전체화면 · 로그아웃)
+          </Button>
+          <Button
             variant="default"
             fullWidth
             onClick={() => {
@@ -131,7 +262,7 @@ function AppBottomNavigation({
               onNavigate('/prologue');
             }}
           >
-            프롤로그 화면 (/prologue)
+            프롤로그 다시 보기 (/prologue)
           </Button>
           <Button
             variant="default"
@@ -141,7 +272,7 @@ function AppBottomNavigation({
               onNavigate('/battle');
             }}
           >
-            1-1 전투 셸 (/battle)
+            1-1 전투 (/battle)
           </Button>
           {isDev && (
             <Button
@@ -168,6 +299,16 @@ function AppBottomNavigation({
         </div>
       </BottomSheet>
 
+      <SettingsSheet
+        key={settingsOpen ? 'settings-open' : 'settings-closed'}
+        open={settingsOpen}
+        saveData={saveData}
+        onClose={() => setSettingsOpen(false)}
+        onUpdateRealName={onUpdateRealName}
+        onToggleFullscreen={onToggleFullscreen}
+        onRequestLogout={() => setLogoutConfirmOpen(true)}
+      />
+
       <ConfirmModal
         open={logoutConfirmOpen}
         title="로그아웃할까요?"
@@ -185,48 +326,81 @@ function AppBottomNavigation({
   );
 }
 
-export function HomeScreen({ session, onNavigate, onSignOut, isDev }: SharedScreenProps) {
-  const [companion, setCompanion] = useState<CompanionId>('log');
+export function HomeScreen({
+  session,
+  saveData,
+  onNavigate,
+  onUpdateRealName,
+  onToggleFullscreen,
+  onSignOut,
+  isDev,
+}: SharedScreenProps) {
+  const [companion, setCompanion] = useState<CompanionId>(
+    saveData?.party.featuredCompanion ?? 'log',
+  );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   const companions: CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
+  const currency = saveData?.wallet.currency ?? 0;
+  const ap = saveData?.skills.ap ?? 0;
+  const clearedCount = saveData?.story.clearedStages.length ?? 0;
+  const affectionVal = saveData?.affection[companion] ?? 0;
 
   return (
     <main className="rt-screen" aria-label="메인홈 화면">
       <div className="rt-app-grid-bg" aria-hidden="true" />
       <header className="rt-screen__topbar">
-        <span className="rt-badge rt-mono">HOME · SHELL</span>
-        <span className="rt-badge rt-badge--muted rt-mono">
-          {session?.user.email ?? '미로그인 미리보기'}
-        </span>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <span className="rt-badge rt-mono" data-testid="home-currency">
+            COIN {currency}
+          </span>
+          <span className="rt-badge rt-badge--muted rt-mono" data-testid="home-ap">
+            AP {ap}
+          </span>
+        </div>
+        <Button
+          variant="default"
+          aria-label="설정 열기"
+          style={{ minWidth: 44, padding: '0 12px' }}
+          onClick={() => setSettingsOpen(true)}
+        >
+          ⚙
+        </Button>
       </header>
 
       <div className="rt-screen__scroll">
-        <GlassPanel hudCorners accentColor={COMPANION_COLORS[companion]} padding="20px">
-          <p className="rt-section-title">메인홈 자리 표시용</p>
-          <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--rt-text-secondary)' }}>
-            대표 동료 풀스크린 일러스트(1440×3120 안전영역 기준)와 재화 HUD가 배치될 화면입니다.
+        <GlassPanel hudCorners accentColor={COMPANION_COLORS[companion]} padding="18px">
+          <p className="rt-section-title">메인홈 · 진행 요약</p>
+          <p style={{ margin: '0 0 10px', fontSize: 13.5, color: 'var(--rt-text-secondary)' }}>
+            {session?.user.email ?? '미로그인 미리보기'} · 클리어 스테이지 {clearedCount}개 ·{' '}
+            {COMPANION_NAMES[companion]} 호감도 {affectionVal}
           </p>
           <div className="rt-chip-row">
-            {companions.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={`rt-chip ${companion === id ? 'rt-chip--active' : ''}`.trim()}
-                style={{
-                  borderColor: companion === id ? COMPANION_COLORS[id] : undefined,
-                }}
-                onClick={() => setCompanion(id)}
-              >
-                <span
+            {companions.map((id) => {
+              const joined = saveData?.party.joined.includes(id) ?? false;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`rt-chip ${companion === id ? 'rt-chip--active' : ''}`.trim()}
                   style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    background: COMPANION_COLORS[id],
+                    borderColor: companion === id ? COMPANION_COLORS[id] : undefined,
                   }}
-                />
-                {COMPANION_NAMES[id]}
-              </button>
-            ))}
+                  onClick={() => setCompanion(id)}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: COMPANION_COLORS[id],
+                    }}
+                  />
+                  {COMPANION_NAMES[id]}
+                  {joined ? ' ✓' : ''}
+                </button>
+              );
+            })}
           </div>
         </GlassPanel>
 
@@ -241,24 +415,39 @@ export function HomeScreen({ session, onNavigate, onSignOut, isDev }: SharedScre
 
       <AppBottomNavigation
         activeId="home"
+        saveData={saveData}
         onNavigate={onNavigate}
+        onUpdateRealName={onUpdateRealName}
+        onToggleFullscreen={onToggleFullscreen}
         onSignOut={onSignOut}
+        settingsOpen={settingsOpen}
+        onSettingsOpenChange={setSettingsOpen}
         isDev={isDev}
       />
     </main>
   );
 }
 
-export function StoryMapScreen({ onNavigate, onSignOut, isDev }: SharedScreenProps) {
+export function StoryMapScreen({
+  saveData,
+  onNavigate,
+  onUpdateRealName,
+  onToggleFullscreen,
+  onSignOut,
+  isDev,
+}: SharedScreenProps) {
   const { showToast } = useToast();
   const chapters = [1, 2, 3, 4, 5, 6, 7];
+  const clearedStages = new Set(saveData?.story.clearedStages ?? []);
 
   return (
     <main className="rt-screen" aria-label="스토리 맵 화면">
       <div className="rt-app-grid-bg" aria-hidden="true" />
       <header className="rt-screen__topbar">
         <span className="rt-badge rt-mono">STORY MAP · 7×5</span>
-        <span className="rt-badge rt-badge--muted">첫 빌드: 1-1만 열림 (Q7)</span>
+        <span className="rt-badge rt-badge--muted">
+          {clearedStages.has('stage_1_1') ? '1-1 클리어 완료 ✓' : '첫 빌드: 1-1만 열림 (Q7)'}
+        </span>
       </header>
 
       <div className="rt-screen__scroll">
@@ -270,6 +459,8 @@ export function StoryMapScreen({ onNavigate, onSignOut, isDev }: SharedScreenPro
             <div className="rt-stage-grid">
               {[1, 2, 3, 4, 5].map((stage) => {
                 const isOpen = chapter === 1 && stage === 1;
+                const stageKey = `stage_${chapter}_${stage}`;
+                const isCleared = clearedStages.has(stageKey);
                 const label = `${chapter}-${stage}`;
                 return (
                   <button
@@ -284,7 +475,7 @@ export function StoryMapScreen({ onNavigate, onSignOut, isDev }: SharedScreenPro
                       }
                     }}
                   >
-                    {isOpen ? label : `🔒 ${label}`}
+                    {isOpen ? (isCleared ? `✓ ${label}` : label) : `🔒 ${label}`}
                   </button>
                 );
               })}
@@ -295,7 +486,10 @@ export function StoryMapScreen({ onNavigate, onSignOut, isDev }: SharedScreenPro
 
       <AppBottomNavigation
         activeId="story"
+        saveData={saveData}
         onNavigate={onNavigate}
+        onUpdateRealName={onUpdateRealName}
+        onToggleFullscreen={onToggleFullscreen}
         onSignOut={onSignOut}
         isDev={isDev}
       />
@@ -308,13 +502,20 @@ const WARDROBE_SLOTS = [
   { id: 'eyes', name: '얼굴(눈)', defaultItem: '검은 눈 (기본)' },
   { id: 'top', name: '상의', defaultItem: '원피스 착용 중 대체' },
   { id: 'bottom', name: '하의', defaultItem: '원피스 착용 중 대체' },
-  { id: 'dress', name: '원피스', defaultItem: '흰색 원피스 (기본)' },
+  { id: 'onepiece', name: '원피스', defaultItem: '흰색 원피스 (기본)' },
   { id: 'shoes', name: '신발', defaultItem: '기본 신발 (TBD)' },
-  { id: 'head_acc', name: '머리 장식', defaultItem: '미착용' },
-  { id: 'hand_prop', name: '손 소품', defaultItem: '지휘 소품 자리 (Q10)' },
+  { id: 'headAccessory', name: '머리 장식', defaultItem: '미착용' },
+  { id: 'handProp', name: '손 소품', defaultItem: '지휘 소품 자리 (Q10)' },
 ] as const;
 
-export function WardrobeScreen({ onNavigate, onSignOut, isDev }: SharedScreenProps) {
+export function WardrobeScreen({
+  saveData,
+  onNavigate,
+  onUpdateRealName,
+  onToggleFullscreen,
+  onSignOut,
+  isDev,
+}: SharedScreenProps) {
   const { showToast } = useToast();
 
   return (
@@ -351,7 +552,10 @@ export function WardrobeScreen({ onNavigate, onSignOut, isDev }: SharedScreenPro
 
       <AppBottomNavigation
         activeId="wardrobe"
+        saveData={saveData}
         onNavigate={onNavigate}
+        onUpdateRealName={onUpdateRealName}
+        onToggleFullscreen={onToggleFullscreen}
         onSignOut={onSignOut}
         isDev={isDev}
       />

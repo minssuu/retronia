@@ -18,6 +18,7 @@
 | 테스트 | **Vitest + Testing Library + jsdom** | Vitest 3.x | Vite 설정과 네이티브 호환, 웹앱 컴포넌트·유틸·게임 순수 로직 단위 테스트를 동일 러너로 실행 |
 | 패키지 관리자 | **npm** (`package-lock.json`) | Node 22+ / npm 10+ | 별도 전역 도구 설치 없이 모든 작업 환경에서 재현 가능 |
 | 게임 엔진 | **미지정 (Codex 선정)** | — | 웹앱은 `BattleStage` 컨테이너(`HTMLElement`)와 실제 CSS/물리 픽셀 크기만 제공. Codex가 웹앱 제약(모바일 60fps, 경량 번들, TypeScript) 안에서 Canvas 2D / PixiJS / Phaser 등을 선택해 `docs/01_technical/GAME_MODULE.md`에 기록 |
+| 인증·저장 클라이언트 | **Supabase REST 직접 호출 (`fetch`)** | GoTrue + PostgREST | `@supabase/supabase-js` 대신 필요한 Auth(6종)·PostgREST(2종) 엔드포인트만 표준 `fetch`로 직접 호출. 모바일 번들 크기 증가(~45KB gzip) 방지, HTTP 상태 코드(429 발송 제한, 401/403/404 Data API 권한 등)별 한국어 오류 매핑 및 `fetch` 모의 단위 테스트 단순화 |
 
 ### 배포 기준 경로 및 호스팅
 
@@ -274,3 +275,4 @@ export interface StageMetrics {
 
 - v0.1 (2026-12-14): 최초 작성 — 기술 스택, WORK_PLAN 1장 소유자 표 반영, 명령어, 390×844 및 safe area 규격, 전투 58%/42% 픽셀 계산식, 7버튼 패드 배치안 고정.
 - v0.2 (2026-12-14): Q6 GitHub Pages(GitHub Actions 자동 배포) 확정 반영, 빌드 시 `dist/prototype/` 복사, PWA 192/512 PNG 아이콘 추가, 하단 탭바(홈·스토리·필드·옷장·메뉴) 확정 반영.
+- v0.3 (2026-12-14): Supabase 연동 방식으로 `supabase-js` 대신 경량 REST(`fetch`) 직접 호출 확정 및 이유 기록, `SAVE_SPEC` v1.0 연결.

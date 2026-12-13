@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "profile": {
+    "realName": "인선",
+    "prologueSeen": true
+  },
+  "flags": {
+    "trueEndingUnlocked": false
+  },
+  "settings": {
+    "fullscreen": true,
+    "sound": true
+  },
+  "story": {
+    "clearedStages": ["stage_1_1"],
+    "seenEventIds": ["t_intro", "t_jump", "t_dash", "t_w1", "t_w2", "t_w3", "t_w4"],
+    "appliedResultIds": ["res_stage_1_1_example_001"],
+    "endings": []
+  },
+  "party": {
+    "joined": ["log"],
+    "featuredCompanion": "log"
+  },
+  "affection": {
+    "log": 5
+  },
+  "skills": {
+    "ap": 1,
+    "equipped": {},
+    "tree": {}
+  },
+  "wallet": {
+    "currency": 60
+  },
+  "inventory": {},
+  "wardrobe": {
+    "owned": ["hair_bob_black", "eyes_black", "onepiece_white"],
+    "equipped": {
+      "hair": "hair_bob_black",
+      "eyes": "eyes_black",
+      "top": null,
+      "bottom": null,
+      "onepiece": "onepiece_white",
+      "shoes": null,
+      "headAccessory": null,
+      "handProp": null
+    },
+    "presets": []
+  },
+  "homes": {},
+  "updatedAt": "2026-12-14T07:00:00.000Z"
+}

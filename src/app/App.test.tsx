@@ -1,26 +1,46 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { CreateGame, GameEventMap, GameEventName } from '@/shared/game-interface';
+import {
+  createDefaultSaveData,
+  FakeAuthService,
+  getPrologueScript,
+  LocalSaveBackend,
+  SaveManager,
+} from '@/services';
 import { App } from './App';
 import { APP_ROUTES, normalizeRoute } from './router';
-import { FakeAuthService, LocalProfileStore } from '@/services';
 
-describe('App routing & login flow', () => {
+function createTestServices() {
+  const auth = new FakeAuthService(0);
+  const backend = new LocalSaveBackend();
+  const saves = new SaveManager(backend);
+  return { auth, backend, saves };
+}
+
+describe('App routing, auth, save persistence, and settings flow', () => {
   beforeEach(() => {
     window.location.hash = '#/login';
     sessionStorage.clear();
+    try {
+      localStorage.clear();
+    } catch {
+      // ignore
+    }
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it('guards /dev/preview to dev mode only', () => {
+  it('guards /dev/preview to dev mode only and parses recovery hash to /reset-password', () => {
     expect(normalizeRoute('#/dev/preview', true)).toBe('/dev/preview');
     expect(normalizeRoute('#/dev/preview', false)).toBe('/login');
+    expect(normalizeRoute('#access_token=abc&type=recovery', false)).toBe('/reset-password');
   });
 
-  it('navigates cleanly to all 6 required routes', () => {
+  it('navigates cleanly to all required routes', () => {
     for (const route of APP_ROUTES) {
       expect(normalizeRoute(`#${route}`, false)).toBe(route);
     }
@@ -28,13 +48,8 @@ describe('App routing & login flow', () => {
 
   it('validates login inputs and shows auth service errors', async () => {
     const user = userEvent.setup();
-    render(
-      <App
-        service={new FakeAuthService(0)}
-        profiles={new LocalProfileStore()}
-        isDev={true}
-      />,
-    );
+    const { auth, saves } = createTestServices();
+    render(<App service={auth} saves={saves} isDev={true} />);
 
     await user.click(screen.getByRole('button', { name: '로그인' }));
     expect(screen.getByText('이메일을 입력해 주세요.')).toBeInTheDocument();
@@ -49,13 +64,40 @@ describe('App routing & login flow', () => {
     });
   });
 
-  it('transitions first-time user (prologue unseen) to /prologue after login', async () => {
+  it('runs full mock flow: login -> prologue -> 1-1 clear -> home -> settings realName -> refresh persists progress', async () => {
     const user = userEvent.setup();
-    const profiles = new LocalProfileStore();
-    profiles.resetProfile('mock_user_first_retronia_app');
+    const { auth, backend, saves } = createTestServices();
 
-    render(<App service={new FakeAuthService(0)} profiles={profiles} isDev={true} />);
+    let emitResult: ((payload: GameEventMap['result']) => void) | null = null;
+    const mockCreateGame: CreateGame = (container) => {
+      const listeners = new Map<GameEventName, Set<(e: unknown) => void>>();
+      const canvas = document.createElement('canvas');
+      container.appendChild(canvas);
+      emitResult = (payload) => {
+        for (const fn of listeners.get('result') ?? []) fn(payload);
+      };
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => canvas.remove(),
+        on(name, handler) {
+          const set = listeners.get(name) ?? new Set();
+          set.add(handler as (e: unknown) => void);
+          listeners.set(name, set);
+          return () => set.delete(handler as (e: unknown) => void);
+        },
+      };
+    };
 
+    const { unmount } = render(
+      <App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />,
+    );
+
+    // 1) Login as first-time user -> lands on /prologue
     await user.type(screen.getByLabelText('이메일'), 'first@retronia.app');
     await user.type(screen.getByLabelText('비밀번호'), 'password123');
     await user.click(screen.getByRole('button', { name: '로그인' }));
@@ -63,14 +105,86 @@ describe('App routing & login flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('프롤로그 화면')).toBeInTheDocument();
     });
+
+    // 2) Play prologue including realName="인선"
+    const advanceLine = () => {
+      const btn = document.querySelector('.rt-dialog') as HTMLElement;
+      fireEvent.click(btn);
+      fireEvent.click(btn);
+    };
+    for (let i = 0; i < 5; i++) advanceLine();
+
+    const realNameInput = screen.getByLabelText(/본명 입력/);
+    fireEvent.change(realNameInput, { target: { value: '인선' } });
+    fireEvent.click(screen.getByRole('button', { name: '확인' }));
+    advanceLine(); // line 5 confirmed
+    const totalLines = getPrologueScript().lines.length;
+    for (let i = 6; i < totalLines; i++) advanceLine();
+
+    // 3) Automatically enters 1-1 battle -> emit stage_1_1 clear result
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+
+    act(() => {
+      emitResult?.({
+        resultId: 'res_flow_1',
+        stageId: 'stage_1_1',
+        outcome: 'clear',
+        elapsedMs: 12_000,
+        rewards: { currency: 60, ap: 1, affection: { log: 5 }, itemIds: [] },
+        seenEventIds: ['t_intro'],
+        joinedCompanions: ['log'],
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
+    });
+
+    // 4) Go to Home -> verify COIN 60, AP 1
+    fireEvent.click(screen.getByRole('button', { name: '메인홈으로' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('home-currency')).toHaveTextContent('COIN 60');
+    expect(screen.getByTestId('home-ap')).toHaveTextContent('AP 1');
+
+    // 5) Settings: change realName to "별이"
+    fireEvent.click(screen.getByRole('button', { name: '설정 열기' }));
+    const settingsInput = screen.getByLabelText(/본명 변경/);
+    fireEvent.change(settingsInput, { target: { value: '별이' } });
+    fireEvent.click(screen.getByRole('button', { name: '변경' }));
+
+    await waitFor(() => {
+      expect(saves.getCached()?.profile.realName).toBe('별이');
+    });
+
+    // 6) Simulate page reload (unmount + new SaveManager reading same backend + existing auth session)
+    unmount();
+    window.location.hash = '#/login';
+    const savesAfterReload = new SaveManager(backend);
+    render(<App service={auth} saves={savesAfterReload} isDev={true} createGameFn={mockCreateGame} />);
+
+    // Automatically restores session & save and jumps straight to /home with preserved progress!
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('home-currency')).toHaveTextContent('COIN 60');
+    expect(screen.getByTestId('home-ap')).toHaveTextContent('AP 1');
+    expect(savesAfterReload.getCached()?.profile.realName).toBe('별이');
+    expect(savesAfterReload.getCached()?.story.clearedStages).toContain('stage_1_1');
   });
 
-  it('transitions returning user (prologueSeen=true) to /home after login', async () => {
+  it('transitions returning user (prologueSeen=true) directly to /home after login', async () => {
     const user = userEvent.setup();
-    const profiles = new LocalProfileStore();
-    profiles.markPrologueSeen('mock_user_lucid_retronia_app');
+    const { auth, backend, saves } = createTestServices();
+    await backend.upsertSave('mock_user_lucid_retronia_app', {
+      ...createDefaultSaveData(),
+      profile: { realName: '루시', prologueSeen: true },
+    });
 
-    render(<App service={new FakeAuthService(0)} profiles={profiles} isDev={true} />);
+    render(<App service={auth} saves={saves} isDev={true} />);
 
     await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
     await user.type(screen.getByLabelText('비밀번호'), 'password123');
@@ -81,15 +195,17 @@ describe('App routing & login flow', () => {
     });
   });
 
-  it('renders dev preview when isDev=true', () => {
-    window.location.hash = '#/dev/preview';
-    render(<App service={new FakeAuthService(0)} profiles={new LocalProfileStore()} isDev={true} />);
-    expect(screen.getByLabelText('개발 전용 컴포넌트 미리보기')).toBeInTheDocument();
+  it('renders ResetPasswordScreen when returning with Supabase recovery hash', () => {
+    window.location.hash = '#access_token=rec_token_xyz&type=recovery';
+    const { auth, saves } = createTestServices();
+    render(<App service={auth} saves={saves} isDev={true} />);
+    expect(screen.getByLabelText('새 비밀번호 설정 화면')).toBeInTheDocument();
   });
 
   it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·메뉴) and opens field sheet', async () => {
     const user = userEvent.setup();
     window.location.hash = '#/home';
+    const { auth, saves } = createTestServices();
     const noopGame = () => ({
       start: () => {},
       pause: () => {},
@@ -100,14 +216,7 @@ describe('App routing & login flow', () => {
       destroy: () => {},
       on: () => () => {},
     });
-    render(
-      <App
-        service={new FakeAuthService(0)}
-        profiles={new LocalProfileStore()}
-        isDev={true}
-        createGameFn={noopGame}
-      />,
-    );
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={noopGame} />);
 
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
     for (const label of ['홈', '스토리', '필드', '옷장', '메뉴']) {
