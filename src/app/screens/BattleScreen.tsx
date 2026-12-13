@@ -100,7 +100,7 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
     const hostEl = canvasHostRef.current;
     if (!hostEl) return;
 
-    const baseUrl = import.meta.env.BASE_URL || '/retronia/';
+    const baseUrl = import.meta.env.BASE_URL || '/';
     const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
 
     const options: GameStartOptions = {

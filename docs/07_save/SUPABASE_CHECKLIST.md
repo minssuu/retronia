@@ -177,16 +177,16 @@ ADD CONSTRAINT game_saves_user_slot_unique UNIQUE (user_id, slot_num);
 
 - **정상 기준**:
   - **Site URL**:
-    `https://minssuu.github.io/retronia/`
+    `https://retronia.octopuslady.com/`
   - **Redirect URLs** 목록에 아래 주소들이 모두 들어 있음:
-    - `https://minssuu.github.io/retronia/`
-    - `https://minssuu.github.io/retronia/**`
-    - `http://localhost:5173/retronia/`
-    - `http://localhost:5173/retronia/**`
+    - `https://retronia.octopuslady.com/`
+    - `https://retronia.octopuslady.com/**`
+    - `http://localhost:5173/`
+    - `http://localhost:5173/**`
 
 ### 이상할 때 고치는 방법
 
-1. **Site URL** 칸에 `https://minssuu.github.io/retronia/` 를 입력하고 **Save**를 누릅니다.
+1. **Site URL** 칸에 `https://retronia.octopuslady.com/` 를 입력하고 **Save**를 누릅니다.
 2. **Redirect URLs**에서 **Add URL** 버튼을 눌러 위에 빠진 주소들을 하나씩 추가한 뒤 **Save**를 누릅니다.
 3. *(참고)* 기존 프로토타입 때 등록해 둔 다른 주소가 있다면 당장 지우지 않아도 되지만, 새 주소 4개는 꼭 추가해 주세요.
 

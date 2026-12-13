@@ -11,21 +11,21 @@
 | 영역 | 선택 기술 | 버전 기준 | 선택 이유 |
 |---|---|---|---|
 | 언어 | **TypeScript** (`strict: true`) | 5.8+ | 웹앱(`src/app`, `src/ui`, `src/services`), 공유 인터페이스(`src/shared/game-interface.ts`), 게임 모듈(`src/game`) 간 계약을 컴파일 단계에서 검증 |
-| 번들러·개발 서버 | **Vite** | 6.x | 빠른 HMR, TypeScript/ESM 기본 지원, `base: '/retronia/'` 하위 경로 배포 및 PWA 정적 자산 처리에 적합 |
+| 번들러·개발 서버 | **Vite** | 6.x | 빠른 HMR, TypeScript/ESM 기본 지원, `base: '/'` 하위 경로 배포 및 PWA 정적 자산 처리에 적합 |
 | 웹앱 UI | **React** (`react`, `react-dom`) | 19.x | 12개 화면(필수 6개 + 바텀시트·모달·대화창·옷장·스킬트리)의 복잡한 상태와 UI 재사용에 유리하며, 전투 캔버스 마운트 컨테이너(`div` ref)를 게임 모듈에 격리 전달하기 쉬움 |
 | 스타일링 | **CSS Custom Properties + 컴포넌트 CSS** | 표준 CSS | Glass Arcade 디자인 토큰(`src/ui/tokens`)을 CSS 변수와 TS 상수로 이중 노출. 추가 런타임·빌드 플러그인 없이 `backdrop-filter`, `color-mix`, `env(safe-area-inset-*)`를 직접 제어 |
-| 라우팅 | **해시 기반 경량 라우터** (`#/login` 등) | 자체 구현 (`src/app/router.ts`) | GitHub Pages 하위 경로(`/retronia/`)에서 새로고침 시 404 없이 동작. 추후 호스팅 확정(Q6) 시 History API로 교체 가능 |
+| 라우팅 | **해시 기반 경량 라우터** (`#/login` 등) | 자체 구현 (`src/app/router.ts`) | GitHub Pages(사용자 도메인)에서 새로고침 시 404 없이 동작. 추후 호스팅 확정(Q6) 시 History API로 교체 가능 |
 | 테스트 | **Vitest + Testing Library + jsdom** | Vitest 3.x | Vite 설정과 네이티브 호환, 웹앱 컴포넌트·유틸·게임 순수 로직 단위 테스트를 동일 러너로 실행 |
 | 패키지 관리자 | **npm** (`package-lock.json`) | Node 22+ / npm 10+ | 별도 전역 도구 설치 없이 모든 작업 환경에서 재현 가능 |
 | 게임 엔진 | **미지정 (Codex 선정)** | — | 웹앱은 `BattleStage` 컨테이너(`HTMLElement`)와 실제 CSS/물리 픽셀 크기만 제공. Codex가 웹앱 제약(모바일 60fps, 경량 번들, TypeScript) 안에서 Canvas 2D / PixiJS / Phaser 등을 선택해 `docs/01_technical/GAME_MODULE.md`에 기록 |
 
 ### 배포 기준 경로 및 호스팅
 
-- 확정 호스팅(Q6): **GitHub Pages** (`https://minssuu.github.io/retronia/`) — GitHub Actions 워크플로(`.github/workflows/deploy.yml`)가 `main` 푸시 시 자동 빌드·배포합니다.
-- `vite.config.ts` 기본 `base`: `process.env.VITE_BASE_PATH || '/retronia/'`
+- 확정 호스팅(Q6): **GitHub Pages** (`https://retronia.octopuslady.com/`) — GitHub Actions 워크플로(`.github/workflows/deploy.yml`)가 `main` 푸시 시 자동 빌드·배포합니다.
+- `vite.config.ts` 기본 `base`: `process.env.VITE_BASE_PATH || '/'`
 - 정적 에셋 참조는 절대 루트(`/...`) 대신 상대 경로 또는 `import.meta.env.BASE_URL` 기준을 사용합니다.
-- 빌드 시 `prototype/` 폴더를 `dist/prototype/`으로 함께 복사하여 `https://minssuu.github.io/retronia/prototype/`도 계속 열립니다.
-- PWA 설치 조건을 위해 `public/manifest.webmanifest`(`start_url`/`scope`: `/retronia/`)와 임시 `192×192`, `512×512` PNG 아이콘(`public/icon-192.png`, `public/icon-512.png`)을 포함합니다.
+- 빌드 시 `prototype/` 폴더를 `dist/prototype/`으로 함께 복사하여 `https://retronia.octopuslady.com/prototype/`도 계속 열립니다.
+- PWA 설치 조건을 위해 `public/manifest.webmanifest`(`start_url`/`scope`: `/`)와 임시 `192×192`, `512×512` PNG 아이콘(`public/icon-192.png`, `public/icon-512.png`)을 포함합니다.
 
 ---
 
@@ -40,7 +40,7 @@
 ├─ package.json                   # 스크립트 및 의존성 (Antigravity 관리)
 ├─ package-lock.json              # 잠금 파일 (Antigravity 관리)
 ├─ tsconfig.json                  # TypeScript strict 설정 (`@/*` -> `src/*`)
-├─ vite.config.ts                 # Vite 빌드 설정 (`base: '/retronia/'`)
+├─ vite.config.ts                 # Vite 빌드 설정 (`base: '/'`)
 ├─ vitest.config.ts               # Vitest + jsdom 테스트 설정
 ├─ .env.example                   # 환경변수 템플릿 (빈 값만)
 ├─ .gitignore                     # node_modules, dist, .env* (!.env.example) 제외
@@ -121,11 +121,11 @@
 
 ```bash
 npm install        # 의존성 설치
-npm run dev        # 개발 서버 실행 (http://localhost:5173/retronia/)
+npm run dev        # 개발 서버 실행 (http://localhost:5173/)
 npm run typecheck  # TypeScript 정적 타입 검사 (tsc --noEmit)
 npm run test       # Vitest 단위/컴포넌트 테스트 1회 실행
 npm run test:watch # Vitest 감시 모드
-npm run build      # 프로덕션 빌드 (dist/ 생성, base=/retronia/)
+npm run build      # 프로덕션 빌드 (dist/ 생성, base=/)
 npm run preview    # 빌드 결과 로컬 미리보기
 ```
 

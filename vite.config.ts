@@ -21,7 +21,7 @@ function copyPrototypeToDist(): Plugin {
 }
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH || '/retronia/',
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), copyPrototypeToDist()],
   resolve: {
     alias: {

@@ -37,7 +37,7 @@ export interface GameStartOptions {
   avatar: AvatarLoadout;
   /** 웹앱이 불러온 실행 데이터(data/*.json). 게임은 fetch 하지 않는다. */
   data: GameDataBundle;
-  /** 정적 에셋 기준 경로. 예: '/retronia/assets/game/' */
+  /** 정적 에셋 기준 경로. 예: '/assets/game/' */
   assetBaseUrl: string;
   /** 재현 가능한 난수용. 테스트에서 고정. */
   seed?: number;
