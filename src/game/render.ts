@@ -3,6 +3,7 @@ import { body, type Box } from './cube'
 import type { World } from './world'
 import { cubePose, logPose, lucidPose } from './animation'
 import { layers, Sprites } from './sprites'
+import { Background } from './background'
 
 export { layers }
 
@@ -18,6 +19,7 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
   const parts = layers(avatar)
   const canvas = ctx.canvas
   const sprites = new Sprites(base, avatar, draw)
+  const background = new Background(base, world.stage?.data.background, draw)
   function draw() {
     const scale = Math.max(1, Math.floor(canvas.height / view.internalHeight))
     const width = Math.ceil(canvas.width / scale)
@@ -26,14 +28,19 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
     const camera = world.camera.left
     ctx.imageSmoothingEnabled = false
     ctx.setTransform(scale, 0, 0, scale, 0, top)
-    ctx.fillStyle = '#14243a'
-    ctx.fillRect(0, -Math.ceil(top / scale), width, Math.ceil(canvas.height / scale) + 1)
-    ctx.fillStyle = '#415770'
-    ctx.fillRect(0, view.groundY, width, canvas.height)
-    ctx.fillStyle = '#85a6af'
-    for (let x = Math.floor(camera / 32) * 32; x < camera + width; x += 32) {
-      ctx.fillRect(x - camera, view.groundY, 28, 3)
+    const screenTop = -Math.ceil(top / scale)
+    const screenBottom = screenTop + Math.ceil(canvas.height / scale) + 1
+    if (!background.draw(ctx, camera, width, view.groundY, screenTop, screenBottom)) {
+      ctx.fillStyle = '#14243a'
+      ctx.fillRect(0, screenTop, width, screenBottom - screenTop)
+      ctx.fillStyle = '#415770'
+      ctx.fillRect(0, view.groundY, width, canvas.height)
+      ctx.fillStyle = '#85a6af'
+      for (let x = Math.floor(camera / 32) * 32; x < camera + width; x += 32) {
+        ctx.fillRect(x - camera, view.groundY, 28, 3)
+      }
     }
+    ctx.imageSmoothingEnabled = false
     const { time, companion } = world
     function box(b: Box, color: string) {
       ctx.fillStyle = color
@@ -97,7 +104,7 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
   }
   return {
     draw,
-    destroy: () => sprites.destroy(),
+    destroy: () => { sprites.destroy(); background.destroy() },
     resize(width: number, height: number, dpr: number) {
       const ratio = Math.min(dpr || 1, 2)
       canvas.width = Math.max(1, Math.round(width * ratio))

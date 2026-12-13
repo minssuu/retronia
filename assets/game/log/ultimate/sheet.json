@@ -1,0 +1,17 @@
+{
+  "frameWidth": 458,
+  "frameHeight": 312,
+  "frameCount": 8,
+  "pivot": {
+    "x": 229,
+    "y": 294
+  },
+  "resolution": 3,
+  "targetHeight": 240,
+  "layers": {
+    "body": {
+      "file": "body.png"
+    }
+  },
+  "source": "assets/raw/single/log_base_v1.png (임시 움직임, single_pose.py)"
+}

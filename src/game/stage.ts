@@ -15,6 +15,8 @@ type Wave = {
 }
 
 interface StageData {
+  /** assets/game/backgrounds/backgrounds.json 의 키. 없거나 못 불러오면 도형 배경 */
+  background?: string
   length: number
   playerStartX: number
   tutorialProtection?: { minHp: number }

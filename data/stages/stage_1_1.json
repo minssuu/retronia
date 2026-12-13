@@ -1,12 +1,12 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "테스트 전용",
   "spec": "docs/04_stages/1-1/spec.md",
   "stageId": "stage_1_1",
   "title": "1-1 무너지는 외벽",
   "length": 2600,
   "playerStartX": 80,
-  "background": "city_test",
+  "background": "log_snow_cliffs",
   "tutorialProtection": {
     "minHp": 1
   },

@@ -10,6 +10,8 @@ export function layers(avatar: AvatarLoadout) {
 
 type Metadata = {
   targetHeight?: number
+  /** 화면 내부 1px 당 시트 픽셀 수. 없으면 1. 고해상도 시트는 1/resolution 로 줄여 그린다. */
+  resolution?: number
   frameWidth: number
   frameHeight: number
   frameCount: number
@@ -79,9 +81,15 @@ export class Sprites {
     const sheet = this.cache.get(key)
     if (!sheet) return false
     const { frameWidth: width, frameHeight: height, pivot } = sheet.meta
+    const res = sheet.meta.resolution && sheet.meta.resolution > 0 ? sheet.meta.resolution : 1
     ctx.save()
     ctx.translate(Math.round(p.x) - camera, Math.round(p.y))
     if (facing < 0) ctx.scale(-1, 1)
+    if (res !== 1) {
+      ctx.scale(1 / res, 1 / res)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+    }
     for (const image of sheet.images) {
       ctx.drawImage(image, pose.frame * width, 0, width, height, -pivot.x, -pivot.y, width, height)
     }
@@ -130,7 +138,7 @@ export async function drawAvatarPortrait(canvas: HTMLCanvasElement, avatar: Avat
     const left = Math.max(0, Math.min(frameWidth - side, pivot.x - Math.floor(side / 2)))
     const top = Math.max(0, Math.min(frameHeight - side, pivot.y - height - Math.round(height * 0.1)))
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.imageSmoothingEnabled = false
+    ctx.imageSmoothingEnabled = (sheet.meta.resolution ?? 1) > 1
     for (const image of sheet.images) ctx.drawImage(image, left, top, side, side, x, y, size, size)
   } finally {
     sprites.destroy()

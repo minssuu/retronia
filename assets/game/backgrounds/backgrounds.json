@@ -1,0 +1,58 @@
+{
+  "log_aurora_cliffs": {
+    "file": "log_aurora_cliffs.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 506,
+    "topColor": "#405e75",
+    "bottomColor": "#516576"
+  },
+  "log_castle_approach": {
+    "file": "log_castle_approach.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 560,
+    "topColor": "#698498",
+    "bottomColor": "#667e92"
+  },
+  "log_castle_hall": {
+    "file": "log_castle_hall.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 598,
+    "topColor": "#191d22",
+    "bottomColor": "#161a21"
+  },
+  "log_deep_forest": {
+    "file": "log_deep_forest.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 522,
+    "topColor": "#2b404e",
+    "bottomColor": "#324556"
+  },
+  "log_forest_edge": {
+    "file": "log_forest_edge.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 510,
+    "topColor": "#3d576b",
+    "bottomColor": "#506778"
+  },
+  "log_ice_cave": {
+    "file": "log_ice_cave.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 582,
+    "topColor": "#182c3d",
+    "bottomColor": "#334d60"
+  },
+  "log_snow_cliffs": {
+    "file": "log_snow_cliffs.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 556,
+    "topColor": "#3e596f",
+    "bottomColor": "#516879"
+  }
+}

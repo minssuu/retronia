@@ -1,0 +1,17 @@
+{
+  "frameWidth": 320,
+  "frameHeight": 264,
+  "frameCount": 4,
+  "pivot": {
+    "x": 160,
+    "y": 246
+  },
+  "resolution": 3,
+  "targetHeight": 192,
+  "layers": {
+    "body": {
+      "file": "body.png"
+    }
+  },
+  "source": "assets/raw/single/lucid_base_v1.png (임시 움직임, single_pose.py)"
+}

@@ -1,0 +1,249 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (배경 확인용 임시 배치, 대사·적 종류 없음)",
+  "spec": "docs/04_stages/log_zone.md",
+  "stageId": "stage_1_7",
+  "title": "1-7 로그의 성 대전당",
+  "length": 4000,
+  "playerStartX": 80,
+  "background": "log_castle_hall",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [
+    {
+      "id": "t_w1",
+      "x": 500,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w1"
+        }
+      ]
+    },
+    {
+      "id": "t_w2",
+      "x": 1350,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w2"
+        }
+      ]
+    },
+    {
+      "id": "t_w3",
+      "x": 2200,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w3"
+        }
+      ]
+    },
+    {
+      "id": "t_w4",
+      "x": 3050,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w4"
+        }
+      ]
+    }
+  ],
+  "waves": {
+    "w1": {
+      "gateX": 1180,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 948
+        },
+        {
+          "type": "glitch_cube",
+          "x": 980
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1012
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1044
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1076
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1108
+        }
+      ],
+      "onClear": []
+    },
+    "w2": {
+      "gateX": 2030,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 1734
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1766
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1798
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1830
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1862
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1894
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1926
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1958
+        }
+      ],
+      "onClear": []
+    },
+    "w3": {
+      "gateX": 2880,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 2520
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2552
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2584
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2616
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2648
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2680
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2712
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2744
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2776
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2808
+        }
+      ],
+      "onClear": []
+    },
+    "w4": {
+      "gateX": 3730,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 3306
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3338
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3370
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3402
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3434
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3466
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3498
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3530
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3562
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3594
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3626
+        },
+        {
+          "type": "glitch_cube",
+          "x": 3658
+        }
+      ],
+      "onClear": [
+        {
+          "type": "clear"
+        }
+      ]
+    }
+  },
+  "rewards": {
+    "currency": 70,
+    "ap": 1,
+    "affection": {
+      "log": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  }
+}
