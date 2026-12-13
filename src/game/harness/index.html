@@ -2,11 +2,12 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RETRONiA · 모듈 B</title>
+<title>RETRONiA · 모듈 C</title>
 <style>
   * {box-sizing:border-box}
   body {margin:auto;max-width:480px;background:#101a2a;color:#effaff;font:14px system-ui}
   #stage {height:58vh;height:58dvh;overflow:hidden}
+  #info {position:absolute;top:8px;left:0;right:0;text-align:center;white-space:pre-line;pointer-events:none}
   main {padding:6px;display:grid;gap:5px}
   button {background:#263954;border:1px solid #547293;color:inherit;border-radius:8px;min-height:44px;font:inherit}
   button.active {color:#101a2a;background:#3df2ff}
@@ -17,9 +18,10 @@
   pre {margin:0;font:12px/16px monospace;white-space:pre-wrap}
 </style>
 <div id="stage"></div>
+<div id="info"></div>
 <main>
   <nav><button id="start">새 시작</button><button id="pause">정지</button><button id="resume">계속</button><button id="end">종료</button></nav>
-  <nav style="grid-template-columns:repeat(3,1fr)"><button id="spawn">적 재생성</button><button id="heal">체력 회복</button><button id="boxes" aria-pressed="false">판정 표시</button></nav>
+  <nav><button id="mode">평지 실행</button><button id="spawn">적 재생성</button><button id="heal">체력 회복</button><button id="boxes" aria-pressed="false">판정 표시</button></nav>
   <pre id="status"></pre>
   <section><div id="stick">← 스틱 →</div><div id="buttons"></div></section>
 </main>

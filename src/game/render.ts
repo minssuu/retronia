@@ -25,7 +25,8 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
     const scale = Math.max(1, Math.floor(canvas.height / view.internalHeight))
     const width = Math.ceil(canvas.width / scale)
     const top = Math.round((canvas.height - scale * view.internalHeight) / 2)
-    const camera = Math.round(world.x - width / 2 + world.facing * view.cameraLeadX)
+    const lead = Math.round(world.x - width / 2 + world.facing * view.cameraLeadX)
+    const camera = world.stage ? Math.max(0, Math.min(lead, world.stage.data.length - width)) : lead
     ctx.imageSmoothingEnabled = false
     ctx.setTransform(scale, 0, 0, scale, 0, top)
     ctx.fillStyle = '#14243a'

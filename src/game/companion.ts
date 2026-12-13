@@ -24,7 +24,7 @@ export class Companion {
   request(w: World, id: Order) {
     const c = w.rules.companion
     if (!w.active || this.pending) return
-    // TBD(Claude) 첫 유효 예약 한 건만 유지. 실행 시점이 버퍼 밖이면 쿨타임도 소비하지 않는다.
+    // 첫 유효 예약 한 건만 유지. 실행 시점이 버퍼 밖이면 쿨타임도 소비하지 않는다.
     if (this.phase === 'deploy' || this.phase === 'act') {
       if (this.until - w.time > c.inputBufferMs || this.phase === 'deploy') return
       this.pending = { id, pressed: w.time }
@@ -49,7 +49,7 @@ export class Companion {
     const a = w.rules.actions
     this.phase = 'act'
     this.order = id
-    // TBD(Claude) 콤보 창은 적중 여부와 무관하게 직전 판정 시각 기준이다.
+    // 콤보 창은 적중 여부와 무관하게 직전 판정 시각 기준이다.
     if (id === 'attack') {
       this.combo = pressed >= this.previousHit && pressed - this.previousHit <= a.attack.comboWindowMs
         ? (this.combo + 1) % a.attack.hits.length : 0
@@ -57,7 +57,7 @@ export class Companion {
     const action = id === 'attack' ? a.attack.hits[this.combo]! : a[id]
     this.impact = w.time + ('fireAtMs' in action ? action.fireAtMs : action.hitAtMs)
     this.until = w.time + ('durationMs' in action ? action.durationMs : action.lucidLockMs)
-    // TBD(Claude) 합동 정지·무적은 출격이 끝나 행동을 시작할 때 적용한다.
+    // 합동 정지·무적은 출격이 끝나 행동을 시작할 때 적용한다.
     if (id === 'skill3') {
       w.lockUntil = this.until
       w.vx = 0
@@ -80,7 +80,7 @@ export class Companion {
     this.impact = Infinity
     if (this.order === 'skill2') {
       const { width, height, maxDistance } = a.skill2.projectile
-      // TBD(Claude) 탄은 동료 판정 중심 높이에서 발사한다.
+      // 탄은 동료 판정 중심 높이에서 발사한다.
       this.shot = { x: w.log.x - width / 2, y: w.log.y - (w.data.companionFollow.hitbox.height + height) / 2,
         width, height, dir: w.facing, remaining: maxDistance }
       return

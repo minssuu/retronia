@@ -1,4 +1,5 @@
 import type { ButtonId, CompanionId, HudSnapshot, InputCommand } from '../shared/game-interface'
+import type { Stage } from './stage'
 import type values from '../../data/test-values.json'
 import { body, Cube, DT, STEP, type Combat, type Point } from './cube'
 import { Companion, type Order } from './companion'
@@ -35,12 +36,14 @@ export class World {
   private cursor = 0
   private elapsed = 0
 
-  constructor(readonly data: Values, readonly rules: Combat, readonly active: CompanionId | null) {
+  constructor(readonly data: Values, readonly rules: Combat, readonly active: CompanionId | null,
+    readonly stage?: Stage) {
+    this.x = stage?.data.playerStartX ?? 0
     this.hp = rules.lucidDamage.hpMax
     this.y = data.view.groundY
-    this.log = { x: -rules.companion.followBehindX, y: this.y }
+    this.log = { x: this.x - rules.companion.followBehindX, y: this.y }
     this.trail = Array.from({ length: Math.round(rules.companion.followDelayMs / STEP) },
-      () => ({ x: 0, y: this.y }))
+      () => ({ x: this.x, y: this.y }))
   }
 
   get box() { return body(this, this.data.lucid.hitbox) }
@@ -55,17 +58,20 @@ export class World {
 
   hud(): HudSnapshot {
     const cooldowns = {} as HudSnapshot['cooldowns']
+    const lockedButtons = buttons.filter(id => this.stage && !this.stage.unlocked.has(id))
     const disabledButtons: ButtonId[] = this.active ? [] : [...orders]
     for (const id of buttons) {
       const remainingMs = Math.max(0, this.readyAt[id] - this.time)
       cooldowns[id] = { remainingMs, totalMs: id === 'jump' ? 0 : this.rules.actions[id].cooldownMs }
-      if (!disabledButtons.includes(id) && (!this.hp || remainingMs || this.blocked(id))) disabledButtons.push(id)
+      if (!disabledButtons.includes(id) && (lockedButtons.includes(id) || !this.hp || remainingMs || this.blocked(id))) disabledButtons.push(id)
     }
     return {
       lucid: { hp: this.hp, hpMax: this.rules.lucidDamage.hpMax },
-      // TBD(Claude) 동료 체력과 스테이지 진행도는 B에서 사용하지 않아 0으로 표현한다.
       companions: this.active ? [{ id: this.active, hp: 0, hpMax: 0, onField: true }] : [],
-      activeCompanion: this.active, stageProgress: 0, cooldowns, disabledButtons,
+      activeCompanion: this.active, stageProgress: this.stage ? this.x / this.stage.data.length : 0,
+      cooldowns, disabledButtons, lockedButtons, currencyGained: this.currency,
+      buff: this.time < this.buffUntil
+        ? { remainingMs: this.buffUntil - this.time, totalMs: this.rules.actions.buff.durationMs } : null,
     }
   }
 
@@ -74,7 +80,7 @@ export class World {
         (this.time < this.dashUntil && this.data.lucid.dash.invincible) ||
         (this.time < this.lockUntil && this.rules.actions.skill3.lucidInvincible)) return
     const s = this.rules.lucidDamage
-    this.hp = Math.max(0, this.hp - damage)
+    this.hp = Math.max(this.stage?.data.tutorialProtection?.minHp ?? 0, this.hp - damage)
     this.immuneUntil = this.time + s.invincibleMs
     this.stunUntil = this.time + s.stunMs
     this.vx = (Math.sign(this.x - sourceX) || -this.facing) * s.knockbackX
@@ -99,14 +105,17 @@ export class World {
   }
 
   input(command: InputCommand) {
-    if (!this.hp) return
+    if (!this.hp || this.stage?.stopped) return
     if (command.kind === 'axis') {
+      if (command.x || command.y) this.stage?.dismiss('stick')
       this.axis = { x: command.x, y: command.y }
       if (command.x && this.time >= Math.max(this.lockUntil, this.stunUntil, this.dashUntil))
         this.facing = Math.sign(command.x)
       return
     }
     const { button, phase } = command
+    if (this.stage && !this.stage.unlocked.has(button)) return
+    if (phase === 'press') this.stage?.dismiss(button)
     if (phase !== 'press') {
       if (!this.held.delete(button)) return
       if (phase === 'cancel') this.companion.cancel(this, button)
@@ -134,14 +143,23 @@ export class World {
   }
 
   advance(ms: number) {
+    if (this.stage?.stopped) return
     this.elapsed += ms
     while (this.time + STEP <= this.elapsed + 1e-8 && !this.failed) {
-      if (this.hp) this.move()
+      if (this.hp) {
+        this.move()
+        if (this.stage) this.x = this.stage.constrain(this.x)
+      }
       this.time += STEP
       if (!this.hp) continue
       this.follow()
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         if (this.enemies[i]!.step(this) === 'remove') this.enemies.splice(i, 1)
+      }
+      this.stage?.advance(this)
+      if (this.stage?.stopped) {
+        this.elapsed = this.time
+        break
       }
     }
   }
@@ -149,7 +167,7 @@ export class World {
   private move() {
     if (this.time < this.lockUntil) return
     const { lucid, physics, view } = this.data
-    // TBD(Claude) 대시는 시작 방향의 수평 이동만 대체하고 점프와 중력은 유지한다.
+    // 대시는 시작 방향의 수평 이동만 대체하고 점프와 중력은 유지한다.
     if (this.time < this.dashUntil) {
       this.x += this.facing * lucid.dash.speed * DT
     } else {

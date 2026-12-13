@@ -2,6 +2,7 @@ import type {
   CreateGame, GameEventMap, GameEventName, GameInstance, GameStartOptions, PauseReason,
 } from '../shared/game-interface'
 import type { Combat } from './cube'
+import { Stage } from './stage'
 import { renderer } from './render'
 import { World, type Values } from './world'
 
@@ -23,6 +24,7 @@ export function mount(
   let view: ReturnType<typeof renderer>
   let frame = 0
   let last = 0
+  let requestId: string | undefined
   const reasons = new Set<PauseReason>()
 
   function emit<K extends GameEventName>(name: K, detail: GameEventMap[K]) {
@@ -33,24 +35,50 @@ export function mount(
     const now = performance.now()
     world.advance(now - last)
     last = now
-    if (!world.failed) return true
+    return dispatchStage()
+  }
+
+  function uniqueId() {
+    return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('')
+  }
+
+  function dispatchStage() {
+    const stage = world.stage
+    if (stage) {
+      while (stage.hints.length) emit('hint', stage.hints.shift()!)
+    }
+    if (state === 'destroyed' || state === 'finished') return false
+    if (stage?.script) {
+      if (!requestId) {
+        requestId = uniqueId()
+        const request = { requestId, scriptId: stage.script }
+        suspend('dialogue')
+        publishHud()
+        emit('dialogue', request)
+      }
+      return false
+    }
+    if (!world.failed && !stage?.cleared) return true
     state = 'finished'
     cancelAnimationFrame(frame)
     view.draw()
     emit('result', {
-      resultId: Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''),
-      stageId: options.stageId, outcome: 'fail', elapsedMs: world.time,
-      seenEventIds: [], joinedCompanions: [],
+      resultId: uniqueId(), stageId: options.stageId, elapsedMs: world.time,
+      seenEventIds: stage ? [...stage.visited] : [],
+      ...(stage?.cleared
+        ? { outcome: 'clear', ...stage.clearRewards(world.currency) }
+        : { outcome: 'fail', joinedCompanions: [] }),
     })
     return false
   }
 
   function publishHud() {
-    if (world.time - lastHud < 100) return
+    const now = performance.now()
+    if (now - lastHud < 100) return
     const hud = world.hud()
     const key = JSON.stringify(hud)
     if (key === previous) return
-    lastHud = world.time
+    lastHud = now
     previous = key
     emit('hud', hud)
   }
@@ -74,8 +102,12 @@ export function mount(
   function pause(reason: PauseReason) {
     if (state !== 'running' && state !== 'paused') return
     reasons.add(reason)
+    if (state === 'running' && sync()) suspend(reason)
+  }
+
+  function suspend(reason: PauseReason) {
+    reasons.add(reason)
     if (state === 'paused') return
-    if (!sync()) return
     state = 'paused'
     cancelAnimationFrame(frame)
     world.clearInput()
@@ -104,7 +136,8 @@ export function mount(
       emit('error', { code: 'INIT', message: 'Canvas 2D 또는 테스트 데이터가 없습니다.', fatal: true })
       return
     }
-    world = new World(data, rules, options.companions[0] ?? null)
+    const stage = options.data.stage ? new Stage(options.data.stage, options.seenEventIds) : undefined
+    world = new World(data, rules, options.companions[0] ?? null, stage)
     view = renderer(ctx, world, options.avatar)
     const bounds = container.getBoundingClientRect()
     container.append(canvas)
@@ -123,14 +156,25 @@ export function mount(
     },
     start() {
       if (state !== 'ready') return
+      world.stage?.advance(world)
       run()
       publishHud()
+      dispatchStage()
     },
     pause,
     resume,
-    dialogueDone() {
-      // 모듈 C에서 실제 요청 ID를 대조한다. B에는 대화 요청이 없다.
-      if (reasons.delete('dialogue') && !reasons.size) resume()
+    dialogueDone(id) {
+      if (state !== 'paused' || !reasons.has('dialogue')) return
+      if (world.stage) {
+        if (!requestId || id !== requestId) return
+        requestId = undefined
+        world.stage.script = undefined
+        world.stage.advance(world)
+        publishHud()
+        if (!dispatchStage()) return
+      }
+      reasons.delete('dialogue')
+      if (!reasons.size) resume()
     },
     resize(w, h, dpr) {
       if (state !== 'destroyed') view?.resize(w, h, dpr)
@@ -139,6 +183,7 @@ export function mount(
       if (state !== 'running') return
       if (!sync()) return
       world.input(command)
+      dispatchStage()
     },
     destroy() {
       state = 'destroyed'

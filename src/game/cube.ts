@@ -57,7 +57,7 @@ export class Cube {
       world.currency += s.dropCurrency
       return 'remove'
     }
-    // TBD(Claude) 경직 중 밀림 유지, 경직·회복 중에도 몸 접촉 적용. 감지 거리는 수평 기준.
+    // 경직 중 밀림 유지, 경직·회복 중에도 몸 접촉 적용. 감지 거리는 수평 기준.
     if (this.phase === 'stun' && time <= this.until) {
       if (time > this.until - s.hitStunMs) this.x += this.push * DT
     } else if (this.phase === 'telegraph') {
