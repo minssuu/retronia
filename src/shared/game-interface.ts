@@ -5,7 +5,7 @@
  * 이 파일은 타입만 담는다. 다른 파일을 import 하지 않는다.
  */
 
-export const GAME_INTERFACE_VERSION = '0.1.0';
+export const GAME_INTERFACE_VERSION = '0.1.1';
 
 /* ───────── 식별자 ───────── */
 
@@ -49,6 +49,8 @@ export interface GameStartOptions {
 /** data/ 폴더의 JSON 들. 형식은 docs/02_rules·03_data 명세를 따른다. v0.1 에서는 느슨하게 둔다. */
 export interface GameDataBundle {
   testValues?: unknown;
+  /** data/combat.json (docs/02_rules/COMBAT_RULES.md) */
+  combat?: unknown;
   characters?: unknown;
   enemies?: unknown;
   skills?: unknown;

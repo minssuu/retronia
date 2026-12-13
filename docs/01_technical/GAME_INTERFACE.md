@@ -86,3 +86,4 @@ createGame(container, options)
 ## 변경 기록
 
 - v0.1 (2026-12-14): 최초 작성
+- v0.1.1 (2026-12-14): `GameDataBundle.combat` 추가 (data/combat.json)
