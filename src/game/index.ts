@@ -1,6 +1,7 @@
 import type {
   CreateGame, GameEventMap, GameEventName, GameInstance, GameStartOptions, PauseReason,
 } from '../shared/game-interface'
+import type { Combat } from './cube'
 import { renderer } from './render'
 import { World, type Values } from './world'
 
@@ -14,7 +15,10 @@ export function mount(
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const data = options.data.testValues as Values | undefined
-  let state: 'loading' | 'ready' | 'running' | 'paused' | 'destroyed' = 'loading'
+  const rules = options.data.combat as Combat | undefined
+  let lastHud = -Infinity
+  let previous = ''
+  let state: 'loading' | 'ready' | 'running' | 'paused' | 'finished' | 'destroyed' = 'loading'
   let world: World
   let view: ReturnType<typeof renderer>
   let frame = 0
@@ -29,14 +33,35 @@ export function mount(
     const now = performance.now()
     world.advance(now - last)
     last = now
+    if (!world.failed) return true
+    state = 'finished'
+    cancelAnimationFrame(frame)
+    view.draw()
+    emit('result', {
+      resultId: Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''),
+      stageId: options.stageId, outcome: 'fail', elapsedMs: world.time,
+      seenEventIds: [], joinedCompanions: [],
+    })
+    return false
+  }
+
+  function publishHud() {
+    if (world.time - lastHud < 100) return
+    const hud = world.hud()
+    const key = JSON.stringify(hud)
+    if (key === previous) return
+    lastHud = world.time
+    previous = key
+    emit('hud', hud)
   }
 
   function render() {
     if (state !== 'running') return
-    sync()
+    if (!sync()) return
     view.draw()
     frame = requestAnimationFrame(render)
     inspect?.(world, last)
+    publishHud()
   }
 
   function run() {
@@ -50,7 +75,7 @@ export function mount(
     if (state !== 'running' && state !== 'paused') return
     reasons.add(reason)
     if (state === 'paused') return
-    sync()
+    if (!sync()) return
     state = 'paused'
     cancelAnimationFrame(frame)
     world.clearInput()
@@ -74,12 +99,13 @@ export function mount(
   const listeners = new AbortController()
   queueMicrotask(() => {
     if (state === 'destroyed') return
-    if (!ctx || !data?.view || !data.physics || !data.lucid?.hitbox || !data.companionFollow?.hitbox) {
+    if (!rules?.actions || !rules.companion || !rules.enemies?.glitch_cube || !rules.lucidDamage
+      || !ctx || !data?.view || !data.physics || !data.lucid?.hitbox || !data.companionFollow?.hitbox) {
       emit('error', { code: 'INIT', message: 'Canvas 2D 또는 테스트 데이터가 없습니다.', fatal: true })
       return
     }
-    world = new World(data)
-    view = renderer(ctx, world, options.avatar, options.companions.includes('log'))
+    world = new World(data, rules, options.companions[0] ?? null)
+    view = renderer(ctx, world, options.avatar)
     const bounds = container.getBoundingClientRect()
     container.append(canvas)
     view.resize(bounds.width, bounds.height, window.devicePixelRatio)
@@ -95,11 +121,15 @@ export function mount(
       events.addEventListener(name, receive, { signal: listeners.signal })
       return () => events.removeEventListener(name, receive)
     },
-    start() { if (state === 'ready') run() },
+    start() {
+      if (state !== 'ready') return
+      run()
+      publishHud()
+    },
     pause,
     resume,
     dialogueDone() {
-      // 모듈 C에서 실제 요청 ID를 대조한다. A에는 대화 요청이 없다.
+      // 모듈 C에서 실제 요청 ID를 대조한다. B에는 대화 요청이 없다.
       if (reasons.delete('dialogue') && !reasons.size) resume()
     },
     resize(w, h, dpr) {
@@ -107,7 +137,7 @@ export function mount(
     },
     input(command) {
       if (state !== 'running') return
-      sync()
+      if (!sync()) return
       world.input(command)
     },
     destroy() {
