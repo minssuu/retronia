@@ -4,13 +4,16 @@ import stage11Data from '@data/stages/stage_1_1.json';
 import testValuesData from '@data/test-values.json';
 import { createGame } from '@/game';
 import {
+  DEFAULT_AVATAR_LOADOUT,
   formatStoryLineText,
   getSpeakerMeta,
   getStoryScript,
+  type ApplyStageResultOutcome,
+  type SaveData,
+  type StageRewardBase,
   type StoryScript,
 } from '@/services';
 import type {
-  AvatarLoadout,
   ButtonId,
   CreateGame,
   GameInstance,
@@ -32,18 +35,14 @@ import {
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 
-export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
-  hair: 'hair_bob_black',
-  eyes: 'eyes_black',
-  top: null,
-  bottom: null,
-  onepiece: 'onepiece_white',
-  shoes: null,
-  headAccessory: null,
-  handProp: null,
-};
+export { DEFAULT_AVATAR_LOADOUT };
 
 export interface BattleScreenProps {
+  saveData?: SaveData | null;
+  onStageResult?: (
+    result: StageResult,
+    stageBaseRewards: StageRewardBase,
+  ) => ApplyStageResultOutcome | void;
   onNavigate: (route: RoutePath) => void;
   createGameFn?: CreateGame;
 }
@@ -82,10 +81,20 @@ function describePauseReason(reason: PauseReason | null): string {
   }
 }
 
-export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleScreenProps) {
+export function BattleScreen({
+  saveData = null,
+  onStageResult,
+  onNavigate,
+  createGameFn = createGame,
+}: BattleScreenProps) {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<GameInstance | null>(null);
   const processedResultIdsRef = useRef<Set<string>>(new Set());
+  const onStageResultRef = useRef(onStageResult);
+  onStageResultRef.current = onStageResult;
+
+  const initialAvatarRef = useRef(saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT);
+  const initialSeenEventsRef = useRef(saveData?.story.seenEventIds ?? []);
 
   const [sessionKey, setSessionKey] = useState(0);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
@@ -94,6 +103,7 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
+  const [resultSummary, setResultSummary] = useState<ApplyStageResultOutcome | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -106,7 +116,8 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
     const options: GameStartOptions = {
       stageId: 'stage_1_1',
       companions: ['log'],
-      avatar: DEFAULT_AVATAR_LOADOUT,
+      avatar: initialAvatarRef.current,
+      seenEventIds: initialSeenEventsRef.current,
       data: {
         testValues: testValuesData,
         combat: combatData,
@@ -168,11 +179,13 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
           return;
         }
         processedResultIdsRef.current.add(result.resultId);
+        const outcome = onStageResultRef.current?.(result, stage11Data.rewards) ?? null;
         setPauseReason(null);
         setExitModalOpen(false);
         setActiveDialogue(null);
         setActiveHint(null);
         setStageResult(result);
+        setResultSummary(outcome);
       }),
       game.on('error', (err) => {
         if (err.fatal) {
@@ -262,7 +275,10 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
   };
 
   const handleRetry = () => {
+    initialAvatarRef.current = saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT;
+    initialSeenEventsRef.current = saveData?.story.seenEventIds ?? [];
     setStageResult(null);
+    setResultSummary(null);
     setHud(null);
     setActiveHint(null);
     setActiveDialogue(null);
@@ -305,6 +321,16 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
       : stageResult?.outcome === 'fail'
         ? '전투 실패'
         : '전투 종료';
+
+  const displayedCurrency = resultSummary
+    ? resultSummary.appliedRewards.currency
+    : (stageResult?.rewards?.currency ?? 0);
+  const displayedAp = resultSummary
+    ? resultSummary.appliedRewards.ap
+    : (stageResult?.rewards?.ap ?? 0);
+  const isRepeatClear = Boolean(
+    stageResult?.outcome === 'clear' && resultSummary && !resultSummary.isFirstClear,
+  );
 
   return (
     <main className="rt-battle-screen" aria-label="전투 화면">
@@ -386,7 +412,10 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
               speakerColor={dialogueMeta.color}
               tone={dialogueMeta.tone}
               expression={dialogueLine.expression}
-              text={formatStoryLineText(dialogueLine.text, { trueEndingUnlocked: false })}
+              text={formatStoryLineText(dialogueLine.text, {
+                realName: saveData?.profile.realName ?? null,
+                trueEndingUnlocked: saveData?.flags.trueEndingUnlocked ?? false,
+              })}
               onNext={handleDialogueNext}
             />
           </div>
@@ -453,11 +482,17 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
         title={resultTitle}
         hideCloseButton
         onClose={() => {
-          // 결과 시트는 재도전 또는 나가기 버튼으로만 닫음
+          // 결과 시트는 버튼으로만 닫음
         }}
       >
         {stageResult && (
           <div className="rt-card-stack">
+            {isRepeatClear && (
+              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--rt-text-muted)' }}>
+                이미 클리어한 스테이지예요. 처치 재화만 지급됩니다.
+              </p>
+            )}
+
             <div className="rt-result-stats rt-mono">
               <div className="rt-metric-box">
                 <span>스테이지</span>
@@ -467,26 +502,31 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
                 <span>소요 시간</span>
                 {(stageResult.elapsedMs / 1000).toFixed(1)}s
               </div>
-              {stageResult.rewards && (
+              {stageResult.outcome === 'clear' && (
                 <>
                   <div className="rt-metric-box">
                     <span>획득 화폐</span>
-                    +{stageResult.rewards.currency}
+                    +{displayedCurrency}
                   </div>
                   <div className="rt-metric-box">
                     <span>획득 AP</span>
-                    +{stageResult.rewards.ap}
+                    +{displayedAp}
                   </div>
                 </>
               )}
             </div>
 
-            <Button variant="primary" size="lg" fullWidth onClick={handleRetry}>
-              재도전
+            <Button variant="primary" size="lg" fullWidth onClick={() => onNavigate('/home')}>
+              메인홈으로
             </Button>
-            <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
-              나가기
-            </Button>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Button variant="default" fullWidth onClick={handleRetry}>
+                재도전
+              </Button>
+              <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+                스토리 맵
+              </Button>
+            </div>
           </div>
         )}
       </BottomSheet>

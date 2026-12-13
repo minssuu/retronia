@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { parseRecoveryFromHash } from '@/services/auth';
 
 export const APP_ROUTES = [
   '/login',
+  '/reset-password',
   '/prologue',
   '/home',
   '/story',
@@ -14,6 +16,10 @@ export type DevRoutePath = '/dev/preview';
 export type RoutePath = AppRoutePath | DevRoutePath;
 
 export function normalizeRoute(rawHash: string, isDev = import.meta.env.DEV): RoutePath {
+  if (parseRecoveryFromHash(rawHash)) {
+    return '/reset-password';
+  }
+
   const cleaned = rawHash.replace(/^#/, '').split('?')[0]?.trim() || '/login';
   const normalized = cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
 

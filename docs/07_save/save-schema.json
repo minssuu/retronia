@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://retronia.octopuslady.com/schemas/save-v1.schema.json",
+  "title": "RETRONiA SaveData v1",
+  "description": "Supabase game_saves(slot_num = 1).save_data JSON 스키마",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "profile",
+    "flags",
+    "settings",
+    "story",
+    "party",
+    "affection",
+    "skills",
+    "wallet",
+    "inventory",
+    "wardrobe",
+    "homes",
+    "updatedAt"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["realName", "prologueSeen"],
+      "properties": {
+        "realName": {
+          "type": ["string", "null"],
+          "pattern": "^[가-힣]{1,6}$"
+        },
+        "prologueSeen": {
+          "type": "boolean"
+        }
+      }
+    },
+    "flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trueEndingUnlocked"],
+      "properties": {
+        "trueEndingUnlocked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fullscreen", "sound"],
+      "properties": {
+        "fullscreen": { "type": "boolean" },
+        "sound": { "type": "boolean" }
+      }
+    },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clearedStages", "seenEventIds", "appliedResultIds", "endings"],
+      "properties": {
+        "clearedStages": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "uniqueItems": true
+        },
+        "seenEventIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "appliedResultIds": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "endings": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["joined", "featuredCompanion"],
+      "properties": {
+        "joined": {
+          "type": "array",
+          "items": { "enum": ["log", "crack", "tilt", "cache"] },
+          "uniqueItems": true
+        },
+        "featuredCompanion": {
+          "type": ["string", "null"],
+          "enum": ["log", "crack", "tilt", "cache", null]
+        }
+      }
+    },
+    "affection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "log": { "type": "number", "minimum": 0, "maximum": 100 },
+        "crack": { "type": "number", "minimum": 0, "maximum": 100 },
+        "tilt": { "type": "number", "minimum": 0, "maximum": 100 },
+        "cache": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ap", "equipped", "tree"],
+      "properties": {
+        "ap": { "type": "integer", "minimum": 0 },
+        "equipped": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "tree": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "wallet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["currency"],
+      "properties": {
+        "currency": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "wardrobe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owned", "equipped", "presets"],
+      "properties": {
+        "owned": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "equipped": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hair",
+            "eyes",
+            "top",
+            "bottom",
+            "onepiece",
+            "shoes",
+            "headAccessory",
+            "handProp"
+          ],
+          "properties": {
+            "hair": { "type": ["string", "null"] },
+            "eyes": { "type": ["string", "null"] },
+            "top": { "type": ["string", "null"] },
+            "bottom": { "type": ["string", "null"] },
+            "onepiece": { "type": ["string", "null"] },
+            "shoes": { "type": ["string", "null"] },
+            "headAccessory": { "type": ["string", "null"] },
+            "handProp": { "type": ["string", "null"] }
+          }
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "loadout"],
+            "properties": {
+              "name": { "type": "string" },
+              "loadout": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    "homes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["furniture"],
+        "properties": {
+          "furniture": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["itemId", "x", "y", "rotation"],
+              "properties": {
+                "itemId": { "type": "string" },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "rotation": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

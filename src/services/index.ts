@@ -1,7 +1,54 @@
+import { FakeAuthService, type AuthService } from './auth';
+import { getPublicSupabaseEnv, type PublicSupabaseEnv } from './env';
+import { LocalSaveBackend, SaveManager, type SaveService } from './save';
+import { SupabaseAuthService } from './supabaseAuth';
+import { SupabaseSaveBackend } from './supabaseSave';
+
+export interface AppServices {
+  mode: 'mock' | 'supabase';
+  auth: AuthService;
+  save: SaveService;
+}
+
+/**
+ * 공개 환경변수(`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)가 모두 있으면
+ * 실제 Supabase REST 서비스를, 비어 있으면 모의 서비스를 자동 선택합니다.
+ */
+export function createAppServices(
+  env: PublicSupabaseEnv = getPublicSupabaseEnv(),
+  fetchFn?: typeof fetch,
+): AppServices {
+  if (env.isConfigured) {
+    const auth = new SupabaseAuthService({
+      url: env.url,
+      anonKey: env.anonKey,
+      fetchFn,
+    });
+    const save = new SaveManager(
+      new SupabaseSaveBackend({
+        url: env.url,
+        anonKey: env.anonKey,
+        auth,
+        fetchFn,
+      }),
+    );
+    return { mode: 'supabase', auth, save };
+  }
+
+  const auth = new FakeAuthService();
+  const save = new SaveManager(new LocalSaveBackend());
+  return { mode: 'mock', auth, save };
+}
+
+const defaultServices = createAppServices();
+
+export const authService: AuthService = defaultServices.auth;
+export const saveService: SaveService = defaultServices.save;
+
 export {
-  authService,
   FakeAuthService,
   MIN_PASSWORD_LENGTH,
+  parseRecoveryFromHash,
   validateEmail,
   validatePassword,
   type AuthError,
@@ -10,6 +57,7 @@ export {
   type AuthService,
   type AuthSession,
   type AuthUser,
+  type RecoveryTokens,
 } from './auth';
 export { getPublicSupabaseEnv, type PublicSupabaseEnv } from './env';
 export {
@@ -23,15 +71,34 @@ export {
 export {
   CENSORED_REAL_NAME,
   formatStoryLineText,
-  LocalProfileStore,
-  profileStore,
   REAL_NAME_MAX_LEN,
   REAL_NAME_MIN_LEN,
   replaceRealNameToken,
   validateRealName,
-  type ProfileStore,
-  type UserProfile,
 } from './profile';
+export {
+  applyStageResultToSave,
+  createDefaultSaveData,
+  DEFAULT_AVATAR_LOADOUT,
+  GAME_SAVE_SLOT,
+  LocalSaveBackend,
+  MAX_APPLIED_RESULT_IDS,
+  migrateSaveData,
+  SAVE_SCHEMA_VERSION,
+  SaveBackendError,
+  SaveManager,
+  type AppliedRewardsSummary,
+  type ApplyStageResultOutcome,
+  type HomeFurniturePlacement,
+  type SaveBackend,
+  type SaveData,
+  type SaveManagerOptions,
+  type SaveMutator,
+  type SaveService,
+  type SaveSyncState,
+  type SaveSyncStatus,
+  type StageRewardBase,
+} from './save';
 export {
   getPrologueScript,
   getSpeakerMeta,
@@ -44,6 +111,8 @@ export {
   type StoryScript,
   type StorySpeaker,
 } from './story';
+export { SupabaseAuthService, type SupabaseAuthConfig } from './supabaseAuth';
+export { SupabaseSaveBackend, type SupabaseSaveConfig } from './supabaseSave';
 export {
   BATTLE_PAD_RATIO,
   BATTLE_STAGE_RATIO,

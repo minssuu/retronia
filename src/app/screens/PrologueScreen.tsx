@@ -3,34 +3,27 @@ import {
   formatStoryLineText,
   getPrologueScript,
   getSpeakerMeta,
-  profileStore,
   validateRealName,
-  type AuthSession,
-  type ProfileStore,
+  type SaveData,
 } from '@/services';
 import { Button, DialogBox, GlassPanel } from '@/ui/components';
-import type { RoutePath } from '@/app/router';
 
 export interface PrologueScreenProps {
-  session: AuthSession | null;
-  store?: ProfileStore;
-  onComplete: () => void;
-  onNavigate?: (route: RoutePath) => void;
+  saveData: SaveData | null;
+  onSaveRealName: (realName: string) => void | Promise<void>;
+  onComplete: () => void | Promise<void>;
 }
 
-const FALLBACK_USER_ID = 'guest_preview_local';
-
 export function PrologueScreen({
-  session,
-  store = profileStore,
+  saveData,
+  onSaveRealName,
   onComplete,
 }: PrologueScreenProps) {
   const script = getPrologueScript();
-  const userId = session?.user.id ?? FALLBACK_USER_ID;
 
   const [lineIndex, setLineIndex] = useState(0);
   const [savedRealName, setSavedRealName] = useState<string | null>(
-    () => store.getProfile(userId).realName,
+    () => saveData?.profile.realName ?? null,
   );
   const [nameInput, setNameInput] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -45,7 +38,7 @@ export function PrologueScreen({
 
   const displayText = formatStoryLineText(currentLine.text, {
     realName: savedRealName,
-    trueEndingUnlocked: false,
+    trueEndingUnlocked: saveData?.flags.trueEndingUnlocked ?? false,
     fillBlankWith: currentLine.input === 'realName' && nameConfirmedForLine ? savedRealName : null,
   });
 
@@ -56,10 +49,10 @@ export function PrologueScreen({
       setNameError(error);
       return;
     }
-    store.setRealName(userId, nameInput);
     setSavedRealName(nameInput);
     setNameError(null);
     setNameConfirmedForLine(true);
+    void onSaveRealName(nameInput);
   };
 
   const handleNextLine = () => {
@@ -67,8 +60,7 @@ export function PrologueScreen({
 
     const nextIndex = lineIndex + 1;
     if (nextIndex >= script.lines.length) {
-      store.markPrologueSeen(userId);
-      onComplete();
+      void onComplete();
       return;
     }
 

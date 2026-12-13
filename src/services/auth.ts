@@ -7,7 +7,14 @@ export interface AuthUser {
 export interface AuthSession {
   user: AuthUser;
   accessToken: string;
+  refreshToken?: string;
   expiresAtMs: number;
+}
+
+export interface RecoveryTokens {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAtMs?: number;
 }
 
 export type AuthErrorCode =
@@ -16,12 +23,15 @@ export type AuthErrorCode =
   | 'PASSWORD_MISMATCH'
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_ALREADY_EXISTS'
+  | 'RATE_LIMITED'
+  | 'UNAUTHORIZED'
   | 'NETWORK_ERROR'
   | 'UNKNOWN';
 
 export interface AuthError {
   code: AuthErrorCode;
   message: string;
+  status?: number;
 }
 
 export type AuthResult<T> =
@@ -33,6 +43,8 @@ export interface AuthService {
   signIn(email: string, password: string): Promise<AuthResult<AuthSession>>;
   signUp(email: string, password: string): Promise<AuthResult<AuthSession>>;
   requestPasswordReset(email: string): Promise<AuthResult<{ message: string }>>;
+  updatePassword(newPassword: string, recoveryToken?: string): Promise<AuthResult<void>>;
+  refreshSession(): Promise<AuthResult<AuthSession>>;
   signOut(): Promise<AuthResult<void>>;
   getSession(): Promise<AuthSession | null>;
 }
@@ -61,21 +73,42 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
+/**
+ * Supabase 비밀번호 재설정 메일 리디렉트 해시(`#access_token=...&type=recovery`)를 파싱합니다.
+ */
+export function parseRecoveryFromHash(rawHash: string): RecoveryTokens | null {
+  const cleaned = rawHash.replace(/^#/, '');
+  if (!cleaned || cleaned.startsWith('/')) return null;
+  const params = new URLSearchParams(cleaned);
+  if (params.get('type') !== 'recovery') return null;
+  const accessToken = params.get('access_token')?.trim();
+  if (!accessToken) return null;
+  const refreshToken = params.get('refresh_token')?.trim() || undefined;
+  const expiresInSec = Number(params.get('expires_in') || 0);
+  return {
+    accessToken,
+    refreshToken,
+    expiresAtMs: expiresInSec > 0 ? Date.now() + expiresInSec * 1000 : undefined,
+  };
+}
+
 const MOCK_STORAGE_KEY = 'retronia_mock_session_v1';
 
 /**
- * 실제 Supabase 연동 전 단계용 가짜 인증 구현체.
+ * 환경변수 미설정(로컬 개발·테스트) 시 사용되는 모의 인증 구현체.
+ * - 새로고침 후 세션 유지를 위해 localStorage(폴백 sessionStorage)에 저장.
  * - 테스트 전용 오류 트리거:
- *   - `fail@retronia.test`: 로그인 실패(INVALID_CREDENTIALS)
- *   - `taken@retronia.test`: 회원가입 중복 이메일(EMAIL_ALREADY_EXISTS)
- *   - `offline@retronia.test`: 네트워크 오류(NETWORK_ERROR)
+ *   - `fail@retronia.test`: INVALID_CREDENTIALS
+ *   - `taken@retronia.test`: EMAIL_ALREADY_EXISTS
+ *   - `offline@retronia.test`: NETWORK_ERROR
+ *   - `limit@retronia.test`: RATE_LIMITED (429)
  */
 export class FakeAuthService implements AuthService {
   readonly mode = 'mock' as const;
   private delayMs: number;
   private currentSession: AuthSession | null = null;
 
-  constructor(delayMs = 450) {
+  constructor(delayMs = 350) {
     this.delayMs = delayMs;
     this.currentSession = this.readStoredSession();
   }
@@ -87,10 +120,24 @@ export class FakeAuthService implements AuthService {
     });
   }
 
+  private getStorage(): Storage | null {
+    try {
+      if (typeof localStorage !== 'undefined') return localStorage;
+    } catch {
+      // ignore
+    }
+    try {
+      if (typeof sessionStorage !== 'undefined') return sessionStorage;
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
   private readStoredSession(): AuthSession | null {
     try {
-      if (typeof sessionStorage === 'undefined') return null;
-      const raw = sessionStorage.getItem(MOCK_STORAGE_KEY);
+      const storage = this.getStorage();
+      const raw = storage?.getItem(MOCK_STORAGE_KEY);
       if (!raw) return null;
       return JSON.parse(raw) as AuthSession;
     } catch {
@@ -101,14 +148,15 @@ export class FakeAuthService implements AuthService {
   private persistSession(session: AuthSession | null): void {
     this.currentSession = session;
     try {
-      if (typeof sessionStorage === 'undefined') return;
+      const storage = this.getStorage();
+      if (!storage) return;
       if (session) {
-        sessionStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(session));
+        storage.setItem(MOCK_STORAGE_KEY, JSON.stringify(session));
       } else {
-        sessionStorage.removeItem(MOCK_STORAGE_KEY);
+        storage.removeItem(MOCK_STORAGE_KEY);
       }
     } catch {
-      // Ignore storage quota or privacy mode errors
+      // Ignore storage errors
     }
   }
 
@@ -121,6 +169,7 @@ export class FakeAuthService implements AuthService {
         createdAt: new Date(now).toISOString(),
       },
       accessToken: `mock_token_${now}`,
+      refreshToken: `mock_refresh_${now}`,
       expiresAtMs: now + 3600_000,
     };
   }
@@ -198,6 +247,17 @@ export class FakeAuthService implements AuthService {
 
     await this.wait();
 
+    if (email.trim().toLowerCase() === 'limit@retronia.test') {
+      return {
+        ok: false,
+        error: {
+          code: 'RATE_LIMITED',
+          status: 429,
+          message: '재설정 메일 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
+        },
+      };
+    }
+
     return {
       ok: true,
       data: {
@@ -206,14 +266,39 @@ export class FakeAuthService implements AuthService {
     };
   }
 
+  async updatePassword(newPassword: string): Promise<AuthResult<void>> {
+    const err = validatePassword(newPassword);
+    if (err) {
+      return { ok: false, error: { code: 'WEAK_PASSWORD', message: err } };
+    }
+    await this.wait();
+    return { ok: true, data: undefined };
+  }
+
+  async refreshSession(): Promise<AuthResult<AuthSession>> {
+    if (!this.currentSession) {
+      return {
+        ok: false,
+        error: { code: 'UNAUTHORIZED', message: '로그인 세션이 없어요.' },
+      };
+    }
+    const refreshed: AuthSession = {
+      ...this.currentSession,
+      expiresAtMs: Date.now() + 3600_000,
+    };
+    this.persistSession(refreshed);
+    return { ok: true, data: refreshed };
+  }
+
   async signOut(): Promise<AuthResult<void>> {
     this.persistSession(null);
     return { ok: true, data: undefined };
   }
 
   async getSession(): Promise<AuthSession | null> {
+    if (!this.currentSession) {
+      this.currentSession = this.readStoredSession();
+    }
     return this.currentSession;
   }
 }
-
-export const authService: AuthService = new FakeAuthService();
