@@ -1,0 +1,145 @@
+/**
+ * RETRONiA 웹앱 ↔ 게임 모듈 약속 (GAME_INTERFACE v0.1)
+ * 수정 책임: Claude. 변경이 필요하면 인계 메모로 요청.
+ * 단위: 시간 ms, 길이 내부 px, 속도 px/s, 확률 0~1, 배율 1.0 = 100%.
+ * 이 파일은 타입만 담는다. 다른 파일을 import 하지 않는다.
+ */
+
+export const GAME_INTERFACE_VERSION = '0.1.0';
+
+/* ───────── 식별자 ───────── */
+
+export type CharacterId = 'lucid' | 'log' | 'crack' | 'tilt' | 'cache' | 'null_boss';
+export type CompanionId = 'log' | 'crack' | 'tilt' | 'cache';
+
+/** 소문자_밑줄 문자열. 예: 'stage_1_1' */
+export type StageId = string;
+
+/* ───────── 시작 옵션 ───────── */
+
+export type AvatarSlot =
+  | 'hair'
+  | 'eyes'
+  | 'top'
+  | 'bottom'
+  | 'onepiece' // 상의·하의를 대체. 장착 시 top·bottom 은 그리지 않는다.
+  | 'shoes'
+  | 'headAccessory'
+  | 'handProp';
+
+/** 슬롯별 장착 파츠 ID. 비어 있으면 null. 예: { hair: 'hair_bob_black', onepiece: 'onepiece_white' } */
+export type AvatarLoadout = Record<AvatarSlot, string | null>;
+
+export interface GameStartOptions {
+  stageId: StageId;
+  /** 동행 동료. 버튼으로 불러낼 수 있는 순서. 1-1 시작 시점에는 빈 배열일 수 있다. */
+  companions: CompanionId[];
+  avatar: AvatarLoadout;
+  /** 웹앱이 불러온 실행 데이터(data/*.json). 게임은 fetch 하지 않는다. */
+  data: GameDataBundle;
+  /** 정적 에셋 기준 경로. 예: '/retronia/assets/game/' */
+  assetBaseUrl: string;
+  /** 재현 가능한 난수용. 테스트에서 고정. */
+  seed?: number;
+  /** 이미 본 이벤트 ID 목록(튜토리얼 재표시 방지 등). */
+  seenEventIds?: string[];
+  debug?: boolean;
+}
+
+/** data/ 폴더의 JSON 들. 형식은 docs/02_rules·03_data 명세를 따른다. v0.1 에서는 느슨하게 둔다. */
+export interface GameDataBundle {
+  testValues?: unknown;
+  characters?: unknown;
+  enemies?: unknown;
+  skills?: unknown;
+  stage?: unknown;
+  events?: unknown;
+}
+
+/* ───────── 입력 ───────── */
+
+export type ButtonId = 'jump' | 'dash' | 'attack' | 'skill1' | 'skill2' | 'skill3' | 'buff';
+
+export type InputCommand =
+  /** 스틱. x, y 는 -1~1, 데드존 처리는 웹앱이 하고 0 은 정지. */
+  | { kind: 'axis'; x: number; y: number }
+  /**
+   * 버튼. press 는 눌림, release 는 정상 뗌, cancel 은 손가락이 버튼 밖으로
+   * 나가거나 터치가 취소됨(효과 없이 해제).
+   */
+  | { kind: 'button'; button: ButtonId; phase: 'press' | 'release' | 'cancel' };
+
+/* ───────── 게임 인스턴스 ───────── */
+
+export type PauseReason = 'user' | 'hidden' | 'blur' | 'dialogue' | 'menu';
+
+export interface GameInstance {
+  /** 에셋 로드 후 'ready' 이벤트. 그 뒤 start() 로 진행 시작. */
+  start(): void;
+  pause(reason: PauseReason): void;
+  resume(): void;
+  /** 렌더 영역 크기 변경(CSS px). 내부 해상도 변환은 게임이 처리. */
+  resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void;
+  input(command: InputCommand): void;
+  /** 대화가 끝났음을 알림. 'dialogue' 이벤트의 requestId 를 그대로 돌려준다. */
+  dialogueDone(requestId: string): void;
+  /** 리스너·타이머·캔버스 정리. 호출 후 인스턴스는 재사용하지 않는다. */
+  destroy(): void;
+  on<K extends GameEventName>(name: K, handler: (event: GameEventMap[K]) => void): () => void;
+}
+
+/** 게임 모듈이 내보내는 진입 함수의 형태. 구현은 src/game/ (Codex). */
+export type CreateGame = (container: HTMLElement, options: GameStartOptions) => GameInstance;
+
+/* ───────── 게임 → 웹앱 이벤트 ───────── */
+
+export interface HudSnapshot {
+  lucid: { hp: number; hpMax: number };
+  companions: Array<{ id: CompanionId; hp: number; hpMax: number; onField: boolean }>;
+  /** 버튼별 남은 재사용 대기시간. 0 이면 사용 가능. */
+  cooldowns: Record<ButtonId, { remainingMs: number; totalMs: number }>;
+  /** 지금 누를 수 없는 버튼(동료 없음, 대화 중 등). 웹앱은 흐리게 표시. */
+  disabledButtons: ButtonId[];
+  /** 버튼 아이콘 색에 쓸 현재 출격 동료. 없으면 null. */
+  activeCompanion: CompanionId | null;
+  stageProgress: number; // 0~1
+}
+
+export interface DialogueRequest {
+  requestId: string;
+  /** docs/06_story 의 대본 ID. 웹앱이 대본을 찾아 DialogBox 로 재생. */
+  scriptId: string;
+}
+
+export type StageOutcome = 'clear' | 'fail' | 'quit';
+
+export interface StageResult {
+  /** 결과 1건마다 고유. 웹앱은 같은 resultId 를 두 번 반영하지 않는다. */
+  resultId: string;
+  stageId: StageId;
+  outcome: StageOutcome;
+  elapsedMs: number;
+  /** clear 일 때만. 값은 data 기준이며 게임은 계산만, 저장은 웹앱. */
+  rewards?: {
+    currency: number;
+    ap: number;
+    affection: Partial<Record<CompanionId, number>>;
+    itemIds: string[];
+  };
+  /** 진행 중 본 이벤트(튜토리얼 등). 웹앱이 세이브에 합친다. */
+  seenEventIds: string[];
+  /** clear 로 새로 합류한 동료. */
+  joinedCompanions: CompanionId[];
+}
+
+export interface GameEventMap {
+  ready: { stageId: StageId };
+  paused: { reason: PauseReason };
+  resumed: Record<string, never>;
+  hud: HudSnapshot; // 값이 바뀔 때만, 최대 초당 10회
+  dialogue: DialogueRequest; // 게임은 스스로 'dialogue' 사유로 정지하고 dialogueDone 을 기다린다
+  result: StageResult; // 스테이지당 정확히 1회
+  error: { code: string; message: string; fatal: boolean };
+}
+
+export type GameEventName = keyof GameEventMap;
