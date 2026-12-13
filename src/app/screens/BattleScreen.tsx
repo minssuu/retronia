@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import combatData from '@data/combat.json';
+import stage11Data from '@data/stages/stage_1_1.json';
 import testValuesData from '@data/test-values.json';
 import { createGame } from '@/game';
+import {
+  formatStoryLineText,
+  getSpeakerMeta,
+  getStoryScript,
+  type StoryScript,
+} from '@/services';
 import type {
   AvatarLoadout,
   ButtonId,
   CreateGame,
   GameInstance,
   GameStartOptions,
+  HintEvent,
   HudSnapshot,
   InputCommand,
   PauseReason,
@@ -18,6 +26,7 @@ import {
   BottomSheet,
   Button,
   ConfirmModal,
+  DialogBox,
   GlassPanel,
   type BattlePadCooldowns,
 } from '@/ui/components';
@@ -37,6 +46,12 @@ export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
 export interface BattleScreenProps {
   onNavigate: (route: RoutePath) => void;
   createGameFn?: CreateGame;
+}
+
+interface ActiveBattleDialogue {
+  requestId: string;
+  script: StoryScript;
+  lineIndex: number;
 }
 
 function mapHudCooldowns(hud: HudSnapshot | null): BattlePadCooldowns {
@@ -74,6 +89,8 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
 
   const [sessionKey, setSessionKey] = useState(0);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [activeHint, setActiveHint] = useState<HintEvent | null>(null);
+  const [activeDialogue, setActiveDialogue] = useState<ActiveBattleDialogue | null>(null);
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
@@ -93,6 +110,7 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
       data: {
         testValues: testValuesData,
         combat: combatData,
+        stage: stage11Data,
       },
       assetBaseUrl: `${normalizedBase}assets/game/`,
     };
@@ -123,6 +141,28 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
       game.on('hud', (snapshot) => {
         setHud(snapshot);
       }),
+      game.on('hint', (hint) => {
+        setActiveHint((prev) => {
+          if (hint.show) return hint;
+          if (!prev || prev.hintId === hint.hintId || prev.target === hint.target) {
+            return null;
+          }
+          return prev;
+        });
+      }),
+      game.on('dialogue', (request) => {
+        const script = getStoryScript(request.scriptId);
+        if (!script || script.lines.length === 0) {
+          console.warn(`[BattleScreen] 알 수 없는 scriptId입니다: ${request.scriptId}`);
+          game.dialogueDone(request.requestId);
+          return;
+        }
+        setActiveDialogue({
+          requestId: request.requestId,
+          script,
+          lineIndex: 0,
+        });
+      }),
       game.on('result', (result) => {
         if (processedResultIdsRef.current.has(result.resultId)) {
           return;
@@ -130,6 +170,8 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
         processedResultIdsRef.current.add(result.resultId);
         setPauseReason(null);
         setExitModalOpen(false);
+        setActiveDialogue(null);
+        setActiveHint(null);
         setStageResult(result);
       }),
       game.on('error', (err) => {
@@ -183,7 +225,7 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
   }, []);
 
   const handlePauseClick = () => {
-    if (stageResult || fatalError) return;
+    if (stageResult || fatalError || activeDialogue) return;
     gameRef.current?.pause('user');
     setPauseReason((prev) => prev ?? 'user');
   };
@@ -207,9 +249,23 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
     }
   };
 
+  const handleDialogueNext = () => {
+    if (!activeDialogue) return;
+    const nextIdx = activeDialogue.lineIndex + 1;
+    if (nextIdx < activeDialogue.script.lines.length) {
+      setActiveDialogue({ ...activeDialogue, lineIndex: nextIdx });
+      return;
+    }
+    const doneRequestId = activeDialogue.requestId;
+    setActiveDialogue(null);
+    gameRef.current?.dialogueDone(doneRequestId);
+  };
+
   const handleRetry = () => {
     setStageResult(null);
     setHud(null);
+    setActiveHint(null);
+    setActiveDialogue(null);
     setPauseReason(null);
     setFatalError(null);
     setExitModalOpen(false);
@@ -218,15 +274,30 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
 
   const padCooldowns = useMemo(() => mapHudCooldowns(hud), [hud]);
   const disabledButtons = hud?.disabledButtons ?? [];
+  const lockedButtons = hud?.lockedButtons ?? [];
   const activeCompanion = hud ? hud.activeCompanion : 'log';
   const hp = hud ? hud.lucid.hp : 100;
   const hpMax = hud ? Math.max(1, hud.lucid.hpMax) : 100;
   const hpPercent = Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)));
+  const currencyGained = hud?.currencyGained;
+
+  const dialogueLine = activeDialogue
+    ? activeDialogue.script.lines[activeDialogue.lineIndex] ?? null
+    : null;
+  const dialogueMeta = dialogueLine ? getSpeakerMeta(dialogueLine.speaker) : null;
 
   const showPauseOverlay =
-    pauseReason !== null && !exitModalOpen && stageResult === null && fatalError === null;
+    pauseReason !== null &&
+    !exitModalOpen &&
+    activeDialogue === null &&
+    stageResult === null &&
+    fatalError === null;
   const padPaused =
-    pauseReason !== null || exitModalOpen || stageResult !== null || fatalError !== null;
+    pauseReason !== null ||
+    exitModalOpen ||
+    activeDialogue !== null ||
+    stageResult !== null ||
+    fatalError !== null;
 
   const resultTitle =
     stageResult?.outcome === 'clear'
@@ -237,12 +308,23 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
 
   return (
     <main className="rt-battle-screen" aria-label="전투 화면">
-      <section className="rt-battle-stage" aria-label="전투 게임 화면 영역 (58%)">
+      <section
+        className={`rt-battle-stage ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
+        aria-label="전투 게임 화면 영역 (58%)"
+      >
         <div
           ref={canvasHostRef}
           className="rt-battle-stage__canvas-host"
           data-testid="battle-canvas-host"
         />
+
+        {dialogueLine?.effect && (
+          <div
+            key={`${activeDialogue?.requestId}-${activeDialogue?.lineIndex}-${dialogueLine.effect}`}
+            className={`rt-story-fx rt-story-fx--${dialogueLine.effect}`}
+            aria-hidden="true"
+          />
+        )}
 
         <header className="rt-battle-stage__hud">
           <Button
@@ -265,7 +347,7 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
             </svg>
           </Button>
 
-          <GlassPanel variant="pill" padding="6px 12px" className="rt-battle-hp-pill">
+          <GlassPanel variant="pill" padding="6px 10px" className="rt-battle-hp-pill">
             <span className="rt-battle-hp-pill__heart" aria-hidden="true">
               ♥
             </span>
@@ -282,9 +364,33 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
             <span className="rt-mono rt-battle-hp-pill__val">
               {hp}/{hpMax}
             </span>
+            {typeof currencyGained === 'number' && (
+              <span
+                className="rt-battle-currency rt-mono"
+                data-testid="battle-currency-gained"
+                aria-label={`획득 재화 ${currencyGained}`}
+              >
+                <span className="rt-battle-currency__coin" aria-hidden="true" />
+                {currencyGained}
+              </span>
+            )}
             <span className="rt-pixel rt-battle-hp-pill__stage">1-1</span>
           </GlassPanel>
         </header>
+
+        {activeDialogue && dialogueLine && dialogueMeta && (
+          <div className="rt-battle-dialogue-layer" data-testid="battle-dialogue-layer">
+            <DialogBox
+              key={`${activeDialogue.requestId}-${activeDialogue.lineIndex}`}
+              speakerName={dialogueMeta.name}
+              speakerColor={dialogueMeta.color}
+              tone={dialogueMeta.tone}
+              expression={dialogueLine.expression}
+              text={formatStoryLineText(dialogueLine.text, { trueEndingUnlocked: false })}
+              onNext={handleDialogueNext}
+            />
+          </div>
+        )}
 
         <div className="rt-battle-stage__sep" aria-hidden="true" />
       </section>
@@ -294,6 +400,9 @@ export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleSc
           companionId={activeCompanion}
           cooldowns={padCooldowns}
           disabledButtons={disabledButtons}
+          lockedButtons={lockedButtons}
+          buff={hud?.buff ?? null}
+          activeHint={activeDialogue ? null : activeHint}
           paused={padPaused}
           onInput={handlePadInput}
         />

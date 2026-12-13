@@ -185,61 +185,6 @@ function AppBottomNavigation({
   );
 }
 
-export function PrologueScreen({ onNavigate }: SharedScreenProps) {
-  const [step, setStep] = useState(0);
-  const placeholders = [
-    {
-      speaker: '시스템',
-      color: '#3DF2FF',
-      text: '[프롤로그 자리 표시용 1/2] 정식 프롤로그 대본과 본명 입력 순서는 Claude 제공 후 연결됩니다.',
-    },
-    {
-      speaker: COMPANION_NAMES.log,
-      color: COMPANION_COLORS.log,
-      text: '[프롤로그 자리 표시용 2/2] 완료 후 1-1 전투 튜토리얼 또는 메인홈으로 이동할 수 있습니다.',
-    },
-  ];
-  const current = placeholders[step] ?? placeholders[0]!;
-
-  return (
-    <main className="rt-screen" aria-label="프롤로그 화면">
-      <div className="rt-app-grid-bg" aria-hidden="true" />
-      <header className="rt-screen__topbar">
-        <span className="rt-badge rt-mono">PROLOGUE · SHELL</span>
-        <Button variant="ghost" onClick={() => onNavigate('/home')}>
-          메인홈으로
-        </Button>
-      </header>
-
-      <div className="rt-screen__scroll">
-        <GlassPanel hudCorners padding="20px">
-          <p className="rt-section-title">프롤로그 자리 표시용</p>
-          <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--rt-text-secondary)' }}>
-            첫 로그인 시 1회 재생되는 프롤로그(독백 → 로그 등장 → 본명 입력 → 외형 확인 → 1-1 연결) 영역입니다.
-          </p>
-          <div className="rt-chip-row">
-            <Button variant="primary" onClick={() => onNavigate('/battle')}>
-              1-1 전투 셸 이동
-            </Button>
-            <Button variant="default" onClick={() => onNavigate('/home')}>
-              메인홈 이동
-            </Button>
-          </div>
-        </GlassPanel>
-
-        <div style={{ marginTop: 'auto', paddingTop: 24 }}>
-          <DialogBox
-            speakerName={current.speaker}
-            speakerColor={current.color}
-            text={current.text}
-            onNext={() => setStep((prev) => (prev + 1) % placeholders.length)}
-          />
-        </div>
-      </div>
-    </main>
-  );
-}
-
 export function HomeScreen({ session, onNavigate, onSignOut, isDev }: SharedScreenProps) {
   const [companion, setCompanion] = useState<CompanionId>('log');
   const companions: CompanionId[] = ['log', 'crack', 'cache', 'tilt'];

@@ -3,29 +3,29 @@ import type { CreateGame } from '@/shared/game-interface';
 import {
   authService,
   exitFullscreenIfActive,
+  profileStore,
   type AuthService,
   type AuthSession,
+  type ProfileStore,
 } from '@/services';
 import { OrientationGuard, ToastProvider } from '@/ui/components';
 import { useHashRouter } from './router';
 import { LoginScreen } from './screens/LoginScreen';
-import {
-  HomeScreen,
-  PrologueScreen,
-  StoryMapScreen,
-  WardrobeScreen,
-} from './screens/PlaceholderScreens';
+import { PrologueScreen } from './screens/PrologueScreen';
+import { HomeScreen, StoryMapScreen, WardrobeScreen } from './screens/PlaceholderScreens';
 import { BattleScreen } from './screens/BattleScreen';
 import { DevPreviewScreen } from './screens/DevPreviewScreen';
 
 export interface AppProps {
   service?: AuthService;
+  profiles?: ProfileStore;
   isDev?: boolean;
   createGameFn?: CreateGame;
 }
 
 export function App({
   service = authService,
+  profiles = profileStore,
   isDev = import.meta.env.DEV,
   createGameFn,
 }: AppProps) {
@@ -44,9 +44,10 @@ export function App({
     };
   }, [service]);
 
-  const handleAuthenticated = (nextSession: AuthSession, isNewAccount: boolean) => {
+  const handleAuthenticated = (nextSession: AuthSession, _isNewAccount: boolean) => {
     setSession(nextSession);
-    navigate(isNewAccount ? '/prologue' : '/home');
+    const profile = profiles.getProfile(nextSession.user.id);
+    navigate(profile.prologueSeen ? '/home' : '/prologue');
   };
 
   const handleSignOut = () => {
@@ -70,9 +71,9 @@ export function App({
         {route === '/prologue' && (
           <PrologueScreen
             session={session}
+            store={profiles}
+            onComplete={() => navigate('/battle')}
             onNavigate={navigate}
-            onSignOut={handleSignOut}
-            isDev={isDev}
           />
         )}
         {route === '/home' && (

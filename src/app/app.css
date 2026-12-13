@@ -302,6 +302,162 @@
   flex: none;
 }
 
+.rt-battle-currency {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(242, 193, 78, 0.14);
+  border: 1px solid rgba(242, 193, 78, 0.4);
+  color: #ffd97d;
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+}
+
+.rt-battle-currency__coin {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #f2c14e 65%, #9a6510);
+}
+
+.rt-battle-dialogue-layer {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+}
+
+/* ===== Prologue & Story Effects ===== */
+.rt-prologue__bg {
+  position: absolute;
+  inset: 0;
+  transition: background 700ms ease, opacity 700ms ease;
+}
+
+.rt-prologue--dark .rt-prologue__bg {
+  background: radial-gradient(70% 50% at 50% 45%, rgba(25, 32, 58, 0.35), #020308 80%);
+}
+
+.rt-prologue--castle .rt-prologue__bg {
+  background:
+    radial-gradient(90% 55% at 50% 25%, rgba(242, 193, 78, 0.16), transparent 65%),
+    radial-gradient(80% 60% at 20% 80%, rgba(61, 242, 255, 0.12), transparent 60%),
+    linear-gradient(180deg, #0c1326 0%, #090e1c 100%);
+}
+
+.rt-prologue__stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+}
+
+.rt-prologue__bottom {
+  position: relative;
+  z-index: 3;
+  padding: 0 16px calc(var(--safe-bottom) + 24px);
+}
+
+.rt-realname-card {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.rt-realname-card__preview {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--rt-text-primary);
+}
+
+.rt-story-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.rt-story-fx--glitch {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 62, 138, 0.12) 0 2px,
+    rgba(61, 242, 255, 0.08) 2px 4px,
+    transparent 4px 12px
+  );
+  animation: rt-fx-glitch-flash 320ms steps(2) 2;
+}
+
+.rt-story-fx--alarm {
+  background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(255, 48, 86, 0.36) 100%);
+  animation: rt-fx-alarm-pulse 950ms ease-in-out infinite;
+}
+
+.rt-story-fx--flash {
+  background: rgba(230, 252, 255, 0.9);
+  animation: rt-fx-flash-fade 650ms ease-out forwards;
+}
+
+.rt-prologue--fx-shake {
+  animation: rt-fx-shake 340ms ease-in-out;
+}
+
+@keyframes rt-fx-glitch-flash {
+  0% {
+    opacity: 0.95;
+    transform: translateX(-3px);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateX(3px);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rt-fx-alarm-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes rt-fx-flash-fade {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rt-fx-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-5px, 2px);
+  }
+  40% {
+    transform: translate(5px, -2px);
+  }
+  60% {
+    transform: translate(-3px, 1px);
+  }
+  80% {
+    transform: translate(3px, -1px);
+  }
+}
+
 .rt-battle-overlay {
   position: absolute;
   inset: 0;

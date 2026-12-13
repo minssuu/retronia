@@ -1,0 +1,74 @@
+import prologueData from '@data/story/prologue.json';
+import stage11StoryData from '@data/story/stage_1_1.json';
+import { COMPANION_COLORS, TOKENS } from '@/ui/tokens';
+
+export type StorySpeaker =
+  | 'lucid'
+  | 'log'
+  | 'crack'
+  | 'cache'
+  | 'tilt'
+  | 'null_boss'
+  | 'system'
+  | 'narration';
+
+export type StoryExpression = 'default' | 'smile' | 'surprised' | 'serious';
+export type StoryEffect = 'glitch' | 'alarm' | 'shake' | 'flash';
+export type StoryInputKind = 'realName';
+
+export interface StoryLine {
+  speaker: StorySpeaker;
+  text: string;
+  expression?: StoryExpression;
+  effect?: StoryEffect;
+  input?: StoryInputKind;
+}
+
+export interface StoryScript {
+  background?: string;
+  next?: string;
+  lines: StoryLine[];
+}
+
+interface StoryFile {
+  version: string;
+  scripts: Record<string, StoryScript>;
+}
+
+export interface SpeakerDisplayMeta {
+  name: string | null;
+  color: string;
+  tone: 'default' | 'system' | 'narration' | 'glitch';
+}
+
+const SPEAKER_META: Record<StorySpeaker, SpeakerDisplayMeta> = {
+  lucid: { name: '루시드', color: TOKENS.color.lucid, tone: 'default' },
+  log: { name: '로그', color: COMPANION_COLORS.log, tone: 'default' },
+  crack: { name: '크랙', color: COMPANION_COLORS.crack, tone: 'default' },
+  cache: { name: '캐시', color: COMPANION_COLORS.cache, tone: 'default' },
+  tilt: { name: '틸트', color: COMPANION_COLORS.tilt, tone: 'default' },
+  null_boss: { name: 'NULL', color: '#FF3E8A', tone: 'glitch' },
+  system: { name: null, color: TOKENS.color.accentCyan, tone: 'system' },
+  narration: { name: null, color: TOKENS.color.textSecondary, tone: 'narration' },
+};
+
+export function getSpeakerMeta(speaker: StorySpeaker): SpeakerDisplayMeta {
+  return SPEAKER_META[speaker] ?? SPEAKER_META.narration;
+}
+
+const ALL_SCRIPTS: Record<string, StoryScript> = {
+  ...(prologueData as unknown as StoryFile).scripts,
+  ...(stage11StoryData as unknown as StoryFile).scripts,
+};
+
+export function getStoryScript(scriptId: string): StoryScript | null {
+  return ALL_SCRIPTS[scriptId] ?? null;
+}
+
+export function getPrologueScript(): StoryScript {
+  const script = getStoryScript('prologue');
+  if (!script) {
+    throw new Error('prologue.json에서 "prologue" 대본을 찾을 수 없습니다.');
+  }
+  return script;
+}

@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateStageMetrics,
   FakeAuthService,
+  formatStoryLineText,
+  LocalProfileStore,
+  replaceRealNameToken,
   validateEmail,
   validatePassword,
+  validateRealName,
 } from '@/services';
 
 describe('viewport stage pixel metrics', () => {
@@ -54,5 +58,42 @@ describe('FakeAuthService & validators', () => {
 
     const reset = await auth.requestPasswordReset('lucid@retronia.app');
     expect(reset.ok).toBe(true);
+  });
+});
+
+describe('realName validation, {realName} censorship, and LocalProfileStore', () => {
+  it('accepts only Hangul syllables (가-힣) length 1..6', () => {
+    expect(validateRealName('')).toBeTruthy();
+    expect(validateRealName('ㄱㄴㄷ')).toBeTruthy();
+    expect(validateRealName('Lucid')).toBeTruthy();
+    expect(validateRealName('인선1')).toBeTruthy();
+    expect(validateRealName('인 선')).toBeTruthy();
+    expect(validateRealName('가나다라마바사')).toBeTruthy(); // 7 chars
+
+    expect(validateRealName('별')).toBeNull(); // 1 char
+    expect(validateRealName('인선')).toBeNull(); // 2 chars
+    expect(validateRealName('가나다라마바')).toBeNull(); // 6 chars
+  });
+
+  it('replaces {realName} with ■■■ by default and supports future trueEndingUnlocked flag', () => {
+    expect(replaceRealNameToken('…찾았다, {realName}.', '인선')).toBe('…찾았다, ■■■.');
+    expect(replaceRealNameToken('…찾았다, {realName}.', null)).toBe('…찾았다, ■■■.');
+    expect(replaceRealNameToken('…찾았다, {realName}.', '인선', true)).toBe('…찾았다, 인선.');
+
+    expect(
+      formatStoryLineText('내 이름은 ___인데..?', { fillBlankWith: '인선' }),
+    ).toBe('내 이름은 인선인데..?');
+  });
+
+  it('persists realName and prologueSeen per user', () => {
+    const store = new LocalProfileStore();
+    store.resetProfile('u1');
+    expect(store.getProfile('u1').prologueSeen).toBe(false);
+    expect(store.getProfile('u1').realName).toBeNull();
+
+    store.setRealName('u1', '인선');
+    store.markPrologueSeen('u1');
+    expect(store.getProfile('u1').realName).toBe('인선');
+    expect(store.getProfile('u1').prologueSeen).toBe(true);
   });
 });
