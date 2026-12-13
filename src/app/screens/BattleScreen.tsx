@@ -33,6 +33,7 @@ import {
   BattleMinimap,
   BattlePad,
   BattleTopBar,
+  useKeyboardControls,
   BottomSheet,
   Button,
   DialogBox,
@@ -349,6 +350,8 @@ export function BattleScreen({
     activeDialogue !== null ||
     stageResult !== null ||
     fatalError !== null;
+  // PC 테스트용 키보드 조작 (화살표·Alt·Ctrl·A/S/D·F)
+  useKeyboardControls(handlePadInput, !padPaused);
 
   const resultTitle =
     stageResult?.outcome === 'clear'

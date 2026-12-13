@@ -11,3 +11,4 @@ export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './Glas
 export { OrientationGuard, shouldShowOrientationGuard, type OrientationCheckInput } from './OrientationGuard';
 export { TabBar, type TabBarItem, type TabBarProps } from './TabBar';
 export { Toast, ToastProvider, useToast, type ToastProps, type ToastTone } from './Toast';
+export { createKeyboardControls, useKeyboardControls, KEY_BINDINGS } from './battleKeyboard';
