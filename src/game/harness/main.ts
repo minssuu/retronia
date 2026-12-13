@@ -1,3 +1,4 @@
+import level from '../../../data/stages/stage_1_1.json'
 import combat from '../../../data/combat.json'
 import type { World } from '../world'
 import testValues from '../../../data/test-values.json'
@@ -9,8 +10,16 @@ const stage = element('stage')
 const status = element('status')
 let end = () => {}
 
+let campaign = true
+const info = element('info')
+const resume = element('resume')
 function start() {
   end()
+  element('mode').textContent = campaign ? '평지 실행' : '1-1 실행'
+  element('spawn').toggleAttribute('disabled', campaign)
+  element('heal').toggleAttribute('disabled', campaign)
+  let dialogue: string | undefined
+  let hint = ''
   let unbind = () => {}
   let from = 0
   let frames = 0
@@ -32,13 +41,14 @@ function start() {
     }
   }
   const game = mount(stage, {
-    stageId: 'module_b', companions: ['log'], debug: true, data: { testValues, combat }, assetBaseUrl: '',
+    stageId: campaign ? level.stageId : 'module_b', companions: ['log'], debug: true, assetBaseUrl: '',
+    data: { testValues, combat, stage: campaign ? level : undefined },
     avatar: { eyes: null, hair: null, top: null, bottom: null, shoes: null,
       onepiece: null, headAccessory: null, handProp: null },
   }, (world, time) => {
     if (!current) {
       current = world
-      spawn(world)
+      if (!campaign) spawn(world)
     }
     if (!from) from = time
     else frames++
@@ -49,6 +59,12 @@ function start() {
     }
     if (time - last < 50) return
     last = time
+    if (world.stage) {
+      const enemies = world.enemies.filter(e => e.hp).map(e => Math.round(e.x) + '(' + e.hp + ')')
+      const locked = world.hud().lockedButtons!.join(' ')
+      info.textContent = '1-1 · ' + Math.floor(world.x / level.length * 100) + '% · ' + hint
+        + '\n잠금 ' + (locked || '없음') + '\n적 x(HP) ' + (enemies.join(' ') || '없음')
+    }
     const pos = (p: { x: number; y: number }) => Math.round(p.x) + ',' + Math.round(p.y)
     const seconds = (ms: number) => (Math.max(ms, 0) / 1000).toFixed(1)
     const cooldowns = Object.entries(world.readyAt).filter(([, t]) => t > world.time)
@@ -71,9 +87,19 @@ function start() {
     unbind = controls(element('stick'), element('buttons'), game.input)
   }
   game.on('ready', () => { bind(); game.start() })
+  game.on('hint', e => { hint = e.show ? e.text : '' })
+  game.on('dialogue', e => {
+    dialogue = e.requestId
+    resume.textContent = '대화 계속'
+    status.textContent = '대화 · ' + e.scriptId
+  })
   game.on('result', result => {
     unbind()
-    status.textContent = '실패 · HP 0 · ' + result.elapsedMs + 'ms · 새 시작으로 재도전'
+    info.textContent = ''
+    status.textContent = result.rewards
+      ? '클리어 · 재화 ' + result.rewards.currency + ' · AP ' + result.rewards.ap
+        + ' · 로그 호감도 +' + result.rewards.affection.log + '\n합류 ' + result.joinedCompanions.join(', ')
+      : '실패 · HP 0 · ' + result.elapsedMs + 'ms · 새 시작으로 재도전'
   })
   game.on('error', e => { status.textContent = e.message })
   game.on('paused', e => {
@@ -82,7 +108,14 @@ function start() {
   })
   game.on('resumed', bind)
   element('pause').onclick = () => game.pause('user')
-  element('resume').onclick = game.resume
+  resume.onclick = () => {
+    if (!dialogue) return game.resume()
+    const id = dialogue
+    dialogue = undefined
+    resume.textContent = '계속'
+    status.textContent = '대화 종료 · 정지 중이면 계속을 눌러 재개'
+    game.dialogueDone(id)
+  }
   end = () => {
     unbind()
     observer.disconnect()
@@ -92,10 +125,13 @@ function start() {
     boxes.setAttribute('aria-pressed', 'false')
     boxes.onclick = element('heal').onclick = element('spawn').onclick = null
     element('pause').onclick = element('resume').onclick = null
+    info.textContent = ''
+    resume.textContent = '계속'
     status.textContent = '종료'
     end = () => {}
   }
 }
+element('mode').onclick = () => { campaign = !campaign; start() }
 element('start').onclick = start
 element('end').onclick = () => end()
 start()
