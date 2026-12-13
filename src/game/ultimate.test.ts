@@ -126,21 +126,27 @@ it('원거리 탄은 다음 행동과 무관하게 원거리 적중 SP를 준다
 it('미니맵은 웨이브·현재 벽·끝과 카메라 및 동료·적 위치를 반영한다', () => {
   const stage = new Stage(level, level.triggers.map(t => t.id))
   const w = new World(data, combat, 'log', stage)
-  expect(w.hud().minimap).toMatchObject({ length: 2600, lucidX: 80, companionX: 44,
-    view: { left: 0, right: 384 }, enemies: [] })
-  w.x = 800
+  const waveTriggers = level.triggers.filter(t => t.actions.some(a => a.type === 'wave'))
+  const w1X = waveTriggers[0]!.x
+  expect(w.hud().minimap).toMatchObject({
+    length: level.length, lucidX: level.playerStartX,
+    companionX: level.playerStartX - combat.companion.followBehindX,
+    view: { left: 0, right: 384 }, enemies: [],
+  })
+  w.x = w1X
   w.advance(5)
   const map = w.hud().minimap!
-  expect(map.view).toEqual({ left: 648, right: 1032 })
-  expect(map.enemies).toEqual([950])
-  expect(map.markers.filter(m => m.kind === 'wave').map(m => m.x)).toEqual([800, 1200, 1700, 2100])
-  expect(map.markers).toContainEqual({ kind: 'gate', x: 1000, cleared: false })
+  const expectedLeft = Math.round(w1X - 384 / 2 + data.view.cameraLeadX)
+  expect(map.view).toEqual({ left: expectedLeft, right: expectedLeft + 384 })
+  expect(map.enemies).toEqual(level.waves.w1.enemies.map(e => e.x))
+  expect(map.markers.filter(m => m.kind === 'wave').map(m => m.x)).toEqual(waveTriggers.map(t => t.x))
+  expect(map.markers).toContainEqual({ kind: 'gate', x: level.waves.w1.gateX, cleared: false })
   w.enemies[0]!.hit(w, 40)
   w.advance(400)
   const after = w.hud().minimap!
   expect(after.enemies).toEqual([])
   expect(after.markers.some(m => m.kind === 'gate')).toBe(false)
-  expect(after.markers).toContainEqual({ kind: 'wave', x: 800, cleared: true })
-  expect(after.markers).toContainEqual({ kind: 'goal', x: 2600, cleared: false })
+  expect(after.markers).toContainEqual({ kind: 'wave', x: w1X, cleared: true })
+  expect(after.markers).toContainEqual({ kind: 'goal', x: level.length, cleared: false })
   expect(new World(data, combat, null).hud().minimap).toMatchObject({ length: 0, companionX: null, markers: [] })
 })

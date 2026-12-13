@@ -70,7 +70,7 @@ export class Sprites {
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, actor: Actor, pose: Pose, p: Point, facing: number, camera: number) {
+  draw(ctx: CanvasRenderingContext2D, actor: Actor, pose: Pose, p: Point, facing: number, camera: number, cameraY = 0) {
     if (!this.base || this.controller.signal.aborted) return false
     const key = actor + '/' + pose.source
     if (!this.cache.has(key)) {
@@ -83,7 +83,7 @@ export class Sprites {
     const { frameWidth: width, frameHeight: height, pivot } = sheet.meta
     const res = sheet.meta.resolution && sheet.meta.resolution > 0 ? sheet.meta.resolution : 1
     ctx.save()
-    ctx.translate(Math.round(p.x) - camera, Math.round(p.y))
+    ctx.translate(Math.round(p.x) - camera, Math.round(p.y) - cameraY)
     if (facing < 0) ctx.scale(-1, 1)
     if (res !== 1) {
       ctx.scale(1 / res, 1 / res)

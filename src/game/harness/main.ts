@@ -1,9 +1,18 @@
-import level from '../../../data/stages/stage_1_1.json'
+import level11 from '../../../data/stages/stage_1_1.json'
 import combat from '../../../data/combat.json'
 import type { World } from '../world'
 import testValues from '../../../data/test-values.json'
 import { drawAvatarPortrait, mount } from '../index'
 import { controls } from './controls'
+
+const stages = Object.fromEntries(
+  Object.entries(import.meta.glob<typeof level11>('../../../data/stages/stage_1_*.json', { eager: true, import: 'default' }))
+    .map(([, stageData]) => [stageData.stageId, stageData]),
+)
+const params = new URLSearchParams(location.search)
+const level = stages[params.get('stage') ?? ''] ?? level11
+const customAssets = params.get('assets')
+const skipDialogue = params.has('skip')
 
 const element = (id: string) => document.getElementById(id)!
 const stage = element('stage')
@@ -42,16 +51,18 @@ function start() {
       boxes.setAttribute('aria-pressed', String(current.debugBoxes))
     }
   }
-  const assetBaseUrl = sprites.checked ? new URL('./fixtures/', document.baseURI).href : ''
+  const assetBaseUrl = customAssets ?? (sprites.checked ? new URL('./fixtures/', document.baseURI).href : '')
   const avatar = { eyes: sprites.checked ? 'eyes_black' : null, hair: sprites.checked ? 'hair_bob_black' : null,
     top: null, bottom: null, shoes: null, onepiece: sprites.checked ? 'onepiece_white' : null, headAccessory: null, handProp: null }
   void drawAvatarPortrait(document.querySelector<HTMLCanvasElement>('#face')!, avatar, assetBaseUrl)
   const game = mount(stage, {
     stageId: campaign ? level.stageId : 'module_b', companions: ['log'], debug: true,
+    seenEventIds: skipDialogue ? level.triggers.map(t => t.id) : [],
     assetBaseUrl, avatar, data: { testValues, combat, stage: campaign ? level : undefined },
   }, (world, time) => {
     if (!current) {
       current = world
+      ;(window as unknown as { __world?: World }).__world = world
       if (!campaign) spawn(world)
     }
     if (!from) from = time

@@ -9,7 +9,10 @@ export function controls(stick: HTMLElement, buttons: HTMLElement, send: (cmd: I
   const arrows = new Set<string>()
   let pointer: number | undefined
 
-  function axis(x = Number(arrows.has('ArrowRight')) - Number(arrows.has('ArrowLeft')), y = 0) {
+  function axis(
+    x = Number(arrows.has('ArrowRight')) - Number(arrows.has('ArrowLeft')),
+    y = Number(arrows.has('ArrowDown')) - Number(arrows.has('ArrowUp')),
+  ) {
     send({ kind: 'axis', x, y })
   }
 
@@ -72,7 +75,8 @@ export function controls(stick: HTMLElement, buttons: HTMLElement, send: (cmd: I
   function keyboard(e: KeyboardEvent) {
     const down = e.type === 'keydown'
     const id = keys.get(e.code)
-    if (!id && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return
+    const isArrow = e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown'
+    if (!id && !isArrow) return
     e.preventDefault()
     if (e.repeat) return
     if (id) button(e.code, id, down ? 'press' : 'release')

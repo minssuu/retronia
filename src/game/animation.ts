@@ -38,7 +38,8 @@ export function lucidPose(w: World) {
   if (buff >= 0 && time - buff < duration(clips.buff)) return sample('lucid', 'buff', time - buff)
   if (c.order !== 'skill3' && c.order !== 'ultimate' && time - c.actStarted < duration(clips.command))
     return sample('lucid', 'command', time - c.actStarted)
-  if (w.y < w.data.view.groundY) return sample('lucid', w.vy < 0 ? 'jump_up' : 'jump_down', time)
+  if (w.climb) return sample('lucid', 'climb', time)
+  if (!w.grounded) return sample('lucid', w.vy < 0 ? 'jump_up' : 'jump_down', time)
   if (time - w.landedAt < duration(clips.land)) return sample('lucid', 'land', time - w.landedAt)
   if (w.vx) return sample('lucid', 'run', time)
   // On returning to rest, let the last one-shot's next clip start at its own frame zero.
@@ -60,7 +61,8 @@ export function logPose(w: World, hitElapsed?: number) {
     const action = c.order === 'attack' && c.combo === 2 ? 'attack3' : c.order
     return sample('log', action, time - c.actStarted)
   }
-  if (w.log.y < w.data.view.groundY) return sample('log', 'jump', time)
+  if (w.logClimbing) return sample('log', 'climb', time)
+  if (w.logAirborne) return sample('log', 'jump', time)
   return sample('log', w.logMoving ? 'run' : 'idle', time)
 }
 

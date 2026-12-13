@@ -80,8 +80,8 @@ export class Companion {
       case 'attack': return front(w.log, w.facing, attack.hits[this.combo]!.box)
       case 'skill1': return { x: w.log.x, y: w.log.y - w.data.companionFollow.hitbox.height / 2, radius: skill1.radius }
       case 'ultimate': {
-        const { left, right } = w.camera
-        return { x: left, y: 0, width: right - left, height: w.data.view.internalHeight }
+        const { left, right, top, bottom } = w.camera
+        return { x: left, y: top, width: right - left, height: bottom - top }
       }
       case 'skill3': return front(w, w.facing, skill3.area)
     }

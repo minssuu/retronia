@@ -24,6 +24,8 @@ export function overlaps(a: Area, b: Box) {
 
 type Phase = 'patrol' | 'chase' | 'telegraph' | 'lunge' | 'recover' | 'stun' | 'death'
 
+export type Bounds = { minX: number; maxX: number }
+
 export class Cube {
   phase: Phase = 'patrol'
   x: number
@@ -32,8 +34,9 @@ export class Cube {
   private dir = 1
   private push = 0
 
-  constructor(readonly origin: number, readonly y: number, readonly spec: Combat['enemies']['glitch_cube']) {
-    this.x = origin
+  constructor(readonly origin: number, readonly y: number, readonly spec: Combat['enemies']['glitch_cube'],
+    readonly bounds?: Bounds) {
+    this.x = bounds ? Math.max(bounds.minX, Math.min(bounds.maxX, origin)) : origin
     this.hp = spec.hp
   }
 
@@ -52,18 +55,24 @@ export class Cube {
     this.push = push
   }
 
+  private clampX() {
+    if (!this.bounds) return
+    this.x = Math.max(this.bounds.minX, Math.min(this.bounds.maxX, this.x))
+  }
+
   step(world: World) {
     const { time } = world
     const s = this.spec
     const { lunge } = s
     const dx = world.x - this.x
     const distance = Math.abs(dx)
+    const sameFloor = !this.bounds || Math.abs(world.y - this.y) <= 40
     if (this.phase === 'death') {
       if (time < this.until) return
       world.currency += s.dropCurrency
       return 'remove'
     }
-    // 경직 중 밀림 유지, 경직·회복 중에도 몸 접촉 적용. 감지 거리는 수평 기준.
+    // 경직 중 밀림 유지, 경직·회복 중에도 몸 접촉 적용. 감지 거리는 같은 층 수평 기준.
     if (this.phase === 'stun' && time <= this.until) {
       if (time > this.until - s.hitStunMs) this.x += this.push * DT
     } else if (this.phase === 'telegraph') {
@@ -74,20 +83,23 @@ export class Cube {
     } else if (this.phase === 'lunge') {
       this.x += this.dir * lunge.speed * DT
     } else if (this.phase !== 'recover' || time >= this.until) {
-      if (distance <= lunge.triggerRange) {
+      if (sameFloor && distance <= lunge.triggerRange) {
         this.dir = Math.sign(dx) || this.dir
         this.phase = 'telegraph'
         this.until = time + lunge.telegraphMs
-      } else if (distance <= s.chaseRange) {
+      } else if (sameFloor && distance <= s.chaseRange) {
         this.phase = 'chase'
         this.x += Math.sign(dx) * s.chaseSpeed * DT
       } else {
         this.phase = 'patrol'
-        if (this.x >= this.origin + s.patrolRange) this.dir = -1
-        if (this.x <= this.origin - s.patrolRange) this.dir = 1
-        this.x += this.dir * s.patrolSpeed * DT
+        const min = this.bounds ? Math.max(this.origin - s.patrolRange, this.bounds.minX) : this.origin - s.patrolRange
+        const max = this.bounds ? Math.min(this.origin + s.patrolRange, this.bounds.maxX) : this.origin + s.patrolRange
+        if (this.x >= max) this.dir = -1
+        if (this.x <= min) this.dir = 1
+        this.x += this.dir * s.patrolSpeed * (sameFloor ? 1 : 0.5) * DT
       }
     }
+    this.clampX()
     if (overlaps(this.box, world.box)) {
       world.hurt(this.phase === 'lunge' ? lunge.damage : s.contactDamage, this.x)
     }

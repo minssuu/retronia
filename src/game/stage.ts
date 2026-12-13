@@ -1,4 +1,5 @@
 import type { ButtonId, HintEvent, MinimapSnapshot, StageResult } from '../shared/game-interface'
+import { loadMap, type StageMap } from './map'
 import type { World } from './world'
 
 type Action =
@@ -10,13 +11,16 @@ type Action =
 
 type Wave = {
   gateX: number
-  enemies: { type: 'glitch_cube'; x: number }[]
+  enemies: { type: 'glitch_cube'; x: number; y?: number }[]
   onClear: Action[]
 }
 
 interface StageData {
   /** assets/game/backgrounds/backgrounds.json 의 키. 없거나 못 불러오면 도형 배경 */
   background?: string
+  /** data/maps/<id>.json 맵 ID. 없으면 기존 평지 방식 */
+  map?: string
+  mapTiles?: number
   length: number
   playerStartX: number
   tutorialProtection?: { minHp: number }
@@ -30,6 +34,7 @@ interface StageData {
 
 export class Stage {
   readonly data: StageData
+  readonly map?: StageMap
   readonly unlocked: Set<ButtonId>
   readonly visited = new Set<string>()
   readonly hints: HintEvent[] = []
@@ -45,6 +50,7 @@ export class Stage {
 
   constructor(source: unknown, private readonly seen: readonly string[] = []) {
     this.data = source as StageData
+    this.map = loadMap(this.data.map, this.data.mapTiles ?? 1, this.data.length)
     this.unlocked = new Set(this.data.initialUnlocked)
   }
 
@@ -121,7 +127,7 @@ export class Stage {
           break
         case 'wave':
           this.wave = this.data.waves[action.waveId]!
-          for (const enemy of this.wave.enemies) world.spawn(enemy.x)
+          for (const enemy of this.wave.enemies) world.spawn(enemy.x, enemy.y)
           break
         case 'clear':
           this.dismiss()

@@ -31,30 +31,32 @@ export class Background {
     })()
   }
 
-  /** top: 화면 위끝(내부 좌표, 0 이하), bottom: 화면 아래끝 */
-  draw(ctx: CanvasRenderingContext2D, camera: number, width: number, groundY: number, top: number, bottom: number) {
+  /** top: 화면 위끝(내부 좌표, 0 이하), bottom: 화면 아래끝. mapScale 지정 시 맵 비율과 세로 카메라를 따른다. */
+  draw(ctx: CanvasRenderingContext2D, camera: number, width: number, groundY: number, top: number, bottom: number,
+    mapScale?: number, cameraY = 0) {
     const bg = this.loaded
     if (!bg) return false
     const { image, entry } = bg
-    const scale = groundY / entry.groundLine
+    const scale = mapScale ?? (groundY / entry.groundLine)
     const tile = image.width * scale
     const height = image.height * scale
+    const y = mapScale !== undefined ? -cameraY : 0
     // 그림 아래가 모자라면 바닥색, 화면 위 여백은 하늘색으로 채운다.
     ctx.fillStyle = entry.bottomColor ?? '#14243a'
-    ctx.fillRect(0, Math.floor(height) - 1, width, bottom - height + 2)
+    ctx.fillRect(0, Math.floor(y + height) - 1, width, bottom - (y + height) + 2)
     ctx.fillStyle = entry.topColor ?? '#14243a'
-    ctx.fillRect(0, top, width, -top)
+    ctx.fillRect(0, top, width, y - top)
     ctx.save()
     ctx.imageSmoothingEnabled = true
     const first = Math.floor(camera / tile)
     for (let i = first; i * tile < camera + width; i++) {
       const x = Math.round(i * tile - camera)
       const w = Math.ceil(tile) + 1
-      if (i % 2 === 0) {
-        ctx.drawImage(image, x, 0, w, height)
+      if (Math.abs(i % 2) === 0) {
+        ctx.drawImage(image, x, y, w, height)
       } else {
         ctx.save()
-        ctx.translate(x + w, 0)
+        ctx.translate(x + w, y)
         ctx.scale(-1, 1)
         ctx.drawImage(image, 0, 0, w, height)
         ctx.restore()

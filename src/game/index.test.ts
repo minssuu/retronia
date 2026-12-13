@@ -220,14 +220,17 @@ async function campaign(seenEventIds: string[] = []) {
   return { game, requests, hud, hint, result, paused, done, get world() { return world } }
 }
 
+const triggerX = (id: string) => level.triggers.find(t => t.id === id)!.x
+
 it('S1 · 시작 HUD 잠금 6종, 첫 대화와 이동 안내', async () => {
   const c = await campaign()
   const locked = ['dash', 'attack', 'skill1', 'skill2', 'skill3', 'buff']
   expect(c.hud).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    lockedButtons: locked, disabledButtons: [...locked, 'ultimate'], buff: null, currencyGained: 0, stageProgress: 80 / 2600,
+    lockedButtons: locked, disabledButtons: [...locked, 'ultimate'], buff: null, currencyGained: 0,
+    stageProgress: level.playerStartX / level.length,
   }))
   expect(c.requests[0]?.scriptId).toBe('s11_intro')
-  expect(translate).toHaveBeenLastCalledWith(80, 204)
+  expect(translate).toHaveBeenLastCalledWith(level.playerStartX, 169)
   c.done()
   expect(c.hint).toHaveBeenLastCalledWith(expect.objectContaining({ hintId: 'h_move', show: true }))
   c.game.input({ kind: 'axis', x: 1, y: 0 })
@@ -235,13 +238,14 @@ it('S1 · 시작 HUD 잠금 6종, 첫 대화와 이동 안내', async () => {
   c.game.destroy()
 })
 
-it('S3 · 800에서 s11_first_bug 정지, 요청 ID 일치 전까지 적 미등장', async () => {
+it('S3 · W1 트리거에서 s11_first_bug 정지, 요청 ID 일치 전까지 적 미등장', async () => {
   const c = await campaign(['t_intro'])
+  const w1X = triggerX('t_w1')
   c.game.input({ kind: 'axis', x: 1, y: 0 })
   vi.advanceTimersByTime(6000)
   expect(c.requests.map(r => r.scriptId)).toEqual(['s11_first_bug'])
   expect(c.paused).toHaveBeenCalledExactlyOnceWith({ reason: 'dialogue' })
-  expect(c.world.x).toBeGreaterThanOrEqual(800)
+  expect(c.world.x).toBeGreaterThanOrEqual(w1X)
   const time = c.world.time
   c.game.dialogueDone('stale')
   c.game.resume()
@@ -252,7 +256,7 @@ it('S3 · 800에서 s11_first_bug 정지, 요청 ID 일치 전까지 적 미등�
   window.dispatchEvent(new Event('blur'))
   c.done()
   c.done()
-  expect(c.world.enemies.map(e => e.x)).toEqual([950])
+  expect(c.world.enemies.map(e => e.x)).toEqual(level.waves.w1.enemies.map(e => e.x))
   expect(c.world.hud().lockedButtons).not.toContain('attack')
   vi.advanceTimersByTime(200)
   expect(c.world.time).toBe(time)
@@ -266,10 +270,10 @@ it('S7 · W4 전멸 후 s11_clear 완료 시 보상·합류·통과 ID가 담긴
   const c = await campaign()
   c.done()
   vi.advanceTimersByTime(50)
-  for (const [x, script, count] of [
-    [800, 's11_first_bug', 1], [1200, 's11_ranged', 2], [1700, 's11_area', 3], [2100, 's11_joint', 4],
+  for (const [id, script, count] of [
+    ['t_w1', 's11_first_bug', 1], ['t_w2', 's11_ranged', 2], ['t_w3', 's11_area', 3], ['t_w4', 's11_joint', 4],
   ] as const) {
-    c.world.x = x
+    c.world.x = triggerX(id)
     vi.advanceTimersByTime(50)
     expect(c.requests.at(-1)?.scriptId).toBe(script)
     c.done()
@@ -301,8 +305,8 @@ it('S7 · W4 전멸 후 s11_clear 완료 시 보상·합류·통과 ID가 담긴
 it('이미 본 트리거는 대화 없이 마지막 웨이브 직후 한 번만 완료한다', async () => {
   const c = await campaign(level.triggers.map(t => t.id))
   vi.advanceTimersByTime(50)
-  for (const x of [800, 1200, 1700, 2100]) {
-    c.world.x = x
+  for (const id of ['t_w1', 't_w2', 't_w3', 't_w4']) {
+    c.world.x = triggerX(id)
     vi.advanceTimersByTime(50)
     for (const enemy of c.world.enemies) enemy.hit(c.world, 40)
     vi.advanceTimersByTime(500)
@@ -316,11 +320,11 @@ it('이미 본 트리거는 대화 없이 마지막 웨이브 직후 한 번만 
 
 it('스테이지 오른쪽 끝에서 카메라의 오른쪽 경계가 length를 넘지 않는다', async () => {
   const game = mount(stage, {
-    ...options, data: { ...options.data, stage: { ...level, triggers: [], playerStartX: 2550 } },
+    ...options, data: { ...options.data, stage: { ...level, triggers: [], playerStartX: level.length - 50 } },
   })
   await Promise.resolve()
   game.resize(390, 244, 2)
-  expect(translate).toHaveBeenLastCalledWith(340, 204)
+  expect(translate).toHaveBeenLastCalledWith(340, 169)
   game.destroy()
 })
 
