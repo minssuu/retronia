@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import combatData from '@data/combat.json';
 import stage11Data from '@data/stages/stage_1_1.json';
 import testValuesData from '@data/test-values.json';
-import { createGame } from '@/game';
+import * as gameModule from '@/game';
 import {
   DEFAULT_AVATAR_LOADOUT,
   formatStoryLineText,
@@ -14,7 +14,7 @@ import {
   type StoryScript,
 } from '@/services';
 import type {
-  ButtonId,
+  CooldownButtonId,
   CreateGame,
   GameInstance,
   GameStartOptions,
@@ -25,13 +25,16 @@ import type {
   StageResult,
 } from '@/shared/game-interface';
 import {
+  BattleGaugeStrip,
+  BattleMinimap,
   BattlePad,
+  BattleTopBar,
   BottomSheet,
   Button,
-  ConfirmModal,
   DialogBox,
   GlassPanel,
   type BattlePadCooldowns,
+  type DrawAvatarPortraitFn,
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 
@@ -45,6 +48,7 @@ export interface BattleScreenProps {
   ) => ApplyStageResultOutcome | void;
   onNavigate: (route: RoutePath) => void;
   createGameFn?: CreateGame;
+  drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
 }
 
 interface ActiveBattleDialogue {
@@ -53,11 +57,19 @@ interface ActiveBattleDialogue {
   lineIndex: number;
 }
 
+function resolveDrawAvatarPortrait(
+  override?: DrawAvatarPortraitFn | null,
+): DrawAvatarPortraitFn | null {
+  if (override !== undefined) return override;
+  const candidate = (gameModule as Record<string, unknown>).drawAvatarPortrait;
+  return typeof candidate === 'function' ? (candidate as DrawAvatarPortraitFn) : null;
+}
+
 function mapHudCooldowns(hud: HudSnapshot | null): BattlePadCooldowns {
   if (!hud) return {};
   const mapped: BattlePadCooldowns = {};
   for (const [key, value] of Object.entries(hud.cooldowns) as Array<
-    [ButtonId, { remainingMs: number; totalMs: number }]
+    [CooldownButtonId, { remainingMs: number; totalMs: number }]
   >) {
     if (value && value.remainingMs > 0) {
       mapped[key] = {
@@ -85,7 +97,8 @@ export function BattleScreen({
   saveData = null,
   onStageResult,
   onNavigate,
-  createGameFn = createGame,
+  createGameFn = gameModule.createGame,
+  drawAvatarPortraitFn,
 }: BattleScreenProps) {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<GameInstance | null>(null);
@@ -93,15 +106,19 @@ export function BattleScreen({
   const onStageResultRef = useRef(onStageResult);
   onStageResultRef.current = onStageResult;
 
-  const initialAvatarRef = useRef(saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT);
+  const avatar = saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT;
+  const initialAvatarRef = useRef(avatar);
   const initialSeenEventsRef = useRef(saveData?.story.seenEventIds ?? []);
+
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const assetBaseUrl = `${normalizedBase}assets/game/`;
 
   const [sessionKey, setSessionKey] = useState(0);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [activeHint, setActiveHint] = useState<HintEvent | null>(null);
   const [activeDialogue, setActiveDialogue] = useState<ActiveBattleDialogue | null>(null);
   const [pauseReason, setPauseReason] = useState<PauseReason | null>(null);
-  const [exitModalOpen, setExitModalOpen] = useState(false);
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
   const [resultSummary, setResultSummary] = useState<ApplyStageResultOutcome | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
@@ -109,9 +126,6 @@ export function BattleScreen({
   useEffect(() => {
     const hostEl = canvasHostRef.current;
     if (!hostEl) return;
-
-    const baseUrl = import.meta.env.BASE_URL || '/';
-    const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
 
     const options: GameStartOptions = {
       stageId: 'stage_1_1',
@@ -123,7 +137,7 @@ export function BattleScreen({
         combat: combatData,
         stage: stage11Data,
       },
-      assetBaseUrl: `${normalizedBase}assets/game/`,
+      assetBaseUrl,
     };
 
     const game = createGameFn(hostEl, options);
@@ -181,7 +195,6 @@ export function BattleScreen({
         processedResultIdsRef.current.add(result.resultId);
         const outcome = onStageResultRef.current?.(result, stage11Data.rewards) ?? null;
         setPauseReason(null);
-        setExitModalOpen(false);
         setActiveDialogue(null);
         setActiveHint(null);
         setStageResult(result);
@@ -206,7 +219,6 @@ export function BattleScreen({
       if (document.hidden) {
         game.pause('hidden');
       }
-      // 탭 복귀 시 자동 재개 금지: 사용자가 계속하기 버튼을 눌러야 resume() 호출
     };
 
     const handleWindowBlur = () => {
@@ -231,7 +243,7 @@ export function BattleScreen({
         gameRef.current = null;
       }
     };
-  }, [createGameFn, sessionKey]);
+  }, [createGameFn, sessionKey, assetBaseUrl]);
 
   const handlePadInput = useCallback((command: InputCommand) => {
     gameRef.current?.input(command);
@@ -244,22 +256,7 @@ export function BattleScreen({
   };
 
   const handleResumeClick = () => {
-    setExitModalOpen(false);
     gameRef.current?.resume();
-  };
-
-  const handleBackClick = () => {
-    if (!stageResult && !fatalError) {
-      gameRef.current?.pause('menu');
-    }
-    setExitModalOpen(true);
-  };
-
-  const handleCancelExit = () => {
-    setExitModalOpen(false);
-    if (pauseReason === 'menu') {
-      gameRef.current?.resume();
-    }
   };
 
   const handleDialogueNext = () => {
@@ -284,7 +281,6 @@ export function BattleScreen({
     setActiveDialogue(null);
     setPauseReason(null);
     setFatalError(null);
-    setExitModalOpen(false);
     setSessionKey((prev) => prev + 1);
   };
 
@@ -292,10 +288,19 @@ export function BattleScreen({
   const disabledButtons = hud?.disabledButtons ?? [];
   const lockedButtons = hud?.lockedButtons ?? [];
   const activeCompanion = hud ? hud.activeCompanion : 'log';
+
   const hp = hud ? hud.lucid.hp : 100;
   const hpMax = hud ? Math.max(1, hud.lucid.hpMax) : 100;
-  const hpPercent = Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)));
-  const currencyGained = hud?.currencyGained;
+  const spValue = hud?.sp?.value ?? 0;
+  const spMax = hud?.sp?.max ?? 100;
+  const ultimateReady = Boolean(
+    hud?.sp?.ultimateReady && activeDialogue === null && stageResult === null && fatalError === null,
+  );
+  const ultimateDisabled =
+    disabledButtons.includes('ultimate') || lockedButtons.includes('ultimate');
+  const minimap = hud?.minimap ?? null;
+  const hasMinimap = Boolean(minimap && minimap.length > 0);
+  const resolvedPortraitDrawer = resolveDrawAvatarPortrait(drawAvatarPortraitFn);
 
   const dialogueLine = activeDialogue
     ? activeDialogue.script.lines[activeDialogue.lineIndex] ?? null
@@ -304,13 +309,11 @@ export function BattleScreen({
 
   const showPauseOverlay =
     pauseReason !== null &&
-    !exitModalOpen &&
     activeDialogue === null &&
     stageResult === null &&
     fatalError === null;
   const padPaused =
     pauseReason !== null ||
-    exitModalOpen ||
     activeDialogue !== null ||
     stageResult !== null ||
     fatalError !== null;
@@ -333,10 +336,25 @@ export function BattleScreen({
   );
 
   return (
-    <main className="rt-battle-screen" aria-label="전투 화면">
+    <main
+      className={`rt-battle-screen ${hasMinimap ? 'rt-battle-screen--with-minimap' : ''}`.trim()}
+      aria-label="전투 화면"
+    >
+      {/* ① 상단 바 (64px) */}
+      <BattleTopBar
+        avatar={avatar}
+        assetBaseUrl={assetBaseUrl}
+        drawAvatarPortraitFn={resolvedPortraitDrawer}
+        statusEffects={hud?.statusEffects ?? []}
+        currencyGained={hud?.currencyGained ?? 0}
+        stageLabel="1-1"
+        onPauseClick={handlePauseClick}
+      />
+
+      {/* ② 게임 화면 (가로 ÷ 1.6) */}
       <section
         className={`rt-battle-stage ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
-        aria-label="전투 게임 화면 영역 (58%)"
+        aria-label="전투 게임 화면 영역"
       >
         <div
           ref={canvasHostRef}
@@ -351,58 +369,6 @@ export function BattleScreen({
             aria-hidden="true"
           />
         )}
-
-        <header className="rt-battle-stage__hud">
-          <Button
-            variant="default"
-            onClick={handleBackClick}
-            aria-label="전투 나가기"
-            style={{ minWidth: 44, padding: '0 12px' }}
-          >
-            ←
-          </Button>
-          <Button
-            variant="default"
-            onClick={handlePauseClick}
-            aria-label="일시정지"
-            style={{ minWidth: 44, padding: '0 12px' }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="6" y="5" width="4" height="14" rx="1.2" />
-              <rect x="14" y="5" width="4" height="14" rx="1.2" />
-            </svg>
-          </Button>
-
-          <GlassPanel variant="pill" padding="6px 10px" className="rt-battle-hp-pill">
-            <span className="rt-battle-hp-pill__heart" aria-hidden="true">
-              ♥
-            </span>
-            <div
-              className="rt-battle-hp-bar"
-              role="progressbar"
-              aria-label="루시드 체력"
-              aria-valuemin={0}
-              aria-valuemax={hpMax}
-              aria-valuenow={hp}
-            >
-              <i style={{ width: `${hpPercent}%` }} />
-            </div>
-            <span className="rt-mono rt-battle-hp-pill__val">
-              {hp}/{hpMax}
-            </span>
-            {typeof currencyGained === 'number' && (
-              <span
-                className="rt-battle-currency rt-mono"
-                data-testid="battle-currency-gained"
-                aria-label={`획득 재화 ${currencyGained}`}
-              >
-                <span className="rt-battle-currency__coin" aria-hidden="true" />
-                {currencyGained}
-              </span>
-            )}
-            <span className="rt-pixel rt-battle-hp-pill__stage">1-1</span>
-          </GlassPanel>
-        </header>
 
         {activeDialogue && dialogueLine && dialogueMeta && (
           <div className="rt-battle-dialogue-layer" data-testid="battle-dialogue-layer">
@@ -424,7 +390,25 @@ export function BattleScreen({
         <div className="rt-battle-stage__sep" aria-hidden="true" />
       </section>
 
-      <section aria-label="하단 게임패드 영역 (42%)">
+      {/* ③ 게이지 띠 (52px) + ③' 필살기 버튼 (SP 100 시 띠 위 가운데 64px) */}
+      <BattleGaugeStrip
+        hp={hp}
+        hpMax={hpMax}
+        spValue={spValue}
+        spMax={spMax}
+        ultimateReady={ultimateReady}
+        ultimateDisabled={ultimateDisabled}
+        activeCompanion={activeCompanion}
+        activeHint={activeDialogue ? null : activeHint}
+        paused={padPaused}
+        onInput={handlePadInput}
+      />
+
+      {/* ④ 패드 (남는 높이 전부) */}
+      <section
+        className={`rt-battle-pad-zone ${!hasMinimap ? 'rt-battle-pad-zone--safe-bottom' : ''}`.trim()}
+        aria-label="하단 게임패드 영역"
+      >
         <BattlePad
           companionId={activeCompanion}
           cooldowns={padCooldowns}
@@ -436,6 +420,9 @@ export function BattleScreen({
           onInput={handlePadInput}
         />
       </section>
+
+      {/* ⑤ 미니맵 (64px, length 0이면 숨김) */}
+      <BattleMinimap minimap={minimap} activeCompanion={activeCompanion} />
 
       {showPauseOverlay && (
         <div className="rt-battle-overlay" role="dialog" aria-modal="true" aria-label="일시정지">
@@ -530,19 +517,6 @@ export function BattleScreen({
           </div>
         )}
       </BottomSheet>
-
-      <ConfirmModal
-        open={exitModalOpen}
-        title="전투에서 나갈까요?"
-        description="진행 중인 전투 화면을 닫고 스토리 맵으로 돌아갑니다."
-        confirmLabel="나가기"
-        cancelLabel="계속하기"
-        onCancel={handleCancelExit}
-        onConfirm={() => {
-          setExitModalOpen(false);
-          onNavigate('/story');
-        }}
-      />
     </main>
   );
 }

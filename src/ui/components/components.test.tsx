@@ -78,7 +78,7 @@ describe('BattlePad & InputCommand conversion', () => {
     expect(outside.axisY).toBe(0);
   });
 
-  it('renders joystick and 7 buttons, emits cancel on button drag-out, and supports multi-touch', () => {
+  it('renders 3-row right buttons ([buff,jump,dash] / [skill1,skill2] / [skill3,attack]), emits cancel on drag-out, and supports multi-touch', () => {
     const commands: InputCommand[] = [];
     render(
       <BattlePad
@@ -87,6 +87,20 @@ describe('BattlePad & InputCommand conversion', () => {
         onInput={(cmd) => commands.push(cmd)}
       />,
     );
+
+    const row1 = Array.from(document.querySelectorAll('[data-pad-row="1"] [data-action]')).map((el) =>
+      el.getAttribute('data-action'),
+    );
+    const row2 = Array.from(document.querySelectorAll('[data-pad-row="2"] [data-action]')).map((el) =>
+      el.getAttribute('data-action'),
+    );
+    const row3 = Array.from(document.querySelectorAll('[data-pad-row="3"] [data-action]')).map((el) =>
+      el.getAttribute('data-action'),
+    );
+    expect(row1).toEqual(['buff', 'jump', 'dash']);
+    expect(row2).toEqual(['skill1', 'skill2']);
+    expect(row3).toEqual(['skill3', 'attack']);
+    expect(screen.queryByText(/7-BTN COMMAND PAD/i)).not.toBeInTheDocument();
 
     const stick = screen.getByLabelText('이동 가상 스틱');
     const jumpBtn = document.querySelector('[data-action="jump"]') as HTMLElement;

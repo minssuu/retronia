@@ -1,4 +1,7 @@
+export { BattleGaugeStrip, type BattleGaugeStripProps } from './BattleGaugeStrip';
+export { BattleMinimap, type BattleMinimapProps } from './BattleMinimap';
 export { BattlePad, type ActiveBuffState, type BattlePadActionId, type BattlePadButtonPhase, type BattlePadCooldowns, type BattlePadProps, type CooldownState, type StickAxis } from './BattlePad';
+export { BattleTopBar, type BattleTopBarProps, type DrawAvatarPortraitFn } from './BattleTopBar';
 export { computeStickFromPoint, isPointInsideRect, STICK_DEADZONE, STICK_MAX_TRAVEL_RATIO, type RectLike, type StickComputation } from './battlePadInput';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
