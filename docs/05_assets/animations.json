@@ -1,0 +1,56 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (프레임 수는 NANOBANANA_REQUESTS v0.3 기준, 시간은 플레이 후 조정)",
+  "spec": "docs/00_coordination/NANOBANANA_REQUESTS.md, docs/05_assets/PIPELINE.md",
+  "characters": {
+    "lucid": {
+      "layered": true,
+      "layerOrder": ["body", "eyes", "bottom", "top", "onepiece", "shoes", "hair", "headAccessory", "handProp"],
+      "actions": {
+        "idle": { "frames": 4, "frameMs": 180, "loop": true },
+        "run": { "frames": 6, "frameMs": 90, "loop": true },
+        "jump_up": { "frames": 1, "frameMs": 100, "loop": true },
+        "jump_down": { "frames": 1, "frameMs": 100, "loop": true },
+        "land": { "frames": 1, "frameMs": 80, "loop": false, "next": "idle" },
+        "dash": { "frames": 2, "frameMs": 90, "loop": false },
+        "command": { "frames": 3, "frameMs": 80, "loop": false, "next": "idle" },
+        "command_joint": { "frames": 6, "frameMs": 100, "loop": false, "next": "idle" },
+        "buff": { "frames": 4, "frameMs": 100, "loop": false, "next": "idle" },
+        "hit": { "frames": 2, "frameMs": 100, "loop": false, "next": "idle" }
+      }
+    },
+    "log": {
+      "layered": false,
+      "actions": {
+        "idle": { "frames": 4, "frameMs": 180, "loop": true },
+        "run": { "frames": 6, "frameMs": 90, "loop": true },
+        "jump": { "frames": 2, "frameMs": 120, "loop": true },
+        "deploy": { "frames": 3, "frameMs": 34, "loop": false },
+        "attack": { "frames": 4, "frameMs": 75, "loop": false, "hitFrame": 1 },
+        "attack3": { "frames": 4, "frameMs": 90, "loop": false, "hitFrame": 1, "source": "attack" },
+        "skill1": { "frames": 6, "frameMs": 75, "loop": false, "hitFrame": 2 },
+        "skill2": { "frames": 4, "frameMs": 75, "loop": false, "hitFrame": 2 },
+        "skill3": { "frames": 6, "frameMs": 100, "loop": false, "hitFrame": 4 },
+        "return": { "frames": 3, "frameMs": 67, "loop": false },
+        "hit": { "frames": 2, "frameMs": 100, "loop": false }
+      }
+    },
+    "glitch_cube": {
+      "layered": false,
+      "actions": {
+        "idle": { "frames": 4, "frameMs": 150, "loop": true },
+        "move": { "frames": 4, "frameMs": 120, "loop": true },
+        "telegraph": { "frames": 4, "frameMs": 100, "loop": true, "source": "attack" },
+        "lunge": { "frames": 4, "frameMs": 63, "loop": false, "source": "attack" },
+        "hit": { "frames": 2, "frameMs": 100, "loop": false },
+        "death": { "frames": 6, "frameMs": 67, "loop": false }
+      }
+    }
+  },
+  "rules": [
+    "판정 시점은 data/combat.json 의 hitAtMs 가 기준. hitFrame 은 그림을 맞추기 위한 표시용이며 판정을 바꾸지 않는다",
+    "source 가 있으면 그 동작의 시트를 다른 시간으로 재생",
+    "시트가 없는 동작·캐릭터는 지금의 임시 도형으로 그린다 (부분 교체 가능)",
+    "루시드 레이어는 같은 동작·같은 프레임 번호를 동시에 그린다. 파츠 시트가 없는 슬롯은 건너뛴다"
+  ]
+}

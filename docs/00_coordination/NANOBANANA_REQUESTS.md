@@ -58,6 +58,16 @@ v0.2 변경: 옷장 전체 반영(Q4) → 루시드는 "몸 + 파츠" 레이어 
 
 몸 시트 + 기본 파츠(눈·원피스·신발·머리카락) 4종 = 동작 11개 × 5장. 의상이 하나 늘 때마다 동작 11장이 추가됩니다.
 
+## 파일 이름에 쓰는 동작 이름 (영문)
+
+| 대상 | 동작 → 파일 이름 |
+|---|---|
+| 루시드 | 대기 idle, 달리기 run, 점프 상승 jump_up, 하강 jump_down, 착지 land, 대시 dash, 지휘 command, 합동 지휘 command_joint, 버프 buff, 피격 hit |
+| 로그 | 대기 idle, 달리기 run, 점프 jump, 앞으로 나오기 deploy, 기본공격 attack, 광역 skill1, 원거리 skill2, 합동공격 skill3, 뒤로 돌아가기 return, 피격 hit |
+| 글리치 큐브 | 대기 idle, 이동 move, 공격 attack, 피격 hit, 소멸 death |
+
+예: `lucid_command_sheet_v1.png`, `lucid_hair_bob_black_command_v1.png`, `log_skill1_sheet_v1.png`, `glitch_cube_death_sheet_v1.png`. 재생 시간은 `docs/05_assets/animations.json`.
+
 ## P0 — 1-1 검증과 첫 빌드에 필요 (먼저)
 
 | # | 대상 | 내용 | 비고 |
