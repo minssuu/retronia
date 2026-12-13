@@ -1,183 +1,386 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import combatData from '@data/combat.json';
+import testValuesData from '@data/test-values.json';
+import { createGame } from '@/game';
+import type {
+  AvatarLoadout,
+  ButtonId,
+  CreateGame,
+  GameInstance,
+  GameStartOptions,
+  HudSnapshot,
+  InputCommand,
+  PauseReason,
+  StageResult,
+} from '@/shared/game-interface';
 import {
   BattlePad,
+  BottomSheet,
   Button,
   ConfirmModal,
   GlassPanel,
-  type BattlePadActionId,
-  type BattlePadButtonPhase,
   type BattlePadCooldowns,
-  type StickAxis,
 } from '@/ui/components';
-import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
-import { calculateStageMetrics, type StageMetrics } from '@/services';
 import type { RoutePath } from '@/app/router';
+
+export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
+  hair: 'hair_bob_black',
+  eyes: 'eyes_black',
+  top: null,
+  bottom: null,
+  onepiece: 'onepiece_white',
+  shoes: null,
+  headAccessory: null,
+  handProp: null,
+};
 
 export interface BattleScreenProps {
   onNavigate: (route: RoutePath) => void;
+  createGameFn?: CreateGame;
 }
 
-const DEMO_COOLDOWN_MS: Partial<Record<BattlePadActionId, number>> = {
-  dash: 1200,
-  skill1: 4000,
-  skill2: 3000,
-  skill3: 8000,
-  buff: 6000,
-};
+function mapHudCooldowns(hud: HudSnapshot | null): BattlePadCooldowns {
+  if (!hud) return {};
+  const mapped: BattlePadCooldowns = {};
+  for (const [key, value] of Object.entries(hud.cooldowns) as Array<
+    [ButtonId, { remainingMs: number; totalMs: number }]
+  >) {
+    if (value && value.remainingMs > 0) {
+      mapped[key] = {
+        remainingMs: value.remainingMs,
+        durationMs: Math.max(1, value.totalMs),
+      };
+    }
+  }
+  return mapped;
+}
 
-export function BattleScreen({ onNavigate }: BattleScreenProps) {
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const [metrics, setMetrics] = useState<StageMetrics>(() =>
-    calculateStageMetrics(390, 490, typeof window !== 'undefined' ? window.devicePixelRatio : 1),
-  );
-  const [companionId, setCompanionId] = useState<CompanionId>('log');
-  const [axis, setAxis] = useState<StickAxis>({ x: 0, y: 0 });
-  const [lastEvent, setLastEvent] = useState<string>('대기 중');
-  const [cooldowns, setCooldowns] = useState<BattlePadCooldowns>({});
+function describePauseReason(reason: PauseReason | null): string {
+  switch (reason) {
+    case 'hidden':
+    case 'blur':
+      return '화면을 벗어나 전투가 자동으로 일시정지되었어요.';
+    case 'menu':
+    case 'user':
+    default:
+      return '계속하기를 누르면 전투가 재개됩니다.';
+  }
+}
+
+export function BattleScreen({ onNavigate, createGameFn = createGame }: BattleScreenProps) {
+  const canvasHostRef = useRef<HTMLDivElement | null>(null);
+  const gameRef = useRef<GameInstance | null>(null);
+  const processedResultIdsRef = useRef<Set<string>>(new Set());
+
+  const [sessionKey, setSessionKey] = useState(0);
+  const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [pauseReason, setPauseReason] = useState<PauseReason | null>(null);
   const [exitModalOpen, setExitModalOpen] = useState(false);
+  const [stageResult, setStageResult] = useState<StageResult | null>(null);
+  const [fatalError, setFatalError] = useState<string | null>(null);
 
-  // Measure actual 58% game stage pixels via ResizeObserver
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
+    const hostEl = canvasHostRef.current;
+    if (!hostEl) return;
 
-    const measure = () => {
-      const rect = el.getBoundingClientRect();
+    const baseUrl = import.meta.env.BASE_URL || '/retronia/';
+    const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+
+    const options: GameStartOptions = {
+      stageId: 'stage_1_1',
+      companions: ['log'],
+      avatar: DEFAULT_AVATAR_LOADOUT,
+      data: {
+        testValues: testValuesData,
+        combat: combatData,
+      },
+      assetBaseUrl: `${normalizedBase}assets/game/`,
+    };
+
+    const game = createGameFn(hostEl, options);
+    gameRef.current = game;
+
+    const syncResize = () => {
+      const rect = hostEl.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setMetrics(calculateStageMetrics(rect.width, rect.height, window.devicePixelRatio || 1));
+        game.resize(rect.width, rect.height, window.devicePixelRatio || 1);
       }
     };
 
-    measure();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', measure);
-      return () => window.removeEventListener('resize', measure);
+    const unsubscribers = [
+      game.on('ready', () => {
+        syncResize();
+        game.start();
+      }),
+      game.on('paused', ({ reason }) => {
+        if (reason !== 'dialogue') {
+          setPauseReason(reason);
+        }
+      }),
+      game.on('resumed', () => {
+        setPauseReason(null);
+      }),
+      game.on('hud', (snapshot) => {
+        setHud(snapshot);
+      }),
+      game.on('result', (result) => {
+        if (processedResultIdsRef.current.has(result.resultId)) {
+          return;
+        }
+        processedResultIdsRef.current.add(result.resultId);
+        setPauseReason(null);
+        setExitModalOpen(false);
+        setStageResult(result);
+      }),
+      game.on('error', (err) => {
+        if (err.fatal) {
+          setFatalError(err.message);
+        }
+      }),
+    ];
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncResize);
+      observer.observe(hostEl);
+    } else {
+      window.addEventListener('resize', syncResize);
     }
 
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        game.pause('hidden');
+      }
+      // 탭 복귀 시 자동 재개 금지: 사용자가 계속하기 버튼을 눌러야 resume() 호출
+    };
+
+    const handleWindowBlur = () => {
+      game.pause('blur');
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+
+    return () => {
+      observer?.disconnect();
+      if (!observer) {
+        window.removeEventListener('resize', syncResize);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      for (const unsub of unsubscribers) {
+        unsub();
+      }
+      game.destroy();
+      if (gameRef.current === game) {
+        gameRef.current = null;
+      }
+    };
+  }, [createGameFn, sessionKey]);
+
+  const handlePadInput = useCallback((command: InputCommand) => {
+    gameRef.current?.input(command);
   }, []);
 
-  // Tick demo cooldowns purely for shell UI inspection (real cooldowns come from Codex game module)
-  useEffect(() => {
-    const hasActive = Object.values(cooldowns).some((cd) => cd && cd.remainingMs > 0);
-    if (!hasActive) return;
+  const handlePauseClick = () => {
+    if (stageResult || fatalError) return;
+    gameRef.current?.pause('user');
+    setPauseReason((prev) => prev ?? 'user');
+  };
 
-    const timer = window.setInterval(() => {
-      setCooldowns((prev) => {
-        const next: BattlePadCooldowns = {};
-        for (const [key, value] of Object.entries(prev) as [BattlePadActionId, { remainingMs: number; durationMs: number } | undefined][]) {
-          if (!value) continue;
-          const remaining = Math.max(0, value.remainingMs - 100);
-          if (remaining > 0) {
-            next[key] = { remainingMs: remaining, durationMs: value.durationMs };
-          }
-        }
-        return next;
-      });
-    }, 100);
+  const handleResumeClick = () => {
+    setExitModalOpen(false);
+    gameRef.current?.resume();
+  };
 
-    return () => window.clearInterval(timer);
-  }, [cooldowns]);
+  const handleBackClick = () => {
+    if (!stageResult && !fatalError) {
+      gameRef.current?.pause('menu');
+    }
+    setExitModalOpen(true);
+  };
 
-  const handlePadAction = (action: BattlePadActionId, phase: BattlePadButtonPhase) => {
-    setLastEvent(`${action}:${phase}`);
-    if (phase === 'press') {
-      const durationMs = DEMO_COOLDOWN_MS[action];
-      if (durationMs && !cooldowns[action]) {
-        setCooldowns((prev) => ({
-          ...prev,
-          [action]: { remainingMs: durationMs, durationMs },
-        }));
-      }
+  const handleCancelExit = () => {
+    setExitModalOpen(false);
+    if (pauseReason === 'menu') {
+      gameRef.current?.resume();
     }
   };
 
-  const companions: CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
+  const handleRetry = () => {
+    setStageResult(null);
+    setHud(null);
+    setPauseReason(null);
+    setFatalError(null);
+    setExitModalOpen(false);
+    setSessionKey((prev) => prev + 1);
+  };
+
+  const padCooldowns = useMemo(() => mapHudCooldowns(hud), [hud]);
+  const disabledButtons = hud?.disabledButtons ?? [];
+  const activeCompanion = hud ? hud.activeCompanion : 'log';
+  const hp = hud ? hud.lucid.hp : 100;
+  const hpMax = hud ? Math.max(1, hud.lucid.hpMax) : 100;
+  const hpPercent = Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)));
+
+  const showPauseOverlay =
+    pauseReason !== null && !exitModalOpen && stageResult === null && fatalError === null;
+  const padPaused =
+    pauseReason !== null || exitModalOpen || stageResult !== null || fatalError !== null;
+
+  const resultTitle =
+    stageResult?.outcome === 'clear'
+      ? 'STAGE CLEAR'
+      : stageResult?.outcome === 'fail'
+        ? '전투 실패'
+        : '전투 종료';
 
   return (
     <main className="rt-battle-screen" aria-label="전투 화면">
-      <section ref={stageRef} className="rt-battle-stage" aria-label="전투 게임 화면 영역 (58%)">
-        <div className="rt-battle-stage__grid" aria-hidden="true" />
+      <section className="rt-battle-stage" aria-label="전투 게임 화면 영역 (58%)">
+        <div
+          ref={canvasHostRef}
+          className="rt-battle-stage__canvas-host"
+          data-testid="battle-canvas-host"
+        />
 
         <header className="rt-battle-stage__hud">
           <Button
             variant="default"
-            onClick={() => setExitModalOpen(true)}
+            onClick={handleBackClick}
             aria-label="전투 나가기"
             style={{ minWidth: 44, padding: '0 12px' }}
           >
             ←
           </Button>
-          <GlassPanel variant="pill" padding="6px 12px" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
-            <span className="rt-pixel">STAGE 1-1</span>
-            <span className="rt-mono" style={{ color: 'var(--rt-accent-cyan)' }}>
-              STAGE 58% / PAD 42%
+          <Button
+            variant="default"
+            onClick={handlePauseClick}
+            aria-label="일시정지"
+            style={{ minWidth: 44, padding: '0 12px' }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1.2" />
+              <rect x="14" y="5" width="4" height="14" rx="1.2" />
+            </svg>
+          </Button>
+
+          <GlassPanel variant="pill" padding="6px 12px" className="rt-battle-hp-pill">
+            <span className="rt-battle-hp-pill__heart" aria-hidden="true">
+              ♥
             </span>
+            <div
+              className="rt-battle-hp-bar"
+              role="progressbar"
+              aria-label="루시드 체력"
+              aria-valuemin={0}
+              aria-valuemax={hpMax}
+              aria-valuenow={hp}
+            >
+              <i style={{ width: `${hpPercent}%` }} />
+            </div>
+            <span className="rt-mono rt-battle-hp-pill__val">
+              {hp}/{hpMax}
+            </span>
+            <span className="rt-pixel rt-battle-hp-pill__stage">1-1</span>
           </GlassPanel>
         </header>
-
-        <div className="rt-battle-stage__center">
-          <GlassPanel hudCorners accentColor={COMPANION_COLORS[companionId]} padding="14px" style={{ width: '100%', maxWidth: 332 }}>
-            <p className="rt-section-title" style={{ marginBottom: 6 }}>
-              Codex 게임 캔버스 마운트 영역
-            </p>
-            <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--rt-text-secondary)' }}>
-              루시드 지휘 · 동료 호출 색 전환 및 입력 전달 확인용 셸
-            </p>
-
-            <div className="rt-metrics-grid rt-mono">
-              <div className="rt-metric-box">
-                <span>CSS 크기</span>
-                {metrics.cssWidth}×{metrics.cssHeight}px
-              </div>
-              <div className="rt-metric-box">
-                <span>물리 픽셀 (DPR {metrics.dpr})</span>
-                {metrics.backingWidth}×{metrics.backingHeight}px
-              </div>
-              <div className="rt-metric-box">
-                <span>스틱 축 (X, Y)</span>
-                {axis.x.toFixed(2)}, {axis.y.toFixed(2)}
-              </div>
-              <div className="rt-metric-box">
-                <span>최근 버튼 이벤트</span>
-                {lastEvent}
-              </div>
-            </div>
-
-            <div className="rt-chip-row" style={{ justifyContent: 'center', marginTop: 10 }}>
-              {companions.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`rt-chip ${companionId === id ? 'rt-chip--active' : ''}`.trim()}
-                  style={{
-                    minHeight: 32,
-                    padding: '0 10px',
-                    borderColor: companionId === id ? COMPANION_COLORS[id] : undefined,
-                  }}
-                  onClick={() => setCompanionId(id)}
-                >
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: COMPANION_COLORS[id] }} />
-                  {COMPANION_NAMES[id]}
-                </button>
-              ))}
-            </div>
-          </GlassPanel>
-        </div>
 
         <div className="rt-battle-stage__sep" aria-hidden="true" />
       </section>
 
       <section aria-label="하단 게임패드 영역 (42%)">
         <BattlePad
-          companionId={companionId}
-          cooldowns={cooldowns}
-          onStickChange={setAxis}
-          onAction={handlePadAction}
+          companionId={activeCompanion}
+          cooldowns={padCooldowns}
+          disabledButtons={disabledButtons}
+          paused={padPaused}
+          onInput={handlePadInput}
         />
       </section>
+
+      {showPauseOverlay && (
+        <div className="rt-battle-overlay" role="dialog" aria-modal="true" aria-label="일시정지">
+          <GlassPanel variant="elevated" hudCorners className="rt-battle-overlay__card">
+            <p className="rt-section-title" style={{ marginBottom: 4 }}>
+              PAUSED
+            </p>
+            <h2 className="rt-battle-overlay__title">일시정지</h2>
+            <p className="rt-battle-overlay__desc">{describePauseReason(pauseReason)}</p>
+            <div className="rt-card-stack" style={{ width: '100%', marginTop: 6 }}>
+              <Button variant="primary" size="lg" fullWidth onClick={handleResumeClick}>
+                계속하기
+              </Button>
+              <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+                나가기
+              </Button>
+            </div>
+          </GlassPanel>
+        </div>
+      )}
+
+      {fatalError && (
+        <div className="rt-battle-overlay" role="alertdialog" aria-modal="true" aria-label="전투 오류">
+          <GlassPanel variant="elevated" hudCorners className="rt-battle-overlay__card">
+            <p className="rt-section-title" style={{ color: 'var(--rt-danger)', marginBottom: 4 }}>
+              ERROR
+            </p>
+            <h2 className="rt-battle-overlay__title">전투를 시작할 수 없어요</h2>
+            <p className="rt-battle-overlay__desc">{fatalError}</p>
+            <div className="rt-card-stack" style={{ width: '100%', marginTop: 6 }}>
+              <Button variant="primary" fullWidth onClick={handleRetry}>
+                다시 시도
+              </Button>
+              <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+                나가기
+              </Button>
+            </div>
+          </GlassPanel>
+        </div>
+      )}
+
+      <BottomSheet
+        open={stageResult !== null}
+        title={resultTitle}
+        hideCloseButton
+        onClose={() => {
+          // 결과 시트는 재도전 또는 나가기 버튼으로만 닫음
+        }}
+      >
+        {stageResult && (
+          <div className="rt-card-stack">
+            <div className="rt-result-stats rt-mono">
+              <div className="rt-metric-box">
+                <span>스테이지</span>
+                {stageResult.stageId}
+              </div>
+              <div className="rt-metric-box">
+                <span>소요 시간</span>
+                {(stageResult.elapsedMs / 1000).toFixed(1)}s
+              </div>
+              {stageResult.rewards && (
+                <>
+                  <div className="rt-metric-box">
+                    <span>획득 화폐</span>
+                    +{stageResult.rewards.currency}
+                  </div>
+                  <div className="rt-metric-box">
+                    <span>획득 AP</span>
+                    +{stageResult.rewards.ap}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <Button variant="primary" size="lg" fullWidth onClick={handleRetry}>
+              재도전
+            </Button>
+            <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+              나가기
+            </Button>
+          </div>
+        )}
+      </BottomSheet>
 
       <ConfirmModal
         open={exitModalOpen}
@@ -185,7 +388,7 @@ export function BattleScreen({ onNavigate }: BattleScreenProps) {
         description="진행 중인 전투 화면을 닫고 스토리 맵으로 돌아갑니다."
         confirmLabel="나가기"
         cancelLabel="계속하기"
-        onCancel={() => setExitModalOpen(false)}
+        onCancel={handleCancelExit}
         onConfirm={() => {
           setExitModalOpen(false);
           onNavigate('/story');

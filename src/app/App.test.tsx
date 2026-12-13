@@ -67,7 +67,17 @@ describe('App routing & login flow', () => {
   it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·메뉴) and opens field sheet', async () => {
     const user = userEvent.setup();
     window.location.hash = '#/home';
-    render(<App service={new FakeAuthService(0)} isDev={true} />);
+    const noopGame = () => ({
+      start: () => {},
+      pause: () => {},
+      resume: () => {},
+      resize: () => {},
+      input: () => {},
+      dialogueDone: () => {},
+      destroy: () => {},
+      on: () => () => {},
+    });
+    render(<App service={new FakeAuthService(0)} isDev={true} createGameFn={noopGame} />);
 
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
     for (const label of ['홈', '스토리', '필드', '옷장', '메뉴']) {

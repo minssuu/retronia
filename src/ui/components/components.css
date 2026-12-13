@@ -639,6 +639,13 @@
   filter: brightness(1.18);
 }
 
+.rt-pad-btn--disabled {
+  opacity: 0.36;
+  filter: grayscale(0.55);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .rt-pad-btn--companion {
   border-color: color-mix(in srgb, var(--rt-pad-companion, #f2c14e) 68%, white 10%);
   color: var(--rt-pad-companion, #f2c14e);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { CreateGame } from '@/shared/game-interface';
 import {
   authService,
   exitFullscreenIfActive,
@@ -20,9 +21,14 @@ import { DevPreviewScreen } from './screens/DevPreviewScreen';
 export interface AppProps {
   service?: AuthService;
   isDev?: boolean;
+  createGameFn?: CreateGame;
 }
 
-export function App({ service = authService, isDev = import.meta.env.DEV }: AppProps) {
+export function App({
+  service = authService,
+  isDev = import.meta.env.DEV,
+  createGameFn,
+}: AppProps) {
   const { route, navigate } = useHashRouter(isDev);
   const [session, setSession] = useState<AuthSession | null>(null);
 
@@ -85,7 +91,9 @@ export function App({ service = authService, isDev = import.meta.env.DEV }: AppP
             isDev={isDev}
           />
         )}
-        {route === '/battle' && <BattleScreen onNavigate={navigate} />}
+        {route === '/battle' && (
+          <BattleScreen onNavigate={navigate} createGameFn={createGameFn} />
+        )}
         {route === '/wardrobe' && (
           <WardrobeScreen
             session={session}
