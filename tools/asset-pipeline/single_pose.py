@@ -159,6 +159,8 @@ def frames(character, action, count, src, size, pivot, height):
             fx.append(("glow", GOLD, .4 + .6 * k))
             if i in (5, 6):
                 fx.append(("slash", 56, (i - 5 + .5) / 2))
+        elif action == "climb":
+            kw = dict(dy=-2 * i, sx=.97 if i else 1.0, shear=-.03 if i else .03)
         elif action == "move":
             kw = dict(dy=-1 * abs(wave))
         tile = place(src, size, pivot, **kw)

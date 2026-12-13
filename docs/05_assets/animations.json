@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "테스트 전용 (프레임 수는 NANOBANANA_REQUESTS v0.3 기준, 시간은 플레이 후 조정)",
   "spec": "docs/00_coordination/NANOBANANA_REQUESTS.md, docs/05_assets/PIPELINE.md",
   "characters": {
@@ -78,6 +78,11 @@
           "loop": false,
           "next": "idle",
           "source": "command_joint"
+        },
+        "climb": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": true
         }
       }
     },
@@ -150,6 +155,11 @@
           "frameMs": 110,
           "loop": false,
           "hitFrame": 5
+        },
+        "climb": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": true
         }
       }
     },
@@ -197,6 +207,7 @@
     "dash",
     "buff",
     "command",
+    "climb",
     "jump_up",
     "jump_down",
     "land",
