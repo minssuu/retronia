@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "테스트 전용",
   "spec": "docs/02_rules/COMBAT_RULES.md",
   "damageRounding": "round",
@@ -17,17 +17,94 @@
     "attack": {
       "comboWindowMs": 400,
       "hits": [
-        { "damage": 10, "hitAtMs": 120, "durationMs": 300, "box": { "x": 0, "y": -40, "width": 48, "height": 40 } },
-        { "damage": 10, "hitAtMs": 120, "durationMs": 300, "box": { "x": 0, "y": -40, "width": 48, "height": 40 } },
-        { "damage": 16, "hitAtMs": 120, "durationMs": 360, "box": { "x": 0, "y": -44, "width": 56, "height": 44 } }
+        {
+          "damage": 10,
+          "hitAtMs": 120,
+          "durationMs": 300,
+          "box": {
+            "x": 0,
+            "y": -40,
+            "width": 48,
+            "height": 40
+          }
+        },
+        {
+          "damage": 10,
+          "hitAtMs": 120,
+          "durationMs": 300,
+          "box": {
+            "x": 0,
+            "y": -40,
+            "width": 48,
+            "height": 40
+          }
+        },
+        {
+          "damage": 16,
+          "hitAtMs": 120,
+          "durationMs": 360,
+          "box": {
+            "x": 0,
+            "y": -44,
+            "width": 56,
+            "height": 44
+          }
+        }
       ],
       "cooldownMs": 0
     },
-    "skill1": { "damage": 30, "radius": 90, "hitAtMs": 200, "durationMs": 450, "knockbackX": 160, "cooldownMs": 6000 },
-    "skill2": { "damage": 22, "projectile": { "width": 16, "height": 10, "speed": 420, "maxDistance": 320, "pierce": false }, "fireAtMs": 150, "durationMs": 300, "cooldownMs": 4000 },
-    "skill3": { "damage": 60, "area": { "x": 0, "y": -80, "width": 240, "height": 80 }, "hitAtMs": 450, "lucidLockMs": 600, "lucidInvincible": true, "cooldownMs": 15000 },
-    "buff": { "damageMultiplier": 1.3, "durationMs": 8000, "cooldownMs": 20000 },
-    "dash": { "cooldownMs": 1200 }
+    "skill1": {
+      "damage": 30,
+      "radius": 90,
+      "hitAtMs": 200,
+      "durationMs": 450,
+      "knockbackX": 160,
+      "cooldownMs": 6000
+    },
+    "skill2": {
+      "damage": 22,
+      "projectile": {
+        "width": 16,
+        "height": 10,
+        "speed": 420,
+        "maxDistance": 320,
+        "pierce": false
+      },
+      "fireAtMs": 150,
+      "durationMs": 300,
+      "cooldownMs": 4000
+    },
+    "skill3": {
+      "damage": 60,
+      "area": {
+        "x": 0,
+        "y": -80,
+        "width": 240,
+        "height": 80
+      },
+      "hitAtMs": 450,
+      "lucidLockMs": 600,
+      "lucidInvincible": true,
+      "cooldownMs": 15000
+    },
+    "buff": {
+      "damageMultiplier": 1.3,
+      "durationMs": 8000,
+      "cooldownMs": 20000
+    },
+    "dash": {
+      "cooldownMs": 1200
+    },
+    "ultimate": {
+      "damage": 120,
+      "area": "view",
+      "hitAtMs": 900,
+      "durationMs": 1500,
+      "lucidLockMs": 1500,
+      "lucidInvincible": true,
+      "spCost": 100,
+      "givesSp": false
+    }
   },
   "lucidDamage": {
     "hpMax": 100,
@@ -40,16 +117,42 @@
   "enemies": {
     "glitch_cube": {
       "hp": 40,
-      "size": { "width": 30, "height": 30 },
+      "size": {
+        "width": 30,
+        "height": 30
+      },
       "patrolRange": 80,
       "patrolSpeed": 50,
       "chaseRange": 160,
       "chaseSpeed": 80,
       "contactDamage": 8,
-      "lunge": { "triggerRange": 70, "telegraphMs": 400, "speed": 260, "durationMs": 250, "damage": 12, "recoverMs": 1500 },
+      "lunge": {
+        "triggerRange": 70,
+        "telegraphMs": 400,
+        "speed": 260,
+        "durationMs": 250,
+        "damage": 12,
+        "recoverMs": 1500
+      },
       "hitStunMs": 200,
       "deathMs": 400,
       "dropCurrency": 3
     }
+  },
+  "sp": {
+    "max": 100,
+    "perHit": {
+      "attack": 5,
+      "skill1": 3,
+      "skill2": 5,
+      "skill3": 8
+    },
+    "perKill": 5,
+    "onDamaged": 3,
+    "resetEachStage": true,
+    "keepWhilePaused": true
+  },
+  "statusIcons": {
+    "buff": "buff_power"
   }
 }

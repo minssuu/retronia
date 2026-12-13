@@ -5,7 +5,7 @@
  * 이 파일은 타입만 담는다. 다른 파일을 import 하지 않는다.
  */
 
-export const GAME_INTERFACE_VERSION = '0.2.0';
+export const GAME_INTERFACE_VERSION = '0.3.0';
 
 /* ───────── 식별자 ───────── */
 
@@ -61,7 +61,10 @@ export interface GameDataBundle {
 
 /* ───────── 입력 ───────── */
 
-export type ButtonId = 'jump' | 'dash' | 'attack' | 'skill1' | 'skill2' | 'skill3' | 'buff';
+export type ButtonId = 'jump' | 'dash' | 'attack' | 'skill1' | 'skill2' | 'skill3' | 'buff' | 'ultimate';
+
+/** 재사용 대기시간이 있는 버튼. ultimate 는 시간 대신 SP 로 열린다. */
+export type CooldownButtonId = Exclude<ButtonId, 'ultimate'>;
 
 export type InputCommand =
   /** 스틱. x, y 는 -1~1, 데드존 처리는 웹앱이 하고 0 은 정지. */
@@ -100,18 +103,43 @@ export interface HudSnapshot {
   lucid: { hp: number; hpMax: number };
   companions: Array<{ id: CompanionId; hp: number; hpMax: number; onField: boolean }>;
   /** 버튼별 남은 재사용 대기시간. 0 이면 사용 가능. */
-  cooldowns: Record<ButtonId, { remainingMs: number; totalMs: number }>;
+  cooldowns: Record<CooldownButtonId, { remainingMs: number; totalMs: number }>;
   /** 지금 누를 수 없는 버튼(동료 없음, 대화 중 등). 웹앱은 흐리게 표시. */
   disabledButtons: ButtonId[];
   /** 스테이지에서 아직 열리지 않은 버튼(튜토리얼). 웹앱은 자물쇠 표시. disabledButtons 에도 포함된다. */
   lockedButtons?: ButtonId[];
-  /** 버프 남은 시간. 없으면 null. */
+  /** 버프 남은 시간. 없으면 null. (statusEffects 에도 같은 값이 들어간다) */
   buff?: { remainingMs: number; totalMs: number } | null;
+  /** 전투 게이지. value 가 max 에 닿으면 ultimate 버튼이 나타난다. */
+  sp?: { value: number; max: number; ultimateReady: boolean };
+  /** 루시드 이름 아래 작은 아이콘으로 표시할 버프·디버프. */
+  statusEffects?: StatusEffect[];
+  /** 미니맵. */
+  minimap?: MinimapSnapshot;
   /** 이번 판에서 처치로 얻은 재화 합계. */
   currencyGained?: number;
   /** 버튼 아이콘 색에 쓸 현재 출격 동료. 없으면 null. */
   activeCompanion: CompanionId | null;
   stageProgress: number; // 0~1
+}
+
+export interface StatusEffect {
+  /** 아이콘 ID. 예: 'buff_power' → assets/game/ui/status/buff_power.png */
+  id: string;
+  kind: 'buff' | 'debuff';
+  remainingMs: number;
+  totalMs: number;
+}
+
+export interface MinimapSnapshot {
+  /** 스테이지 길이(내부 px). 0 이면 미니맵 숨김. */
+  length: number;
+  lucidX: number;
+  /** 지금 화면에 보이는 구간. */
+  view: { left: number; right: number };
+  companionX: number | null;
+  enemies: number[];
+  markers: Array<{ x: number; kind: 'wave' | 'gate' | 'goal'; cleared: boolean }>;
 }
 
 export interface DialogueRequest {

@@ -1,11 +1,12 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "테스트 전용",
   "decisionOwner": "Claude (규칙 명세 v0.1에서 교체)",
   "view": {
-    "internalHeight": 300,
-    "groundY": 252,
-    "cameraLeadX": 40
+    "internalHeight": 240,
+    "groundY": 204,
+    "cameraLeadX": 40,
+    "aspect": 1.6
   },
   "physics": {
     "gravity": 1300,
@@ -13,7 +14,10 @@
   },
   "lucid": {
     "displayHeight": 72,
-    "hitbox": { "width": 26, "height": 60 },
+    "hitbox": {
+      "width": 26,
+      "height": 60
+    },
     "hpMax": 100,
     "runSpeed": 150,
     "acceleration": 1200,
@@ -22,13 +26,21 @@
     "jumpCutMultiplier": 0.5,
     "coyoteTimeMs": 80,
     "jumpBufferMs": 100,
-    "dash": { "speed": 380, "durationMs": 180, "cooldownMs": 1200, "invincible": true }
+    "dash": {
+      "speed": 380,
+      "durationMs": 180,
+      "cooldownMs": 1200,
+      "invincible": true
+    }
   },
   "companionFollow": {
     "offsetX": -36,
     "followDelayMs": 120,
     "displayHeight": 72,
-    "hitbox": { "width": 26, "height": 60 }
+    "hitbox": {
+      "width": 26,
+      "height": 60
+    }
   },
   "cooldownsMs": {
     "attack": 0,
@@ -39,6 +51,7 @@
   },
   "notes": [
     "모듈 A는 view, physics, lucid 이동·점프·대시, companionFollow 만 사용",
-    "cooldownsMs 는 HUD 표시 테스트용. 공격 규칙은 모듈 B 명세에서 정함"
+    "cooldownsMs 는 HUD 표시 테스트용. 공격 규칙은 모듈 B 명세에서 정함",
+    "v0.2: 전투 화면을 가로로 긴 1.6:1 로 바꾸며 내부 높이 300→240, 바닥선 252→204"
   ]
 }
