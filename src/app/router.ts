@@ -12,7 +12,7 @@ export const APP_ROUTES = [
 ] as const;
 
 export type AppRoutePath = (typeof APP_ROUTES)[number];
-export type DevRoutePath = '/dev/preview';
+export type DevRoutePath = '/dev/preview' | '/dev/battle-hud';
 export type RoutePath = AppRoutePath | DevRoutePath;
 
 export function normalizeRoute(rawHash: string, isDev = import.meta.env.DEV): RoutePath {
@@ -23,8 +23,8 @@ export function normalizeRoute(rawHash: string, isDev = import.meta.env.DEV): Ro
   const cleaned = rawHash.replace(/^#/, '').split('?')[0]?.trim() || '/login';
   const normalized = cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
 
-  if (normalized === '/dev/preview') {
-    return isDev ? '/dev/preview' : '/login';
+  if (normalized === '/dev/preview' || normalized === '/dev/battle-hud') {
+    return isDev ? normalized : '/login';
   }
 
   if ((APP_ROUTES as readonly string[]).includes(normalized)) {

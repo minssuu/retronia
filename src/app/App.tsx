@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CreateGame, StageResult } from '@/shared/game-interface';
+import type { CreateGame, GameEventMap, GameEventName, StageResult } from '@/shared/game-interface';
 import {
   applyStageResultToSave,
   authService,
@@ -24,6 +24,107 @@ import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen, StoryMapScreen, WardrobeScreen } from './screens/PlaceholderScreens';
 import { BattleScreen } from './screens/BattleScreen';
 import { DevPreviewScreen } from './screens/DevPreviewScreen';
+
+const createDevHudPreviewGame: CreateGame = (container) => {
+  const listeners = new Map<GameEventName, Set<(event: unknown) => void>>();
+  const canvas = document.createElement('canvas');
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  container.appendChild(canvas);
+
+  const emit = <K extends GameEventName>(name: K, payload: GameEventMap[K]) => {
+    for (const fn of listeners.get(name) ?? []) fn(payload);
+  };
+
+  const drawScene = () => {
+    const rect = container.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width;
+    const h = rect.height;
+    ctx.fillStyle = '#0d162c';
+    ctx.fillRect(0, 0, w, h);
+    const gy = Math.round(h * 0.8);
+    ctx.fillStyle = '#243456';
+    ctx.fillRect(0, gy, w, h - gy);
+    ctx.fillStyle = '#63f7ff';
+    ctx.fillRect(0, gy, w, 2);
+    // Log & Lucid silhouettes
+    ctx.fillStyle = '#f2c14e';
+    ctx.fillRect(w * 0.24, gy - 54, 20, 54);
+    ctx.fillStyle = '#3df2ff';
+    ctx.fillRect(w * 0.36, gy - 54, 20, 54);
+    ctx.fillStyle = '#ff5d7a';
+    ctx.fillRect(w * 0.68, gy - 30, 26, 30);
+    ctx.fillRect(w * 0.78, gy - 30, 26, 30);
+  };
+
+  queueMicrotask(() => {
+    drawScene();
+    emit('ready', { stageId: 'stage_1_1' });
+    emit('hud', {
+      lucid: { hp: 78, hpMax: 100 },
+      companions: [{ id: 'log', hp: 100, hpMax: 100, onField: true }],
+      cooldowns: {
+        jump: { remainingMs: 0, totalMs: 0 },
+        dash: { remainingMs: 0, totalMs: 1200 },
+        attack: { remainingMs: 0, totalMs: 0 },
+        skill1: { remainingMs: 2400, totalMs: 6000 },
+        skill2: { remainingMs: 0, totalMs: 4000 },
+        skill3: { remainingMs: 0, totalMs: 15000 },
+        buff: { remainingMs: 11200, totalMs: 20000 },
+      },
+      disabledButtons: ['skill3'],
+      lockedButtons: ['skill3'],
+      buff: { remainingMs: 5600, totalMs: 8000 },
+      sp: { value: 100, max: 100, ultimateReady: true },
+      statusEffects: [
+        { id: 'buff_power', kind: 'buff', remainingMs: 5600, totalMs: 8000 },
+        { id: 'debuff_slow', kind: 'debuff', remainingMs: 2100, totalMs: 4000 },
+      ],
+      minimap: {
+        length: 2600,
+        lucidX: 980,
+        view: { left: 780, right: 1220 },
+        companionX: 930,
+        enemies: [1120, 1180],
+        markers: [
+          { x: 800, kind: 'wave', cleared: true },
+          { x: 1200, kind: 'wave', cleared: false },
+          { x: 1560, kind: 'gate', cleared: false },
+          { x: 2100, kind: 'wave', cleared: false },
+          { x: 2540, kind: 'goal', cleared: false },
+        ],
+      },
+      currencyGained: 24,
+      activeCompanion: 'log',
+      stageProgress: 0.38,
+    });
+  });
+
+  return {
+    start: () => drawScene(),
+    pause: (reason) => emit('paused', { reason }),
+    resume: () => emit('resumed', {}),
+    resize: () => drawScene(),
+    input: () => {},
+    dialogueDone: () => {},
+    destroy: () => {
+      canvas.remove();
+      listeners.clear();
+    },
+    on(name, handler) {
+      const set = listeners.get(name) ?? new Set();
+      set.add(handler as (event: unknown) => void);
+      listeners.set(name, set);
+      return () => set.delete(handler as (event: unknown) => void);
+    },
+  };
+};
 
 export interface AppProps {
   service?: AuthService;
@@ -238,6 +339,13 @@ export function App({
           />
         )}
         {route === '/dev/preview' && isDev && <DevPreviewScreen onNavigate={navigate} />}
+        {route === '/dev/battle-hud' && isDev && (
+          <BattleScreen
+            saveData={saveData}
+            onNavigate={navigate}
+            createGameFn={createDevHudPreviewGame}
+          />
+        )}
       </div>
       <OrientationGuard />
     </ToastProvider>

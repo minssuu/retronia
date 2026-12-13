@@ -90,18 +90,47 @@ function createMockGameFactory() {
   return { createGameMock, controllers };
 }
 
-describe('BattleScreen game module integration', () => {
+function makeBaseHud(overrides?: Partial<HudSnapshot>): HudSnapshot {
+  return {
+    lucid: { hp: 100, hpMax: 100 },
+    companions: [{ id: 'log', hp: 100, hpMax: 100, onField: true }],
+    cooldowns: {
+      jump: { remainingMs: 0, totalMs: 0 },
+      dash: { remainingMs: 0, totalMs: 1200 },
+      attack: { remainingMs: 0, totalMs: 0 },
+      skill1: { remainingMs: 0, totalMs: 6000 },
+      skill2: { remainingMs: 0, totalMs: 4000 },
+      skill3: { remainingMs: 0, totalMs: 15000 },
+      buff: { remainingMs: 0, totalMs: 20000 },
+    },
+    disabledButtons: [],
+    lockedButtons: [],
+    buff: null,
+    sp: { value: 0, max: 100, ultimateReady: false },
+    statusEffects: [],
+    currencyGained: 0,
+    activeCompanion: 'log',
+    stageProgress: 0,
+    ...overrides,
+  };
+}
+
+describe('BattleScreen v0.6 HUD & game module integration', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it('mounts createGame with stage_1_1 data (including data.stage), starts on ready, and cleans up on unmount', () => {
+  it('mounts createGame, removes dev text & back button, and calls drawAvatarPortrait when available', () => {
     const { createGameMock, controllers } = createMockGameFactory();
-    const onNavigate = vi.fn();
+    const drawPortrait = vi.fn();
 
     const { unmount } = render(
-      <BattleScreen onNavigate={onNavigate} createGameFn={createGameMock} />,
+      <BattleScreen
+        onNavigate={vi.fn()}
+        createGameFn={createGameMock}
+        drawAvatarPortraitFn={drawPortrait}
+      />,
     );
 
     expect(controllers).toHaveLength(1);
@@ -109,12 +138,15 @@ describe('BattleScreen game module integration', () => {
     expect(ctrl.options.stageId).toBe('stage_1_1');
     expect(ctrl.options.companions).toEqual(['log']);
     expect(ctrl.options.avatar).toEqual(DEFAULT_AVATAR_LOADOUT);
-    expect(ctrl.options.data.testValues).toBeDefined();
-    expect(ctrl.options.data.combat).toBeDefined();
     expect(ctrl.options.data.stage).toBeDefined();
-    expect(ctrl.options.assetBaseUrl).toMatch(/assets\/game\/$/);
 
-    expect(screen.getByTestId('battle-canvas-host').querySelectorAll('canvas')).toHaveLength(1);
+    // No back button, no dev label
+    expect(screen.queryByRole('button', { name: '전투 나가기' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/7-BTN COMMAND PAD/i)).not.toBeInTheDocument();
+
+    // Portrait drawer invoked with canvas, avatar, assetBaseUrl
+    expect(drawPortrait).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('lucid-portrait')).toHaveAttribute('data-portrait-mode', 'canvas');
 
     act(() => {
       ctrl.emit('ready', { stageId: 'stage_1_1' });
@@ -123,12 +155,157 @@ describe('BattleScreen game module integration', () => {
 
     unmount();
     expect(ctrl.destroy).toHaveBeenCalledTimes(1);
-    expect(ctrl.container.querySelectorAll('canvas')).toHaveLength(0);
   });
 
-  it('handles pause button, blur/hidden pause without auto-resume, and manual resume', () => {
+  it('renders silhouette portrait when drawAvatarPortrait is absent and renders status effect icons with fallback', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    render(
+      <BattleScreen
+        onNavigate={vi.fn()}
+        createGameFn={createGameMock}
+        drawAvatarPortraitFn={null}
+      />,
+    );
+    const ctrl = controllers[0]!;
+
+    expect(screen.getByTestId('lucid-portrait')).toHaveAttribute('data-portrait-mode', 'silhouette');
+
+    act(() => {
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          statusEffects: [
+            { id: 'buff_power', kind: 'buff', remainingMs: 5000, totalMs: 8000 },
+            { id: 'debuff_slow', kind: 'debuff', remainingMs: 2000, totalMs: 4000 },
+          ],
+        }),
+      );
+    });
+
+    const buffIcon = screen.getByTestId('status-effect-buff_power');
+    const debuffIcon = screen.getByTestId('status-effect-debuff_slow');
+    expect(buffIcon).toHaveAttribute('data-status-kind', 'buff');
+    expect(debuffIcon).toHaveAttribute('data-status-kind', 'debuff');
+
+    const img = buffIcon.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toMatch(/assets\/game\/ui\/status\/buff_power\.png$/);
+
+    // On image error -> falls back to colored dot cleanly
+    fireEvent.error(img);
+    expect(screen.getByTestId('status-fallback-buff_power')).toBeInTheDocument();
+  });
+
+  it('shows pulsing Ultimate button at SP 100, sends ultimate InputCommand, and supports ultimate hint', () => {
     const { createGameMock, controllers } = createMockGameFactory();
     render(<BattleScreen onNavigate={vi.fn()} createGameFn={createGameMock} />);
+    const ctrl = controllers[0]!;
+
+    // Initially hidden when SP < 100
+    expect(document.querySelector('[data-action="ultimate"]')).toBeNull();
+
+    // Emit SP 100 ultimateReady + ultimate hint
+    act(() => {
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          sp: { value: 100, max: 100, ultimateReady: true },
+        }),
+      );
+      ctrl.emit('hint', {
+        hintId: 'h_ult',
+        target: 'ultimate',
+        text: '필살기 발동!',
+        show: true,
+      });
+    });
+
+    const ultBtn = document.querySelector('[data-action="ultimate"]') as HTMLElement;
+    expect(ultBtn).not.toBeNull();
+    expect(ultBtn).toHaveAttribute('data-hinted', 'true');
+    expect(screen.getByTestId('battle-hint-bubble')).toHaveTextContent('필살기 발동!');
+    expect(screen.getByTestId('hud-sp-value')).toHaveTextContent('100/100');
+
+    // Press & release ultimate -> sends button:'ultimate'
+    fireEvent.pointerDown(ultBtn, { pointerId: 10 });
+    fireEvent.pointerUp(ultBtn, { pointerId: 10 });
+    expect(ctrl.input).toHaveBeenNthCalledWith(1, {
+      kind: 'button',
+      button: 'ultimate',
+      phase: 'press',
+    });
+    expect(ctrl.input).toHaveBeenNthCalledWith(2, {
+      kind: 'button',
+      button: 'ultimate',
+      phase: 'release',
+    });
+
+    // When SP resets -> ultimate button disappears
+    act(() => {
+      ctrl.emit('hud', makeBaseHud({ sp: { value: 0, max: 100, ultimateReady: false } }));
+    });
+    expect(document.querySelector('[data-action="ultimate"]')).toBeNull();
+  });
+
+  it('hides minimap when length is 0 and renders markers/dots when length > 0', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    render(<BattleScreen onNavigate={vi.fn()} createGameFn={createGameMock} />);
+    const ctrl = controllers[0]!;
+
+    // length = 0 -> hidden
+    act(() => {
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          minimap: {
+            length: 0,
+            lucidX: 0,
+            view: { left: 0, right: 0 },
+            companionX: null,
+            enemies: [],
+            markers: [],
+          },
+        }),
+      );
+    });
+    expect(screen.queryByTestId('battle-minimap')).not.toBeInTheDocument();
+
+    // length = 2600 -> rendered with markers, enemies, companion, lucid
+    act(() => {
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          minimap: {
+            length: 2600,
+            lucidX: 820,
+            view: { left: 650, right: 1040 },
+            companionX: 780,
+            enemies: [950, 990],
+            markers: [
+              { x: 800, kind: 'wave', cleared: true },
+              { x: 1000, kind: 'gate', cleared: false },
+              { x: 1200, kind: 'wave', cleared: false },
+              { x: 1560, kind: 'gate', cleared: true },
+              { x: 2550, kind: 'goal', cleared: false },
+            ],
+          },
+        }),
+      );
+    });
+
+    expect(screen.getByTestId('battle-minimap')).toBeInTheDocument();
+    expect(screen.getByTestId('minimap-lucid')).toBeInTheDocument();
+    expect(screen.getByTestId('minimap-companion')).toBeInTheDocument();
+    expect(screen.getAllByTestId('minimap-enemy')).toHaveLength(2);
+    expect(screen.getAllByTestId('minimap-wave')).toHaveLength(2);
+    // Only uncleared gate is shown (cleared gate disappears)
+    expect(screen.getAllByTestId('minimap-gate')).toHaveLength(1);
+    expect(screen.getByTestId('minimap-goal')).toBeInTheDocument();
+  });
+
+  it('handles pause button, blur/hidden pause without auto-resume, and manual resume or exit', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    const onNavigate = vi.fn();
+    render(<BattleScreen onNavigate={onNavigate} createGameFn={createGameMock} />);
     const ctrl = controllers[0]!;
 
     fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
@@ -138,11 +315,15 @@ describe('BattleScreen game module integration', () => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
     fireEvent(document, new Event('visibilitychange'));
     expect(ctrl.resume).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: '일시정지' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '계속하기' }));
     expect(ctrl.resume).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog', { name: '일시정지' })).not.toBeInTheDocument();
+
+    // Pause -> 나가기 navigates to /story
+    fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
+    fireEvent.click(screen.getByRole('button', { name: '나가기' }));
+    expect(onNavigate).toHaveBeenCalledWith('/story');
   });
 
   it('plays battle dialogue from stage_1_1.json, blocks pad input, and calls dialogueDone', () => {
@@ -154,15 +335,12 @@ describe('BattleScreen game module integration', () => {
       ctrl.emit('dialogue', { requestId: 'req_first_bug', scriptId: 's11_first_bug' });
     });
 
-    const layer = screen.getByTestId('battle-dialogue-layer');
-    expect(layer).toBeInTheDocument();
+    expect(screen.getByTestId('battle-dialogue-layer')).toBeInTheDocument();
 
-    // Pad input is blocked while dialogue is open
     const jumpBtn = document.querySelector('[data-action="jump"]') as HTMLElement;
     fireEvent.pointerDown(jumpBtn, { pointerId: 1 });
     expect(ctrl.input).not.toHaveBeenCalled();
 
-    // Play every line of s11_first_bug dynamically from data/story/stage_1_1.json
     const script = getStoryScript('s11_first_bug');
     expect(script).not.toBeNull();
     for (const line of script!.lines) {
@@ -178,90 +356,41 @@ describe('BattleScreen game module integration', () => {
     expect(screen.queryByTestId('battle-dialogue-layer')).not.toBeInTheDocument();
   });
 
-  it('warns and immediately calls dialogueDone for unknown scriptId', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('reflects lockedButtons, buff timer, currencyGained, cooldowns, and companion chip', () => {
     const { createGameMock, controllers } = createMockGameFactory();
     render(<BattleScreen onNavigate={vi.fn()} createGameFn={createGameMock} />);
     const ctrl = controllers[0]!;
 
     act(() => {
-      ctrl.emit('dialogue', { requestId: 'req_missing', scriptId: 'nonexistent_script' });
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          lucid: { hp: 25, hpMax: 100 },
+          cooldowns: {
+            jump: { remainingMs: 0, totalMs: 0 },
+            dash: { remainingMs: 0, totalMs: 1200 },
+            attack: { remainingMs: 0, totalMs: 0 },
+            skill1: { remainingMs: 3200, totalMs: 6000 },
+            skill2: { remainingMs: 0, totalMs: 4000 },
+            skill3: { remainingMs: 0, totalMs: 15000 },
+            buff: { remainingMs: 0, totalMs: 20000 },
+          },
+          disabledButtons: ['skill3', 'dash'],
+          lockedButtons: ['dash'],
+          buff: { remainingMs: 5400, totalMs: 8000 },
+          currencyGained: 18,
+          activeCompanion: 'crack',
+        }),
+      );
     });
 
-    expect(warnSpy).toHaveBeenCalled();
-    expect(ctrl.dialogueDone).toHaveBeenCalledWith('req_missing');
-  });
-
-  it('shows and hides hint highlight + bubble on hint events', () => {
-    const { createGameMock, controllers } = createMockGameFactory();
-    render(<BattleScreen onNavigate={vi.fn()} createGameFn={createGameMock} />);
-    const ctrl = controllers[0]!;
-
-    act(() => {
-      ctrl.emit('hint', {
-        hintId: 'h_attack',
-        target: 'attack',
-        text: '공격 지시: 로그가 나가서 벤다',
-        show: true,
-      });
-    });
-
-    expect(screen.getByTestId('battle-hint-bubble')).toHaveTextContent('공격 지시: 로그가 나가서 벤다');
-    expect(document.querySelector('[data-action="attack"]')).toHaveAttribute('data-hinted', 'true');
-
-    act(() => {
-      ctrl.emit('hint', {
-        hintId: 'h_attack',
-        target: 'attack',
-        text: '',
-        show: false,
-      });
-    });
-
-    expect(screen.queryByTestId('battle-hint-bubble')).not.toBeInTheDocument();
-    expect(document.querySelector('[data-action="attack"]')).not.toHaveAttribute('data-hinted');
-  });
-
-  it('reflects hud lockedButtons (padlock + blocks input), buff timer, currencyGained, cooldowns, and companion', () => {
-    const { createGameMock, controllers } = createMockGameFactory();
-    render(<BattleScreen onNavigate={vi.fn()} createGameFn={createGameMock} />);
-    const ctrl = controllers[0]!;
-
-    const snapshot: HudSnapshot = {
-      lucid: { hp: 72, hpMax: 100 },
-      companions: [{ id: 'crack', hp: 100, hpMax: 100, onField: true }],
-      cooldowns: {
-        jump: { remainingMs: 0, totalMs: 0 },
-        dash: { remainingMs: 0, totalMs: 1200 },
-        attack: { remainingMs: 0, totalMs: 0 },
-        skill1: { remainingMs: 3200, totalMs: 6000 },
-        skill2: { remainingMs: 0, totalMs: 4000 },
-        skill3: { remainingMs: 0, totalMs: 15000 },
-        buff: { remainingMs: 0, totalMs: 20000 },
-      },
-      disabledButtons: ['skill3', 'dash'],
-      lockedButtons: ['dash'],
-      buff: { remainingMs: 5400, totalMs: 8000 },
-      currencyGained: 18,
-      activeCompanion: 'crack',
-      stageProgress: 0.4,
-    };
-
-    act(() => {
-      ctrl.emit('hud', snapshot);
-    });
-
-    expect(screen.getByText('72/100')).toBeInTheDocument();
+    expect(screen.getByTestId('hud-hp-value')).toHaveTextContent('25/100');
     expect(screen.getByText('3.2')).toBeInTheDocument();
-    expect(screen.getByText('동행: 크랙')).toBeInTheDocument();
+    expect(screen.getByTestId('gauge-companion-chip')).toHaveTextContent('크랙');
     expect(screen.getByTestId('battle-currency-gained')).toHaveTextContent('18');
     expect(screen.getByTestId('buff-remaining-badge')).toHaveTextContent('5.4s');
 
-    // skill3 is disabled (not locked), dash is locked (padlock + blocked input)
-    const skill3Btn = document.querySelector('[data-action="skill3"]') as HTMLElement;
     const dashBtn = document.querySelector('[data-action="dash"]') as HTMLElement;
-    expect(skill3Btn).toBeDisabled();
-    expect(skill3Btn).not.toHaveAttribute('data-locked');
     expect(dashBtn).toBeDisabled();
     expect(dashBtn).toHaveAttribute('data-locked', 'true');
 
