@@ -1,10 +1,15 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDefaultSaveData, getPrologueScript } from '@/services';
+import {
+  CENSORED_REAL_NAME,
+  createDefaultSaveData,
+  getPrologueScript,
+  getSpeakerMeta,
+} from '@/services';
 import { PrologueScreen } from './PrologueScreen';
 
-function advanceDialog() {
-  const dialogBtn = screen.getByRole('button');
+function completeAndAdvanceDialog() {
+  const dialogBtn = document.querySelector('.rt-dialog') as HTMLElement;
   fireEvent.click(dialogBtn);
   fireEvent.click(dialogBtn);
 }
@@ -14,7 +19,7 @@ describe('PrologueScreen', () => {
     cleanup();
   });
 
-  it('plays prologue.json, censors {realName}, validates realName input, and calls callbacks', () => {
+  it('plays prologue.json by structure, censors {realName}, validates realName input, and advances directly to next line', () => {
     const onSaveRealName = vi.fn();
     const onComplete = vi.fn();
     const script = getPrologueScript();
@@ -27,49 +32,86 @@ describe('PrologueScreen', () => {
       />,
     );
 
+    // No skip-all button
     expect(screen.queryByRole('button', { name: /건너뛰기|스킵|skip/i })).not.toBeInTheDocument();
 
-    // Line 0: narration (no name tag)
-    expect(document.querySelector('.rt-dialog__tag')).toBeNull();
-    advanceDialog();
+    let sawCensoredLine = false;
+    let sawRealNameInput = false;
 
-    // Line 1: system (no name tag, glitch effect)
-    expect(document.querySelector('.rt-dialog__tag')).toBeNull();
-    expect(screen.getByLabelText('프롤로그 화면')).toHaveAttribute('data-effect', 'glitch');
-    advanceDialog();
+    for (let i = 0; i < script.lines.length; i++) {
+      const line = script.lines[i]!;
+      const meta = getSpeakerMeta(line.speaker);
+      const root = screen.getByLabelText('프롤로그 화면');
 
-    // Line 2: null_boss with {realName} -> ■■■
-    expect(document.querySelector('.rt-dialog__tag')).toHaveTextContent('NULL');
-    fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByText('…찾았다, ■■■.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button'));
+      expect(root).toHaveAttribute('data-line-index', String(i));
+      if (line.effect) {
+        expect(root).toHaveAttribute('data-effect', line.effect);
+      }
 
-    // Line 3: flash, Line 4: log
-    advanceDialog();
-    expect(document.querySelector('.rt-dialog__tag')).toHaveTextContent('로그');
-    advanceDialog();
+      if (line.input === 'realName') {
+        sawRealNameInput = true;
+        const prompt = screen.getByTestId('realname-prompt');
+        const hasBlank = line.text.includes('___');
 
-    // Line 5: realName input form
-    const input = screen.getByLabelText(/본명 입력/);
-    const confirmBtn = screen.getByRole('button', { name: '확인' });
+        // system 화자 본명 입력창에는 "루시드" 이름표와 따옴표 미리보기가 없어야 함
+        if (!meta.name) {
+          expect(document.querySelector('.rt-dialog__tag')).toBeNull();
+        }
+        if (!hasBlank) {
+          expect(prompt).toHaveTextContent(line.text);
+          expect(prompt.textContent).not.toMatch(/[“”]/);
+        }
 
-    fireEvent.change(input, { target: { value: 'abc' } });
-    fireEvent.click(confirmBtn);
-    expect(screen.getByRole('alert')).toHaveTextContent('완성형 한글');
+        const input = screen.getByLabelText(/본명 입력/);
+        const confirmBtn = screen.getByRole('button', { name: '확인' });
 
-    fireEvent.change(input, { target: { value: '인선' } });
-    fireEvent.click(confirmBtn);
+        // Rejects non-Hangul
+        fireEvent.change(input, { target: { value: 'abc' } });
+        fireEvent.click(confirmBtn);
+        expect(screen.getByRole('alert')).toHaveTextContent('완성형 한글');
 
-    expect(onSaveRealName).toHaveBeenCalledWith('인선');
-    expect(document.querySelector('.rt-dialog__tag')).toHaveTextContent('루시드');
-    fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByText('내 이름은 인선인데..?')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button'));
+        // Accepts valid Hangul 1..6 chars
+        fireEvent.change(input, { target: { value: '인선' } });
+        fireEvent.click(confirmBtn);
 
-    for (let i = 6; i < script.lines.length; i++) {
-      advanceDialog();
+        expect(onSaveRealName).toHaveBeenCalledWith('인선');
+
+        if (hasBlank) {
+          completeAndAdvanceDialog();
+        } else {
+          // v0.2: 입력값을 루시드 대사로 되묻지 않고 바로 다음 줄로 이동
+          expect(screen.queryByText(/내 이름은 인선/)).not.toBeInTheDocument();
+        }
+        continue;
+      }
+
+      // Standard DialogBox line
+      const tag = document.querySelector('.rt-dialog__tag');
+      if (meta.name) {
+        expect(tag).toHaveTextContent(meta.name);
+      } else {
+        expect(tag).toBeNull();
+      }
+
+      // First click finishes typewriter so full text can be checked
+      const dialogBtn = document.querySelector('.rt-dialog') as HTMLElement;
+      fireEvent.click(dialogBtn);
+
+      const renderedText = document.querySelector('.rt-dialog__text')?.textContent ?? '';
+      if (line.text.includes('{realName}')) {
+        sawCensoredLine = true;
+        expect(renderedText).toContain(CENSORED_REAL_NAME);
+        expect(renderedText).not.toContain('{realName}');
+      } else {
+        expect(renderedText).toBe(line.text);
+      }
+
+      // Second click advances to next line
+      fireEvent.click(dialogBtn);
     }
 
+    expect(sawCensoredLine).toBe(true);
+    expect(sawRealNameInput).toBe(true);
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });

@@ -106,20 +106,25 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('프롤로그 화면')).toBeInTheDocument();
     });
 
-    // 2) Play prologue including realName="인선"
+    // 2) Play prologue structurally including realName="인선"
     const advanceLine = () => {
       const btn = document.querySelector('.rt-dialog') as HTMLElement;
       fireEvent.click(btn);
       fireEvent.click(btn);
     };
-    for (let i = 0; i < 5; i++) advanceLine();
-
-    const realNameInput = screen.getByLabelText(/본명 입력/);
-    fireEvent.change(realNameInput, { target: { value: '인선' } });
-    fireEvent.click(screen.getByRole('button', { name: '확인' }));
-    advanceLine(); // line 5 confirmed
-    const totalLines = getPrologueScript().lines.length;
-    for (let i = 6; i < totalLines; i++) advanceLine();
+    const prologueLines = getPrologueScript().lines;
+    for (const line of prologueLines) {
+      if (line.input === 'realName') {
+        const realNameInput = screen.getByLabelText(/본명 입력/);
+        fireEvent.change(realNameInput, { target: { value: '인선' } });
+        fireEvent.click(screen.getByRole('button', { name: '확인' }));
+        if (line.text.includes('___')) {
+          advanceLine();
+        }
+      } else {
+        advanceLine();
+      }
+    }
 
     // 3) Automatically enters 1-1 battle -> emit stage_1_1 clear result
     await waitFor(() => {

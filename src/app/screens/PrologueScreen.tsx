@@ -34,13 +34,27 @@ export function PrologueScreen({
 
   // 배경 전환: black_then_log_castle -> flash(빛이 쏟아진다) 이후 로그의 성 분위기 전환
   const castleLit = lineIndex >= 3;
+  const hasBlankPlaceholder = currentLine.text.includes('___');
   const needsRealNameInput = currentLine.input === 'realName' && !nameConfirmedForLine;
 
   const displayText = formatStoryLineText(currentLine.text, {
     realName: savedRealName,
     trueEndingUnlocked: saveData?.flags.trueEndingUnlocked ?? false,
-    fillBlankWith: currentLine.input === 'realName' && nameConfirmedForLine ? savedRealName : null,
+    fillBlankWith:
+      currentLine.input === 'realName' && nameConfirmedForLine && hasBlankPlaceholder
+        ? savedRealName
+        : null,
   });
+
+  const advanceToNext = () => {
+    const nextIndex = lineIndex + 1;
+    if (nextIndex >= script.lines.length) {
+      void onComplete();
+      return;
+    }
+    setNameConfirmedForLine(false);
+    setLineIndex(nextIndex);
+  };
 
   const handleRealNameSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,25 +65,25 @@ export function PrologueScreen({
     }
     setSavedRealName(nameInput);
     setNameError(null);
-    setNameConfirmedForLine(true);
     void onSaveRealName(nameInput);
+
+    // 텍스트에 '___'가 없으면 질문형(v0.2)이므로 루시드 대사로 되묻지 않고 바로 다음 줄로 이동
+    if (!hasBlankPlaceholder) {
+      advanceToNext();
+      return;
+    }
+    setNameConfirmedForLine(true);
   };
 
   const handleNextLine = () => {
     if (needsRealNameInput) return;
-
-    const nextIndex = lineIndex + 1;
-    if (nextIndex >= script.lines.length) {
-      void onComplete();
-      return;
-    }
-
-    setNameConfirmedForLine(false);
-    setLineIndex(nextIndex);
+    advanceToNext();
   };
 
   const effectClass = currentLine.effect ? `rt-prologue--fx-${currentLine.effect}` : '';
-  const livePreviewText = currentLine.text.replace('___', nameInput || '___');
+  const inputPromptText = hasBlankPlaceholder
+    ? `“${currentLine.text.replace('___', nameInput || '___')}”`
+    : currentLine.text;
 
   return (
     <main
@@ -107,13 +121,21 @@ export function PrologueScreen({
       <div className="rt-prologue__bottom">
         {needsRealNameInput ? (
           <GlassPanel hudCorners className="rt-realname-card">
-            <span
-              className="rt-dialog__tag"
-              style={{ position: 'static', justifySelf: 'start' }}
-            >
-              루시드
-            </span>
-            <p className="rt-realname-card__preview">“{livePreviewText}”</p>
+            {meta.name && (
+              <span
+                className="rt-dialog__tag"
+                style={{
+                  position: 'static',
+                  justifySelf: 'start',
+                  background: meta.color,
+                }}
+              >
+                {meta.name}
+              </span>
+            )}
+            <p className="rt-realname-card__preview" data-testid="realname-prompt">
+              {inputPromptText}
+            </p>
             <form onSubmit={handleRealNameSubmit} noValidate className="rt-card-stack">
               <div className="rt-field">
                 <label htmlFor="prologue-realname" className="rt-field__label">

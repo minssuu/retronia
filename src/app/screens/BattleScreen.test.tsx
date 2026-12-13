@@ -10,6 +10,7 @@ import type {
   InputCommand,
   StageResult,
 } from '@/shared/game-interface';
+import { getStoryScript } from '@/services';
 import { BattleScreen, DEFAULT_AVATAR_LOADOUT } from './BattleScreen';
 
 interface MockGameController {
@@ -161,18 +162,17 @@ describe('BattleScreen game module integration', () => {
     fireEvent.pointerDown(jumpBtn, { pointerId: 1 });
     expect(ctrl.input).not.toHaveBeenCalled();
 
-    // s11_first_bug has 2 lines
-    const dialogBtn = layer.querySelector('button') as HTMLElement;
-    // Line 1: complete + next
-    fireEvent.click(dialogBtn);
-    expect(screen.getByText('저기. 버그다.')).toBeInTheDocument();
-    fireEvent.click(dialogBtn);
-
-    // Line 2: complete + next -> triggers dialogueDone
-    const dialogBtn2 = screen.getByTestId('battle-dialogue-layer').querySelector('button') as HTMLElement;
-    fireEvent.click(dialogBtn2);
-    expect(screen.getByText('지시해. 그럼 내가 나간다.')).toBeInTheDocument();
-    fireEvent.click(dialogBtn2);
+    // Play every line of s11_first_bug dynamically from data/story/stage_1_1.json
+    const script = getStoryScript('s11_first_bug');
+    expect(script).not.toBeNull();
+    for (const line of script!.lines) {
+      const dialogBtn = screen
+        .getByTestId('battle-dialogue-layer')
+        .querySelector('button') as HTMLElement;
+      fireEvent.click(dialogBtn);
+      expect(screen.getByText(line.text)).toBeInTheDocument();
+      fireEvent.click(dialogBtn);
+    }
 
     expect(ctrl.dialogueDone).toHaveBeenCalledWith('req_first_bug');
     expect(screen.queryByTestId('battle-dialogue-layer')).not.toBeInTheDocument();
