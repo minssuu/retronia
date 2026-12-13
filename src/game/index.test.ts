@@ -1,10 +1,11 @@
+import combat from '../../data/combat.json'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import testValues from '../../data/test-values.json'
 import type { GameStartOptions } from '../shared/game-interface'
 import { mount } from './index'
 
 const options: GameStartOptions = {
-  stageId: 'test', assetBaseUrl: '', companions: ['log'], data: { testValues },
+  stageId: 'test', assetBaseUrl: '', companions: ['log'], data: { testValues, combat },
   avatar: { eyes: null, top: null, bottom: null, onepiece: null, hair: null,
     shoes: null, handProp: null, headAccessory: null },
 }
@@ -110,4 +111,86 @@ it('can be destroyed before ready', async () => {
   await Promise.resolve()
   expect(ready).not.toHaveBeenCalled()
   expect(stage.childElementCount).toBe(0)
+})
+
+it('E7 · 버프 후 5000ms 정지 및 3000ms 진행, 버프 5000ms와 쿨타임 17000ms 남음', async () => {
+  let observed!: import('./world').World
+  const game = mount(stage, options, world => { observed = world })
+  await Promise.resolve()
+  game.start()
+  game.input({ kind: 'button', button: 'buff', phase: 'press' })
+  game.pause('user')
+  vi.advanceTimersByTime(5000)
+  game.resume()
+  vi.advanceTimersByTime(3000)
+  game.pause('user')
+  expect(observed.buffUntil - observed.time).toBe(5000)
+  expect(observed.hud().cooldowns.buff.remainingMs).toBe(17000)
+  game.destroy()
+})
+
+it('sends only changed HUD at most 10 times/s and disables orders without a companion', async () => {
+  const hud = vi.fn()
+  const game = mount(stage, { ...options, companions: [] })
+  game.on('hud', hud)
+  await Promise.resolve()
+  game.start()
+  game.input({ kind: 'button', button: 'skill1', phase: 'press' })
+  vi.advanceTimersByTime(1000)
+  expect(hud).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    activeCompanion: null, disabledButtons: ['attack', 'skill1', 'skill2', 'skill3'],
+  }))
+  hud.mockClear()
+  game.input({ kind: 'button', button: 'buff', phase: 'press' })
+  vi.advanceTimersByTime(1000)
+  expect(hud.mock.calls.length).toBeGreaterThan(0)
+  expect(hud.mock.calls.length).toBeLessThanOrEqual(10)
+  game.destroy()
+})
+
+it('emits one unique fail result per run after the full delay and stops', async () => {
+  const ids = new Set<string>()
+  for (let i = 0; i < 2; i++) {
+    const result = vi.fn()
+    let deathTime = -1
+    const game = mount(stage, options, w => {
+      if (w.hp) {
+        deathTime = w.time
+        w.hurt(w.hp, 0)
+      }
+    })
+    game.on('result', result)
+    await Promise.resolve()
+    game.start()
+    vi.advanceTimersToNextFrame()
+    expect(deathTime).toBeGreaterThanOrEqual(0)
+    vi.advanceTimersByTime(595)
+    expect(result).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(result).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      stageId: 'test', outcome: 'fail', elapsedMs: deathTime + 600, resultId: expect.any(String),
+    }))
+    ids.add(result.mock.calls[0]![0].resultId)
+    expect(vi.getTimerCount()).toBe(0)
+    game.destroy()
+  }
+  expect(ids.size).toBe(2)
+})
+
+it('E6 · 프레임 누락 후 3000ms 시점의 실제 hud 이벤트', async () => {
+  let draw!: FrameRequestCallback
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(fn => { draw = fn; return 1 })
+  const game = mount(stage, options)
+  const hud = vi.fn()
+  game.on('hud', hud)
+  await Promise.resolve()
+  game.start()
+  game.input({ kind: 'button', button: 'skill1', phase: 'press' })
+  vi.advanceTimersByTime(3000)
+  draw(performance.now())
+  expect(hud).toHaveBeenLastCalledWith(expect.objectContaining({
+    activeCompanion: 'log',
+    cooldowns: expect.objectContaining({ skill1: { remainingMs: 3000, totalMs: 6000 } }),
+  }))
+  game.destroy()
 })

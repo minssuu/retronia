@@ -1,31 +1,90 @@
-import type { ButtonId, InputCommand } from '../shared/game-interface'
+import type { ButtonId, CompanionId, HudSnapshot, InputCommand } from '../shared/game-interface'
 import type values from '../../data/test-values.json'
+import { body, Cube, DT, STEP, type Combat, type Point } from './cube'
+import { Companion, type Order } from './companion'
 
 export type Values = typeof values
-const HZ = 120
-const DT = 1 / HZ
-const ticks = (ms: number) => Math.round(ms * HZ / 1000)
+const orders: Order[] = ['attack', 'skill1', 'skill2', 'skill3']
+const buttons: ButtonId[] = ['jump', 'dash', ...orders, 'buff']
 
 export class World {
   x = 0
   y: number
   vx = 0
   vy = 0
-  log: { x: number; y: number }
+  facing = 1
+  log: Point
+  readonly companion = new Companion()
+  readonly enemies: Cube[] = []
+  currency = 0
+  hp: number
+  time = 0
+  buffUntil = 0
+  dashUntil = 0
+  lockUntil = 0
+  immuneUntil = 0
+  stunUntil = 0
+  failAt = Infinity
+  debugBoxes = false
+  readonly readyAt: Record<ButtonId, number> = { jump: 0, dash: 0, attack: 0, skill1: 0, skill2: 0, skill3: 0, buff: 0 }
   axis = { x: 0, y: 0 }
   readonly held = new Set<ButtonId>()
   private jumpBuffer = 0
   private cut = false
-  private readonly trail: { x: number; y: number }[]
+  private readonly trail: Point[]
   private cursor = 0
   private elapsed = 0
-  private tick = 0
 
-  constructor(readonly data: Values) {
+  constructor(readonly data: Values, readonly rules: Combat, readonly active: CompanionId | null) {
+    this.hp = rules.lucidDamage.hpMax
     this.y = data.view.groundY
-    this.log = { x: data.companionFollow.offsetX, y: this.y }
-    this.trail = Array.from({ length: ticks(data.companionFollow.followDelayMs) },
+    this.log = { x: -rules.companion.followBehindX, y: this.y }
+    this.trail = Array.from({ length: Math.round(rules.companion.followDelayMs / STEP) },
       () => ({ x: 0, y: this.y }))
+  }
+
+  get box() { return body(this, this.data.lucid.hitbox) }
+  get multiplier() { return this.time < this.buffUntil ? this.rules.actions.buff.damageMultiplier : 1 }
+  get failed() { return this.time >= this.failAt }
+
+  spawn(x: number) {
+    const enemy = new Cube(x, this.data.view.groundY, this.rules.enemies.glitch_cube)
+    this.enemies.push(enemy)
+    return enemy
+  }
+
+  hud(): HudSnapshot {
+    const cooldowns = {} as HudSnapshot['cooldowns']
+    const disabledButtons: ButtonId[] = this.active ? [] : [...orders]
+    for (const id of buttons) {
+      const remainingMs = Math.max(0, this.readyAt[id] - this.time)
+      cooldowns[id] = { remainingMs, totalMs: id === 'jump' ? 0 : this.rules.actions[id].cooldownMs }
+      if (!disabledButtons.includes(id) && (!this.hp || remainingMs || this.blocked(id))) disabledButtons.push(id)
+    }
+    return {
+      lucid: { hp: this.hp, hpMax: this.rules.lucidDamage.hpMax },
+      // TBD(Claude) 동료 체력과 스테이지 진행도는 B에서 사용하지 않아 0으로 표현한다.
+      companions: this.active ? [{ id: this.active, hp: 0, hpMax: 0, onField: true }] : [],
+      activeCompanion: this.active, stageProgress: 0, cooldowns, disabledButtons,
+    }
+  }
+
+  hurt(damage: number, sourceX: number) {
+    if (!this.hp || this.time < this.immuneUntil ||
+        (this.time < this.dashUntil && this.data.lucid.dash.invincible) ||
+        (this.time < this.lockUntil && this.rules.actions.skill3.lucidInvincible)) return
+    const s = this.rules.lucidDamage
+    this.hp = Math.max(0, this.hp - damage)
+    this.immuneUntil = this.time + s.invincibleMs
+    this.stunUntil = this.time + s.stunMs
+    this.vx = (Math.sign(this.x - sourceX) || -this.facing) * s.knockbackX
+    this.vy = -s.knockbackY
+    this.jumpBuffer = 0
+    this.cut = false
+    if (!this.hp) {
+      this.failAt = this.time + s.failDelayMs
+      this.clearInput()
+    }
   }
 
   clearInput() {
@@ -35,38 +94,73 @@ export class World {
     this.cut = false
   }
 
+  private blocked(id: ButtonId) {
+    return (id === 'jump' || id === 'dash') && this.time < Math.max(this.lockUntil, this.stunUntil)
+  }
+
   input(command: InputCommand) {
+    if (!this.hp) return
     if (command.kind === 'axis') {
       this.axis = { x: command.x, y: command.y }
+      if (command.x && this.time >= Math.max(this.lockUntil, this.stunUntil, this.dashUntil))
+        this.facing = Math.sign(command.x)
       return
     }
     const { button, phase } = command
-    if (phase === 'press') {
-      if (this.held.has(button)) return
-      this.held.add(button)
-      if (button === 'jump') this.jumpBuffer = ticks(this.data.lucid.jumpBufferMs)
-    } else if (this.held.delete(button) && button === 'jump') {
-      if (phase === 'cancel') this.jumpBuffer = 0
-      this.cut = true
+    if (phase !== 'press') {
+      if (!this.held.delete(button)) return
+      if (phase === 'cancel') this.companion.cancel(this, button)
+      if (button === 'jump') {
+        if (phase === 'cancel') this.jumpBuffer = 0
+        this.cut = true
+      }
+      return
+    }
+    if (this.held.has(button) || this.readyAt[button] > this.time || this.blocked(button)) return
+    this.held.add(button)
+    const { actions } = this.rules
+    switch (button) {
+      case 'jump': this.jumpBuffer = this.data.lucid.jumpBufferMs; break
+      case 'dash':
+        this.readyAt.dash = this.time + actions.dash.cooldownMs
+        this.dashUntil = this.time + this.data.lucid.dash.durationMs
+        break
+      case 'buff':
+        this.readyAt.buff = this.time + actions.buff.cooldownMs
+        this.buffUntil = this.time + actions.buff.durationMs
+        break
+      default: this.companion.request(this, button)
     }
   }
 
   advance(ms: number) {
     this.elapsed += ms
-    const target = Math.floor(this.elapsed * HZ / 1000 + 1e-8)
-    while (this.tick < target) {
-      this.step()
-      this.tick++
+    while (this.time + STEP <= this.elapsed + 1e-8 && !this.failed) {
+      if (this.hp) this.move()
+      this.time += STEP
+      if (!this.hp) continue
+      this.follow()
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        if (this.enemies[i]!.step(this) === 'remove') this.enemies.splice(i, 1)
+      }
     }
   }
 
-  private step() {
-    const { lucid, physics, view, companionFollow } = this.data
-    const delta = this.axis.x * lucid.runSpeed - this.vx
-    const limit = (this.axis.x ? lucid.acceleration : lucid.deceleration) * DT
-    this.vx += Math.max(-limit, Math.min(limit, delta))
-    this.x += this.vx * DT
-
+  private move() {
+    if (this.time < this.lockUntil) return
+    const { lucid, physics, view } = this.data
+    // TBD(Claude) 대시는 시작 방향의 수평 이동만 대체하고 점프와 중력은 유지한다.
+    if (this.time < this.dashUntil) {
+      this.x += this.facing * lucid.dash.speed * DT
+    } else {
+      if (this.time >= this.stunUntil) {
+        if (this.axis.x) this.facing = Math.sign(this.axis.x)
+        const delta = this.axis.x * lucid.runSpeed - this.vx
+        const limit = (this.axis.x ? lucid.acceleration : lucid.deceleration) * DT
+        this.vx += Math.max(-limit, Math.min(limit, delta))
+      }
+      this.x += this.vx * DT
+    }
     if (this.jumpBuffer > 0 && this.y === view.groundY) {
       this.vy = -lucid.jumpVelocity
       this.jumpBuffer = 0
@@ -74,15 +168,17 @@ export class World {
     }
     if (this.cut && this.vy < 0) this.vy *= lucid.jumpCutMultiplier
     this.cut = false
-    if (this.jumpBuffer > 0) this.jumpBuffer--
+    if (this.jumpBuffer > 0) this.jumpBuffer -= STEP
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity * DT)
     this.y = Math.min(view.groundY, this.y + this.vy * DT)
     if (this.y === view.groundY) this.vy = 0
+  }
 
-    // TBD(Claude) 방향 전환 시에도 고정 오프셋을 쓸지, 점프도 그대로 따라갈지 확정 필요.
+  private follow() {
     const past = this.trail[this.cursor]
-    this.log.x = (past ?? this).x + companionFollow.offsetX
-    this.log.y = (past ?? this).y
+    if (this.active) this.companion.step(this, {
+      x: (past ?? this).x - this.facing * this.rules.companion.followBehindX, y: (past ?? this).y,
+    })
     if (past) {
       past.x = this.x
       past.y = this.y

@@ -1,4 +1,5 @@
 import type { AvatarLoadout, AvatarSlot } from '../shared/game-interface'
+import { body, type Box } from './cube'
 import type { World } from './world'
 
 export function layers(avatar: AvatarLoadout) {
@@ -16,7 +17,7 @@ const bands: Record<AvatarSlot, [number, number, string]> = {
   headAccessory: [0, 4, '#ffe081'], handProp: [40, 4, '#fff'],
 }
 
-export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: AvatarLoadout, showLog: boolean) {
+export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: AvatarLoadout) {
   const { lucid, companionFollow, view } = world.data
   const parts = layers(avatar)
   const canvas = ctx.canvas
@@ -24,8 +25,7 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
     const scale = Math.max(1, Math.floor(canvas.height / view.internalHeight))
     const width = Math.ceil(canvas.width / scale)
     const top = Math.round((canvas.height - scale * view.internalHeight) / 2)
-    // TBD(Claude) 진행 방향별 카메라 선행 방식과 도형 폭은 임시.
-    const camera = Math.round(world.x - width / 2 + view.cameraLeadX)
+    const camera = Math.round(world.x - width / 2 + world.facing * view.cameraLeadX)
     ctx.imageSmoothingEnabled = false
     ctx.setTransform(scale, 0, 0, scale, 0, top)
     ctx.fillStyle = '#14243a'
@@ -36,17 +36,57 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
     for (let x = Math.floor(camera / 32) * 32; x < camera + width; x += 32) {
       ctx.fillRect(x - camera, view.groundY, 28, 3)
     }
-    if (showLog) {
+    const { time, companion } = world
+    function box(b: Box, color: string) {
+      ctx.fillStyle = color
+      ctx.fillRect(Math.round(b.x) - camera, Math.round(b.y), b.width, b.height)
+    }
+    for (const enemy of world.enemies) {
+      const b = enemy.box
+      const warning = enemy.phase === 'telegraph'
+      const dying = enemy.phase === 'death'
+      const jitter = warning || dying ? Math.round(Math.sin(time / 12) * 3) : 0
+      if (!dying || Math.floor(time / 50) % 2 === 0) {
+        box({ ...b, x: b.x + jitter }, warning ? '#ffbb66' : enemy.phase === 'stun' ? '#fff' : '#f05078')
+        box({ ...b, y: b.y - 6, width: Math.round(b.width * enemy.hp / enemy.spec.hp), height: 3 }, '#8cffa8')
+      }
+      if (world.debugBoxes && !dying) box(b, '#ff222277')
+    }
+    if (companion.shot) box(companion.shot, '#faf6ad')
+    const area = companion.area(world)
+    if (area && world.debugBoxes) {
+      if ('radius' in area) {
+        ctx.fillStyle = '#ffee6644'
+        ctx.beginPath()
+        ctx.arc(Math.round(area.x) - camera, Math.round(area.y), area.radius, 0, Math.PI * 2)
+        ctx.fill()
+      } else box(area, '#ffee6644')
+    }
+    if (world.active) {
+      if (companion.phase === 'deploy') {
+        ctx.fillStyle = '#f2c14e60'
+        for (const offset of [8, 16]) ctx.fillRect(Math.round(world.log.x) - camera - world.facing * offset - companionFollow.hitbox.width / 2,
+          Math.round(world.log.y) - companionFollow.displayHeight, companionFollow.hitbox.width, companionFollow.displayHeight)
+      }
       ctx.fillStyle = '#f2c14e'
       ctx.fillRect(Math.round(world.log.x - companionFollow.hitbox.width / 2) - camera,
         Math.round(world.log.y) - companionFollow.displayHeight,
         companionFollow.hitbox.width, companionFollow.displayHeight)
     }
+    if (world.debugBoxes) {
+      if (world.active) box(body(world.log, companionFollow.hitbox), '#11113377')
+      box(world.box, '#fff8')
+    }
+    if (time < world.immuneUntil && Math.floor(time / 80) % 2) return
     const w = lucid.hitbox.width
     const h = lucid.displayHeight
     ctx.translate(Math.round(world.x) - camera, Math.round(world.y))
-    ctx.fillStyle = '#3df2ff'
+    ctx.fillStyle = time < world.lockUntil || time < world.dashUntil ? '#ffffff' : '#3df2ff'
     ctx.fillRect(-Math.floor(w / 2), -h, w, h)
+    if (world.debugBoxes) {
+      ctx.fillStyle = '#143c6c88'
+      ctx.fillRect(-w / 2, -lucid.hitbox.height, w, lucid.hitbox.height)
+    }
     for (const slot of parts) {
       const [offset, height, color] = bands[slot]
       ctx.fillStyle = color
