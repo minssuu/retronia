@@ -56,12 +56,15 @@ export function controls(stick: HTMLElement, buttons: HTMLElement, send: (cmd: I
   const labels: Record<ButtonId, [string, string]> = {
     jump: ['Space', '점프 ␣'], dash: ['KeyD', '대시 D'], attack: ['KeyA', '공격 A'],
     skill1: ['Digit1', '광역 1'], skill2: ['Digit2', '원거리 2'], skill3: ['Digit3', '합동 3'], buff: ['KeyB', '버프 B'],
+    ultimate: ['KeyU', '필살기 U'],
   }
   for (const id of Object.keys(labels) as ButtonId[]) {
     const [key, label] = labels[id]
     keys.set(key, id)
     const el = document.createElement('button')
     el.textContent = label
+    el.dataset.button = id
+    el.hidden = id === 'ultimate'
     elements.set(id, el)
     buttons.append(el)
     bind(el, id)

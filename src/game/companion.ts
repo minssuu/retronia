@@ -1,7 +1,7 @@
 import { DT, overlaps, type Area, type Box, type Point } from './cube'
 import type { World } from './world'
 
-export type Order = 'attack' | 'skill1' | 'skill2' | 'skill3'
+export type Order = 'attack' | 'skill1' | 'skill2' | 'skill3' | 'ultimate'
 type Phase = 'follow' | 'deploy' | 'act' | 'linger' | 'return'
 type Request = { id: Order; pressed: number }
 
@@ -22,12 +22,16 @@ export class Companion {
   private pending?: Request
   shot?: Box & { dir: number; remaining: number }
 
+  canRequest(w: World) {
+    return !!w.active && !this.pending && this.phase !== 'deploy'
+      && (this.phase !== 'act' || this.until - w.time <= w.rules.companion.inputBufferMs)
+  }
+
   request(w: World, id: Order) {
     const c = w.rules.companion
-    if (!w.active || this.pending) return
+    if (!this.canRequest(w)) return
     // 첫 유효 예약 한 건만 유지. 실행 시점이 버퍼 밖이면 쿨타임도 소비하지 않는다.
-    if (this.phase === 'deploy' || this.phase === 'act') {
-      if (this.until - w.time > c.inputBufferMs || this.phase === 'deploy') return
+    if (this.phase === 'act') {
       this.pending = { id, pressed: w.time }
     } else if (this.phase === 'follow' || this.phase === 'return') {
       this.start = { ...w.log }
@@ -36,12 +40,14 @@ export class Companion {
       this.order = id
       this.pressed = w.time
     } else this.act(w, { id, pressed: w.time })
-    w.readyAt[id] = w.time + w.rules.actions[id].cooldownMs
+    if (id === 'ultimate') w.sp -= w.rules.actions.ultimate.spCost
+    else w.readyAt[id] = w.time + w.rules.actions[id].cooldownMs
   }
 
   cancel(w: World, id: string) {
     if (this.pending?.id === id) {
-      w.readyAt[this.pending.id] = w.time
+      if (this.pending.id === 'ultimate') w.gainSp(w.rules.actions.ultimate.spCost)
+      else w.readyAt[this.pending.id] = w.time
       this.pending = undefined
     }
   }
@@ -60,8 +66,8 @@ export class Companion {
     this.impact = w.time + ('fireAtMs' in action ? action.fireAtMs : action.hitAtMs)
     this.until = w.time + ('durationMs' in action ? action.durationMs : action.lucidLockMs)
     // 합동 정지·무적은 출격이 끝나 행동을 시작할 때 적용한다.
-    if (id === 'skill3') {
-      w.lockUntil = this.until
+    if (id === 'skill3' || id === 'ultimate') {
+      w.lockUntil = w.time + a[id].lucidLockMs
       w.vx = 0
       w.dashUntil = w.time
     }
@@ -73,6 +79,10 @@ export class Companion {
     switch (this.order) {
       case 'attack': return front(w.log, w.facing, attack.hits[this.combo]!.box)
       case 'skill1': return { x: w.log.x, y: w.log.y - w.data.companionFollow.hitbox.height / 2, radius: skill1.radius }
+      case 'ultimate': {
+        const { left, right } = w.camera
+        return { x: left, y: 0, width: right - left, height: w.data.view.internalHeight }
+      }
       case 'skill3': return front(w, w.facing, skill3.area)
     }
   }
@@ -93,7 +103,7 @@ export class Companion {
     for (const enemy of w.enemies) {
       if (!enemy.hp || !overlaps(area, enemy.box)) continue
       const push = this.order === 'skill1' ? (Math.sign(enemy.x - w.log.x) || w.facing) * a.skill1.knockbackX : 0
-      enemy.hit(w, damage, push)
+      enemy.hit(w, damage, push, this.order)
     }
   }
 
@@ -108,7 +118,7 @@ export class Companion {
     for (const enemy of w.enemies) {
       if (enemy.hp && overlaps(shot, enemy.box) && (!first || (enemy.x - first.x) * shot.dir < 0)) first = enemy
     }
-    if (first) first.hit(w, damage)
+    if (first) first.hit(w, damage, 0, 'skill2')
     if (first || !shot.remaining) this.shot = undefined
   }
 

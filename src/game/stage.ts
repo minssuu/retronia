@@ -1,4 +1,4 @@
-import type { ButtonId, HintEvent, StageResult } from '../shared/game-interface'
+import type { ButtonId, HintEvent, MinimapSnapshot, StageResult } from '../shared/game-interface'
 import type { World } from './world'
 
 type Action =
@@ -18,6 +18,7 @@ interface StageData {
   length: number
   playerStartX: number
   tutorialProtection?: { minHp: number }
+  spHint?: Omit<HintEvent, 'show'>
   initialUnlocked: ButtonId[]
   triggers: { x: number; id: string; actions: Action[] }[]
   waves: Record<string, Wave>
@@ -34,6 +35,8 @@ export class Stage {
   private queue: Action[] = []
   private replay = false
   private wave?: Wave
+  private readonly completed = new Set<Wave>()
+  private spHintShown = false
   private next = 0
   script?: string
   cleared = false
@@ -50,6 +53,33 @@ export class Stage {
     return Math.max(this.data.playerStartX, Math.min(x, this.data.length, this.gateX ?? Infinity))
   }
 
+  markers(): MinimapSnapshot['markers'] {
+    const markers: MinimapSnapshot['markers'] = []
+    for (const trigger of this.data.triggers) {
+      for (const action of trigger.actions) {
+        if (action.type !== 'wave') continue
+        const wave = this.data.waves[action.waveId]!
+        markers.push({ kind: 'wave', x: trigger.x, cleared: this.completed.has(wave) })
+        if (wave === this.wave) markers.push({ kind: 'gate', x: wave.gateX, cleared: false })
+      }
+    }
+    markers.push({ kind: 'goal', x: this.data.length, cleared: this.cleared })
+    return markers
+  }
+
+  private showHint(hint: Omit<HintEvent, 'show'>) {
+    this.dismiss()
+    const { hintId, target, text } = hint
+    this.hint = { hintId, target, text, show: true }
+    this.hints.push({ ...this.hint })
+  }
+
+  showSpHint() {
+    if (!this.data.spHint || this.spHintShown) return
+    this.spHintShown = true
+    this.showHint(this.data.spHint)
+  }
+
   dismiss(target?: HintEvent['target']) {
     if (this.hint && (!target || target === this.hint.target)) {
       this.hints.push({ ...this.hint, show: false })
@@ -61,6 +91,7 @@ export class Stage {
     if (this.stopped) return
     if (this.wave) {
       if (world.enemies.length) return
+      this.completed.add(this.wave)
       this.queue.unshift(...this.wave.onClear)
       this.wave = undefined
     }
@@ -81,12 +112,7 @@ export class Stage {
           if (!this.replay) this.script = action.scriptId
           break
         case 'hint':
-          if (!this.replay) {
-            this.dismiss()
-            const { hintId, target, text } = action
-            this.hint = { hintId, target, text, show: true }
-            this.hints.push({ ...this.hint })
-          }
+          if (!this.replay) this.showHint(action)
           break
         case 'unlock':
           for (const button of action.buttons) this.unlocked.add(button)

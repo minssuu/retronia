@@ -1,12 +1,12 @@
-import type { ButtonId, CompanionId, HudSnapshot, InputCommand } from '../shared/game-interface'
+import type { ButtonId, CooldownButtonId, CompanionId, HudSnapshot, InputCommand } from '../shared/game-interface'
 import type { Stage } from './stage'
 import type values from '../../data/test-values.json'
 import { body, Cube, DT, STEP, type Combat, type Point } from './cube'
 import { Companion, type Order } from './companion'
 
 export type Values = typeof values
-const orders: Order[] = ['attack', 'skill1', 'skill2', 'skill3']
-const buttons: ButtonId[] = ['jump', 'dash', ...orders, 'buff']
+const orders: Exclude<Order, 'ultimate'>[] = ['attack', 'skill1', 'skill2', 'skill3']
+const buttons: CooldownButtonId[] = ['jump', 'dash', ...orders, 'buff']
 
 export class World {
   x = 0
@@ -20,6 +20,8 @@ export class World {
   readonly companion = new Companion()
   readonly enemies: Cube[] = []
   currency = 0
+  sp = 0
+  viewWidth: number
   hp: number
   time = 0
   buffUntil = 0
@@ -29,7 +31,7 @@ export class World {
   stunUntil = 0
   failAt = Infinity
   debugBoxes = false
-  readonly readyAt: Record<ButtonId, number> = { jump: 0, dash: 0, attack: 0, skill1: 0, skill2: 0, skill3: 0, buff: 0 }
+  readonly readyAt: Record<CooldownButtonId, number> = { jump: 0, dash: 0, attack: 0, skill1: 0, skill2: 0, skill3: 0, buff: 0 }
   axis = { x: 0, y: 0 }
   readonly held = new Set<ButtonId>()
   private jumpBuffer = 0
@@ -40,6 +42,7 @@ export class World {
 
   constructor(readonly data: Values, readonly rules: Combat, readonly active: CompanionId | null,
     readonly stage?: Stage) {
+    this.viewWidth = Math.round(data.view.internalHeight * data.view.aspect)
     this.x = stage?.data.playerStartX ?? 0
     this.hp = rules.lucidDamage.hpMax
     this.y = data.view.groundY
@@ -51,6 +54,21 @@ export class World {
   get box() { return body(this, this.data.lucid.hitbox) }
   get multiplier() { return this.time < this.buffUntil ? this.rules.actions.buff.damageMultiplier : 1 }
   get failed() { return this.time >= this.failAt }
+
+  get camera() {
+    const lead = Math.round(this.x - this.viewWidth / 2 + this.facing * this.data.view.cameraLeadX)
+    const left = this.stage ? Math.max(0, Math.min(lead, this.stage.data.length - this.viewWidth)) : lead
+    return { left, right: this.stage ? Math.min(this.stage.data.length, left + this.viewWidth) : left + this.viewWidth }
+  }
+
+  get ultimateReady() {
+    return !!this.active && !!this.hp && this.sp >= this.rules.actions.ultimate.spCost
+  }
+
+  gainSp(value: number) {
+    this.sp = Math.min(this.rules.sp.max, this.sp + value)
+    if (this.ultimateReady) this.stage?.showSpHint()
+  }
 
   spawn(x: number) {
     const enemy = new Cube(x, this.data.view.groundY, this.rules.enemies.glitch_cube)
@@ -67,22 +85,33 @@ export class World {
       cooldowns[id] = { remainingMs, totalMs: id === 'jump' ? 0 : this.rules.actions[id].cooldownMs }
       if (!disabledButtons.includes(id) && (lockedButtons.includes(id) || !this.hp || remainingMs || this.blocked(id))) disabledButtons.push(id)
     }
+    if (!this.ultimateReady || !this.companion.canRequest(this)) disabledButtons.push('ultimate')
+    const buff = this.time < this.buffUntil
+      ? { remainingMs: this.buffUntil - this.time, totalMs: this.rules.actions.buff.durationMs } : null
     return {
       lucid: { hp: this.hp, hpMax: this.rules.lucidDamage.hpMax },
       companions: this.active ? [{ id: this.active, hp: 0, hpMax: 0, onField: true }] : [],
       activeCompanion: this.active, stageProgress: this.stage ? this.x / this.stage.data.length : 0,
       cooldowns, disabledButtons, lockedButtons, currencyGained: this.currency,
-      buff: this.time < this.buffUntil
-        ? { remainingMs: this.buffUntil - this.time, totalMs: this.rules.actions.buff.durationMs } : null,
+      buff,
+      sp: { value: this.sp, max: this.rules.sp.max, ultimateReady: this.ultimateReady },
+      statusEffects: buff ? [{ id: this.rules.statusIcons.buff, kind: 'buff', ...buff }] : [],
+      minimap: {
+        length: this.stage?.data.length ?? 0, lucidX: this.x, view: this.camera,
+        companionX: this.active ? this.log.x : null,
+        enemies: this.enemies.filter(e => e.hp > 0).map(e => e.x),
+        markers: this.stage?.markers() ?? [],
+      },
     }
   }
 
   hurt(damage: number, sourceX: number) {
     if (!this.hp || this.time < this.immuneUntil ||
         (this.time < this.dashUntil && this.data.lucid.dash.invincible) ||
-        (this.time < this.lockUntil && this.rules.actions.skill3.lucidInvincible)) return
+        (this.time < this.lockUntil && this.rules.actions[this.companion.order === 'ultimate' ? 'ultimate' : 'skill3'].lucidInvincible)) return
     const s = this.rules.lucidDamage
     this.hp = Math.max(this.stage?.data.tutorialProtection?.minHp ?? 0, this.hp - damage)
+    this.gainSp(this.rules.sp.onDamaged)
     this.immuneUntil = this.time + s.invincibleMs
     this.stunUntil = this.time + s.stunMs
     this.vx = (Math.sign(this.x - sourceX) || -this.facing) * s.knockbackX
@@ -116,7 +145,9 @@ export class World {
       return
     }
     const { button, phase } = command
-    if (this.stage && !this.stage.unlocked.has(button)) return
+    if (button === 'ultimate') {
+      if (phase === 'press' && (!this.ultimateReady || !this.companion.canRequest(this))) return
+    } else if (this.stage && !this.stage.unlocked.has(button)) return
     if (phase === 'press') this.stage?.dismiss(button)
     if (phase !== 'press') {
       if (!this.held.delete(button)) return
@@ -127,7 +158,7 @@ export class World {
       }
       return
     }
-    if (this.held.has(button) || this.readyAt[button] > this.time || this.blocked(button)) return
+    if (this.held.has(button) || (button !== 'ultimate' && this.readyAt[button] > this.time) || this.blocked(button)) return
     this.held.add(button)
     const { actions } = this.rules
     switch (button) {

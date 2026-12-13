@@ -3,12 +3,15 @@ import type { Cube } from './cube'
 import type { World } from './world'
 
 export type Actor = keyof typeof characters
-type Actions<C extends Actor> = keyof typeof characters[C]['actions'] & string
+type Actions<C extends Actor> = (keyof typeof characters[C]['actions'] & string) | (C extends 'log' ? 'ultimate' : never)
 type Clip = { frames: number; frameMs: number; loop: boolean; next?: string; source?: string }
 export type Pose = { action: string; source: string; frame: number; count: number }
 
 export function sample<C extends Actor>(actor: C, action: Actions<C>, elapsed: number): Pose {
   const clips: Record<string, Clip> = characters[actor].actions
+  if (actor === 'log' && action === 'ultimate' && !clips.ultimate) {
+    return { ...sample('log', 'skill3', elapsed), action: 'ultimate' }
+  }
   let name: string = action
   let clip = clips[name]!
   const duration = clip.frames * clip.frameMs
@@ -28,12 +31,12 @@ export function lucidPose(w: World) {
   const { time, companion: c } = w
   const clips = characters.lucid.actions
   const buff = w.buffUntil - w.rules.actions.buff.durationMs
-  // TBD(Claude) 동시에 일어난 동작의 표시 우선순위. 판정에는 관여하지 않는다.
+  const joint = c.order === 'ultimate' && 'command_ultimate' in clips ? 'command_ultimate' : 'command_joint'
   if (time < w.stunUntil) return sample('lucid', 'hit', time - w.stunUntil + w.rules.lucidDamage.stunMs)
-  if (time < w.lockUntil) return sample('lucid', 'command_joint', time - c.actStarted)
+  if (time < w.lockUntil) return sample('lucid', joint, time - c.actStarted)
   if (time < w.dashUntil) return sample('lucid', 'dash', time - w.dashUntil + w.data.lucid.dash.durationMs)
   if (buff >= 0 && time - buff < duration(clips.buff)) return sample('lucid', 'buff', time - buff)
-  if (c.order !== 'skill3' && time - c.actStarted < duration(clips.command))
+  if (c.order !== 'skill3' && c.order !== 'ultimate' && time - c.actStarted < duration(clips.command))
     return sample('lucid', 'command', time - c.actStarted)
   if (w.y < w.data.view.groundY) return sample('lucid', w.vy < 0 ? 'jump_up' : 'jump_down', time)
   if (time - w.landedAt < duration(clips.land)) return sample('lucid', 'land', time - w.landedAt)
@@ -43,7 +46,7 @@ export function lucidPose(w: World) {
   const last = Math.max(hit, w.landedAt, buff, c.actStarted)
   if (last < 0) return sample('lucid', 'idle', time)
   const action = last === hit ? 'hit' : last === w.landedAt ? 'land' : last === buff ? 'buff'
-    : c.order === 'skill3' ? 'command_joint' : 'command'
+    : c.order === 'skill3' || c.order === 'ultimate' ? joint : 'command'
   return sample('lucid', action, time - last)
 }
 

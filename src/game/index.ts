@@ -6,6 +6,8 @@ import { Stage } from './stage'
 import { renderer } from './render'
 import { World, type Values } from './world'
 
+export { drawAvatarPortrait } from './sprites'
+
 export const createGame: CreateGame = (container, options) => mount(container, options)
 
 export function mount(
@@ -131,7 +133,7 @@ export function mount(
   const listeners = new AbortController()
   queueMicrotask(() => {
     if (state === 'destroyed') return
-    if (!rules?.actions || !rules.companion || !rules.enemies?.glitch_cube || !rules.lucidDamage
+    if (!rules?.actions?.ultimate || !rules.sp || !rules.statusIcons || !rules.companion || !rules.enemies?.glitch_cube || !rules.lucidDamage
       || !ctx || !data?.view || !data.physics || !data.lucid?.hitbox || !data.companionFollow?.hitbox) {
       emit('error', { code: 'INIT', message: 'Canvas 2D 또는 테스트 데이터가 없습니다.', fatal: true })
       return

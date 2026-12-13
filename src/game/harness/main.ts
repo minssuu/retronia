@@ -2,7 +2,7 @@ import level from '../../../data/stages/stage_1_1.json'
 import combat from '../../../data/combat.json'
 import type { World } from '../world'
 import testValues from '../../../data/test-values.json'
-import { mount } from '../index'
+import { drawAvatarPortrait, mount } from '../index'
 import { controls } from './controls'
 
 const element = (id: string) => document.getElementById(id)!
@@ -42,12 +42,13 @@ function start() {
       boxes.setAttribute('aria-pressed', String(current.debugBoxes))
     }
   }
+  const assetBaseUrl = sprites.checked ? new URL('./fixtures/', document.baseURI).href : ''
+  const avatar = { eyes: sprites.checked ? 'eyes_black' : null, hair: sprites.checked ? 'hair_bob_black' : null,
+    top: null, bottom: null, shoes: null, onepiece: sprites.checked ? 'onepiece_white' : null, headAccessory: null, handProp: null }
+  void drawAvatarPortrait(document.querySelector<HTMLCanvasElement>('#face')!, avatar, assetBaseUrl)
   const game = mount(stage, {
     stageId: campaign ? level.stageId : 'module_b', companions: ['log'], debug: true,
-    assetBaseUrl: sprites.checked ? new URL('./fixtures/', document.baseURI).href : '',
-    data: { testValues, combat, stage: campaign ? level : undefined },
-    avatar: { eyes: sprites.checked ? 'eyes_black' : null, hair: sprites.checked ? 'hair_bob_black' : null,
-      top: null, bottom: null, shoes: null, onepiece: sprites.checked ? 'onepiece_white' : null, headAccessory: null, handProp: null },
+    assetBaseUrl, avatar, data: { testValues, combat, stage: campaign ? level : undefined },
   }, (world, time) => {
     if (!current) {
       current = world
@@ -62,6 +63,8 @@ function start() {
     }
     if (time - last < 50) return
     last = time
+    const ultimate = document.querySelector<HTMLButtonElement>('[data-button=ultimate]')
+    if (ultimate) ultimate.hidden = !world.ultimateReady
     if (world.stage) {
       const enemies = world.enemies.filter(e => e.hp).map(e => Math.round(e.x) + '(' + e.hp + ')')
       const locked = world.hud().lockedButtons!.join(' ')
@@ -90,6 +93,10 @@ function start() {
     unbind = controls(element('stick'), element('buttons'), game.input)
   }
   game.on('ready', () => { bind(); game.start() })
+  game.on('hud', hud => {
+    element('gauge').textContent = 'HP ' + hud.lucid.hp + ' · SP ' + hud.sp!.value + '/' + hud.sp!.max
+      + ' ' + hud.statusEffects!.map(effect => effect.id).join(' ')
+  })
   game.on('hint', e => { hint = e.show ? e.text : '' })
   game.on('dialogue', e => {
     dialogue = e.requestId
@@ -130,6 +137,7 @@ function start() {
     element('pause').onclick = element('resume').onclick = null
     info.textContent = ''
     resume.textContent = '계속'
+    element('gauge').textContent = ''
     status.textContent = '종료'
     end = () => {}
   }

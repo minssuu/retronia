@@ -82,9 +82,9 @@ it('restarts with one loop, constant camera anchor, capped DPR and no stale list
     let position = 0
     const game = mount(stage, options, world => { position = world.x })
     await Promise.resolve()
-    game.resize(390, 490, 3)
+    game.resize(390, 244, 3)
     expect(stage.querySelector('canvas')?.width).toBe(780)
-    expect(transform).toHaveBeenLastCalledWith(3, 0, 0, 3, 0, 40)
+    expect(transform).toHaveBeenLastCalledWith(2, 0, 0, 2, 0, 4)
     game.start()
     game.start()
     expect(vi.getTimerCount()).toBe(1)
@@ -92,7 +92,7 @@ it('restarts with one loop, constant camera anchor, capped DPR and no stale list
     vi.advanceTimersByTime(64 * 16) // equal number of fake RAF intervals
     positions.push(position)
     expect(position).toBeGreaterThan(130)
-    expect(translate).toHaveBeenLastCalledWith(90, 252)
+    expect(translate).toHaveBeenLastCalledWith(155, 204)
     game.destroy()
     game.destroy()
     game.start()
@@ -141,7 +141,7 @@ it('sends only changed HUD at most 10 times/s and disables orders without a comp
   game.input({ kind: 'button', button: 'skill1', phase: 'press' })
   vi.advanceTimersByTime(1000)
   expect(hud).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    activeCompanion: null, disabledButtons: ['attack', 'skill1', 'skill2', 'skill3'],
+    activeCompanion: null, disabledButtons: ['attack', 'skill1', 'skill2', 'skill3', 'ultimate'],
   }))
   hud.mockClear()
   game.input({ kind: 'button', button: 'buff', phase: 'press' })
@@ -214,7 +214,7 @@ async function campaign(seenEventIds: string[] = []) {
   game.on('result', result)
   game.on('paused', paused)
   await Promise.resolve()
-  game.resize(390, 490, 2)
+  game.resize(390, 244, 2)
   game.start()
   const done = () => game.dialogueDone(requests.at(-1)!.requestId)
   return { game, requests, hud, hint, result, paused, done, get world() { return world } }
@@ -224,10 +224,10 @@ it('S1 · 시작 HUD 잠금 6종, 첫 대화와 이동 안내', async () => {
   const c = await campaign()
   const locked = ['dash', 'attack', 'skill1', 'skill2', 'skill3', 'buff']
   expect(c.hud).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    lockedButtons: locked, disabledButtons: locked, buff: null, currencyGained: 0, stageProgress: 80 / 2600,
+    lockedButtons: locked, disabledButtons: [...locked, 'ultimate'], buff: null, currencyGained: 0, stageProgress: 80 / 2600,
   }))
   expect(c.requests[0]?.scriptId).toBe('s11_intro')
-  expect(translate).toHaveBeenLastCalledWith(80, 252)
+  expect(translate).toHaveBeenLastCalledWith(80, 204)
   c.done()
   expect(c.hint).toHaveBeenLastCalledWith(expect.objectContaining({ hintId: 'h_move', show: true }))
   c.game.input({ kind: 'axis', x: 1, y: 0 })
@@ -319,7 +319,32 @@ it('스테이지 오른쪽 끝에서 카메라의 오른쪽 경계가 length를 
     ...options, data: { ...options.data, stage: { ...level, triggers: [], playerStartX: 2550 } },
   })
   await Promise.resolve()
-  game.resize(390, 490, 2)
-  expect(translate).toHaveBeenLastCalledWith(210, 252)
+  game.resize(390, 244, 2)
+  expect(translate).toHaveBeenLastCalledWith(340, 204)
   game.destroy()
+})
+
+it('첫 SP 100 도달에만 h_ultimate를 보내고 정지 중에는 SP를 유지한다', async () => {
+  const c = await campaign(['t_intro'])
+  vi.advanceTimersByTime(150)
+  c.world.gainSp(100)
+  vi.advanceTimersByTime(150)
+  expect(c.hint).toHaveBeenCalledExactlyOnceWith({ ...level.spHint, show: true })
+  c.game.pause('user')
+  c.game.input({ kind: 'button', button: 'ultimate', phase: 'press' })
+  vi.advanceTimersByTime(5000)
+  expect(c.world.sp).toBe(100)
+  c.game.resume()
+  c.game.input({ kind: 'button', button: 'ultimate', phase: 'press' })
+  expect(c.world.sp).toBe(0)
+  expect(c.hint).toHaveBeenLastCalledWith({ ...level.spHint, show: false })
+  vi.advanceTimersByTime(1800)
+  c.world.gainSp(100)
+  vi.advanceTimersByTime(150)
+  expect(c.hint).toHaveBeenCalledTimes(2)
+  expect(c.hud).toHaveBeenLastCalledWith(expect.objectContaining({
+    sp: { value: 100, max: 100, ultimateReady: true },
+    minimap: expect.objectContaining({ view: { left: 0, right: 390 } }),
+  }))
+  c.game.destroy()
 })

@@ -1,3 +1,4 @@
+import { drawAvatarPortrait } from './index'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ButtonId } from '../shared/game-interface'
 import combat from '../../data/combat.json'
@@ -67,6 +68,23 @@ it.each(['skill1', 'skill2', 'skill3'] as const)('maps deploy, %s and return', s
   expect(lucidPose(w).action).toBe(skill === 'skill3' ? 'command_joint' : 'command')
   w.advance(w.companion.until - w.time + 700)
   expect(logPose(w).action).toBe('return')
+})
+
+it('maps ultimate for log (8 frames at 110ms) and command_ultimate for lucid (reusing command_joint)', () => {
+  const w = world()
+  w.gainSp(100)
+  press(w, 'ultimate')
+  expect(logPose(w).action).toBe('deploy')
+  w.advance(100)
+  expect(logPose(w)).toMatchObject({ action: 'ultimate', source: 'ultimate', count: 8, frame: 0 })
+  expect(lucidPose(w)).toMatchObject({ action: 'command_ultimate', source: 'command_joint', count: 6, frame: 0 })
+  w.advance(550)
+  expect(logPose(w).frame).toBe(5)
+  expect(lucidPose(w)).toMatchObject({ action: 'command_ultimate', frame: 4 })
+  w.advance(170)
+  expect(lucidPose(w)).toMatchObject({ action: 'idle', frame: 0 })
+  w.advance(500)
+  expect(logPose(w).frame).toBe(7)
 })
 
 it('restarts attack 2 and reuses attack art at 90ms for attack 3 without changing damage timing', () => {
@@ -177,4 +195,33 @@ it('closes a decoded bitmap arriving after destroy without redrawing', async () 
   finish()
   await vi.waitFor(() => expect(close).toHaveBeenCalledOnce())
   expect(refresh).not.toHaveBeenCalled()
+})
+
+it.each([true, false])('drawAvatarPortrait · 대기 첫 프레임 레이어 또는 단색 실루엣, 시트 존재 %s', async available => {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 48
+  const ctx = { clearRect: vi.fn(), drawImage: vi.fn(), fillRect: vi.fn(), imageSmoothingEnabled: true }
+  vi.spyOn(canvas, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
+  vi.spyOn(console, 'debug').mockImplementation(() => {})
+  const close = vi.fn()
+  vi.stubGlobal('fetch', async (url: string) => ({
+    ok: available, status: available ? 200 : 404, blob: async () => url,
+    json: async () => ({ frameCount: 4, frameWidth: 88, frameHeight: 87, pivot: { x: 44, y: 82 },
+      targetHeight: 72, layers: { body: { file: 'body.png' }, eyes_black: { file: 'eyes.png' },
+        hair_bob_black: { file: 'hair.png' }, onepiece_white: { file: 'dress.png' } } }),
+  }))
+  vi.stubGlobal('createImageBitmap', async (url: string) => ({ width: 352, height: 87, url, close }))
+  await drawAvatarPortrait(canvas, avatar, '/assets/game/')
+  if (available) {
+    expect(ctx.imageSmoothingEnabled).toBe(false)
+    for (const [i, file] of ['body', 'eyes', 'dress', 'hair'].entries()) {
+      expect(ctx.drawImage).toHaveBeenNthCalledWith(i + 1,
+        expect.objectContaining({ url: '/assets/game/lucid/idle/' + file + '.png' }), 23, 3, 43, 43, 0, 0, 48, 48)
+    }
+    expect(close).toHaveBeenCalledTimes(4)
+  } else {
+    expect(ctx.fillRect).toHaveBeenCalled()
+    expect(ctx.drawImage).not.toHaveBeenCalled()
+    expect(ctx.clearRect).toHaveBeenCalledOnce()
+  }
 })

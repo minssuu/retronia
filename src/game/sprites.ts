@@ -9,6 +9,7 @@ export function layers(avatar: AvatarLoadout) {
 }
 
 type Metadata = {
+  targetHeight?: number
   frameWidth: number
   frameHeight: number
   frameCount: number
@@ -88,11 +89,51 @@ export class Sprites {
     return true
   }
 
+  async idle() {
+    if (!this.base) return
+    await this.load('lucid/idle', characters.lucid.actions.idle.frames, true)
+    return this.cache.get('lucid/idle')
+  }
+
   destroy() {
     this.controller.abort()
     for (const sheet of this.cache.values()) {
       for (const image of sheet?.images ?? []) image.close()
     }
     this.cache.clear()
+  }
+}
+
+const portraits = new WeakMap<HTMLCanvasElement, Sprites>()
+
+export async function drawAvatarPortrait(canvas: HTMLCanvasElement, avatar: AvatarLoadout, assetBaseUrl: string) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  portraits.get(canvas)?.destroy()
+  const sprites = new Sprites(assetBaseUrl, avatar, () => {})
+  portraits.set(canvas, sprites)
+  const size = Math.min(canvas.width, canvas.height)
+  const x = Math.floor((canvas.width - size) / 2)
+  const y = Math.floor((canvas.height - size) / 2)
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = '#6694ac'
+  for (const [l, t, w, h] of [[3, 1, 6, 8], [2, 2, 8, 6], [1, 5, 10, 2], [4, 9, 4, 1]] as const) {
+    ctx.fillRect(x + size*l/12, y + size*t/12, size*w/12, size*h/12)
+  }
+  try {
+    const sheet = await sprites.idle()
+    if (!sheet || portraits.get(canvas) !== sprites) return
+    const { pivot, frameHeight, frameWidth, targetHeight } = sheet.meta
+    // TBD(Claude) 원본에 얼굴 경계가 없어 2등신 기준 머리 주변에 약간의 여백을 둔다.
+    const height = targetHeight ?? Math.round(frameHeight * 0.85)
+    const side = Math.min(frameWidth, frameHeight, Math.round(height * 0.6))
+    const left = Math.max(0, Math.min(frameWidth - side, pivot.x - Math.floor(side / 2)))
+    const top = Math.max(0, Math.min(frameHeight - side, pivot.y - height - Math.round(height * 0.1)))
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.imageSmoothingEnabled = false
+    for (const image of sheet.images) ctx.drawImage(image, left, top, side, side, x, y, size, size)
+  } finally {
+    sprites.destroy()
+    if (portraits.get(canvas) === sprites) portraits.delete(canvas)
   }
 }

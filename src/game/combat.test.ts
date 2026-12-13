@@ -143,7 +143,7 @@ it('200ms buffer, cancel refund, immediate dash and jump during an action', () =
   tap('dash')
   w.advance(100)
   expect(w.x).toBeCloseTo(38)
-  expect(w.y).toBeLessThan(252)
+  expect(w.y).toBeLessThan(values.view.groundY)
   w.hurt(8, 10)
   expect(w.hp).toBe(100)
   w.advance(100)

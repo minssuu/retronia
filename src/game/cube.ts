@@ -1,4 +1,5 @@
 import type config from '../../data/combat.json'
+import type { Order } from './companion'
 import type { World } from './world'
 
 export type Combat = typeof config
@@ -39,9 +40,13 @@ export class Cube {
   get facing() { return this.dir }
   get box() { return body(this, this.spec.size) }
 
-  hit(world: World, damage: number, push = 0) {
+  hit(world: World, damage: number, push = 0, order?: Order) {
     if (!this.hp) return
     this.hp = Math.max(0, this.hp - Math.round(damage * world.multiplier))
+    if (order && order !== 'ultimate') {
+      const sp = world.rules.sp
+      world.gainSp(sp.perHit[order] + (this.hp ? 0 : sp.perKill))
+    }
     this.phase = this.hp ? 'stun' : 'death'
     this.until = world.time + (this.hp ? this.spec.hitStunMs : this.spec.deathMs)
     this.push = push
