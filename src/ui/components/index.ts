@@ -1,9 +1,9 @@
-export { BattlePad, type BattlePadActionId, type BattlePadButtonPhase, type BattlePadCooldowns, type BattlePadProps, type CooldownState, type StickAxis } from './BattlePad';
+export { BattlePad, type ActiveBuffState, type BattlePadActionId, type BattlePadButtonPhase, type BattlePadCooldowns, type BattlePadProps, type CooldownState, type StickAxis } from './BattlePad';
 export { computeStickFromPoint, isPointInsideRect, STICK_DEADZONE, STICK_MAX_TRAVEL_RATIO, type RectLike, type StickComputation } from './battlePadInput';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
-export { DialogBox, type DialogBoxProps } from './DialogBox';
+export { DialogBox, type DialogBoxProps, type DialogBoxTone } from './DialogBox';
 export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './GlassPanel';
 export { OrientationGuard, shouldShowOrientationGuard, type OrientationCheckInput } from './OrientationGuard';
 export { TabBar, type TabBarItem, type TabBarProps } from './TabBar';

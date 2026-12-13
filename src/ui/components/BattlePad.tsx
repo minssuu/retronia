@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import type { ButtonId, InputCommand } from '@/shared/game-interface';
+import type { ButtonId, HintEvent, InputCommand } from '@/shared/game-interface';
 import { COMPANION_COLORS, COMPANION_NAMES, TOKENS, type CompanionId } from '@/ui/tokens';
 import { computeStickFromPoint, isPointInsideRect } from './battlePadInput';
 
@@ -25,14 +25,26 @@ export interface CooldownState {
   durationMs: number;
 }
 
+export interface ActiveBuffState {
+  remainingMs: number;
+  totalMs: number;
+}
+
 export type BattlePadCooldowns = Partial<Record<BattlePadActionId, CooldownState>>;
 
 export interface BattlePadProps {
   /** 현재 동행 동료. 없으면 null(공격/스킬 버튼 기본 중립 톤). */
   companionId?: CompanionId | null;
   cooldowns?: BattlePadCooldowns;
+  /** 일시적으로 사용 불가인 버튼 (흐림 표시) */
   disabledButtons?: BattlePadActionId[];
-  /** 정지(일시정지·결과 표시 등) 시 모든 포인터 상태를 초기화하고 입력을 막습니다. */
+  /** 스테이지 진행상 아직 열리지 않은 버튼 (자물쇠 표시, 누름 차단) */
+  lockedButtons?: BattlePadActionId[];
+  /** 활성 버프 남은 시간 */
+  buff?: ActiveBuffState | null;
+  /** 튜토리얼 안내 강조 대상 및 말풍선 문구 */
+  activeHint?: HintEvent | null;
+  /** 정지(일시정지·대화·결과 표시 등) 시 모든 포인터 상태를 초기화하고 입력을 막습니다. */
   paused?: boolean;
   /** GAME_INTERFACE InputCommand 직접 전달 콜백 */
   onInput?: (command: InputCommand) => void;
@@ -48,6 +60,13 @@ interface ActionButtonConfig {
   supportsCooldown: boolean;
   icon: ReactNode;
 }
+
+const LOCK_ICON = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);
 
 const BUTTONS: ActionButtonConfig[] = [
   {
@@ -146,6 +165,9 @@ export function BattlePad({
   companionId = 'log',
   cooldowns = {},
   disabledButtons = [],
+  lockedButtons = [],
+  buff = null,
+  activeHint = null,
   paused = false,
   onInput,
   onStickChange,
@@ -153,7 +175,11 @@ export function BattlePad({
 }: BattlePadProps) {
   const companionColor = companionId ? COMPANION_COLORS[companionId] : TOKENS.color.textSecondary;
   const companionName = companionId ? COMPANION_NAMES[companionId] : '동행 없음';
-  const disabledSet = useMemo(() => new Set<BattlePadActionId>(disabledButtons), [disabledButtons]);
+  const lockedSet = useMemo(() => new Set<BattlePadActionId>(lockedButtons), [lockedButtons]);
+  const blockedSet = useMemo(
+    () => new Set<BattlePadActionId>([...disabledButtons, ...lockedButtons]),
+    [disabledButtons, lockedButtons],
+  );
 
   const stickRef = useRef<HTMLDivElement | null>(null);
   const activeStickPointerId = useRef<number | null>(null);
@@ -215,12 +241,12 @@ export function BattlePad({
     }
   }, [paused, emitAxisIfChanged, emitButton]);
 
-  // 누르고 있는 버튼이 비활성화 목록에 들어가면 즉시 cancel 처리
+  // 누르고 있는 버튼이 잠금/비활성화 목록에 들어가면 즉시 cancel 처리
   useEffect(() => {
-    if (disabledSet.size === 0 || activeButtonPointersRef.current.size === 0) return;
+    if (blockedSet.size === 0 || activeButtonPointersRef.current.size === 0) return;
     const toCancel: Array<[number, BattlePadActionId]> = [];
     for (const [pid, act] of activeButtonPointersRef.current.entries()) {
-      if (disabledSet.has(act)) {
+      if (blockedSet.has(act)) {
         toCancel.push([pid, act]);
       }
     }
@@ -230,7 +256,7 @@ export function BattlePad({
       emitButton(act, 'cancel');
     }
     syncPressedMap();
-  }, [disabledSet, emitButton, syncPressedMap]);
+  }, [blockedSet, emitButton, syncPressedMap]);
 
   const updateStickFromEvent = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = stickRef.current;
@@ -239,7 +265,6 @@ export function BattlePad({
     const result = computeStickFromPoint(event.clientX, event.clientY, rect);
 
     if (!result.insideBounds) {
-      // 스틱 영역 이탈 시 즉시 축 0 및 노브 복귀
       try {
         event.currentTarget.releasePointerCapture?.(event.pointerId);
       } catch {
@@ -263,7 +288,7 @@ export function BattlePad({
     try {
       event.currentTarget.setPointerCapture?.(event.pointerId);
     } catch {
-      // ignore in jsdom / unsupported environments
+      // ignore in jsdom
     }
     updateStickFromEvent(event);
   };
@@ -280,7 +305,7 @@ export function BattlePad({
 
   const handleActionDown =
     (actionId: BattlePadActionId) => (event: ReactPointerEvent<HTMLButtonElement>) => {
-      if (paused || disabledSet.has(actionId)) return;
+      if (paused || blockedSet.has(actionId)) return;
       event.preventDefault();
       if (activeButtonPointersRef.current.has(event.pointerId)) return;
 
@@ -299,7 +324,6 @@ export function BattlePad({
       if (activeButtonPointersRef.current.get(event.pointerId) !== actionId) return;
       const rect = event.currentTarget.getBoundingClientRect();
       if (!isPointInsideRect(event.clientX, event.clientY, rect)) {
-        // 손가락이 버튼 밖으로 나가면 cancel
         activeButtonPointersRef.current.delete(event.pointerId);
         try {
           event.currentTarget.releasePointerCapture?.(event.pointerId);
@@ -321,6 +345,10 @@ export function BattlePad({
       emitButton(actionId, phase);
     };
 
+  const showHint = Boolean(activeHint && activeHint.show);
+  const stickHinted = showHint && activeHint?.target === 'stick';
+  const buffActive = Boolean(buff && buff.remainingMs > 0);
+
   return (
     <div
       className="rt-pad"
@@ -332,15 +360,29 @@ export function BattlePad({
           <span className="rt-pad__companion-dot" />
           <span>동행: {companionName}</span>
         </span>
-        <span className="rt-mono">7-BTN COMMAND PAD</span>
+        {showHint && activeHint ? (
+          <div
+            className="rt-pad-hint-banner"
+            role="status"
+            aria-live="polite"
+            data-testid="battle-hint-bubble"
+            data-hint-target={activeHint.target}
+          >
+            <span className="rt-pad-hint-banner__dot" aria-hidden="true" />
+            <span>{activeHint.text}</span>
+          </div>
+        ) : (
+          <span className="rt-mono">7-BTN COMMAND PAD</span>
+        )}
       </div>
 
       <div className="rt-pad__left">
         <div
           ref={stickRef}
-          className="rt-pad__stick"
+          className={`rt-pad__stick ${stickHinted ? 'rt-pad-hint-target' : ''}`.trim()}
           role="application"
           aria-label="이동 가상 스틱"
+          data-hinted={stickHinted ? 'true' : undefined}
           onPointerDown={handleStickDown}
           onPointerMove={handleStickMove}
           onPointerUp={handleStickEnd}
@@ -361,8 +403,12 @@ export function BattlePad({
           const cd = cooldowns[btn.id];
           const remainingMs = cd ? Math.max(0, cd.remainingMs) : 0;
           const durationMs = cd && cd.durationMs > 0 ? cd.durationMs : 1;
-          const isCooling = btn.supportsCooldown && remainingMs > 0;
-          const isDisabled = disabledSet.has(btn.id);
+          const isLocked = lockedSet.has(btn.id);
+          const isDisabled = !isLocked && blockedSet.has(btn.id);
+          const isCooling = !isLocked && btn.supportsCooldown && remainingMs > 0;
+          const isHinted = showHint && activeHint?.target === btn.id;
+          const isBuffRunning = btn.id === 'buff' && buffActive;
+
           const progress = isCooling ? Math.max(0, Math.min(1, 1 - remainingMs / durationMs)) : 1;
           const cdColor = btn.usesCompanionColor
             ? companionColor
@@ -373,9 +419,12 @@ export function BattlePad({
           const classes = [
             'rt-pad-btn',
             `rt-pad-btn--${btn.id}`,
-            btn.usesCompanionColor ? 'rt-pad-btn--companion' : '',
+            btn.usesCompanionColor && !isLocked ? 'rt-pad-btn--companion' : '',
             pressedMap[btn.id] ? 'rt-pad-btn--pressed' : '',
+            isLocked ? 'rt-pad-btn--locked' : '',
             isDisabled ? 'rt-pad-btn--disabled' : '',
+            isHinted ? 'rt-pad-hint-target' : '',
+            isBuffRunning ? 'rt-pad-btn--buff-active' : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -385,16 +434,18 @@ export function BattlePad({
               key={btn.id}
               type="button"
               className={classes}
-              aria-label={btn.ariaLabel}
-              aria-disabled={isDisabled || undefined}
-              disabled={isDisabled}
+              aria-label={isLocked ? `${btn.ariaLabel} (잠김)` : btn.ariaLabel}
+              aria-disabled={isLocked || isDisabled || undefined}
+              disabled={isLocked || isDisabled}
               data-action={btn.id}
+              data-locked={isLocked ? 'true' : undefined}
+              data-hinted={isHinted ? 'true' : undefined}
               onPointerDown={handleActionDown(btn.id)}
               onPointerMove={handleActionMove(btn.id)}
               onPointerUp={handleActionEnd(btn.id, 'release')}
               onPointerCancel={handleActionEnd(btn.id, 'cancel')}
             >
-              {btn.supportsCooldown && (
+              {btn.supportsCooldown && !isLocked && (
                 <span
                   className="rt-pad-btn__cd-ring"
                   style={
@@ -406,11 +457,26 @@ export function BattlePad({
                   aria-hidden="true"
                 />
               )}
-              {btn.icon}
+              {isLocked ? (
+                <span className="rt-pad-btn__lock-icon" aria-label="잠김">
+                  {LOCK_ICON}
+                </span>
+              ) : (
+                btn.icon
+              )}
               <span className="rt-pad-btn__label">{btn.label}</span>
               {isCooling && (
                 <span className="rt-pad-btn__cd-mask" aria-label={`쿨타임 ${(remainingMs / 1000).toFixed(1)}초`}>
                   {(remainingMs / 1000).toFixed(1)}
+                </span>
+              )}
+              {isBuffRunning && buff && (
+                <span
+                  className="rt-pad-btn__buff-timer rt-mono"
+                  data-testid="buff-remaining-badge"
+                  aria-label={`버프 남은 시간 ${(buff.remainingMs / 1000).toFixed(1)}초`}
+                >
+                  {(buff.remainingMs / 1000).toFixed(1)}s
                 </span>
               )}
             </button>
