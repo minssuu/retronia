@@ -1,0 +1,100 @@
+{
+  "reference": [
+    256,
+    481
+  ],
+  "frames": [
+    {
+      "frame": 1,
+      "sourceFoot": [
+        238,
+        490
+      ],
+      "beforePx": [
+        -18,
+        9
+      ],
+      "offsetPx": [
+        18,
+        -9
+      ],
+      "samplingShiftPx": [
+        0,
+        0
+      ],
+      "afterPx": [
+        0,
+        0
+      ]
+    },
+    {
+      "frame": 2,
+      "sourceFoot": [
+        269,
+        459
+      ],
+      "beforePx": [
+        13,
+        -22
+      ],
+      "offsetPx": [
+        -13,
+        22
+      ],
+      "samplingShiftPx": [
+        0,
+        0
+      ],
+      "afterPx": [
+        0,
+        0
+      ]
+    },
+    {
+      "frame": 3,
+      "sourceFoot": [
+        280,
+        497
+      ],
+      "beforePx": [
+        24,
+        16
+      ],
+      "offsetPx": [
+        -24,
+        -16
+      ],
+      "samplingShiftPx": [
+        0,
+        0
+      ],
+      "afterPx": [
+        0,
+        0
+      ]
+    },
+    {
+      "frame": 4,
+      "sourceFoot": [
+        249,
+        476
+      ],
+      "beforePx": [
+        -7,
+        -5
+      ],
+      "offsetPx": [
+        7,
+        5
+      ],
+      "samplingShiftPx": [
+        0,
+        0
+      ],
+      "afterPx": [
+        0,
+        0
+      ]
+    }
+  ]
+}
