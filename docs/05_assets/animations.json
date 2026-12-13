@@ -47,6 +47,7 @@
       }
     }
   },
+  "lucidPriority": ["hit", "command_joint", "dash", "buff", "command", "jump_up", "jump_down", "land", "run", "idle"],
   "rules": [
     "판정 시점은 data/combat.json 의 hitAtMs 가 기준. hitFrame 은 그림을 맞추기 위한 표시용이며 판정을 바꾸지 않는다",
     "source 가 있으면 그 동작의 시트를 다른 시간으로 재생",
