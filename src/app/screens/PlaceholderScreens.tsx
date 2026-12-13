@@ -31,11 +31,10 @@ const TAB_ICONS = {
       <path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14" />
     </svg>
   ),
-  battle: (
+  field: (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14.5 17.5L3 6V3h3l11.5 11.5" />
-      <path d="M13 19l6-6" />
-      <path d="M16 16l4 4" />
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
     </svg>
   ),
   wardrobe: (
@@ -56,23 +55,28 @@ function AppBottomNavigation({
   onSignOut,
   isDev = import.meta.env.DEV,
 }: {
-  activeId: 'home' | 'story' | 'battle' | 'wardrobe';
+  activeId: 'home' | 'story' | 'field' | 'wardrobe';
   onNavigate: (route: RoutePath) => void;
   onSignOut: () => void;
   isDev?: boolean;
 }) {
+  const [fieldSheetOpen, setFieldSheetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const items: TabBarItem[] = [
     { id: 'home', label: '홈', icon: TAB_ICONS.home },
     { id: 'story', label: '스토리', icon: TAB_ICONS.story },
-    { id: 'battle', label: '전투', icon: TAB_ICONS.battle },
+    { id: 'field', label: '필드', icon: TAB_ICONS.field },
     { id: 'wardrobe', label: '옷장', icon: TAB_ICONS.wardrobe },
     { id: 'menu', label: '메뉴', icon: TAB_ICONS.menu },
   ];
 
   const handleSelect = (id: string) => {
+    if (id === 'field') {
+      setFieldSheetOpen(true);
+      return;
+    }
     if (id === 'menu') {
       setMenuOpen(true);
       return;
@@ -80,7 +84,6 @@ function AppBottomNavigation({
     const routeMap: Record<string, RoutePath> = {
       home: '/home',
       story: '/story',
-      battle: '/battle',
       wardrobe: '/wardrobe',
     };
     const next = routeMap[id];
@@ -93,6 +96,31 @@ function AppBottomNavigation({
         <TabBar items={items} activeId={activeId} onSelect={handleSelect} />
       </div>
 
+      <BottomSheet
+        open={fieldSheetOpen}
+        title="자유 전투 필드 (준비 중)"
+        onClose={() => setFieldSheetOpen(false)}
+      >
+        <div className="rt-card-stack">
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--rt-text-secondary)' }}>
+            자유 전투 필드는 첫 빌드 이후 단계에서 열립니다. 지금은 1-1 전투 셸에서 화면 분할과 7버튼 패드를 먼저 확인해 볼 수 있어요.
+          </p>
+          <Button
+            variant="primary"
+            fullWidth
+            onClick={() => {
+              setFieldSheetOpen(false);
+              onNavigate('/battle');
+            }}
+          >
+            1-1 전투 셸 바로가기 (/battle)
+          </Button>
+          <Button variant="default" fullWidth onClick={() => setFieldSheetOpen(false)}>
+            닫기
+          </Button>
+        </div>
+      </BottomSheet>
+
       <BottomSheet open={menuOpen} title="화면 이동 및 메뉴" onClose={() => setMenuOpen(false)}>
         <div className="rt-card-stack">
           <Button
@@ -104,6 +132,16 @@ function AppBottomNavigation({
             }}
           >
             프롤로그 화면 (/prologue)
+          </Button>
+          <Button
+            variant="default"
+            fullWidth
+            onClick={() => {
+              setMenuOpen(false);
+              onNavigate('/battle');
+            }}
+          >
+            1-1 전투 셸 (/battle)
           </Button>
           {isDev && (
             <Button

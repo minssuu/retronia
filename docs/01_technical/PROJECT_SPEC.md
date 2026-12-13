@@ -21,10 +21,11 @@
 
 ### 배포 기준 경로 및 호스팅
 
-- 현재 배포 환경: GitHub Pages (`https://minssuu.github.io/retronia/`)
+- 확정 호스팅(Q6): **GitHub Pages** (`https://minssuu.github.io/retronia/`) — GitHub Actions 워크플로(`.github/workflows/deploy.yml`)가 `main` 푸시 시 자동 빌드·배포합니다.
 - `vite.config.ts` 기본 `base`: `process.env.VITE_BASE_PATH || '/retronia/'`
 - 정적 에셋 참조는 절대 루트(`/...`) 대신 상대 경로 또는 `import.meta.env.BASE_URL` 기준을 사용합니다.
-- 최종 호스팅 결정(Q6: GitHub Pages 유지 vs Cloudflare Pages 이전)은 미정이며, 이전 시 `VITE_BASE_PATH=/` 설정만으로 전환 가능합니다.
+- 빌드 시 `prototype/` 폴더를 `dist/prototype/`으로 함께 복사하여 `https://minssuu.github.io/retronia/prototype/`도 계속 열립니다.
+- PWA 설치 조건을 위해 `public/manifest.webmanifest`(`start_url`/`scope`: `/retronia/`)와 임시 `192×192`, `512×512` PNG 아이콘(`public/icon-192.png`, `public/icon-512.png`)을 포함합니다.
 
 ---
 
@@ -272,3 +273,4 @@ export interface StageMetrics {
 ## 9. 변경 기록
 
 - v0.1 (2026-12-14): 최초 작성 — 기술 스택, WORK_PLAN 1장 소유자 표 반영, 명령어, 390×844 및 safe area 규격, 전투 58%/42% 픽셀 계산식, 7버튼 패드 배치안 고정.
+- v0.2 (2026-12-14): Q6 GitHub Pages(GitHub Actions 자동 배포) 확정 반영, 빌드 시 `dist/prototype/` 복사, PWA 192/512 PNG 아이콘 추가, 하단 탭바(홈·스토리·필드·옷장·메뉴) 확정 반영.
