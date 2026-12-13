@@ -63,4 +63,23 @@ describe('App routing & login flow', () => {
     render(<App service={new FakeAuthService(0)} isDev={true} />);
     expect(screen.getByLabelText('개발 전용 컴포넌트 미리보기')).toBeInTheDocument();
   });
+
+  it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·메뉴) and opens field sheet', async () => {
+    const user = userEvent.setup();
+    window.location.hash = '#/home';
+    render(<App service={new FakeAuthService(0)} isDev={true} />);
+
+    const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
+    for (const label of ['홈', '스토리', '필드', '옷장', '메뉴']) {
+      expect(nav).toHaveTextContent(label);
+    }
+
+    await user.click(screen.getByRole('button', { name: '필드' }));
+    expect(screen.getByText('자유 전투 필드 (준비 중)')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '1-1 전투 셸 바로가기 (/battle)' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+  });
 });
