@@ -13,6 +13,7 @@ export class Companion {
   phase: Phase = 'follow'
   order: Order = 'attack'
   combo = 0
+  actStarted = -Infinity
   until = 0
   private previousHit = -Infinity
   private pressed = 0
@@ -48,6 +49,7 @@ export class Companion {
   private act(w: World, { id, pressed }: Request) {
     const a = w.rules.actions
     this.phase = 'act'
+    this.actStarted = w.time
     this.order = id
     // 콤보 창은 적중 여부와 무관하게 직전 판정 시각 기준이다.
     if (id === 'attack') {

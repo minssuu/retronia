@@ -1,0 +1,24 @@
+{
+  "character": "glitch_cube",
+  "action": "death",
+  "frameCount": 6,
+  "frameWidth": 42,
+  "frameHeight": 41,
+  "pivot": {
+    "x": 21,
+    "y": 39
+  },
+  "scale": 0.10344827586206896,
+  "targetHeight": 30,
+  "cellSize": 384,
+  "tolerance": 24,
+  "previewLayers": [
+    "body"
+  ],
+  "layers": {
+    "body": {
+      "file": "body.png",
+      "source": "glitch_cube_death_sheet_v1.png"
+    }
+  }
+}

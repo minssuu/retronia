@@ -1,0 +1,24 @@
+{
+  "character": "log",
+  "action": "skill3",
+  "frameCount": 6,
+  "frameWidth": 84,
+  "frameHeight": 83,
+  "pivot": {
+    "x": 42,
+    "y": 78
+  },
+  "scale": 0.16,
+  "targetHeight": 72,
+  "cellSize": 512,
+  "tolerance": 24,
+  "previewLayers": [
+    "body"
+  ],
+  "layers": {
+    "body": {
+      "file": "body.png",
+      "source": "log_skill3_sheet_v1.png"
+    }
+  }
+}

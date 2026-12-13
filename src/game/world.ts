@@ -14,6 +14,8 @@ export class World {
   vx = 0
   vy = 0
   facing = 1
+  landedAt = -Infinity
+  logMoving = false
   log: Point
   readonly companion = new Companion()
   readonly enemies: Cube[] = []
@@ -188,15 +190,19 @@ export class World {
     this.cut = false
     if (this.jumpBuffer > 0) this.jumpBuffer -= STEP
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity * DT)
+    const airborne = this.y < view.groundY
     this.y = Math.min(view.groundY, this.y + this.vy * DT)
+    if (airborne && this.y === view.groundY) this.landedAt = this.time + STEP
     if (this.y === view.groundY) this.vy = 0
   }
 
   private follow() {
     const past = this.trail[this.cursor]
+    const oldX = this.log.x
     if (this.active) this.companion.step(this, {
       x: (past ?? this).x - this.facing * this.rules.companion.followBehindX, y: (past ?? this).y,
     })
+    this.logMoving = this.log.x !== oldX
     if (past) {
       past.x = this.x
       past.y = this.y

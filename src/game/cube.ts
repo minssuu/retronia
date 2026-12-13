@@ -36,6 +36,7 @@ export class Cube {
     this.hp = spec.hp
   }
 
+  get facing() { return this.dir }
   get box() { return body(this, this.spec.size) }
 
   hit(world: World, damage: number, push = 0) {

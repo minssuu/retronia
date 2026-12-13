@@ -1,0 +1,24 @@
+{
+  "character": "log",
+  "action": "hit",
+  "frameCount": 2,
+  "frameWidth": 88,
+  "frameHeight": 87,
+  "pivot": {
+    "x": 44,
+    "y": 82
+  },
+  "scale": 0.16666666666666666,
+  "targetHeight": 72,
+  "cellSize": 512,
+  "tolerance": 24,
+  "previewLayers": [
+    "body"
+  ],
+  "layers": {
+    "body": {
+      "file": "body.png",
+      "source": "log_hit_sheet_v1.png"
+    }
+  }
+}

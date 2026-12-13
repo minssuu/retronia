@@ -10,6 +10,8 @@ const stage = element('stage')
 const status = element('status')
 let end = () => {}
 
+const sprites = document.querySelector<HTMLInputElement>('#sprites')!
+sprites.onchange = () => start()
 let campaign = true
 const info = element('info')
 const resume = element('resume')
@@ -41,10 +43,11 @@ function start() {
     }
   }
   const game = mount(stage, {
-    stageId: campaign ? level.stageId : 'module_b', companions: ['log'], debug: true, assetBaseUrl: '',
+    stageId: campaign ? level.stageId : 'module_b', companions: ['log'], debug: true,
+    assetBaseUrl: sprites.checked ? new URL('./fixtures/', document.baseURI).href : '',
     data: { testValues, combat, stage: campaign ? level : undefined },
-    avatar: { eyes: null, hair: null, top: null, bottom: null, shoes: null,
-      onepiece: null, headAccessory: null, handProp: null },
+    avatar: { eyes: sprites.checked ? 'eyes_black' : null, hair: sprites.checked ? 'hair_bob_black' : null,
+      top: null, bottom: null, shoes: null, onepiece: sprites.checked ? 'onepiece_white' : null, headAccessory: null, handProp: null },
   }, (world, time) => {
     if (!current) {
       current = world

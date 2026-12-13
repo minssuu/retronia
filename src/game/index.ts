@@ -138,7 +138,7 @@ export function mount(
     }
     const stage = options.data.stage ? new Stage(options.data.stage, options.seenEventIds) : undefined
     world = new World(data, rules, options.companions[0] ?? null, stage)
-    view = renderer(ctx, world, options.avatar)
+    view = renderer(ctx, world, options.avatar, options.assetBaseUrl)
     const bounds = container.getBoundingClientRect()
     container.append(canvas)
     view.resize(bounds.width, bounds.height, window.devicePixelRatio)
@@ -189,6 +189,7 @@ export function mount(
       state = 'destroyed'
       listeners.abort()
       cancelAnimationFrame(frame)
+      view?.destroy()
       canvas.remove()
     },
   }

@@ -1,14 +1,10 @@
 import type { AvatarLoadout, AvatarSlot } from '../shared/game-interface'
 import { body, type Box } from './cube'
 import type { World } from './world'
+import { cubePose, logPose, lucidPose } from './animation'
+import { layers, Sprites } from './sprites'
 
-export function layers(avatar: AvatarLoadout) {
-  const order: AvatarSlot[] = ['eyes']
-  if (avatar.onepiece !== null) order.push('onepiece')
-  else order.push('bottom', 'top')
-  order.push('shoes', 'hair', 'headAccessory', 'handProp')
-  return order.filter(slot => avatar[slot] !== null)
-}
+export { layers }
 
 // 임시 레이어 표시용 띠. 모든 좌표는 발 중앙 기준.
 const bands: Record<AvatarSlot, [number, number, string]> = {
@@ -17,10 +13,11 @@ const bands: Record<AvatarSlot, [number, number, string]> = {
   headAccessory: [0, 4, '#ffe081'], handProp: [40, 4, '#fff'],
 }
 
-export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: AvatarLoadout) {
+export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: AvatarLoadout, base: string) {
   const { lucid, companionFollow, view } = world.data
   const parts = layers(avatar)
   const canvas = ctx.canvas
+  const sprites = new Sprites(base, avatar, draw)
   function draw() {
     const scale = Math.max(1, Math.floor(canvas.height / view.internalHeight))
     const width = Math.ceil(canvas.width / scale)
@@ -47,10 +44,12 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
       const warning = enemy.phase === 'telegraph'
       const dying = enemy.phase === 'death'
       const jitter = warning || dying ? Math.round(Math.sin(time / 12) * 3) : 0
-      if (!dying || Math.floor(time / 50) % 2 === 0) {
+      const facing = enemy.phase === 'chase' ? Math.sign(world.x - enemy.x) : enemy.facing
+      if (!sprites.draw(ctx, 'glitch_cube', cubePose(enemy, time), enemy, facing, camera)
+        && (!dying || Math.floor(time / 50) % 2 === 0)) {
         box({ ...b, x: b.x + jitter }, warning ? '#ffbb66' : enemy.phase === 'stun' ? '#fff' : '#f05078')
-        box({ ...b, y: b.y - 6, width: Math.round(b.width * enemy.hp / enemy.spec.hp), height: 3 }, '#8cffa8')
       }
+      box({ ...b, y: b.y - 6, width: Math.round(b.width * enemy.hp / enemy.spec.hp), height: 3 }, '#8cffa8')
       if (world.debugBoxes && !dying) box(b, '#ff222277')
     }
     if (companion.shot) box(companion.shot, '#faf6ad')
@@ -63,7 +62,8 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
         ctx.fill()
       } else box(area, '#ffee6644')
     }
-    if (world.active) {
+    const logDrawn = world.active === 'log' && sprites.draw(ctx, 'log', logPose(world), world.log, world.facing, camera)
+    if (world.active && !logDrawn) {
       if (companion.phase === 'deploy') {
         ctx.fillStyle = '#f2c14e60'
         for (const offset of [8, 16]) ctx.fillRect(Math.round(world.log.x) - camera - world.facing * offset - companionFollow.hitbox.width / 2,
@@ -78,7 +78,8 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
       if (world.active) box(body(world.log, companionFollow.hitbox), '#11113377')
       box(world.box, '#fff8')
     }
-    if (time < world.immuneUntil && Math.floor(time / 80) % 2) return
+    if (time < world.immuneUntil && time >= world.stunUntil && Math.floor(time / 80) % 2) return
+    if (sprites.draw(ctx, 'lucid', lucidPose(world), world, world.facing, camera)) return
     const w = lucid.hitbox.width
     const h = lucid.displayHeight
     ctx.translate(Math.round(world.x) - camera, Math.round(world.y))
@@ -96,6 +97,7 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
   }
   return {
     draw,
+    destroy: () => sprites.destroy(),
     resize(width: number, height: number, dpr: number) {
       const ratio = Math.min(dpr || 1, 2)
       canvas.width = Math.max(1, Math.round(width * ratio))
