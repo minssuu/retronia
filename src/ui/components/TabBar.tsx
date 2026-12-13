@@ -1,0 +1,44 @@
+import type { CSSProperties, ReactNode } from 'react';
+
+export interface TabBarItem {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  disabled?: boolean;
+}
+
+export interface TabBarProps {
+  items: TabBarItem[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  className?: string;
+}
+
+export function TabBar({ items, activeId, onSelect, className = '' }: TabBarProps) {
+  return (
+    <nav
+      className={`rt-glass rt-tabbar ${className}`.trim()}
+      style={{ '--rt-tab-count': items.length } as CSSProperties}
+      aria-label="하단 내비게이션"
+    >
+      {items.map((item) => {
+        const isActive = item.id === activeId;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            disabled={item.disabled}
+            aria-current={isActive ? 'page' : undefined}
+            className={`rt-tabbar__item ${isActive ? 'rt-tabbar__item--active' : ''}`.trim()}
+            onClick={() => onSelect(item.id)}
+          >
+            <span className="rt-tabbar__icon" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}

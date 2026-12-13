@@ -1,0 +1,70 @@
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
+
+export type ButtonVariant = 'default' | 'primary' | 'danger' | 'ghost';
+export type ButtonSize = 'md' | 'lg';
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  loading?: boolean;
+  hapticMs?: number;
+  children?: ReactNode;
+}
+
+function triggerHaptic(ms: number) {
+  if (ms <= 0) return;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // Ignore on browsers that block or do not support vibration
+  }
+}
+
+export function Button({
+  variant = 'default',
+  size = 'md',
+  fullWidth = false,
+  loading = false,
+  disabled = false,
+  hapticMs = 6,
+  className = '',
+  onClick,
+  children,
+  type = 'button',
+  ...rest
+}: ButtonProps) {
+  const isDisabled = disabled || loading;
+
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (isDisabled) return;
+    triggerHaptic(hapticMs);
+    onClick?.(event);
+  };
+
+  const classes = [
+    'rt-btn',
+    `rt-btn--${variant}`,
+    size === 'lg' ? 'rt-btn--lg' : '',
+    fullWidth ? 'rt-btn--full' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <button
+      type={type}
+      className={classes}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
+      onClick={handleClick}
+      {...rest}
+    >
+      {loading && <span className="rt-spinner" aria-hidden="true" />}
+      <span>{children}</span>
+    </button>
+  );
+}
