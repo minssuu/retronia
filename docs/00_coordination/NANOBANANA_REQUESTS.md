@@ -63,7 +63,7 @@ v0.2 변경: 옷장 전체 반영(Q4) → 루시드는 "몸 + 파츠" 레이어 
 | 대상 | 동작 → 파일 이름 |
 |---|---|
 | 루시드 | 대기 idle, 달리기 run, 점프 상승 jump_up, 하강 jump_down, 착지 land, 대시 dash, 지휘 command, 합동 지휘 command_joint, 버프 buff, 피격 hit |
-| 로그 | 대기 idle, 달리기 run, 점프 jump, 앞으로 나오기 deploy, 기본공격 attack, 광역 skill1, 원거리 skill2, 합동공격 skill3, 뒤로 돌아가기 return, 피격 hit |
+| 로그 | 대기 idle, 달리기 run, 점프 jump, 앞으로 나오기 deploy, 기본공격 attack, 광역 skill1, 원거리 skill2, 합동공격 skill3, 필살기 ultimate, 뒤로 돌아가기 return, 피격 hit |
 | 글리치 큐브 | 대기 idle, 이동 move, 공격 attack, 피격 hit, 소멸 death |
 
 예: `lucid_command_sheet_v1.png`, `lucid_hair_bob_black_command_v1.png`, `log_skill1_sheet_v1.png`, `glitch_cube_death_sheet_v1.png`. 재생 시간은 `docs/05_assets/animations.json`.
@@ -88,7 +88,9 @@ v0.2 변경: 옷장 전체 반영(Q4) → 루시드는 "몸 + 파츠" 레이어 
 | 9 | 로그인 화면 키 비주얼 | 1440×3120 세로, 위아래 15%는 잘려도 되는 영역 |
 | 10 | 스토리 맵 1장 지도 배경 | 1440×2560 세로 |
 | 11 | 로그 표정 초상 (대화창용) | 기본·웃음·놀람·진지 4종, 각 512×512, 가슴 위 |
-| 12 | 스킬·버프 버튼 아이콘 | 4종 (광역·원거리·합동·버프), 128×128 |
+| 12 | 스킬·버프·필살기 버튼 아이콘 | 5종 (광역·원거리·합동·버프·필살기), 128×128 |
+| 12-1 | 로그 필살기 | 8프레임 시트 `log_ultimate_sheet_v1.png` + 화면 전체 이펙트 8프레임 |
+| 12-2 | 상태 아이콘 | 16×16 도트, 첫 번째는 `buff_power`(공격력 상승). 저장 위치 `assets/raw/ui/status/` |
 | 13 | 옷장 추가 의상 1벌 | 파츠 방식 검증용. 상의+하의 조합 × 11동작 |
 
 ## P2 — 첫 빌드 이후

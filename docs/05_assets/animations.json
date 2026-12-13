@@ -5,49 +5,204 @@
   "characters": {
     "lucid": {
       "layered": true,
-      "layerOrder": ["body", "eyes", "bottom", "top", "onepiece", "shoes", "hair", "headAccessory", "handProp"],
+      "layerOrder": [
+        "body",
+        "eyes",
+        "bottom",
+        "top",
+        "onepiece",
+        "shoes",
+        "hair",
+        "headAccessory",
+        "handProp"
+      ],
       "actions": {
-        "idle": { "frames": 4, "frameMs": 180, "loop": true },
-        "run": { "frames": 6, "frameMs": 90, "loop": true },
-        "jump_up": { "frames": 1, "frameMs": 100, "loop": true },
-        "jump_down": { "frames": 1, "frameMs": 100, "loop": true },
-        "land": { "frames": 1, "frameMs": 80, "loop": false, "next": "idle" },
-        "dash": { "frames": 2, "frameMs": 90, "loop": false },
-        "command": { "frames": 3, "frameMs": 80, "loop": false, "next": "idle" },
-        "command_joint": { "frames": 6, "frameMs": 100, "loop": false, "next": "idle" },
-        "buff": { "frames": 4, "frameMs": 100, "loop": false, "next": "idle" },
-        "hit": { "frames": 2, "frameMs": 100, "loop": false, "next": "idle" }
+        "idle": {
+          "frames": 4,
+          "frameMs": 180,
+          "loop": true
+        },
+        "run": {
+          "frames": 6,
+          "frameMs": 90,
+          "loop": true
+        },
+        "jump_up": {
+          "frames": 1,
+          "frameMs": 100,
+          "loop": true
+        },
+        "jump_down": {
+          "frames": 1,
+          "frameMs": 100,
+          "loop": true
+        },
+        "land": {
+          "frames": 1,
+          "frameMs": 80,
+          "loop": false,
+          "next": "idle"
+        },
+        "dash": {
+          "frames": 2,
+          "frameMs": 90,
+          "loop": false
+        },
+        "command": {
+          "frames": 3,
+          "frameMs": 80,
+          "loop": false,
+          "next": "idle"
+        },
+        "command_joint": {
+          "frames": 6,
+          "frameMs": 100,
+          "loop": false,
+          "next": "idle"
+        },
+        "buff": {
+          "frames": 4,
+          "frameMs": 100,
+          "loop": false,
+          "next": "idle"
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 100,
+          "loop": false,
+          "next": "idle"
+        },
+        "command_ultimate": {
+          "frames": 6,
+          "frameMs": 120,
+          "loop": false,
+          "next": "idle",
+          "source": "command_joint"
+        }
       }
     },
     "log": {
       "layered": false,
       "actions": {
-        "idle": { "frames": 4, "frameMs": 180, "loop": true },
-        "run": { "frames": 6, "frameMs": 90, "loop": true },
-        "jump": { "frames": 2, "frameMs": 120, "loop": true },
-        "deploy": { "frames": 3, "frameMs": 34, "loop": false },
-        "attack": { "frames": 4, "frameMs": 75, "loop": false, "hitFrame": 1 },
-        "attack3": { "frames": 4, "frameMs": 90, "loop": false, "hitFrame": 1, "source": "attack" },
-        "skill1": { "frames": 6, "frameMs": 75, "loop": false, "hitFrame": 2 },
-        "skill2": { "frames": 4, "frameMs": 75, "loop": false, "hitFrame": 2 },
-        "skill3": { "frames": 6, "frameMs": 100, "loop": false, "hitFrame": 4 },
-        "return": { "frames": 3, "frameMs": 67, "loop": false },
-        "hit": { "frames": 2, "frameMs": 100, "loop": false }
+        "idle": {
+          "frames": 4,
+          "frameMs": 180,
+          "loop": true
+        },
+        "run": {
+          "frames": 6,
+          "frameMs": 90,
+          "loop": true
+        },
+        "jump": {
+          "frames": 2,
+          "frameMs": 120,
+          "loop": true
+        },
+        "deploy": {
+          "frames": 3,
+          "frameMs": 34,
+          "loop": false
+        },
+        "attack": {
+          "frames": 4,
+          "frameMs": 75,
+          "loop": false,
+          "hitFrame": 1
+        },
+        "attack3": {
+          "frames": 4,
+          "frameMs": 90,
+          "loop": false,
+          "hitFrame": 1,
+          "source": "attack"
+        },
+        "skill1": {
+          "frames": 6,
+          "frameMs": 75,
+          "loop": false,
+          "hitFrame": 2
+        },
+        "skill2": {
+          "frames": 4,
+          "frameMs": 75,
+          "loop": false,
+          "hitFrame": 2
+        },
+        "skill3": {
+          "frames": 6,
+          "frameMs": 100,
+          "loop": false,
+          "hitFrame": 4
+        },
+        "return": {
+          "frames": 3,
+          "frameMs": 67,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 100,
+          "loop": false
+        },
+        "ultimate": {
+          "frames": 8,
+          "frameMs": 110,
+          "loop": false,
+          "hitFrame": 5
+        }
       }
     },
     "glitch_cube": {
       "layered": false,
       "actions": {
-        "idle": { "frames": 4, "frameMs": 150, "loop": true },
-        "move": { "frames": 4, "frameMs": 120, "loop": true },
-        "telegraph": { "frames": 4, "frameMs": 100, "loop": true, "source": "attack" },
-        "lunge": { "frames": 4, "frameMs": 63, "loop": false, "source": "attack" },
-        "hit": { "frames": 2, "frameMs": 100, "loop": false },
-        "death": { "frames": 6, "frameMs": 67, "loop": false }
+        "idle": {
+          "frames": 4,
+          "frameMs": 150,
+          "loop": true
+        },
+        "move": {
+          "frames": 4,
+          "frameMs": 120,
+          "loop": true
+        },
+        "telegraph": {
+          "frames": 4,
+          "frameMs": 100,
+          "loop": true,
+          "source": "attack"
+        },
+        "lunge": {
+          "frames": 4,
+          "frameMs": 63,
+          "loop": false,
+          "source": "attack"
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 100,
+          "loop": false
+        },
+        "death": {
+          "frames": 6,
+          "frameMs": 67,
+          "loop": false
+        }
       }
     }
   },
-  "lucidPriority": ["hit", "command_joint", "dash", "buff", "command", "jump_up", "jump_down", "land", "run", "idle"],
+  "lucidPriority": [
+    "hit",
+    "command_joint",
+    "dash",
+    "buff",
+    "command",
+    "jump_up",
+    "jump_down",
+    "land",
+    "run",
+    "idle"
+  ],
   "rules": [
     "판정 시점은 data/combat.json 의 hitAtMs 가 기준. hitFrame 은 그림을 맞추기 위한 표시용이며 판정을 바꾸지 않는다",
     "source 가 있으면 그 동작의 시트를 다른 시간으로 재생",
