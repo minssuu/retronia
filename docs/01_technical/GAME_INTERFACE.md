@@ -60,6 +60,7 @@ createGame(container, options)
 | `hud` | 값이 바뀔 때, 최대 초당 10회 | |
 | `dialogue` | 스테이지 이벤트 지점 | 게임은 스스로 정지 |
 | `result` | 클리어·실패·포기 | 정확히 1회, `resultId` 고유 |
+| `hint` | 튜토리얼 안내 표시·숨김 | 웹앱이 해당 버튼·스틱을 강조하고 문구 표시 |
 | `error` | 에셋 실패 등 | `fatal: true`면 웹앱이 종료 처리 |
 
 ## 5. 보상과 저장
@@ -87,3 +88,4 @@ createGame(container, options)
 
 - v0.1 (2026-12-14): 최초 작성
 - v0.1.1 (2026-12-14): `GameDataBundle.combat` 추가 (data/combat.json)
+- v0.2.0 (2026-12-14): `hint` 이벤트, HUD `lockedButtons`·`buff`·`currencyGained` 추가. `GameDataBundle.stage` = data/stages/<stageId>.json. 대화 대본은 웹앱이 data/story/*.json 에서 찾음

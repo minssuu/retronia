@@ -5,7 +5,7 @@
  * 이 파일은 타입만 담는다. 다른 파일을 import 하지 않는다.
  */
 
-export const GAME_INTERFACE_VERSION = '0.1.1';
+export const GAME_INTERFACE_VERSION = '0.2.0';
 
 /* ───────── 식별자 ───────── */
 
@@ -54,6 +54,7 @@ export interface GameDataBundle {
   characters?: unknown;
   enemies?: unknown;
   skills?: unknown;
+  /** data/stages/<stageId>.json (docs/04_stages) */
   stage?: unknown;
   events?: unknown;
 }
@@ -102,6 +103,12 @@ export interface HudSnapshot {
   cooldowns: Record<ButtonId, { remainingMs: number; totalMs: number }>;
   /** 지금 누를 수 없는 버튼(동료 없음, 대화 중 등). 웹앱은 흐리게 표시. */
   disabledButtons: ButtonId[];
+  /** 스테이지에서 아직 열리지 않은 버튼(튜토리얼). 웹앱은 자물쇠 표시. disabledButtons 에도 포함된다. */
+  lockedButtons?: ButtonId[];
+  /** 버프 남은 시간. 없으면 null. */
+  buff?: { remainingMs: number; totalMs: number } | null;
+  /** 이번 판에서 처치로 얻은 재화 합계. */
+  currencyGained?: number;
   /** 버튼 아이콘 색에 쓸 현재 출격 동료. 없으면 null. */
   activeCompanion: CompanionId | null;
   stageProgress: number; // 0~1
@@ -111,6 +118,14 @@ export interface DialogueRequest {
   requestId: string;
   /** docs/06_story 의 대본 ID. 웹앱이 대본을 찾아 DialogBox 로 재생. */
   scriptId: string;
+}
+
+/** 튜토리얼 안내. show:false 면 해당 안내를 숨긴다. */
+export interface HintEvent {
+  hintId: string;
+  target: ButtonId | 'stick';
+  text: string;
+  show: boolean;
 }
 
 export type StageOutcome = 'clear' | 'fail' | 'quit';
@@ -139,6 +154,7 @@ export interface GameEventMap {
   paused: { reason: PauseReason };
   resumed: Record<string, never>;
   hud: HudSnapshot; // 값이 바뀔 때만, 최대 초당 10회
+  hint: HintEvent;
   dialogue: DialogueRequest; // 게임은 스스로 'dialogue' 사유로 정지하고 dialogueDone 을 기다린다
   result: StageResult; // 스테이지당 정확히 1회
   error: { code: string; message: string; fatal: boolean };

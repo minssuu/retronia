@@ -1,0 +1,34 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용",
+  "spec": "docs/04_stages/1-1/spec.md",
+  "stageId": "stage_1_1",
+  "title": "1-1 무너지는 외벽",
+  "length": 2600,
+  "playerStartX": 80,
+  "background": "city_test",
+  "tutorialProtection": { "minHp": 1 },
+  "initialUnlocked": ["jump"],
+  "triggers": [
+    { "id": "t_intro", "x": 0, "actions": [{ "type": "dialogue", "scriptId": "s11_intro" }, { "type": "hint", "hintId": "h_move", "target": "stick", "text": "스틱으로 이동" }] },
+    { "id": "t_jump", "x": 300, "actions": [{ "type": "hint", "hintId": "h_jump", "target": "jump", "text": "점프" }] },
+    { "id": "t_dash", "x": 520, "actions": [{ "type": "unlock", "buttons": ["dash"] }, { "type": "hint", "hintId": "h_dash", "target": "dash", "text": "대시: 잠깐 무적" }] },
+    { "id": "t_w1", "x": 800, "actions": [{ "type": "dialogue", "scriptId": "s11_first_bug" }, { "type": "unlock", "buttons": ["attack"] }, { "type": "hint", "hintId": "h_attack", "target": "attack", "text": "공격 지시: 로그가 나가서 벤다" }, { "type": "wave", "waveId": "w1" }] },
+    { "id": "t_w2", "x": 1200, "actions": [{ "type": "dialogue", "scriptId": "s11_ranged" }, { "type": "unlock", "buttons": ["skill2"] }, { "type": "hint", "hintId": "h_skill2", "target": "skill2", "text": "원거리 지시" }, { "type": "wave", "waveId": "w2" }] },
+    { "id": "t_w3", "x": 1700, "actions": [{ "type": "dialogue", "scriptId": "s11_area" }, { "type": "unlock", "buttons": ["skill1", "buff"] }, { "type": "hint", "hintId": "h_skill1", "target": "skill1", "text": "광역 지시" }, { "type": "hint", "hintId": "h_buff", "target": "buff", "text": "버프: 로그에게 힘을 실어 준다" }, { "type": "wave", "waveId": "w3" }] },
+    { "id": "t_w4", "x": 2100, "actions": [{ "type": "dialogue", "scriptId": "s11_joint" }, { "type": "unlock", "buttons": ["skill3"] }, { "type": "hint", "hintId": "h_skill3", "target": "skill3", "text": "합동공격" }, { "type": "wave", "waveId": "w4" }] }
+  ],
+  "waves": {
+    "w1": { "gateX": 1000, "enemies": [{ "type": "glitch_cube", "x": 950 }], "onClear": [{ "type": "dialogue", "scriptId": "s11_fixed" }] },
+    "w2": { "gateX": 1560, "enemies": [{ "type": "glitch_cube", "x": 1460 }, { "type": "glitch_cube", "x": 1520 }], "onClear": [] },
+    "w3": { "gateX": 1960, "enemies": [{ "type": "glitch_cube", "x": 1850 }, { "type": "glitch_cube", "x": 1885 }, { "type": "glitch_cube", "x": 1920 }], "onClear": [] },
+    "w4": { "gateX": 2420, "enemies": [{ "type": "glitch_cube", "x": 2250 }, { "type": "glitch_cube", "x": 2290 }, { "type": "glitch_cube", "x": 2330 }, { "type": "glitch_cube", "x": 2370 }], "onClear": [{ "type": "dialogue", "scriptId": "s11_clear" }, { "type": "clear" }] }
+  },
+  "rewards": {
+    "currency": 30,
+    "ap": 1,
+    "affection": { "log": 5 },
+    "itemIds": []
+  },
+  "joinedCompanions": ["log"]
+}

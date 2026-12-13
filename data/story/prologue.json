@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0",
+  "status": "초안 (인선 승인 대기)",
+  "spec": "docs/06_story/STORY_SPEC.md",
+  "scripts": {
+    "prologue": {
+      "background": "black_then_log_castle",
+      "next": "stage_1_1",
+      "lines": [
+        { "speaker": "narration", "text": "(어둠. 낮게 울리는 기계음.)" },
+        { "speaker": "system", "text": "[SYSTEM BOOT] 접속자를 확인하는 중…", "effect": "glitch" },
+        { "speaker": "null_boss", "text": "…찾았다, {realName}.", "effect": "glitch" },
+        { "speaker": "narration", "text": "(빛이 쏟아진다.)", "effect": "flash" },
+        { "speaker": "log", "text": "깨어났나, 루시드.", "expression": "default" },
+        { "speaker": "lucid", "text": "내 이름은 ___인데..?", "input": "realName" },
+        { "speaker": "log", "text": "그게 누군데? 넌 루시드잖아.", "expression": "default" },
+        { "speaker": "lucid", "text": "루시드…? 여긴 어디야?" },
+        { "speaker": "log", "text": "레트로니아. 그리고 여긴 내 성이다.", "expression": "default" },
+        { "speaker": "log", "text": "…몸은. 어디 아픈 데는 없나.", "expression": "serious" },
+        { "speaker": "lucid", "text": "응, 괜찮은 것 같아." },
+        { "speaker": "log", "text": "그럼 됐다.", "expression": "default" },
+        { "speaker": "log", "text": "넌 이 세계를 구하러 불려 온 존재다. 우리가 널 불렀다.", "expression": "serious" },
+        { "speaker": "lucid", "text": "구하러…? 내가?" },
+        { "speaker": "log", "text": "설명은 나중에. 지금은 우선—", "expression": "default" },
+        { "speaker": "system", "text": "[경고] 1구역 전역에서 비정상 코드 감지.", "effect": "alarm" },
+        { "speaker": "null_boss", "text": "손님이 왔으면 인사를 해야지. 안 그래, {realName}?", "effect": "glitch" },
+        { "speaker": "log", "text": "…NULL.", "expression": "serious", "effect": "shake" },
+        { "speaker": "lucid", "text": "벽이… 깨지고 있어." },
+        { "speaker": "log", "text": "버그다. 놈이 이 세계를 갉아먹는 방식이지.", "expression": "serious" },
+        { "speaker": "log", "text": "내 검으로 베어도 다시 돋아난다. 원래라면.", "expression": "serious" },
+        { "speaker": "narration", "text": "(루시드 곁의 깨진 픽셀이 하나씩 제자리로 돌아간다.)", "effect": "flash" },
+        { "speaker": "log", "text": "…역시. 네 곁에서는 고쳐지는군.", "expression": "surprised" },
+        { "speaker": "log", "text": "루시드. 내 뒤에 서라. …아니, 옆에.", "expression": "default" },
+        { "speaker": "log", "text": "싸우는 건 내가 한다. 넌 어디를 칠지만 말해.", "expression": "serious" },
+        { "speaker": "log", "text": "다치게 두진 않는다.", "expression": "default" }
+      ]
+    }
+  }
+}
