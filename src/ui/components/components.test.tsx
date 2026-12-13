@@ -53,6 +53,25 @@ describe('DialogBox', () => {
     fireEvent.click(box);
     expect(onNext).toHaveBeenCalledTimes(1);
   });
+
+  it('advances with Space, ignores repeat and typing in inputs', () => {
+    const onNext = vi.fn();
+    render(
+      <>
+        <input aria-label="이름" />
+        <DialogBox text="스페이스 테스트" speedMs={100} onNext={onNext} />
+      </>,
+    );
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(screen.getByText('스페이스 테스트')).toBeInTheDocument();
+    expect(onNext).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { code: 'Space', repeat: true });
+    expect(onNext).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(onNext).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByLabelText('이름'), { code: 'Space' });
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('BattlePad & InputCommand conversion', () => {

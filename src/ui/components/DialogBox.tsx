@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TOKENS } from '@/ui/tokens';
 
 export type DialogBoxTone = 'default' | 'system' | 'narration' | 'glitch';
@@ -68,6 +68,32 @@ export function DialogBox({
     }
     onNext?.();
   };
+
+  // 스페이스바로 넘기기 (PC 테스트). 입력창에 쓰는 중이면 무시.
+  // 대화창 자체가 버튼이라 포커스 상태의 기본 클릭과 겹치지 않게 keyup 기본 동작도 막는다.
+  const clickRef = useRef(handleClick);
+  clickRef.current = handleClick;
+  useEffect(() => {
+    if (!onNext) return;
+    const typing = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    };
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || typing(e.target)) return;
+      e.preventDefault();
+      if (!e.repeat) clickRef.current();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !typing(e.target)) e.preventDefault();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  }, [onNext]);
 
   const hasNameTag = Boolean(speakerName && speakerName.trim().length > 0);
   const toneClass = tone === 'default' ? '' : `rt-dialog--${tone}`;
