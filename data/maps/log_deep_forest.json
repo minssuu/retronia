@@ -1,0 +1,60 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (Claude 눈대중 측정, 원본 1493x640 px 기준)",
+  "spec": "docs/04_stages/MAP_RULES.md",
+  "background": "log_deep_forest",
+  "scale": 0.75,
+  "sourceWidth": 1493,
+  "sourceHeight": 640,
+  "spawn": {
+    "x": 60,
+    "y": 513
+  },
+  "platforms": [
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 513,
+      "solid": true
+    },
+    {
+      "x1": 420,
+      "x2": 480,
+      "y": 400
+    },
+    {
+      "x1": 1010,
+      "x2": 1100,
+      "y": 400
+    },
+    {
+      "x1": 515,
+      "x2": 1000,
+      "y": 325
+    },
+    {
+      "x1": 0,
+      "x2": 470,
+      "y": 258
+    },
+    {
+      "x1": 1100,
+      "x2": 1493,
+      "y": 255
+    }
+  ],
+  "climbs": [
+    {
+      "kind": "rope",
+      "x": 447,
+      "top": 260,
+      "bottom": 400
+    },
+    {
+      "kind": "rope",
+      "x": 1072,
+      "top": 257,
+      "bottom": 400
+    }
+  ]
+}

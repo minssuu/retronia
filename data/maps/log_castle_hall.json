@@ -1,0 +1,77 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (Claude 눈대중 측정, 원본 1493x640 px 기준)",
+  "spec": "docs/04_stages/MAP_RULES.md",
+  "background": "log_castle_hall",
+  "scale": 0.75,
+  "sourceWidth": 1493,
+  "sourceHeight": 640,
+  "spawn": {
+    "x": 60,
+    "y": 595
+  },
+  "platforms": [
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 595,
+      "solid": true
+    },
+    {
+      "x1": 410,
+      "x2": 510,
+      "y": 487
+    },
+    {
+      "x1": 960,
+      "x2": 1070,
+      "y": 487
+    },
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 400
+    },
+    {
+      "x1": 250,
+      "x2": 345,
+      "y": 327
+    },
+    {
+      "x1": 1135,
+      "x2": 1230,
+      "y": 327
+    },
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 222
+    }
+  ],
+  "climbs": [
+    {
+      "kind": "ladder",
+      "x": 470,
+      "top": 400,
+      "bottom": 595
+    },
+    {
+      "kind": "ladder",
+      "x": 1045,
+      "top": 400,
+      "bottom": 595
+    },
+    {
+      "kind": "ladder",
+      "x": 123,
+      "top": 222,
+      "bottom": 400
+    },
+    {
+      "kind": "ladder",
+      "x": 1370,
+      "top": 222,
+      "bottom": 400
+    }
+  ]
+}

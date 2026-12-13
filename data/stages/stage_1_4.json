@@ -1,11 +1,11 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "테스트 전용 (배경 확인용 임시 배치, 대사·적 종류 없음)",
   "spec": "docs/04_stages/log_zone.md",
   "stageId": "stage_1_4",
   "title": "1-4 고목의 숲",
-  "length": 3400,
-  "playerStartX": 80,
+  "length": 2240,
+  "playerStartX": 45,
   "background": "log_deep_forest",
   "initialUnlocked": [
     "jump",
@@ -19,7 +19,7 @@
   "triggers": [
     {
       "id": "t_w1",
-      "x": 500,
+      "x": 329,
       "actions": [
         {
           "type": "wave",
@@ -29,7 +29,7 @@
     },
     {
       "id": "t_w2",
-      "x": 1200,
+      "x": 791,
       "actions": [
         {
           "type": "wave",
@@ -39,7 +39,7 @@
     },
     {
       "id": "t_w3",
-      "x": 1900,
+      "x": 1252,
       "actions": [
         {
           "type": "wave",
@@ -49,7 +49,7 @@
     },
     {
       "id": "t_w4",
-      "x": 2600,
+      "x": 1713,
       "actions": [
         {
           "type": "wave",
@@ -60,117 +60,140 @@
   ],
   "waves": {
     "w1": {
-      "gateX": 1060,
+      "gateX": 698,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 892
+          "x": 588,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 924
+          "x": 30,
+          "y": 194
         },
         {
           "type": "glitch_cube",
-          "x": 956
+          "x": 630,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 988
+          "x": 108,
+          "y": 194
         }
       ],
       "onClear": []
     },
     "w2": {
-      "gateX": 1760,
+      "gateX": 1160,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 1528
+          "x": 1007,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 1560
+          "x": 793,
+          "y": 300
         },
         {
           "type": "glitch_cube",
-          "x": 1592
+          "x": 1049,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 1624
+          "x": 988,
+          "y": 191
         },
         {
           "type": "glitch_cube",
-          "x": 1656
+          "x": 1091,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 1688
+          "x": 776,
+          "y": 300
         }
       ],
       "onClear": []
     },
     "w3": {
-      "gateX": 2460,
+      "gateX": 1621,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 2228
+          "x": 1468,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 2260
+          "x": 1443,
+          "y": 300
         },
         {
           "type": "glitch_cube",
-          "x": 2292
+          "x": 1510,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 2324
+          "x": 1451,
+          "y": 300
         },
         {
           "type": "glitch_cube",
-          "x": 2356
+          "x": 1552,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 2388
+          "x": 1448,
+          "y": 300
         }
       ],
       "onClear": []
     },
     "w4": {
-      "gateX": 3160,
+      "gateX": 2082,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 2896
+          "x": 1908,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 2928
+          "x": 1764,
+          "y": 244
         },
         {
           "type": "glitch_cube",
-          "x": 2960
+          "x": 1950,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 2992
+          "x": 1700,
+          "y": 244
         },
         {
           "type": "glitch_cube",
-          "x": 3024
+          "x": 1992,
+          "y": 385
         },
         {
           "type": "glitch_cube",
-          "x": 3056
+          "x": 1625,
+          "y": 244
         },
         {
           "type": "glitch_cube",
-          "x": 3088
+          "x": 2034,
+          "y": 385
         }
       ],
       "onClear": [
@@ -193,5 +216,7 @@
     "hintId": "h_ultimate",
     "target": "ultimate",
     "text": "필살기 준비 완료!"
-  }
+  },
+  "map": "log_deep_forest",
+  "mapTiles": 2
 }

@@ -1,11 +1,11 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "테스트 전용 (배경 확인용 임시 배치, 대사·적 종류 없음)",
   "spec": "docs/04_stages/log_zone.md",
   "stageId": "stage_1_5",
   "title": "1-5 얼어붙은 동굴",
-  "length": 3600,
-  "playerStartX": 80,
+  "length": 2240,
+  "playerStartX": 45,
   "background": "log_ice_cave",
   "initialUnlocked": [
     "jump",
@@ -19,7 +19,7 @@
   "triggers": [
     {
       "id": "t_w1",
-      "x": 500,
+      "x": 311,
       "actions": [
         {
           "type": "wave",
@@ -29,7 +29,7 @@
     },
     {
       "id": "t_w2",
-      "x": 1250,
+      "x": 778,
       "actions": [
         {
           "type": "wave",
@@ -39,7 +39,7 @@
     },
     {
       "id": "t_w3",
-      "x": 2000,
+      "x": 1244,
       "actions": [
         {
           "type": "wave",
@@ -49,7 +49,7 @@
     },
     {
       "id": "t_w4",
-      "x": 2750,
+      "x": 1711,
       "actions": [
         {
           "type": "wave",
@@ -60,129 +60,155 @@
   ],
   "waves": {
     "w1": {
-      "gateX": 1100,
+      "gateX": 684,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 900
+          "x": 560,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 932
+          "x": 271,
+          "y": 261
         },
         {
           "type": "glitch_cube",
-          "x": 964
+          "x": 600,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 996
+          "x": 41,
+          "y": 261
         },
         {
           "type": "glitch_cube",
-          "x": 1028
+          "x": 640,
+          "y": 416
         }
       ],
       "onClear": []
     },
     "w2": {
-      "gateX": 1850,
+      "gateX": 1151,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 1618
+          "x": 1007,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 1650
+          "x": 715,
+          "y": 178
         },
         {
           "type": "glitch_cube",
-          "x": 1682
+          "x": 1047,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 1714
+          "x": 755,
+          "y": 178
         },
         {
           "type": "glitch_cube",
-          "x": 1746
+          "x": 1086,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 1778
+          "x": 731,
+          "y": 178
         }
       ],
       "onClear": []
     },
     "w3": {
-      "gateX": 2600,
+      "gateX": 1618,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 2336
+          "x": 1454,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 2368
+          "x": 1162,
+          "y": 304
         },
         {
           "type": "glitch_cube",
-          "x": 2400
+          "x": 1493,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 2432
+          "x": 1169,
+          "y": 146
         },
         {
           "type": "glitch_cube",
-          "x": 2464
+          "x": 1533,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 2496
+          "x": 1166,
+          "y": 146
         },
         {
           "type": "glitch_cube",
-          "x": 2528
+          "x": 1573,
+          "y": 416
         }
       ],
       "onClear": []
     },
     "w4": {
-      "gateX": 3350,
+      "gateX": 2084,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 3054
+          "x": 1900,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 3086
+          "x": 1887,
+          "y": 142
         },
         {
           "type": "glitch_cube",
-          "x": 3118
+          "x": 1940,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 3150
+          "x": 1448,
+          "y": 178
         },
         {
           "type": "glitch_cube",
-          "x": 3182
+          "x": 1980,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 3214
+          "x": 1543,
+          "y": 178
         },
         {
           "type": "glitch_cube",
-          "x": 3246
+          "x": 2020,
+          "y": 416
         },
         {
           "type": "glitch_cube",
-          "x": 3278
+          "x": 1871,
+          "y": 142
         }
       ],
       "onClear": [
@@ -205,5 +231,7 @@
     "hintId": "h_ultimate",
     "target": "ultimate",
     "text": "필살기 준비 완료!"
-  }
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
 }

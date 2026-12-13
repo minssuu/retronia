@@ -1,0 +1,96 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (Claude 눈대중 측정, 원본 1493x640 px 기준)",
+  "spec": "docs/04_stages/MAP_RULES.md",
+  "background": "log_aurora_cliffs",
+  "scale": 0.75,
+  "sourceWidth": 1493,
+  "sourceHeight": 640,
+  "spawn": {
+    "x": 60,
+    "y": 500
+  },
+  "platforms": [
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 500,
+      "solid": true
+    },
+    {
+      "x1": 495,
+      "x2": 535,
+      "y": 322
+    },
+    {
+      "x1": 520,
+      "x2": 970,
+      "y": 345
+    },
+    {
+      "x1": 965,
+      "x2": 1010,
+      "y": 322
+    },
+    {
+      "x1": 0,
+      "x2": 400,
+      "y": 270
+    },
+    {
+      "x1": 1070,
+      "x2": 1493,
+      "y": 268
+    }
+  ],
+  "climbs": [
+    {
+      "kind": "ladder",
+      "x": 600,
+      "top": 345,
+      "bottom": 500
+    },
+    {
+      "kind": "rope",
+      "x": 565,
+      "top": 350,
+      "bottom": 445
+    },
+    {
+      "kind": "ladder",
+      "x": 890,
+      "top": 345,
+      "bottom": 500
+    },
+    {
+      "kind": "rope",
+      "x": 930,
+      "top": 350,
+      "bottom": 435
+    },
+    {
+      "kind": "rope",
+      "x": 313,
+      "top": 272,
+      "bottom": 415
+    },
+    {
+      "kind": "rope",
+      "x": 365,
+      "top": 272,
+      "bottom": 375
+    },
+    {
+      "kind": "rope",
+      "x": 1120,
+      "top": 270,
+      "bottom": 365
+    },
+    {
+      "kind": "ladder",
+      "x": 1192,
+      "top": 268,
+      "bottom": 410
+    }
+  ]
+}

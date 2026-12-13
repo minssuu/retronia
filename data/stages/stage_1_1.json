@@ -1,11 +1,11 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "테스트 전용",
   "spec": "docs/04_stages/1-1/spec.md",
   "stageId": "stage_1_1",
   "title": "1-1 무너지는 외벽",
-  "length": 2600,
-  "playerStartX": 80,
+  "length": 2240,
+  "playerStartX": 45,
   "background": "log_snow_cliffs",
   "tutorialProtection": {
     "minHp": 1
@@ -32,7 +32,7 @@
     },
     {
       "id": "t_jump",
-      "x": 300,
+      "x": 258,
       "actions": [
         {
           "type": "hint",
@@ -44,7 +44,7 @@
     },
     {
       "id": "t_dash",
-      "x": 520,
+      "x": 448,
       "actions": [
         {
           "type": "unlock",
@@ -62,7 +62,7 @@
     },
     {
       "id": "t_w1",
-      "x": 800,
+      "x": 689,
       "actions": [
         {
           "type": "dialogue",
@@ -88,7 +88,7 @@
     },
     {
       "id": "t_w2",
-      "x": 1200,
+      "x": 1034,
       "actions": [
         {
           "type": "dialogue",
@@ -114,7 +114,7 @@
     },
     {
       "id": "t_w3",
-      "x": 1700,
+      "x": 1465,
       "actions": [
         {
           "type": "dialogue",
@@ -147,7 +147,7 @@
     },
     {
       "id": "t_w4",
-      "x": 2100,
+      "x": 1809,
       "actions": [
         {
           "type": "dialogue",
@@ -174,11 +174,12 @@
   ],
   "waves": {
     "w1": {
-      "gateX": 1000,
+      "gateX": 862,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 950
+          "x": 818,
+          "y": 409
         }
       ],
       "onClear": [
@@ -189,55 +190,64 @@
       ]
     },
     "w2": {
-      "gateX": 1560,
+      "gateX": 1344,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 1460
+          "x": 1258,
+          "y": 409
         },
         {
           "type": "glitch_cube",
-          "x": 1520
+          "x": 1310,
+          "y": 409
         }
       ],
       "onClear": []
     },
     "w3": {
-      "gateX": 1960,
+      "gateX": 1689,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 1850
+          "x": 1594,
+          "y": 409
         },
         {
           "type": "glitch_cube",
-          "x": 1885
+          "x": 1624,
+          "y": 409
         },
         {
           "type": "glitch_cube",
-          "x": 1920
+          "x": 1654,
+          "y": 409
         }
       ],
       "onClear": []
     },
     "w4": {
-      "gateX": 2420,
+      "gateX": 2085,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 2250
+          "x": 1938,
+          "y": 409
         },
         {
           "type": "glitch_cube",
-          "x": 2290
+          "x": 1973,
+          "y": 409
         },
         {
           "type": "glitch_cube",
-          "x": 2330
+          "x": 2007,
+          "y": 409
         },
         {
           "type": "glitch_cube",
-          "x": 2370
+          "x": 2042,
+          "y": 409
         }
       ],
       "onClear": [
@@ -266,5 +276,7 @@
     "hintId": "h_ultimate",
     "target": "ultimate",
     "text": "필살기 준비 완료!"
-  }
+  },
+  "map": "log_snow_cliffs",
+  "mapTiles": 2
 }

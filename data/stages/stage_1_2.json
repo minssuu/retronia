@@ -1,11 +1,11 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "테스트 전용 (배경 확인용 임시 배치, 대사·적 종류 없음)",
   "spec": "docs/04_stages/log_zone.md",
   "stageId": "stage_1_2",
   "title": "1-2 오로라 절벽",
-  "length": 2800,
-  "playerStartX": 80,
+  "length": 2240,
+  "playerStartX": 45,
   "background": "log_aurora_cliffs",
   "initialUnlocked": [
     "jump",
@@ -19,7 +19,7 @@
   "triggers": [
     {
       "id": "t_w1",
-      "x": 500,
+      "x": 400,
       "actions": [
         {
           "type": "wave",
@@ -29,7 +29,7 @@
     },
     {
       "id": "t_w2",
-      "x": 1233,
+      "x": 986,
       "actions": [
         {
           "type": "wave",
@@ -39,7 +39,7 @@
     },
     {
       "id": "t_w3",
-      "x": 1967,
+      "x": 1574,
       "actions": [
         {
           "type": "wave",
@@ -50,67 +50,79 @@
   ],
   "waves": {
     "w1": {
-      "gateX": 1087,
+      "gateX": 870,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 951
+          "x": 761,
+          "y": 375
         },
         {
           "type": "glitch_cube",
-          "x": 983
+          "x": 696,
+          "y": 259
         },
         {
           "type": "glitch_cube",
-          "x": 1015
+          "x": 812,
+          "y": 375
         }
       ],
       "onClear": []
     },
     "w2": {
-      "gateX": 1820,
+      "gateX": 1456,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 1652
+          "x": 1322,
+          "y": 375
         },
         {
           "type": "glitch_cube",
-          "x": 1684
+          "x": 1004,
+          "y": 201
         },
         {
           "type": "glitch_cube",
-          "x": 1716
+          "x": 1373,
+          "y": 375
         },
         {
           "type": "glitch_cube",
-          "x": 1748
+          "x": 1053,
+          "y": 201
         }
       ],
       "onClear": []
     },
     "w3": {
-      "gateX": 2553,
+      "gateX": 2042,
       "enemies": [
         {
           "type": "glitch_cube",
-          "x": 2353
+          "x": 1882,
+          "y": 375
         },
         {
           "type": "glitch_cube",
-          "x": 2385
+          "x": 1639,
+          "y": 259
         },
         {
           "type": "glitch_cube",
-          "x": 2417
+          "x": 1934,
+          "y": 375
         },
         {
           "type": "glitch_cube",
-          "x": 2449
+          "x": 1807,
+          "y": 259
         },
         {
           "type": "glitch_cube",
-          "x": 2481
+          "x": 1985,
+          "y": 375
         }
       ],
       "onClear": [
@@ -133,5 +145,7 @@
     "hintId": "h_ultimate",
     "target": "ultimate",
     "text": "필살기 준비 완료!"
-  }
+  },
+  "map": "log_aurora_cliffs",
+  "mapTiles": 2
 }

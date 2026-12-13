@@ -1,0 +1,77 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (Claude 눈대중 측정, 원본 1493x640 px 기준)",
+  "spec": "docs/04_stages/MAP_RULES.md",
+  "background": "log_snow_cliffs",
+  "scale": 0.75,
+  "sourceWidth": 1493,
+  "sourceHeight": 640,
+  "spawn": {
+    "x": 60,
+    "y": 545
+  },
+  "platforms": [
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 545,
+      "solid": true
+    },
+    {
+      "x1": 0,
+      "x2": 385,
+      "y": 470
+    },
+    {
+      "x1": 1160,
+      "x2": 1493,
+      "y": 462
+    },
+    {
+      "x1": 385,
+      "x2": 510,
+      "y": 412
+    },
+    {
+      "x1": 525,
+      "x2": 965,
+      "y": 342
+    },
+    {
+      "x1": 0,
+      "x2": 345,
+      "y": 258
+    },
+    {
+      "x1": 1080,
+      "x2": 1493,
+      "y": 255
+    }
+  ],
+  "climbs": [
+    {
+      "kind": "ladder",
+      "x": 630,
+      "top": 342,
+      "bottom": 545
+    },
+    {
+      "kind": "rope",
+      "x": 357,
+      "top": 262,
+      "bottom": 395
+    },
+    {
+      "kind": "rope",
+      "x": 1128,
+      "top": 258,
+      "bottom": 400
+    },
+    {
+      "kind": "ladder",
+      "x": 1335,
+      "top": 255,
+      "bottom": 462
+    }
+  ]
+}

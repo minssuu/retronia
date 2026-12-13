@@ -1,0 +1,84 @@
+{
+  "version": "0.1.0",
+  "status": "테스트 전용 (Claude 눈대중 측정, 원본 1493x640 px 기준)",
+  "spec": "docs/04_stages/MAP_RULES.md",
+  "background": "log_forest_edge",
+  "scale": 0.75,
+  "sourceWidth": 1493,
+  "sourceHeight": 640,
+  "spawn": {
+    "x": 60,
+    "y": 500
+  },
+  "platforms": [
+    {
+      "x1": 0,
+      "x2": 1493,
+      "y": 500,
+      "solid": true
+    },
+    {
+      "x1": 495,
+      "x2": 535,
+      "y": 322
+    },
+    {
+      "x1": 520,
+      "x2": 960,
+      "y": 345
+    },
+    {
+      "x1": 970,
+      "x2": 1010,
+      "y": 322
+    },
+    {
+      "x1": 0,
+      "x2": 400,
+      "y": 268
+    },
+    {
+      "x1": 1070,
+      "x2": 1493,
+      "y": 265
+    }
+  ],
+  "climbs": [
+    {
+      "kind": "ladder",
+      "x": 600,
+      "top": 345,
+      "bottom": 500
+    },
+    {
+      "kind": "rope",
+      "x": 565,
+      "top": 350,
+      "bottom": 445
+    },
+    {
+      "kind": "rope",
+      "x": 313,
+      "top": 270,
+      "bottom": 395
+    },
+    {
+      "kind": "rope",
+      "x": 365,
+      "top": 270,
+      "bottom": 375
+    },
+    {
+      "kind": "rope",
+      "x": 1122,
+      "top": 267,
+      "bottom": 355
+    },
+    {
+      "kind": "ladder",
+      "x": 1190,
+      "top": 265,
+      "bottom": 410
+    }
+  ]
+}
