@@ -10,7 +10,7 @@ import type {
   InputCommand,
   StageResult,
 } from '@/shared/game-interface';
-import { getStoryScript } from '@/services';
+import { createDefaultSaveData, getStoryScript } from '@/services';
 import { BattleScreen, DEFAULT_AVATAR_LOADOUT } from './BattleScreen';
 
 interface MockGameController {
@@ -432,6 +432,117 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '재도전' }));
     expect(first.destroy).toHaveBeenCalledTimes(1);
     expect(controllers).toHaveLength(2);
+    expect(screen.getByTestId('battle-canvas-host').querySelectorAll('canvas')).toHaveLength(1);
+  });
+
+  it('forwards selected stageId, stage JSON, save companions, and stage rewards to createGame and onStageResult', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    const onStageResult = vi.fn();
+    const onSelectStage = vi.fn();
+    const save = {
+      ...createDefaultSaveData(),
+      story: {
+        ...createDefaultSaveData().story,
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
+      },
+      party: { joined: ['log' as const], featuredCompanion: 'log' as const },
+    };
+
+    render(
+      <BattleScreen
+        stageId="stage_1_7"
+        saveData={save}
+        onStageResult={onStageResult}
+        onNavigate={vi.fn()}
+        onSelectStage={onSelectStage}
+        createGameFn={createGameMock}
+      />,
+    );
+
+    const ctrl = controllers[0]!;
+    expect(ctrl.options.stageId).toBe('stage_1_7');
+    expect(ctrl.options.companions).toEqual(['log']);
+    expect((ctrl.options.data.stage as { background?: string }).background).toBe('log_castle_hall');
+
+    act(() => {
+      ctrl.emit('result', {
+        resultId: 'res_1_7_clear',
+        stageId: 'stage_1_7',
+        outcome: 'clear',
+        elapsedMs: 32_000,
+        rewards: { currency: 90, ap: 1, affection: { log: 3 }, itemIds: [] },
+        seenEventIds: [],
+        joinedCompanions: [],
+      });
+    });
+
+    expect(onStageResult).toHaveBeenCalledWith(
+      expect.objectContaining({ stageId: 'stage_1_7', outcome: 'clear' }),
+      expect.objectContaining({ currency: 70, ap: 1 }),
+    );
+    // 1-7 is the last stage -> no "다음 스테이지" button
+    expect(screen.queryByRole('button', { name: /다음 스테이지/ })).not.toBeInTheDocument();
+  });
+
+  it('shows "다음 스테이지" button after clearing stage 1-2 and transitions to stage 1-3', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    const onSelectStage = vi.fn();
+    const save = {
+      ...createDefaultSaveData(),
+      story: {
+        ...createDefaultSaveData().story,
+        clearedStages: ['stage_1_1'],
+      },
+      party: { joined: ['log' as const], featuredCompanion: 'log' as const },
+    };
+
+    const { rerender } = render(
+      <BattleScreen
+        stageId="stage_1_2"
+        saveData={save}
+        onNavigate={vi.fn()}
+        onSelectStage={onSelectStage}
+        createGameFn={createGameMock}
+      />,
+    );
+
+    const ctrl12 = controllers[0]!;
+    expect(ctrl12.options.stageId).toBe('stage_1_2');
+
+    act(() => {
+      ctrl12.emit('result', {
+        resultId: 'res_1_2_clear',
+        stageId: 'stage_1_2',
+        outcome: 'clear',
+        elapsedMs: 15_000,
+        rewards: { currency: 45, ap: 1, affection: { log: 3 }, itemIds: [] },
+        seenEventIds: [],
+        joinedCompanions: [],
+      });
+    });
+
+    const nextBtn = screen.getByRole('button', { name: '다음 스테이지 (1-3)' });
+    expect(nextBtn).toBeInTheDocument();
+    fireEvent.click(nextBtn);
+    expect(onSelectStage).toHaveBeenCalledWith('stage_1_3');
+
+    // Rerendering with stage_1_3 destroys previous game instance and mounts stage_1_3 cleanly
+    rerender(
+      <BattleScreen
+        stageId="stage_1_3"
+        saveData={{
+          ...save,
+          story: { ...save.story, clearedStages: ['stage_1_1', 'stage_1_2'] },
+        }}
+        onNavigate={vi.fn()}
+        onSelectStage={onSelectStage}
+        createGameFn={createGameMock}
+      />,
+    );
+
+    expect(ctrl12.destroy).toHaveBeenCalledTimes(1);
+    expect(controllers).toHaveLength(2);
+    expect(controllers[1]!.options.stageId).toBe('stage_1_3');
     expect(screen.getByTestId('battle-canvas-host').querySelectorAll('canvas')).toHaveLength(1);
   });
 });

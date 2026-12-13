@@ -236,4 +236,118 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
     });
   });
+
+  it('lists 1-1 ~ 1-7 with thumbnails on StoryMapScreen, enforces lock rules, and passes chosen stageId to BattleScreen', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    const launchedStages: string[] = [];
+
+    const mockCreateGame: CreateGame = (container, options) => {
+      launchedStages.push(options.stageId);
+      const canvas = document.createElement('canvas');
+      container.appendChild(canvas);
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => canvas.remove(),
+        on: () => () => {},
+      };
+    };
+
+    // Seed returning user with 1-1 cleared -> 1-1 cleared (✓), 1-2 open, 1-3 ~ 1-7 locked (🔒)
+    await backend.upsertSave('mock_user_lucid_retronia_app', {
+      ...createDefaultSaveData(),
+      profile: { realName: '루시', prologueSeen: true },
+      story: {
+        clearedStages: ['stage_1_1'],
+        seenEventIds: [],
+        appliedResultIds: [],
+        endings: [],
+      },
+      party: { joined: ['log'], featuredCompanion: 'log' },
+    });
+
+    window.location.hash = '#/login';
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
+
+    await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
+    await user.type(screen.getByLabelText('비밀번호'), 'password123');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: '스토리' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    });
+
+    // Old Q7 text must be removed
+    expect(screen.queryByText(/첫 빌드: 1-1만 열림/)).not.toBeInTheDocument();
+
+    // All 7 stages rendered with thumbnails
+    const cards = screen.getAllByRole('listitem');
+    expect(cards).toHaveLength(7);
+    expect(cards[0]).toHaveAttribute('data-stage-id', 'stage_1_1');
+    expect(cards[0]).toHaveAttribute('data-stage-state', 'cleared');
+    expect(cards[0]).toHaveTextContent('✓');
+
+    expect(cards[1]).toHaveAttribute('data-stage-id', 'stage_1_2');
+    expect(cards[1]).toHaveAttribute('data-stage-state', 'open');
+    expect(cards[1]).toHaveTextContent('1-2 오로라 절벽');
+
+    expect(cards[2]).toHaveAttribute('data-stage-id', 'stage_1_3');
+    expect(cards[2]).toHaveAttribute('data-stage-state', 'locked');
+    expect(cards[2]).toHaveTextContent('🔒');
+
+    expect(cards[6]).toHaveAttribute('data-stage-id', 'stage_1_7');
+    expect(cards[6]).toHaveAttribute('data-stage-state', 'locked');
+    expect(cards[6]).toHaveTextContent('1-7 로그의 성 대전당');
+    const thumb7 = cards[6]!.querySelector('img') as HTMLImageElement;
+    expect(thumb7.getAttribute('src')).toMatch(/assets\/game\/backgrounds\/log_castle_hall\.jpg$/);
+
+    // Clicking locked 1-3 shows toast and does not enter battle
+    await user.click(cards[2]!);
+    expect(screen.getByText('1-2 스테이지를 먼저 클리어해야 열려요.')).toBeInTheDocument();
+    expect(launchedStages).toHaveLength(0);
+
+    // Clicking unlocked 1-2 launches BattleScreen with stage_1_2
+    await user.click(cards[1]!);
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+    expect(launchedStages).toEqual(['stage_1_2']);
+    expect(window.location.hash).toBe('#/battle?stage=stage_1_2');
+  });
+
+  it('redirects away from locked /battle?stage=stage_1_2 when stage_1_1 is not cleared', async () => {
+    window.location.hash = '#/battle?stage=stage_1_2';
+    const { auth, saves } = createTestServices();
+    const launchedStages: string[] = [];
+    const mockCreateGame: CreateGame = (_container, options) => {
+      launchedStages.push(options.stageId);
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => {},
+        on: () => () => {},
+      };
+    };
+
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    });
+    expect(launchedStages).toHaveLength(0);
+  });
 });

@@ -1,0 +1,144 @@
+import type { CompanionId } from '@/shared/game-interface';
+import type { StageRewardBase } from './save';
+
+export const DEFAULT_STAGE_ID = 'stage_1_1';
+
+export interface RawStageJson {
+  stageId: string;
+  title: string;
+  background?: string;
+  length?: number;
+  rewards?: StageRewardBase;
+  joinedCompanions?: CompanionId[];
+  [key: string]: unknown;
+}
+
+export interface StageDefinition {
+  stageId: string;
+  chapter: number;
+  stageNumber: number;
+  shortLabel: string;
+  title: string;
+  background: string | null;
+  length: number;
+  rewards: StageRewardBase;
+  joinedCompanions: CompanionId[];
+  raw: RawStageJson;
+}
+
+const stageModules = import.meta.glob<RawStageJson>('@data/stages/*.json', {
+  eager: true,
+  import: 'default',
+});
+
+function parseStageCoordinates(stageId: string): { chapter: number; stageNumber: number } {
+  const match = /^stage_(\d+)_(\d+)$/.exec(stageId);
+  if (!match) {
+    return { chapter: Number.MAX_SAFE_INTEGER, stageNumber: Number.MAX_SAFE_INTEGER };
+  }
+  return {
+    chapter: Number(match[1]),
+    stageNumber: Number(match[2]),
+  };
+}
+
+function normalizeStageDefinition(raw: RawStageJson): StageDefinition {
+  const { chapter, stageNumber } = parseStageCoordinates(raw.stageId);
+  const shortLabel =
+    Number.isFinite(chapter) &&
+    Number.isFinite(stageNumber) &&
+    chapter !== Number.MAX_SAFE_INTEGER
+      ? `${chapter}-${stageNumber}`
+      : raw.stageId;
+
+  return {
+    stageId: raw.stageId,
+    chapter,
+    stageNumber,
+    shortLabel,
+    title: raw.title || shortLabel,
+    background: typeof raw.background === 'string' && raw.background.trim() ? raw.background.trim() : null,
+    length: typeof raw.length === 'number' && Number.isFinite(raw.length) ? raw.length : 0,
+    rewards: {
+      currency: raw.rewards?.currency ?? 0,
+      ap: raw.rewards?.ap ?? 0,
+      affection: raw.rewards?.affection ? { ...raw.rewards.affection } : {},
+      itemIds: Array.isArray(raw.rewards?.itemIds) ? [...raw.rewards.itemIds] : [],
+    },
+    joinedCompanions: Array.isArray(raw.joinedCompanions) ? [...raw.joinedCompanions] : [],
+    raw,
+  };
+}
+
+const ALL_STAGES: StageDefinition[] = Object.values(stageModules)
+  .filter((mod): mod is RawStageJson => Boolean(mod && typeof mod.stageId === 'string'))
+  .map(normalizeStageDefinition)
+  .sort((a, b) => a.chapter - b.chapter || a.stageNumber - b.stageNumber);
+
+const STAGES_BY_ID = new Map<string, StageDefinition>(
+  ALL_STAGES.map((stage) => [stage.stageId, stage]),
+);
+
+export function getAllStages(): readonly StageDefinition[] {
+  return ALL_STAGES;
+}
+
+export function getStagesByChapter(chapter: number): StageDefinition[] {
+  return ALL_STAGES.filter((stage) => stage.chapter === chapter);
+}
+
+export function getStageById(stageId: string | null | undefined): StageDefinition | null {
+  if (!stageId) return null;
+  return STAGES_BY_ID.get(stageId) ?? null;
+}
+
+export function getPreviousStageId(stageId: string): string | null {
+  const index = ALL_STAGES.findIndex((stage) => stage.stageId === stageId);
+  if (index <= 0) return null;
+  return ALL_STAGES[index - 1]?.stageId ?? null;
+}
+
+export function getNextStage(stageId: string): StageDefinition | null {
+  const index = ALL_STAGES.findIndex((stage) => stage.stageId === stageId);
+  if (index < 0 || index + 1 >= ALL_STAGES.length) return null;
+  return ALL_STAGES[index + 1] ?? null;
+}
+
+/**
+ * 스테이지 해금 규칙:
+ * - 1-1은 항상 열림
+ * - 1-N (N >= 2)은 1-1과 직전 스테이지 1-(N-1)이 모두 clearedStages에 있어야 열림
+ */
+export function isStageUnlocked(stageId: string, clearedStages: readonly string[]): boolean {
+  const stage = getStageById(stageId);
+  if (!stage) return false;
+  if (stage.stageId === DEFAULT_STAGE_ID) return true;
+  if (!clearedStages.includes(DEFAULT_STAGE_ID)) return false;
+
+  const prevId = getPreviousStageId(stage.stageId);
+  return prevId !== null && clearedStages.includes(prevId);
+}
+
+/**
+ * 전투 진입 시 전달할 동행 동료 목록:
+ * - 1-1은 튜토리얼 구간이므로 로그 고정 동행
+ * - 1-2 이후는 세이브의 합류 동료(party.joined)를 그대로 전달
+ */
+export function resolveStageCompanions(
+  stageId: string,
+  joinedCompanions: readonly CompanionId[],
+): CompanionId[] {
+  if (stageId === DEFAULT_STAGE_ID) {
+    return ['log'];
+  }
+  return [...joinedCompanions];
+}
+
+export function getStageThumbnailUrl(
+  background: string | null | undefined,
+  baseUrl = import.meta.env.BASE_URL || '/',
+): string | null {
+  if (!background) return null;
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}assets/game/backgrounds/${background}.jpg`;
+}

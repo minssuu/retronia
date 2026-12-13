@@ -100,6 +100,19 @@ export {
   type StageRewardBase,
 } from './save';
 export {
+  DEFAULT_STAGE_ID,
+  getAllStages,
+  getNextStage,
+  getPreviousStageId,
+  getStageById,
+  getStagesByChapter,
+  getStageThumbnailUrl,
+  isStageUnlocked,
+  resolveStageCompanions,
+  type RawStageJson,
+  type StageDefinition,
+} from './stages';
+export {
   getPrologueScript,
   getSpeakerMeta,
   getStoryScript,

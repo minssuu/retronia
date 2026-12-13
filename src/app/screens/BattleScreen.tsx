@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import combatData from '@data/combat.json';
-import stage11Data from '@data/stages/stage_1_1.json';
 import testValuesData from '@data/test-values.json';
 import * as gameModule from '@/game';
 import {
   DEFAULT_AVATAR_LOADOUT,
+  DEFAULT_STAGE_ID,
   formatStoryLineText,
+  getNextStage,
   getSpeakerMeta,
+  getStageById,
   getStoryScript,
+  isStageUnlocked,
+  resolveStageCompanions,
   type ApplyStageResultOutcome,
   type SaveData,
   type StageRewardBase,
@@ -41,12 +45,14 @@ import type { RoutePath } from '@/app/router';
 export { DEFAULT_AVATAR_LOADOUT };
 
 export interface BattleScreenProps {
+  stageId?: string;
   saveData?: SaveData | null;
   onStageResult?: (
     result: StageResult,
     stageBaseRewards: StageRewardBase,
   ) => ApplyStageResultOutcome | void;
   onNavigate: (route: RoutePath) => void;
+  onSelectStage?: (nextStageId: string) => void;
   createGameFn?: CreateGame;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
 }
@@ -94,9 +100,11 @@ function describePauseReason(reason: PauseReason | null): string {
 }
 
 export function BattleScreen({
+  stageId = DEFAULT_STAGE_ID,
   saveData = null,
   onStageResult,
   onNavigate,
+  onSelectStage,
   createGameFn = gameModule.createGame,
   drawAvatarPortraitFn,
 }: BattleScreenProps) {
@@ -105,10 +113,21 @@ export function BattleScreen({
   const processedResultIdsRef = useRef<Set<string>>(new Set());
   const onStageResultRef = useRef(onStageResult);
   onStageResultRef.current = onStageResult;
+  const saveDataRef = useRef(saveData);
+  saveDataRef.current = saveData;
+
+  const stageDef = useMemo(
+    () => getStageById(stageId) ?? getStageById(DEFAULT_STAGE_ID)!,
+    [stageId],
+  );
+  const resolvedStageId = stageDef.stageId;
+  const nextStage = useMemo(() => getNextStage(resolvedStageId), [resolvedStageId]);
 
   const avatar = saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT;
-  const initialAvatarRef = useRef(avatar);
-  const initialSeenEventsRef = useRef(saveData?.story.seenEventIds ?? []);
+  const stageCompanions = useMemo(
+    () => resolveStageCompanions(resolvedStageId, saveData?.party.joined ?? []),
+    [resolvedStageId, saveData?.party.joined],
+  );
 
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
@@ -127,15 +146,24 @@ export function BattleScreen({
     const hostEl = canvasHostRef.current;
     if (!hostEl) return;
 
+    setStageResult(null);
+    setResultSummary(null);
+    setHud(null);
+    setActiveHint(null);
+    setActiveDialogue(null);
+    setPauseReason(null);
+    setFatalError(null);
+
+    const latestSave = saveDataRef.current;
     const options: GameStartOptions = {
-      stageId: 'stage_1_1',
-      companions: ['log'],
-      avatar: initialAvatarRef.current,
-      seenEventIds: initialSeenEventsRef.current,
+      stageId: stageDef.stageId,
+      companions: resolveStageCompanions(stageDef.stageId, latestSave?.party.joined ?? []),
+      avatar: latestSave?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT,
+      seenEventIds: latestSave?.story.seenEventIds ?? [],
       data: {
         testValues: testValuesData,
         combat: combatData,
-        stage: stage11Data,
+        stage: stageDef.raw,
       },
       assetBaseUrl,
     };
@@ -193,7 +221,7 @@ export function BattleScreen({
           return;
         }
         processedResultIdsRef.current.add(result.resultId);
-        const outcome = onStageResultRef.current?.(result, stage11Data.rewards) ?? null;
+        const outcome = onStageResultRef.current?.(result, stageDef.rewards) ?? null;
         setPauseReason(null);
         setActiveDialogue(null);
         setActiveHint(null);
@@ -243,7 +271,7 @@ export function BattleScreen({
         gameRef.current = null;
       }
     };
-  }, [createGameFn, sessionKey, assetBaseUrl]);
+  }, [createGameFn, sessionKey, assetBaseUrl, stageDef]);
 
   const handlePadInput = useCallback((command: InputCommand) => {
     gameRef.current?.input(command);
@@ -272,8 +300,6 @@ export function BattleScreen({
   };
 
   const handleRetry = () => {
-    initialAvatarRef.current = saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT;
-    initialSeenEventsRef.current = saveData?.story.seenEventIds ?? [];
     setStageResult(null);
     setResultSummary(null);
     setHud(null);
@@ -284,10 +310,16 @@ export function BattleScreen({
     setSessionKey((prev) => prev + 1);
   };
 
+  const handleNextStage = (nextStageId: string) => {
+    setStageResult(null);
+    setResultSummary(null);
+    onSelectStage?.(nextStageId);
+  };
+
   const padCooldowns = useMemo(() => mapHudCooldowns(hud), [hud]);
   const disabledButtons = hud?.disabledButtons ?? [];
   const lockedButtons = hud?.lockedButtons ?? [];
-  const activeCompanion = hud ? hud.activeCompanion : 'log';
+  const activeCompanion = hud ? hud.activeCompanion : (stageCompanions[0] ?? 'log');
 
   const hp = hud ? hud.lucid.hp : 100;
   const hpMax = hud ? Math.max(1, hud.lucid.hpMax) : 100;
@@ -334,6 +366,12 @@ export function BattleScreen({
   const isRepeatClear = Boolean(
     stageResult?.outcome === 'clear' && resultSummary && !resultSummary.isFirstClear,
   );
+  const canGoNextStage = Boolean(
+    nextStage &&
+      onSelectStage &&
+      (stageResult?.outcome === 'clear' ||
+        isStageUnlocked(nextStage.stageId, saveData?.story.clearedStages ?? [])),
+  );
 
   return (
     <main
@@ -347,7 +385,7 @@ export function BattleScreen({
         drawAvatarPortraitFn={resolvedPortraitDrawer}
         statusEffects={hud?.statusEffects ?? []}
         currencyGained={hud?.currencyGained ?? 0}
-        stageLabel="1-1"
+        stageLabel={stageDef.shortLabel}
         onPauseClick={handlePauseClick}
       />
 
@@ -483,7 +521,7 @@ export function BattleScreen({
             <div className="rt-result-stats rt-mono">
               <div className="rt-metric-box">
                 <span>스테이지</span>
-                {stageResult.stageId}
+                {stageDef.shortLabel}
               </div>
               <div className="rt-metric-box">
                 <span>소요 시간</span>
@@ -503,9 +541,25 @@ export function BattleScreen({
               )}
             </div>
 
-            <Button variant="primary" size="lg" fullWidth onClick={() => onNavigate('/home')}>
-              메인홈으로
-            </Button>
+            {canGoNextStage && nextStage ? (
+              <>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  onClick={() => handleNextStage(nextStage.stageId)}
+                >
+                  다음 스테이지 ({nextStage.shortLabel})
+                </Button>
+                <Button variant="default" fullWidth onClick={() => onNavigate('/home')}>
+                  메인홈으로
+                </Button>
+              </>
+            ) : (
+              <Button variant="primary" size="lg" fullWidth onClick={() => onNavigate('/home')}>
+                메인홈으로
+              </Button>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <Button variant="default" fullWidth onClick={handleRetry}>
                 재도전

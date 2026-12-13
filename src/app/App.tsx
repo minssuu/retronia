@@ -3,7 +3,9 @@ import type { CreateGame, GameEventMap, GameEventName, StageResult } from '@/sha
 import {
   applyStageResultToSave,
   authService,
+  DEFAULT_STAGE_ID,
   exitFullscreenIfActive,
+  isStageUnlocked,
   parseRecoveryFromHash,
   saveService,
   setFullscreenPreference,
@@ -142,8 +144,9 @@ export function App({
   const [recoveryTokens, setRecoveryTokens] = useState<RecoveryTokens | null>(() =>
     typeof window === 'undefined' ? null : parseRecoveryFromHash(window.location.hash),
   );
-  const { route, navigate } = useHashRouter(isDev);
+  const { route, stageId: routeStageId, navigate } = useHashRouter(isDev);
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [sessionRestored, setSessionRestored] = useState(false);
   const [saveData, setSaveData] = useState<SaveData | null>(() => saves.getCached());
   const [syncState, setSyncState] = useState<SaveSyncState>(() => saves.getSyncState());
 
@@ -159,17 +162,24 @@ export function App({
   // 앱 부팅 시 세션 및 세이브 자동 복원 (새로고침 후 진행 유지)
   useEffect(() => {
     let mounted = true;
-    void service.getSession().then(async (existing) => {
-      if (!mounted || !existing) return;
-      setSession(existing);
-      const loaded = await saves.load(existing.user.id);
-      if (!mounted) return;
-      setSaveData(loaded);
-      setFullscreenPreference(loaded.settings.fullscreen);
-      if (route === '/login') {
-        navigate(loaded.profile.prologueSeen ? '/home' : '/prologue');
-      }
-    });
+    void service
+      .getSession()
+      .then(async (existing) => {
+        if (!mounted || !existing) return;
+        setSession(existing);
+        const loaded = await saves.load(existing.user.id);
+        if (!mounted) return;
+        setSaveData(loaded);
+        setFullscreenPreference(loaded.settings.fullscreen);
+        if (route === '/login') {
+          navigate(loaded.profile.prologueSeen ? '/home' : '/prologue');
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setSessionRestored(true);
+        }
+      });
     return () => {
       mounted = false;
     };
@@ -246,6 +256,41 @@ export function App({
     navigate('/login');
   }, [service, saves, navigate]);
 
+  const handleSelectStage = useCallback(
+    (nextStageId: string) => {
+      const currentCleared =
+        saves.getCached()?.story.clearedStages ?? saveData?.story.clearedStages ?? [];
+      if (!isStageUnlocked(nextStageId, currentCleared)) {
+        return;
+      }
+      navigate('/battle', { stageId: nextStageId });
+    },
+    [saves, saveData, navigate],
+  );
+
+  const requestedBattleStageId = routeStageId ?? DEFAULT_STAGE_ID;
+  const clearedStages = saveData?.story.clearedStages ?? [];
+  const isRequestedBattleUnlocked = isStageUnlocked(requestedBattleStageId, clearedStages);
+
+  useEffect(() => {
+    if (route !== '/battle') return;
+    if (requestedBattleStageId === DEFAULT_STAGE_ID) return;
+    if (!sessionRestored && saveData === null) return;
+    if (!isRequestedBattleUnlocked) {
+      navigate('/story');
+    }
+  }, [
+    route,
+    requestedBattleStageId,
+    sessionRestored,
+    saveData,
+    isRequestedBattleUnlocked,
+    navigate,
+  ]);
+
+  const canMountBattle =
+    requestedBattleStageId === DEFAULT_STAGE_ID || isRequestedBattleUnlocked;
+
   const showSaveError =
     session !== null && (syncState.status === 'error' || syncState.status === 'retrying');
 
@@ -313,17 +358,20 @@ export function App({
             session={session}
             saveData={saveData}
             onNavigate={navigate}
+            onSelectStage={handleSelectStage}
             onUpdateRealName={handleUpdateRealName}
             onToggleFullscreen={handleToggleFullscreen}
             onSignOut={handleSignOut}
             isDev={isDev}
           />
         )}
-        {route === '/battle' && (
+        {route === '/battle' && canMountBattle && (
           <BattleScreen
+            stageId={requestedBattleStageId}
             saveData={saveData}
             onStageResult={handleStageResult}
             onNavigate={navigate}
+            onSelectStage={handleSelectStage}
             createGameFn={createGameFn}
           />
         )}

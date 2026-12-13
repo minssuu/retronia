@@ -11,7 +11,12 @@ import {
 } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import {
+  getPreviousStageId,
+  getStageById,
+  getStagesByChapter,
+  getStageThumbnailUrl,
   isFullscreenSupported,
+  isStageUnlocked,
   validateRealName,
   type AuthSession,
   type SaveData,
@@ -428,60 +433,100 @@ export function HomeScreen({
   );
 }
 
+interface StoryMapScreenProps extends SharedScreenProps {
+  onSelectStage: (stageId: string) => void;
+}
+
 export function StoryMapScreen({
   saveData,
   onNavigate,
+  onSelectStage,
   onUpdateRealName,
   onToggleFullscreen,
   onSignOut,
   isDev,
-}: SharedScreenProps) {
+}: StoryMapScreenProps) {
   const { showToast } = useToast();
-  const chapters = [1, 2, 3, 4, 5, 6, 7];
-  const clearedStages = new Set(saveData?.story.clearedStages ?? []);
+  const stages = getStagesByChapter(1);
+  const clearedList = saveData?.story.clearedStages ?? [];
+  const clearedSet = new Set(clearedList);
+  const clearedInChapter1 = stages.filter((stage) => clearedSet.has(stage.stageId)).length;
 
   return (
     <main className="rt-screen" aria-label="스토리 맵 화면">
       <div className="rt-app-grid-bg" aria-hidden="true" />
       <header className="rt-screen__topbar">
-        <span className="rt-badge rt-mono">STORY MAP · 7×5</span>
-        <span className="rt-badge rt-badge--muted">
-          {clearedStages.has('stage_1_1') ? '1-1 클리어 완료 ✓' : '첫 빌드: 1-1만 열림 (Q7)'}
+        <span className="rt-badge rt-mono">1구역 · 로그의 영지</span>
+        <span className="rt-badge rt-badge--muted rt-mono" data-testid="story-progress-badge">
+          클리어 {clearedInChapter1}/{stages.length}
         </span>
       </header>
 
       <div className="rt-screen__scroll">
-        {chapters.map((chapter) => (
-          <GlassPanel key={chapter} variant={chapter === 1 ? 'card' : 'subtle'} padding="14px">
-            <p className="rt-section-title" style={{ marginBottom: 10 }}>
-              Chapter {chapter} {chapter === 1 ? '· 튜토리얼 구간' : '· 잠금'}
-            </p>
-            <div className="rt-stage-grid">
-              {[1, 2, 3, 4, 5].map((stage) => {
-                const isOpen = chapter === 1 && stage === 1;
-                const stageKey = `stage_${chapter}_${stage}`;
-                const isCleared = clearedStages.has(stageKey);
-                const label = `${chapter}-${stage}`;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    className={`rt-stage-node ${isOpen ? 'rt-stage-node--open' : ''}`.trim()}
-                    onClick={() => {
-                      if (isOpen) {
-                        onNavigate('/battle');
-                      } else {
-                        showToast(`${label} 스테이지는 현재 잠겨 있어요.`);
-                      }
-                    }}
-                  >
-                    {isOpen ? (isCleared ? `✓ ${label}` : label) : `🔒 ${label}`}
-                  </button>
-                );
-              })}
-            </div>
-          </GlassPanel>
-        ))}
+        <div className="rt-stage-list" role="list" aria-label="1구역 스테이지 목록">
+          {stages.map((stage) => {
+            const isUnlocked = isStageUnlocked(stage.stageId, clearedList);
+            const isCleared = clearedSet.has(stage.stageId);
+            const thumbUrl = getStageThumbnailUrl(stage.background);
+            const prevStageId = getPreviousStageId(stage.stageId);
+            const prevStage = prevStageId ? getStageById(prevStageId) : null;
+            const state = isCleared ? 'cleared' : isUnlocked ? 'open' : 'locked';
+
+            return (
+              <button
+                key={stage.stageId}
+                type="button"
+                role="listitem"
+                className={`rt-stage-card rt-stage-card--${state}`}
+                data-stage-id={stage.stageId}
+                data-stage-state={state}
+                aria-disabled={!isUnlocked}
+                onClick={() => {
+                  if (isUnlocked) {
+                    onSelectStage(stage.stageId);
+                  } else {
+                    const reqLabel = prevStage ? prevStage.shortLabel : '1-1';
+                    showToast(`${reqLabel} 스테이지를 먼저 클리어해야 열려요.`);
+                  }
+                }}
+              >
+                <div className="rt-stage-card__thumb">
+                  {thumbUrl && (
+                    <img
+                      src={thumbUrl}
+                      alt={stage.title}
+                      className="rt-stage-card__img"
+                      loading="lazy"
+                    />
+                  )}
+                  <span className="rt-stage-card__code rt-mono">{stage.shortLabel}</span>
+                  {!isUnlocked && (
+                    <span className="rt-stage-card__lock-veil" aria-hidden="true">
+                      🔒
+                    </span>
+                  )}
+                </div>
+
+                <div className="rt-stage-card__body">
+                  <div className="rt-stage-card__head">
+                    <strong className="rt-stage-card__title">{stage.title}</strong>
+                    <span
+                      className={`rt-stage-card__status rt-stage-card__status--${state}`}
+                      aria-label={isCleared ? '클리어' : isUnlocked ? '진입 가능' : '잠김'}
+                    >
+                      {isCleared ? '✓' : isUnlocked ? '출격' : '🔒'}
+                    </span>
+                  </div>
+                  <p className="rt-stage-card__meta rt-mono">
+                    {isUnlocked
+                      ? `COIN +${stage.rewards.currency} · AP +${stage.rewards.ap}`
+                      : `${prevStage ? prevStage.shortLabel : '1-1'} 클리어 시 해금`}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <AppBottomNavigation
