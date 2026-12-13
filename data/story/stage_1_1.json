@@ -1,51 +1,108 @@
 {
-  "version": "0.1.0",
-  "status": "초안 (인선 승인 대기)",
+  "version": "0.2.0",
+  "status": "초안 (인선이 나중에 문구 수정)",
   "spec": "docs/06_story/STORY_SPEC.md",
   "scripts": {
     "s11_intro": {
       "lines": [
-        { "speaker": "log", "text": "바깥 성벽부터 무너지고 있다. 따라와.", "expression": "serious" }
+        {
+          "speaker": "log",
+          "text": "바깥 성벽부터 무너지고 있다. 따라와.",
+          "expression": "serious"
+        }
       ]
     },
     "s11_first_bug": {
       "lines": [
-        { "speaker": "log", "text": "저기. 버그다.", "expression": "serious" },
-        { "speaker": "log", "text": "지시해. 그럼 내가 나간다.", "expression": "default" }
+        {
+          "speaker": "log",
+          "text": "저기. 버그다.",
+          "expression": "serious"
+        },
+        {
+          "speaker": "log",
+          "text": "지시해. 그럼 내가 나간다.",
+          "expression": "default"
+        }
       ]
     },
     "s11_fixed": {
       "lines": [
-        { "speaker": "log", "text": "…고쳐졌다. 네가 있으니까.", "expression": "default" },
-        { "speaker": "lucid", "text": "난 가리키기만 했는데?" },
-        { "speaker": "log", "text": "그거면 충분하다.", "expression": "smile" }
+        {
+          "speaker": "log",
+          "text": "…고쳐졌다. 네가 있으니까.",
+          "expression": "default"
+        },
+        {
+          "speaker": "log",
+          "text": "가리키기만 했다고? 그거면 충분하다.",
+          "expression": "smile"
+        }
       ]
     },
     "s11_ranged": {
       "lines": [
-        { "speaker": "log", "text": "거리가 멀다. 저런 건 여기서 맞힌다.", "expression": "default" }
+        {
+          "speaker": "log",
+          "text": "거리가 멀다. 저런 건 여기서 맞힌다.",
+          "expression": "default"
+        }
       ]
     },
     "s11_area": {
       "lines": [
-        { "speaker": "log", "text": "몰려온다. 한 번에 쓸어버리지.", "expression": "serious" },
-        { "speaker": "log", "text": "…네가 힘을 실어 주면, 더 깊게 벤다.", "expression": "default" }
+        {
+          "speaker": "log",
+          "text": "몰려온다. 한 번에 쓸어버리지.",
+          "expression": "serious"
+        },
+        {
+          "speaker": "log",
+          "text": "…네가 힘을 실어 주면, 더 깊게 벤다.",
+          "expression": "default"
+        }
       ]
     },
     "s11_joint": {
       "lines": [
-        { "speaker": "null_boss", "text": "귀엽네. 기사 놀이야, {realName}?", "effect": "glitch" },
-        { "speaker": "log", "text": "…신경 쓰지 마라.", "expression": "serious" },
-        { "speaker": "log", "text": "이번엔 같이 간다. 망설이지 말고.", "expression": "serious" }
+        {
+          "speaker": "null_boss",
+          "text": "…놓아라. 그 사람은 네 것이 아니다.",
+          "effect": "glitch"
+        },
+        {
+          "speaker": "log",
+          "text": "…신경 쓰지 마라. 놈이 노리는 건 나다.",
+          "expression": "serious"
+        },
+        {
+          "speaker": "log",
+          "text": "이번엔 같이 간다. 망설이지 말고.",
+          "expression": "serious"
+        }
       ]
     },
     "s11_clear": {
       "lines": [
-        { "speaker": "system", "text": "[1구역 외벽] 버그 수정 완료." },
-        { "speaker": "log", "text": "첫 싸움치고는… 나쁘지 않았다.", "expression": "default" },
-        { "speaker": "lucid", "text": "지금 칭찬한 거야?" },
-        { "speaker": "log", "text": "사실을 말한 거다.", "expression": "default" },
-        { "speaker": "log", "text": "성으로 돌아가지. …차 정도는 내주마.", "expression": "smile" }
+        {
+          "speaker": "system",
+          "text": "[1구역 외벽] 버그 수정 완료."
+        },
+        {
+          "speaker": "log",
+          "text": "첫 싸움치고는… 나쁘지 않았다.",
+          "expression": "default"
+        },
+        {
+          "speaker": "log",
+          "text": "칭찬이 아니다. 사실을 말한 거다.",
+          "expression": "default"
+        },
+        {
+          "speaker": "log",
+          "text": "성으로 돌아가지. …차 정도는 내주마.",
+          "expression": "smile"
+        }
       ]
     }
   }
