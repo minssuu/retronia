@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RETRONiA · 모듈 A</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:auto;max-width:480px;background:#101a2a;color:#effaff;font:14px system-ui}
+  #stage {height:58vh;height:58dvh;overflow:hidden}
+  main {padding:10px;display:grid;gap:10px}
+  button {background:#263954;border:1px solid #547293;color:inherit;border-radius:8px;min-height:44px;font:inherit}
+  button.active {color:#101a2a;background:#3df2ff}
+  nav,#buttons {display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  section {display:flex;align-items:center;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+  #stick {width:28%;aspect-ratio:1;border-radius:50%;background:#28415e;display:grid;place-items:center}
+  #buttons {flex:1;grid-template-columns:repeat(3,1fr)}
+  pre {margin:0;line-height:19px;white-space:pre-wrap}
+</style>
+<div id="stage"></div>
+<main>
+  <nav><button id="start">새 시작</button><button id="pause">정지</button><button id="resume">계속</button><button id="end">종료</button></nav>
+  <pre id="status"></pre>
+  <section><div id="stick">← 스틱 →</div><div id="buttons"></div></section>
+</main>
+<script type="module" src="./main.ts"></script>
+</html>
