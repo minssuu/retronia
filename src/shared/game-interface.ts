@@ -5,7 +5,7 @@
  * 이 파일은 타입만 담는다. 다른 파일을 import 하지 않는다.
  */
 
-export const GAME_INTERFACE_VERSION = '0.3.0';
+export const GAME_INTERFACE_VERSION = '0.4.0';
 
 /* ───────── 식별자 ───────── */
 
@@ -17,18 +17,13 @@ export type StageId = string;
 
 /* ───────── 시작 옵션 ───────── */
 
-export type AvatarSlot =
-  | 'hair'
-  | 'eyes'
-  | 'top'
-  | 'bottom'
-  | 'onepiece' // 상의·하의를 대체. 장착 시 top·bottom 은 그리지 않는다.
-  | 'shoes'
-  | 'headAccessory'
-  | 'handProp';
-
-/** 슬롯별 장착 파츠 ID. 비어 있으면 null. 예: { hair: 'hair_bob_black', onepiece: 'onepiece_white' } */
-export type AvatarLoadout = Record<AvatarSlot, string | null>;
+/**
+ * 루시드 외형. 파츠 조합은 폐기(v0.4) — 완성된 외형 5종 중 하나(data/appearances.json).
+ * 예: { appearanceId: 'lucid_01' }
+ */
+export interface AvatarLoadout {
+  appearanceId: string;
+}
 
 export interface GameStartOptions {
   stageId: StageId;

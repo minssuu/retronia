@@ -90,3 +90,4 @@ createGame(container, options)
 - v0.1.1 (2026-12-14): `GameDataBundle.combat` 추가 (data/combat.json)
 - v0.3.0 (2026-12-14): ButtonId에 `ultimate` 추가(쿨타임 없음, SP로 열림) → `CooldownButtonId`. HUD `sp`·`statusEffects`·`minimap` 추가. 게임이 `drawAvatarPortrait(canvas, avatar, assetBaseUrl)` 를 내보냄. 화면 배치는 docs/03_ui/BATTLE_HUD.md
 - v0.2.0 (2026-12-14): `hint` 이벤트, HUD `lockedButtons`·`buff`·`currencyGained` 추가. `GameDataBundle.stage` = data/stages/<stageId>.json. 대화 대본은 웹앱이 data/story/*.json 에서 찾음
+- v0.4.0 (2026-12-14): 옷장 파츠 조합 폐기. `AvatarSlot` 삭제, `AvatarLoadout` = `{ appearanceId }`. 루시드 시트는 `assets/game/lucid/<appearanceId>/<동작>/` 한 장짜리(레이어 없음). 명세 docs/03_ui/WARDROBE.md

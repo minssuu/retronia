@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "status": "이름·설명은 임시. 인선이 그림과 함께 확정",
+  "spec": "docs/03_ui/WARDROBE.md",
+  "default": "lucid_01",
+  "appearances": [
+    { "id": "lucid_01", "order": 1, "name": "기본", "description": "흰 원피스 · 검은 단발" },
+    { "id": "lucid_02", "order": 2, "name": "외형 2", "description": "" },
+    { "id": "lucid_03", "order": 3, "name": "외형 3", "description": "" },
+    { "id": "lucid_04", "order": 4, "name": "외형 4", "description": "" },
+    { "id": "lucid_05", "order": 5, "name": "외형 5", "description": "" }
+  ]
+}
