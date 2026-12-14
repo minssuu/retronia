@@ -31,7 +31,7 @@ export function BattleMinimap({ minimap, activeCompanion = 'log' }: BattleMinima
       aria-label="스테이지 미니맵"
       data-testid="battle-minimap"
     >
-      <div className="rt-minimap__track">
+      <div className="rt-minimap__track rt-glass">
         {/* 바닥선 */}
         <div className="rt-minimap__ground" aria-hidden="true" />
 

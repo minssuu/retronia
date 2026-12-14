@@ -93,7 +93,7 @@ export function BattleTopBar({
     <header className="rt-battle-topbar" aria-label="전투 상단 상태 바">
       <div className="rt-battle-topbar__left">
         <div
-          className="rt-battle-portrait"
+          className="rt-battle-portrait rt-glass"
           data-testid="lucid-portrait"
           data-portrait-mode={hasPortraitDrawer ? 'canvas' : 'silhouette'}
         >
@@ -120,26 +120,28 @@ export function BattleTopBar({
           )}
         </div>
 
-        <div className="rt-battle-identity">
+        <div className="rt-battle-identity rt-glass">
           <div className="rt-battle-identity__name-row">
             <strong className="rt-battle-identity__name">루시드</strong>
-            <span className="rt-pixel rt-battle-identity__stage">{stageLabel}</span>
+            <span className="rt-pix rt-battle-identity__stage">{stageLabel}</span>
           </div>
-          <div className="rt-battle-status-row" aria-label="상태 효과">
-            {visibleEffects.map((eff) => (
-              <StatusEffectIcon
-                key={`${eff.id}-${eff.kind}`}
-                effect={eff}
-                assetBaseUrl={assetBaseUrl}
-              />
-            ))}
-          </div>
+          {visibleEffects.length > 0 && (
+            <div className="rt-battle-status-row" aria-label="상태 효과">
+              {visibleEffects.map((eff) => (
+                <StatusEffectIcon
+                  key={`${eff.id}-${eff.kind}`}
+                  effect={eff}
+                  assetBaseUrl={assetBaseUrl}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       <div className="rt-battle-topbar__right">
         <span
-          className="rt-battle-currency rt-mono"
+          className="rt-battle-currency rt-glass rt-mono"
           data-testid="battle-currency-gained"
           aria-label={`획득 재화 ${currencyGained}`}
         >
@@ -151,7 +153,7 @@ export function BattleTopBar({
           variant="default"
           onClick={onPauseClick}
           aria-label="일시정지"
-          className="rt-battle-pause-btn"
+          className="rt-battle-pause-btn rt-glass rt-press"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <rect x="6" y="5" width="4" height="14" rx="1.2" />

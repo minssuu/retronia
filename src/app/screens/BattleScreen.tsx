@@ -428,6 +428,10 @@ export function BattleScreen({
           </div>
         )}
 
+        <span className="rt-hud-corner rt-hud-corner--tl rt-battle-stage__corner" aria-hidden="true" />
+        <span className="rt-hud-corner rt-hud-corner--tr rt-battle-stage__corner" aria-hidden="true" />
+        <span className="rt-hud-corner rt-hud-corner--bl rt-battle-stage__corner" aria-hidden="true" />
+        <span className="rt-hud-corner rt-hud-corner--br rt-battle-stage__corner" aria-hidden="true" />
         <div className="rt-battle-stage__sep" aria-hidden="true" />
       </section>
 

@@ -76,7 +76,7 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'buff',
     supportsCooldown: true,
     icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
         <path d="M12 4l2.4 5 5.6.8-4 3.9 1 5.5L12 16.6 7 19.2l1-5.5-4-3.9 5.6-.8z" />
       </svg>
     ),
@@ -88,7 +88,7 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'mobility',
     supportsCooldown: false,
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
         <path d="M6 14l6-6 6 6" />
         <path d="M6 19l6-6 6 6" opacity="0.7" />
       </svg>
@@ -101,7 +101,7 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'mobility',
     supportsCooldown: true,
     icon: (
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
         <path d="M5 6l6 6-6 6" />
         <path d="M12 6l6 6-6 6" />
       </svg>
@@ -114,7 +114,7 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'companion',
     supportsCooldown: true,
     icon: (
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
         <circle cx="12" cy="12" r="4" />
         <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2" />
       </svg>
@@ -127,7 +127,7 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'companion',
     supportsCooldown: true,
     icon: (
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
         <path d="M4 12h14" />
         <path d="M14 7l6 5-6 5" />
         <circle cx="5" cy="12" r="2" fill="currentColor" />
@@ -141,7 +141,7 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'companion',
     supportsCooldown: true,
     icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
         <path d="M13 2L4 14h6l-1 8 9-12h-6z" />
       </svg>
     ),
@@ -153,9 +153,9 @@ const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
     group: 'companion',
     supportsCooldown: false,
     icon: (
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
         <path d="M4 18C9 17 15 12 19 4" />
-        <path d="M8 19c5-1 10-5 13-11" opacity="0.55" />
+        <path d="M8 19c5-1 10-5 13-11" opacity="0.5" />
       </svg>
     ),
   },
@@ -380,7 +380,7 @@ export function BattlePad({
         <div className="rt-pad__left">
           <div
             ref={stickRef}
-            className={`rt-pad__stick ${stickHinted ? 'rt-pad-hint-target' : ''}`.trim()}
+            className={`rt-pad__stick rt-glass ${stickHinted ? 'rt-pad-hint-target' : ''}`.trim()}
             role="application"
             aria-label="이동 가상 스틱"
             data-hinted={stickHinted ? 'true' : undefined}
@@ -429,6 +429,8 @@ export function BattlePad({
 
                 const classes = [
                   'rt-pad-btn',
+                  'rt-press',
+                  btn.id !== 'attack' ? 'rt-glass' : '',
                   `rt-pad-btn--${btn.id}`,
                   !isLocked ? `rt-pad-btn--group-${btn.group}` : '',
                   pressedMap[btn.id] ? 'rt-pad-btn--pressed' : '',
@@ -475,18 +477,18 @@ export function BattlePad({
                     ) : (
                       btn.icon
                     )}
-                    <span className="rt-pad-btn__label">{btn.label}</span>
                     {isCooling && (
                       <span
-                        className="rt-pad-btn__cd-mask"
+                        className="rt-pad-btn__cd-mask rt-mono"
                         aria-label={`쿨타임 ${(remainingMs / 1000).toFixed(1)}초`}
                       >
                         {(remainingMs / 1000).toFixed(1)}
                       </span>
                     )}
+                    <small className="rt-pad-btn__label">{btn.label}</small>
                     {isBuffRunning && buff && (
                       <span
-                        className="rt-pad-btn__buff-timer rt-mono"
+                        className="rt-pad-btn__buff-timer rt-glass rt-mono"
                         data-testid="buff-remaining-badge"
                         aria-label={`버프 남은 시간 ${(buff.remainingMs / 1000).toFixed(1)}초`}
                       >

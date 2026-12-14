@@ -218,7 +218,7 @@
   color: var(--rt-text-muted);
 }
 
-/* ===== Battle Screen (5-Zone BATTLE_HUD v0.2) ===== */
+/* ===== Battle Screen (5-Zone BATTLE_HUD v0.2 · Glass Arcade) ===== */
 .rt-battle-screen {
   position: relative;
   width: 100%;
@@ -226,26 +226,52 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--rt-bg-deep);
+  background:
+    radial-gradient(120% 55% at 15% 4%, rgba(123, 116, 255, 0.22), transparent 58%),
+    radial-gradient(95% 45% at 92% 10%, rgba(61, 242, 255, 0.14), transparent 55%),
+    radial-gradient(120% 75% at 18% 96%, rgba(123, 116, 255, 0.24), transparent 62%),
+    radial-gradient(90% 65% at 96% 64%, rgba(61, 242, 255, 0.16), transparent 60%),
+    #070a16;
+}
+
+.rt-battle-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(61, 242, 255, 0.038) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(61, 242, 255, 0.038) 0 1px, transparent 1px 32px);
 }
 
 .rt-battle-stage {
   position: relative;
+  z-index: 2;
   flex: none;
   width: 100%;
   aspect-ratio: 1.6 / 1;
   overflow: hidden;
-  background:
-    radial-gradient(80% 60% at 50% 45%, rgba(61, 242, 255, 0.12), transparent 70%),
-    linear-gradient(180deg, #091022 0%, #0d162c 68%, #131f3b 100%);
+  background: #0a1020;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.rt-battle-stage__corner {
+  z-index: 4;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(255, 255, 255, 0.32);
 }
 
 .rt-battle-pad-zone {
   position: relative;
+  z-index: 2;
   flex: 1;
   min-height: 0;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .rt-battle-pad-zone--safe-bottom .rt-pad {
@@ -316,25 +342,13 @@
   flex: none;
 }
 
-.rt-battle-currency {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(242, 193, 78, 0.14);
-  border: 1px solid rgba(242, 193, 78, 0.4);
-  color: #ffd97d;
-  font-size: 11px;
-  font-weight: 700;
-  flex: none;
-}
-
 .rt-battle-currency__coin {
-  width: 8px;
-  height: 8px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, #f2c14e 65%, #9a6510);
+  flex: none;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b630 60%, #a66b10);
+  box-shadow: 0 0 10px rgba(242, 182, 48, 0.5);
 }
 
 .rt-battle-dialogue-layer {

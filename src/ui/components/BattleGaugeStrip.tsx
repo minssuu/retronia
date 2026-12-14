@@ -123,7 +123,7 @@ export function BattleGaugeStrip({
           )}
           <button
             type="button"
-            className={`rt-ultimate-btn ${ultimatePressed ? 'rt-ultimate-btn--pressed' : ''} ${showUltimateHint ? 'rt-pad-hint-target' : ''}`.trim()}
+            className={`rt-ultimate-btn rt-press ${ultimatePressed ? 'rt-ultimate-btn--pressed' : ''} ${showUltimateHint ? 'rt-pad-hint-target' : ''}`.trim()}
             disabled={ultimateDisabled}
             data-action="ultimate"
             data-hinted={showUltimateHint ? 'true' : undefined}
@@ -141,54 +141,56 @@ export function BattleGaugeStrip({
         </div>
       )}
 
-      <div
-        className="rt-gauge-companion-chip"
-        style={{ '--rt-chip-color': companionColor } as CSSProperties}
-        data-testid="gauge-companion-chip"
-      >
-        <span className="rt-gauge-companion-chip__dot" aria-hidden="true" />
-        <span className="rt-gauge-companion-chip__name">{companionName}</span>
-      </div>
-
-      <div className="rt-gauge-bars">
-        <div className="rt-gauge-row">
-          <span className="rt-gauge-row__label rt-mono">HP</span>
-          <div
-            className={`rt-gauge-track ${isLowHp ? 'rt-gauge-track--low' : ''}`.trim()}
-            role="progressbar"
-            aria-label="루시드 체력"
-            aria-valuemin={0}
-            aria-valuemax={safeHpMax}
-            aria-valuenow={hp}
-          >
-            <i
-              className="rt-gauge-fill rt-gauge-fill--hp"
-              style={{ width: `${Math.round(hpRatio * 100)}%` }}
-            />
-          </div>
-          <span className="rt-gauge-row__val rt-mono" data-testid="hud-hp-value">
-            {hp}/{safeHpMax}
-          </span>
+      <div className="rt-gauge-card rt-glass">
+        <div
+          className="rt-gauge-companion-chip rt-glass"
+          style={{ '--rt-chip-color': companionColor } as CSSProperties}
+          data-testid="gauge-companion-chip"
+        >
+          <span className="rt-gauge-companion-chip__dot" aria-hidden="true" />
+          <span className="rt-gauge-companion-chip__name">{companionName}</span>
         </div>
 
-        <div className="rt-gauge-row">
-          <span className="rt-gauge-row__label rt-mono">SP</span>
-          <div
-            className={`rt-gauge-track ${spFlash ? 'rt-gauge-track--sp-flash' : ''} ${ultimateReady ? 'rt-gauge-track--sp-ready' : ''}`.trim()}
-            role="progressbar"
-            aria-label="SP 게이지"
-            aria-valuemin={0}
-            aria-valuemax={safeSpMax}
-            aria-valuenow={spValue}
-          >
-            <i
-              className="rt-gauge-fill rt-gauge-fill--sp"
-              style={{ width: `${Math.round(spRatio * 100)}%` }}
-            />
+        <div className="rt-gauge-bars">
+          <div className="rt-gauge-row">
+            <span className="rt-gauge-row__label rt-pix">HP</span>
+            <div
+              className={`rt-gauge-track ${isLowHp ? 'rt-gauge-track--low' : ''}`.trim()}
+              role="progressbar"
+              aria-label="루시드 체력"
+              aria-valuemin={0}
+              aria-valuemax={safeHpMax}
+              aria-valuenow={hp}
+            >
+              <i
+                className="rt-gauge-fill rt-gauge-fill--hp"
+                style={{ width: `${Math.round(hpRatio * 100)}%` }}
+              />
+            </div>
+            <span className="rt-gauge-row__val rt-mono" data-testid="hud-hp-value">
+              {hp}/{safeHpMax}
+            </span>
           </div>
-          <span className="rt-gauge-row__val rt-mono" data-testid="hud-sp-value">
-            {Math.floor(spValue)}/{safeSpMax}
-          </span>
+
+          <div className="rt-gauge-row">
+            <span className="rt-gauge-row__label rt-pix">SP</span>
+            <div
+              className={`rt-gauge-track ${spFlash ? 'rt-gauge-track--sp-flash' : ''} ${ultimateReady ? 'rt-gauge-track--sp-ready' : ''}`.trim()}
+              role="progressbar"
+              aria-label="SP 게이지"
+              aria-valuemin={0}
+              aria-valuemax={safeSpMax}
+              aria-valuenow={spValue}
+            >
+              <i
+                className="rt-gauge-fill rt-gauge-fill--sp"
+                style={{ width: `${Math.round(spRatio * 100)}%` }}
+              />
+            </div>
+            <span className="rt-gauge-row__val rt-mono" data-testid="hud-sp-value">
+              {Math.floor(spValue)}/{safeSpMax}
+            </span>
+          </div>
         </div>
       </div>
     </section>

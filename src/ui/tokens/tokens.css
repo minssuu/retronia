@@ -56,6 +56,7 @@
   --rt-font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --rt-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --rt-font-pixel: "Galmuri11", "Silkscreen", "JetBrains Mono", monospace;
+  --rt-font-hud-label: "Silkscreen", "JetBrains Mono", monospace;
   --rt-font-display: "Orbitron", "Pretendard Variable", sans-serif;
 
   /* Spacing */
@@ -73,7 +74,7 @@
   --rt-motion-normal: 280ms;
   --rt-motion-view: 360ms;
   --rt-ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);
-  --rt-press-scale: 0.96;
+  --rt-press-scale: 0.95;
 
   /* Safe area */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -144,6 +145,21 @@ svg {
 
 .rt-pixel {
   font-family: var(--rt-font-pixel);
+}
+
+.rt-pix {
+  font-family: var(--rt-font-hud-label);
+}
+
+.rt-press {
+  transition:
+    transform 250ms var(--rt-ease-spring),
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.rt-press:active:not(:disabled) {
+  transform: scale(var(--rt-press-scale));
 }
 
 .rt-display {
