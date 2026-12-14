@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>옷장 — 홀로그램 아케이드</title>
+<script>
+class DCLogic{constructor(){this.props={};this.state={}}}
+const get=(c,p)=>p.trim().split('.').reduce((o,k)=>o==null?undefined:o[k],c)
+const hole=s=>s.replace(/[{}\s]/g,'')
+const interp=(s,c)=>s.replace(/\{\{([^}]+)\}\}/g,(_,p)=>{const v=get(c,p);return v==null||v===false?'':v})
+function proc(n,c){for(const ch of [...n.childNodes]){
+ if(ch.nodeType===3){if(ch.textContent.includes('{{'))ch.textContent=interp(ch.textContent,c);continue}
+ if(ch.nodeType!==1)continue
+ const t=ch.tagName.toLowerCase()
+ if(t==='sc-for'){const l=get(c,hole(ch.getAttribute('list')))||[],as=ch.getAttribute('as'),f=document.createDocumentFragment()
+  l.forEach((it,i)=>{const k=ch.cloneNode(true);proc(k,{...c,[as]:it,$index:i});f.append(...k.childNodes)});ch.replaceWith(f);continue}
+ if(t==='sc-if'){if(get(c,hole(ch.getAttribute('value')))){proc(ch,c);ch.replaceWith(...ch.childNodes)}else ch.remove();continue}
+ for(const a of [...ch.attributes])if(a.value.includes('{{'))ch.setAttribute(a.name,interp(a.value,c))
+ proc(ch,c)}}
+addEventListener('DOMContentLoaded',()=>{const code=document.querySelector('script[data-dc-script]').textContent;const C=new Function('DCLogic',code+';return Component')(DCLogic);proc(document.querySelector('x-dc'),new C().renderVals())})
+</script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes holo{to{background-position:300% 0}}
+@keyframes breathe{50%{opacity:.3}}
+@keyframes sweep{0%{mask-position:10% 0%}35%{mask-position:90% 35%}70%{mask-position:20% 75%}100%{mask-position:80% 100%}}
+@keyframes run{to{background-position:0 32px,0 0}}
+.cyber{isolation:isolate;background:radial-gradient(ellipse at 50% 75%,#22185A 0,#0A0E26 55%,#060818 100%)}
+.g1{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#3DF2FF1a 1px,transparent 1px),linear-gradient(90deg,#3DF2FF1a 1px,transparent 1px);background-size:20px 20px;animation:breathe 5s ease-in-out infinite}
+.g2{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#3DF2FF66 1px,transparent 1px),linear-gradient(90deg,#8A6BFF66 1px,transparent 1px);background-size:20px 20px;mask-image:radial-gradient(circle,#000 0,transparent 70%);mask-size:300px 300px;mask-repeat:no-repeat;animation:sweep 12s ease-in-out infinite alternate}
+.floor{position:absolute;left:-60%;right:-60%;bottom:-20px;height:330px;z-index:-1;background-image:linear-gradient(#3DF2FF40 1px,transparent 1px),linear-gradient(90deg,#3DF2FF40 1px,transparent 1px);background-size:32px 32px;transform:perspective(260px) rotateX(62deg);transform-origin:bottom;mask-image:linear-gradient(transparent,#000 75%);animation:run 1.8s linear infinite}
+.crt{background-image:repeating-linear-gradient(0deg,#00000040 0 1px,transparent 1px 3px)}
+.step{clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
+.holo{background:linear-gradient(110deg,#3DF2FF,#8A6BFF,#FF3DA8,#FFD23F,#3DF2FF) 0 0/300% 100%;animation:holo 6s linear infinite}
+.glass{background:linear-gradient(180deg,#16244Cd0,#0A1030ee)}
+.lucid{background:url(img/lucid.png) center bottom/contain no-repeat}
+</style>
+</helmet>
+<div class="cyber" style="width:390px;height:844px;position:relative;overflow:hidden;font-family:'Noto Sans KR',sans-serif;color:#EDEBF5">
+  <div class="g1"></div><div class="g2"></div><div class="floor"></div>
+
+  <div style="display:flex;align-items:center;gap:14px;padding:18px 18px 0">
+    <a href="home.html" aria-label="뒤로" class="step glass" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #3DF2FF66">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8 1h2v2H8v2H6v2H4V5h2V3h2zM4 7h2v2h2v2h2v2H8v-2H6V9H4z" fill="#3DF2FF"/></svg>
+    </a>
+    <span style="font:900 22px/1 'Noto Sans KR';text-shadow:1px 0 0 #FF3DA8aa,-1px 0 0 #3DF2FFaa">옷장</span>
+    <span style="margin-left:auto;font:400 7px/1 'Press Start 2P';color:#3DF2FF">SELECT SKIN</span>
+  </div>
+
+  <div style="position:absolute;left:64px;right:64px;top:92px;height:470px;filter:drop-shadow(0 0 12px #3DF2FF55)">
+    <div class="step holo" style="height:100%;padding:2px;box-sizing:border-box">
+      <div class="step" style="position:relative;height:100%;background:#0A1030;overflow:hidden">
+        <div style="position:absolute;left:50%;bottom:10px;width:220px;height:300px;transform:translateX(-50%);background:linear-gradient(0deg,#3DF2FF40,transparent);clip-path:polygon(30% 100%,70% 100%,100% 0,0 0)"></div>
+        <div style="position:absolute;left:50%;bottom:14px;width:170px;height:26px;transform:translateX(-50%);border-radius:50%;border:2px solid #3DF2FF;box-shadow:0 0 14px #3DF2FF,inset 0 0 10px #3DF2FF88"></div>
+        <div class="lucid" style="position:absolute;left:22px;right:22px;top:46px;bottom:28px;filter:drop-shadow(0 0 8px #3DF2FF66)"></div>
+        <div class="crt" style="position:absolute;inset:0"></div>
+        <span style="position:absolute;left:10px;top:12px;font:400 8px/1 'Press Start 2P';color:#FFD23F">01/05</span>
+        <span class="step" style="position:absolute;right:10px;top:9px;background:#FF3DA8;color:#050816;font:900 11px/1 'Noto Sans KR';padding:4px 6px">착용 중</span>
+        <span style="position:absolute;left:10px;bottom:52px;font:400 6px/1.8 'Press Start 2P';color:#3DF2FF99">SKIN_ID<br>LUCID_01</span>
+      </div>
+    </div>
+  </div>
+
+  <button aria-label="이전 외형" class="step glass" style="position:absolute;left:14px;top:296px;width:36px;height:60px;border:0;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #3DF2FF88">
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8 1h2v2H8v2H6v2H4V5h2V3h2zM4 7h2v2h2v2h2v2H8v-2H6V9H4z" fill="#3DF2FF"/></svg>
+  </button>
+  <button aria-label="다음 외형" class="step glass" style="position:absolute;right:14px;top:296px;width:36px;height:60px;border:0;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #3DF2FF88">
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="transform:scaleX(-1)"><path d="M8 1h2v2H8v2H6v2H4V5h2V3h2zM4 7h2v2h2v2h2v2H8v-2H6V9H4z" fill="#3DF2FF"/></svg>
+  </button>
+
+  <div style="position:absolute;left:24px;right:24px;top:592px;display:flex;flex-direction:column;align-items:center;gap:10px">
+    <span style="font:900 22px/1 'Noto Sans KR';text-shadow:0 0 10px #3DF2FF88">기본</span>
+    <span style="font:700 12px/1.4 'Noto Sans KR';color:#B9C1E0">흰 원피스 · 검은 단발</span>
+    <div style="display:flex;gap:6px">
+      <span style="width:20px;height:6px;background:#3DF2FF;box-shadow:0 0 6px #3DF2FF"></span>
+      <span style="width:6px;height:6px;background:#2A335C"></span>
+      <span style="width:6px;height:6px;background:#2A335C"></span>
+      <span style="width:6px;height:6px;background:#2A335C"></span>
+      <span style="width:6px;height:6px;background:#2A335C"></span>
+    </div>
+  </div>
+
+  <button style="position:absolute;left:24px;right:24px;bottom:40px;height:60px;border:0;padding:0;background:none;filter:drop-shadow(0 0 12px #3DF2FF66)">
+    <span class="step" style="position:absolute;inset:0;background:linear-gradient(110deg,#3DF2FF,#8A6BFF);display:flex;align-items:center;justify-content:center;gap:12px;color:#050816">
+      <span style="font:400 8px/1 'Press Start 2P'">▶</span>
+      <span style="font:900 18px/1 'Noto Sans KR'">이 외형으로</span>
+    </span>
+  </button>
+</div>
+</x-dc>
+<script type="text/plain" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

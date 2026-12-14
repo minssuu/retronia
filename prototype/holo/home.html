@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>메인홈 — 홀로그램 아케이드 (미연시)</title>
+<script>
+class DCLogic{constructor(){this.props={};this.state={}}}
+const get=(c,p)=>p.trim().split('.').reduce((o,k)=>o==null?undefined:o[k],c)
+const hole=s=>s.replace(/[{}\s]/g,'')
+const interp=(s,c)=>s.replace(/\{\{([^}]+)\}\}/g,(_,p)=>{const v=get(c,p);return v==null||v===false?'':v})
+function proc(n,c){for(const ch of [...n.childNodes]){
+ if(ch.nodeType===3){if(ch.textContent.includes('{{'))ch.textContent=interp(ch.textContent,c);continue}
+ if(ch.nodeType!==1)continue
+ const t=ch.tagName.toLowerCase()
+ if(t==='sc-for'){const l=get(c,hole(ch.getAttribute('list')))||[],as=ch.getAttribute('as'),f=document.createDocumentFragment()
+  l.forEach((it,i)=>{const k=ch.cloneNode(true);proc(k,{...c,[as]:it,$index:i});f.append(...k.childNodes)});ch.replaceWith(f);continue}
+ if(t==='sc-if'){if(get(c,hole(ch.getAttribute('value')))){proc(ch,c);ch.replaceWith(...ch.childNodes)}else ch.remove();continue}
+ for(const a of [...ch.attributes])if(a.value.includes('{{'))ch.setAttribute(a.name,interp(a.value,c))
+ proc(ch,c)}}
+addEventListener('DOMContentLoaded',()=>{const code=document.querySelector('script[data-dc-script]').textContent;const C=new Function('DCLogic',code+';return Component')(DCLogic);proc(document.querySelector('x-dc'),new C().renderVals())})
+</script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes holo{to{background-position:300% 0}}
+@keyframes blink{50%{opacity:0}}
+.crt{background-image:repeating-linear-gradient(0deg,#00000030 0 1px,transparent 1px 3px)}
+.step{clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
+.holo{background:linear-gradient(110deg,#3DF2FF,#8A6BFF,#FF3DA8,#FFD23F,#3DF2FF) 0 0/300% 100%;animation:holo 6s linear infinite}
+.glass{background:linear-gradient(180deg,#16244Cd0,#0A1030ee)}
+.blink{animation:blink 1s steps(1) infinite}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#050816;font-family:'Noto Sans KR',sans-serif;color:#EDEBF5">
+  <div data-picture-slot style="position:absolute;inset:0;background:linear-gradient(180deg,#1A1440,#2A1F5C 55%,#0A1030);display:flex;align-items:center;justify-content:center;color:#8A86B8;font:700 13px/1.5 'Noto Sans KR';text-align:center">로그 메인홈 일러스트<br>(인선 제작 · 풀스크린)</div>
+  <div class="crt" style="position:absolute;inset:0;pointer-events:none"></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg,#050816cc,transparent 18%,transparent 52%,#050816e6 80%);pointer-events:none"></div>
+
+  <div style="position:absolute;left:14px;right:14px;top:14px;display:flex;align-items:center;gap:10px">
+    <div class="step glass" style="flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:7px;box-shadow:inset 0 0 0 1px #F2C14E66">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="background:#F2C14E;color:#050816;font:400 7px/1 'Press Start 2P';padding:3px 4px">NPC</span>
+        <span style="font:900 15px/1 'Noto Sans KR'">로그</span>
+        <span style="margin-left:auto;font:400 7px/1 'Press Start 2P';color:#F2C14E">♥ 42/100</span>
+      </div>
+      <div style="display:flex;gap:2px;height:6px">
+        <sc-for list="{{aff}}" as="b" hint-placeholder-count="20"><span style="{{b}}"></span></sc-for>
+      </div>
+      <span style="font:700 10px/1 'Noto Sans KR';color:#B9C1E0">개인 스토리 #2 해금까지 ♥ 8</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+      <span class="step glass" style="padding:7px 8px;font:400 9px/1 'Press Start 2P';color:#FFD23F;box-shadow:inset 0 0 0 1px #FFD23F55">◆ 1240</span>
+      <button aria-label="설정" class="step glass" style="width:36px;height:36px;border:0;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #3DF2FF66">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M6 0h2v2h2v2h2v2h2v2h-2v2h-2v2H8v2H6v-2H4v-2H2V8H0V6h2V4h2V2h2zm0 5v4h2V5z" fill="#3DF2FF"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="position:absolute;right:14px;top:150px;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{side}}" as="s" hint-placeholder-count="3">
+      <button aria-label="{{s.label}}" class="step glass" style="{{s.style}}">
+        <img src="{{s.icon}}" alt="" style="width:30px;height:30px;image-rendering:pixelated">
+        <span style="font:900 10px/1 'Noto Sans KR'">{{s.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="position:absolute;left:14px;right:14px;top:504px;filter:drop-shadow(0 0 10px #3DF2FF55)">
+    <div class="step holo" style="padding:2px">
+      <div class="step glass" style="position:relative;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font:900 13px/1 'Noto Sans KR';color:#F2C14E">로그</span>
+          <span style="flex:1;height:1px;background:linear-gradient(90deg,#F2C14E88,transparent)"></span>
+          <span style="font:400 6px/1 'Press Start 2P';color:#3DF2FF99">CH.01 · LOG</span>
+        </div>
+        <p style="margin:0;font:700 15px/1.55 'Noto Sans KR'">…또 왔나, 루시드. 오늘은 어디로 가지?<br>외벽 쪽 균열이 아직 남아 있다.</p>
+        <span class="blink" style="align-self:flex-end;font:400 7px/1 'Press Start 2P';color:#3DF2FF">TAP ▼</span>
+      </div>
+    </div>
+  </div>
+
+  <a href="battle.html" style="position:absolute;left:14px;right:14px;bottom:96px;height:62px;text-decoration:none;filter:drop-shadow(0 0 12px #FF3DA866)">
+    <span class="step" style="position:absolute;inset:0;background:linear-gradient(110deg,#FF3DA8,#8A6BFF);display:flex;align-items:center;gap:14px;padding:0 18px;color:#050816">
+      <span style="font:400 14px/1 'Press Start 2P'">▶</span>
+      <span style="display:flex;flex-direction:column;gap:5px;flex:1">
+        <span style="font:900 19px/1 'Noto Sans KR';color:#fff">모험 계속</span>
+        <span style="font:700 11px/1 'Noto Sans KR';color:#fffd">1-1 무너지는 외벽 · 로그 동행</span>
+      </span>
+      <span style="font:400 7px/1.6 'Press Start 2P';color:#fff;text-align:right">PRESS<br>START</span>
+    </span>
+  </a>
+
+  <nav aria-label="메인 메뉴" class="glass" style="position:absolute;left:0;right:0;bottom:0;height:76px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));box-shadow:0 -1px 0 0 #3DF2FF66">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <a href="{{t.href}}" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:{{t.c}}">
+        <span style="{{t.dot}}"></span>
+        <span style="font:900 12px/1 'Noto Sans KR'">{{t.label}}</span>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/plain" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    
+    const side = (label, icon, c) => ({ label, icon: 'img/' + icon, style: `width:56px;height:62px;border:0;color:#EDEBF5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:inset 0 0 0 1px ${c}88` });
+    const tab = (label, on, href) => ({ label, href, c: on ? '#3DF2FF' : '#7C86AD', dot: on ? 'width:8px;height:8px;background:#3DF2FF;box-shadow:0 0 8px #3DF2FF' : 'width:8px;height:8px' });
+    return {
+      aff: Array.from({ length: 20 }, (_, i) => i < 8 ? 'flex:1;background:#F2C14E;box-shadow:0 0 4px #F2C14E' : (i === 8 ? 'flex:1;background:#F2C14E55' : 'flex:1;background:#ffffff1a')),
+      side: [
+        side('선물', 'buff_attack.png', '#FF3DA8'),
+        side('스토리', 'buff_charge.png', '#F2C14E'),
+        side('동행', 'buff_speed.png', '#3DF2FF')
+      ],
+      tabs: [tab('홈', true, '#'), tab('스토리', false, '#'), tab('필드', false, '#'), tab('옷장', false, 'wardrobe.html'), tab('메뉴', false, '#')]
+    };
+  }
+}
+</script>
+</body>
+</html>
