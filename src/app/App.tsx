@@ -25,11 +25,10 @@ import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen, StoryMapScreen, WardrobeScreen } from './screens/PlaceholderScreens';
 import { BattleScreen } from './screens/BattleScreen';
-import { PrototypeBattleScreen } from './screens/PrototypeBattleScreen';
+import { createPrototypeGame } from './prototypeGame';
 
-/** 임시(2026-12-14): 실서비스 전투는 이전 프로토타입. 새 게임 모듈은 localStorage 'retronia.engine'='v2' 또는 createGameFn 주입(테스트) 시에만. */
-function useNewEngine(createGameFn?: unknown) {
-  if (createGameFn) return true;
+/** 임시(2026-12-14): 전투 화면(4번 영역)은 이전 프로토타입 게임. 새 게임 모듈은 localStorage 'retronia.engine'='v2' 일 때만. */
+function isNewEngine() {
   try {
     return localStorage.getItem('retronia.engine') === 'v2';
   } catch {
@@ -376,21 +375,14 @@ export function App({
             isDev={isDev}
           />
         )}
-        {route === '/battle' && canMountBattle && !useNewEngine(createGameFn) && (
-          <PrototypeBattleScreen
-            stageId={requestedBattleStageId}
-            onStageResult={handleStageResult}
-            onNavigate={navigate}
-          />
-        )}
-        {route === '/battle' && canMountBattle && useNewEngine(createGameFn) && (
+        {route === '/battle' && canMountBattle && (
           <BattleScreen
             stageId={requestedBattleStageId}
             saveData={saveData}
             onStageResult={handleStageResult}
             onNavigate={navigate}
             onSelectStage={handleSelectStage}
-            createGameFn={createGameFn}
+            createGameFn={createGameFn ?? (isNewEngine() ? undefined : createPrototypeGame)}
           />
         )}
         {route === '/wardrobe' && (

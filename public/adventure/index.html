@@ -1835,13 +1835,61 @@ function advance(seconds){
  while(remainder>=tick){step(tick);remainder-=tick}
 }
 function frame(now){
+ if(window.__embedPaused){last=now;draw();requestAnimationFrame(frame);return}
  let delta=Math.min(.08,(now-last)/1000);last=now
  const pause=Math.min(freeze,delta);freeze-=pause
  advance(delta-pause)
  draw();requestAnimationFrame(frame)
 }
 Promise.all([shieldArt,playerArt,tiltArt,bugArt,extra,coat,blade,...images,avatar,motion,combat].map(img=>new Promise((resolve,reject)=>{if(img.complete&&img.naturalWidth)resolve();else{img.onload=resolve;img.onerror=reject}}))).then(()=>requestAnimationFrame(frame)).catch(()=>label.textContent='게임 이미지 파일을 확인해 주세요')
-</script></html>
+</script>
+<script>
+'use strict'
+// ---- 레트로니아 v2 삽입 모드 (?embed=1): 화면만 그리고 조작은 바깥 패드가 보낸다 ----
+if(LINKED&&/[?&]embed=1/.test(location.search)){
+ document.body.classList.add('embed')
+ const st=document.createElement('style')
+ st.textContent='body.embed #controls,body.embed #top{display:none!important}body.embed canvas{width:100vw!important;height:100vh!important}'
+ document.head.appendChild(st)
+ resize()
+ window.__embedPaused=true
+ onkeydown=onkeyup=null
+ const KEY={jump:'AltLeft',dash:'ShiftLeft',attack:'ControlLeft',skill1:'KeyA',skill2:'KeyS',skill3:'KeyD',buff:'Space'}
+ let ax=0,ay=0,upHeld=false
+ function setAxis(x,y){
+  const side=Math.abs(x)>.32&&Math.abs(x)>=Math.abs(y)*.55
+  holdKey('ArrowLeft',side&&x<0);holdKey('ArrowRight',side&&x>0)
+  if(side)p.dir=x<0?-1:1
+  const up=y<-.45&&-y>Math.abs(x)*.7,down=y>.45&&y>Math.abs(x)*.7
+  holdKey('ArrowUp',up);holdKey('ArrowDown',down)
+  ax=x;ay=y;upHeld=up
+ }
+ function ultimate(){
+  for(const b of bugs)if(b.hp&&b.x>cam-40&&b.x<cam+W+40)hurt(b,'ult'+t,999,Math.sign(b.x-p.x)||1)
+  shake=Math.max(shake,12)
+ }
+ addEventListener('message',e=>{
+  const d=e.data
+  if(e.source!==parent||!d||d.source!=='retronia-host')return
+  if(d.kind==='start'||d.kind==='resume')window.__embedPaused=false
+  else if(d.kind==='pause'){window.__embedPaused=true;keys.clear()}
+  else if(d.kind==='axis')setAxis(d.x,d.y)
+  else if(d.kind==='button'){
+   if(d.button==='ultimate'){if(d.phase==='press')ultimate();return}
+   const k=KEY[d.button];if(!k)return
+   if(d.phase==='press'){if(!keys.has(k))press(k)}else keys.delete(k)
+  }
+ })
+ setInterval(()=>{
+  const cool={}
+  for(const k in cooldown)cool[k]=[Math.max(0,ready[k]-t),cooldown[k]]
+  bridge('state',{level,levels:levels.length,px:p.x,cam,W,world,cool,
+   buff:Math.max(0,8-(t-buffAt)),bugs:bugs.filter(b=>b.hp).map(b=>b.x)})
+ },100)
+ bridge('ready')
+}
+</script>
+</html>
 
 
 

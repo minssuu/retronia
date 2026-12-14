@@ -64,3 +64,6 @@
 - 새 게임 모듈(맵 구조 포함)은 조작감·맵 적응 불만으로 실서비스에서 내림. /battle 은 이전 프로토타입 모험 게임(public/adventure, git bdb47a5~1 에서 복원)을 iframe 으로 띄움.
 - 완주 후 나가면 고른 스테이지 클리어 + 기본 보상 + 처치 5·별 2 재화. 중간에 나가면 기록 없음.
 - 새 모듈 코드는 저장소에 그대로 둠. localStorage retronia.engine=v2 로 켤 수 있음(테스트용).
+- (정정) 전투 화면 틀·패드·HUD·미니맵은 v2 그대로, 게임 화면(4번 영역)만 이전 프로토타입(adventure?embed=1)을 띄우고 우리 패드 입력을 postMessage 로 넘김. src/app/prototypeGame.ts (CreateGame 구현).
+  - 버튼: 점프 Alt, 대시 Shift, 공격 Ctrl, 광역/원거리/합동 A/S/D, 버프 Space 키로 변환. 필살기: 처치당 SP 20, 100이면 화면 안 적 전부 처치.
+  - HP는 프로토타입에 피격이 없어 100 고정. 대화·튜토리얼 잠금 없음.
