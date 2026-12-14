@@ -2,9 +2,11 @@ import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 
 export type ButtonVariant = 'default' | 'primary' | 'danger' | 'ghost';
 export type ButtonSize = 'md' | 'lg';
+export type ButtonAccent = 'cyan' | 'pink';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  accent?: ButtonAccent;
   size?: ButtonSize;
   fullWidth?: boolean;
   loading?: boolean;
@@ -25,6 +27,7 @@ function triggerHaptic(ms: number) {
 
 export function Button({
   variant = 'default',
+  accent = 'cyan',
   size = 'md',
   fullWidth = false,
   loading = false,
@@ -46,7 +49,9 @@ export function Button({
 
   const classes = [
     'rt-btn',
+    variant !== 'ghost' ? 'rt-step' : '',
     `rt-btn--${variant}`,
+    variant === 'primary' && accent === 'pink' ? 'rt-btn--primary-pink' : '',
     size === 'lg' ? 'rt-btn--lg' : '',
     fullWidth ? 'rt-btn--full' : '',
     className,

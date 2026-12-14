@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CreateGame, GameEventMap, GameEventName } from '@/shared/game-interface';
@@ -147,13 +147,13 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
     });
 
-    // 4) Go to Home -> verify COIN 60, AP 1
+    // 4) Go to Home -> verify ◆ 60 currency & saved AP 1
     fireEvent.click(screen.getByRole('button', { name: '메인홈으로' }));
     await waitFor(() => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('home-currency')).toHaveTextContent('COIN 60');
-    expect(screen.getByTestId('home-ap')).toHaveTextContent('AP 1');
+    expect(screen.getByTestId('home-currency')).toHaveTextContent('◆ 60');
+    expect(saves.getCached()?.skills.ap).toBe(1);
 
     // 5) Settings: change realName to "별이"
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }));
@@ -175,8 +175,8 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('home-currency')).toHaveTextContent('COIN 60');
-    expect(screen.getByTestId('home-ap')).toHaveTextContent('AP 1');
+    expect(screen.getByTestId('home-currency')).toHaveTextContent('◆ 60');
+    expect(savesAfterReload.getCached()?.skills.ap).toBe(1);
     expect(savesAfterReload.getCached()?.profile.realName).toBe('별이');
     expect(savesAfterReload.getCached()?.story.clearedStages).toContain('stage_1_1');
   });
@@ -282,7 +282,8 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: '스토리' }));
+    const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
+    await user.click(within(nav).getByRole('button', { name: '스토리' }));
     await waitFor(() => {
       expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
     });
@@ -349,5 +350,86 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
     });
     expect(launchedStages).toHaveLength(0);
+  });
+
+  it('supports visual-novel HomeScreen interactions: affection HUD, tap dialogue, ready toasts, companion switch sheet, and adventure CTA', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    const launchedStages: string[] = [];
+
+    const mockCreateGame: CreateGame = (container, options) => {
+      launchedStages.push(options.stageId);
+      const canvas = document.createElement('canvas');
+      container.appendChild(canvas);
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => canvas.remove(),
+        on: () => () => {},
+      };
+    };
+
+    await backend.upsertSave('mock_user_lucid_retronia_app', {
+      ...createDefaultSaveData(),
+      profile: { realName: '루시', prologueSeen: true },
+      story: {
+        clearedStages: ['stage_1_1'],
+        seenEventIds: [],
+        appliedResultIds: [],
+        endings: [],
+      },
+      party: { joined: ['log'], featuredCompanion: 'log' },
+      affection: { log: 42 },
+      wallet: { currency: 1240 },
+    });
+
+    window.location.hash = '#/login';
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
+
+    await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
+    await user.type(screen.getByLabelText('비밀번호'), 'password123');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+
+    // Affection HUD & currency
+    expect(screen.getByTestId('home-affection-hud')).toHaveTextContent('로그');
+    expect(screen.getByTestId('home-affection-value')).toHaveTextContent('♥ 42/100');
+    expect(screen.getByTestId('home-affection-next')).toHaveTextContent('개인 스토리 #2 해금까지 ♥ 8');
+    expect(screen.getByTestId('home-currency')).toHaveTextContent('◆ 1,240');
+
+    // Tap illustration advances dialogue line without duplicating raw {name}
+    const dialogBox = document.querySelector('.rt-dialog') as HTMLElement;
+    expect(dialogBox).not.toBeNull();
+    expect(dialogBox.textContent).not.toContain('{name}');
+    await user.click(screen.getByTestId('home-illustration-tap'));
+    expect(document.querySelector('.rt-dialog')?.textContent).not.toContain('{name}');
+
+    // Right side buttons: 선물 / 스토리 -> "준비 중이에요", 동행 -> Companion switch sheet
+    const sideActions = screen.getByRole('complementary', { name: '동료 상호작용' });
+    await user.click(within(sideActions).getByRole('button', { name: '선물' }));
+    expect(screen.getByText('준비 중이에요')).toBeInTheDocument();
+
+    await user.click(within(sideActions).getByRole('button', { name: '스토리' }));
+    expect(screen.getByText('준비 중이에요')).toBeInTheDocument();
+
+    await user.click(within(sideActions).getByRole('button', { name: '동행' }));
+    expect(screen.getByRole('dialog', { name: '대표 동료 선택' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    // Adventure CTA launches next uncleared stage (1-2)
+    const adventureBtn = screen.getByTestId('home-adventure-btn');
+    expect(adventureBtn).toHaveTextContent('1-2 오로라 절벽');
+    await user.click(adventureBtn);
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+    expect(launchedStages).toEqual(['stage_1_2']);
   });
 });

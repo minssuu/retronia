@@ -1,24 +1,31 @@
 :root {
   color-scheme: dark;
 
-  /* Colors */
-  --rt-bg-outer: #03050b;
-  --rt-bg-deep: #070a14;
-  --rt-bg-base: #0b0f1a;
-  --rt-bg-surface: #12182a;
+  /* Hologram Arcade v3 Colors (DESIGN_TONE.md) */
+  --rt-bg-outer: #050816;
+  --rt-bg-deep: #060818;
+  --rt-bg-base: #0a0e26;
+  --rt-bg-glow: #22185a;
+  --rt-bg-surface: #0a1030;
+  --rt-panel: linear-gradient(180deg, #16244cd0, #0a1030ee);
+  --rt-panel-battle: linear-gradient(180deg, #16244ccc, #0a1030e6);
+  --rt-panel-solid: #0a1030;
+  --rt-track: #1b2347;
 
-  --rt-text-primary: #eef3ff;
-  --rt-text-secondary: #c9d1e0;
-  --rt-text-muted: #9aa6c4;
-  --rt-text-on-accent: #04121a;
+  --rt-text-primary: #edebf5;
+  --rt-text-secondary: #b9c1e0;
+  --rt-text-muted: #7c86ad;
+  --rt-text-on-accent: #050816;
 
   --rt-accent-cyan: #3df2ff;
-  --rt-accent-violet: #8b5cff;
-  --rt-accent-indigo: #7b74ff;
+  --rt-accent-violet: #8a6bff;
+  --rt-accent-pink: #ff3da8;
+  --rt-accent-yellow: #ffd23f;
+  --rt-accent-indigo: #8a6bff;
 
   --rt-success: #45e0c0;
-  --rt-warning: #f2c14e;
-  --rt-danger: #ff5d7a;
+  --rt-warning: #ffd23f;
+  --rt-danger: #ff3da8;
 
   /* Character & Companion colors */
   --rt-color-lucid: #3df2ff;
@@ -28,36 +35,65 @@
   --rt-color-tilt: #e04ff0;
   --rt-companion-active: var(--rt-color-log);
 
-  /* Glass effects */
-  --rt-glass-bg: rgba(255, 255, 255, 0.075);
-  --rt-glass-bg-elevated: rgba(255, 255, 255, 0.125);
-  --rt-glass-bg-sheet: rgba(14, 18, 34, 0.86);
-  --rt-glass-bg-input: rgba(3, 6, 14, 0.48);
-  --rt-glass-border: rgba(255, 255, 255, 0.16);
-  --rt-glass-border-strong: rgba(255, 255, 255, 0.28);
-  --rt-glass-backdrop: blur(18px) saturate(140%);
+  /* Hologram gradient */
+  --rt-holo: linear-gradient(110deg, #3df2ff, #8a6bff, #ff3da8, #ffd23f, #3df2ff);
 
-  /* Radii */
-  --rt-radius-sm: 10px;
-  --rt-radius-button: 14px;
-  --rt-radius-input: 14px;
-  --rt-radius-card: 24px;
-  --rt-radius-sheet: 28px;
-  --rt-radius-pill: 9999px;
+  /* Panel surface tokens (no backdrop-filter blur) */
+  --rt-glass-bg: linear-gradient(180deg, #16244cd0, #0a1030ee);
+  --rt-glass-bg-elevated: linear-gradient(180deg, #1c2c5ce6, #0c1338f5);
+  --rt-glass-bg-sheet: linear-gradient(180deg, #142048f2, #070b22fa);
+  --rt-glass-bg-input: #080c22;
+  --rt-glass-border: rgba(61, 242, 255, 0.4);
+  --rt-glass-border-strong: rgba(61, 242, 255, 0.72);
+  --rt-glass-backdrop: none;
 
-  /* Shadows */
-  --rt-shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.35);
-  --rt-shadow-sheet: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 -12px 40px rgba(0, 0, 0, 0.5);
-  --rt-glow-cyan: 0 0 24px rgba(61, 242, 255, 0.35);
-  --rt-glow-violet: 0 0 24px rgba(139, 92, 255, 0.35);
-  --rt-glow-danger: 0 0 20px rgba(255, 93, 122, 0.32);
+  /* Stepped pixel corners (no border-radius) */
+  --rt-step-clip: polygon(
+    0 4px,
+    4px 4px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  --rt-oct-clip: polygon(
+    30% 0,
+    70% 0,
+    100% 30%,
+    100% 70%,
+    70% 100%,
+    30% 100%,
+    0 70%,
+    0 30%
+  );
+  --rt-radius-sm: 0px;
+  --rt-radius-button: 0px;
+  --rt-radius-input: 0px;
+  --rt-radius-card: 0px;
+  --rt-radius-sheet: 0px;
+  --rt-radius-pill: 0px;
+
+  /* Shadows & Glows */
+  --rt-shadow-glass: inset 0 0 0 1px rgba(61, 242, 255, 0.35);
+  --rt-shadow-sheet: inset 0 1px 0 rgba(61, 242, 255, 0.55);
+  --rt-glow-cyan: 0 0 10px rgba(61, 242, 255, 0.55);
+  --rt-glow-violet: 0 0 10px rgba(138, 107, 255, 0.55);
+  --rt-glow-pink: 0 0 12px rgba(255, 61, 168, 0.55);
+  --rt-glow-danger: 0 0 10px rgba(255, 61, 168, 0.55);
 
   /* Typography */
-  --rt-font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --rt-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --rt-font-pixel: "Galmuri11", "Silkscreen", "JetBrains Mono", monospace;
-  --rt-font-hud-label: "Silkscreen", "JetBrains Mono", monospace;
-  --rt-font-display: "Orbitron", "Pretendard Variable", sans-serif;
+  --rt-font-sans: "Noto Sans KR", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --rt-font-arcade: "Press Start 2P", "JetBrains Mono", monospace;
+  --rt-font-mono: "JetBrains Mono", "Press Start 2P", ui-monospace, monospace;
+  --rt-font-pixel: "Press Start 2P", "Galmuri11", monospace;
+  --rt-font-hud-label: "Press Start 2P", "JetBrains Mono", monospace;
+  --rt-font-display: "Press Start 2P", "Noto Sans KR", sans-serif;
 
   /* Spacing */
   --rt-space-xs: 4px;
@@ -70,9 +106,9 @@
   --rt-touch-min: 44px;
 
   /* Motion */
-  --rt-motion-fast: 160ms;
-  --rt-motion-normal: 280ms;
-  --rt-motion-view: 360ms;
+  --rt-motion-fast: 140ms;
+  --rt-motion-normal: 240ms;
+  --rt-motion-view: 320ms;
   --rt-ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);
   --rt-press-scale: 0.95;
 
@@ -107,7 +143,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  background: var(--rt-bg-outer);
+  background: #03050f;
   color: var(--rt-text-primary);
   font-family: var(--rt-font-sans);
   font-size: 16px;
@@ -137,7 +173,63 @@ svg {
   display: block;
 }
 
+/* ===== Shared Hologram Arcade Primitives ===== */
+@keyframes rt-holo {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+@keyframes rt-cyber-breathe {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes rt-cyber-sweep {
+  0% {
+    -webkit-mask-position: 10% 0%;
+    mask-position: 10% 0%;
+  }
+  35% {
+    -webkit-mask-position: 90% 35%;
+    mask-position: 90% 35%;
+  }
+  70% {
+    -webkit-mask-position: 20% 75%;
+    mask-position: 20% 75%;
+  }
+  100% {
+    -webkit-mask-position: 80% 100%;
+    mask-position: 80% 100%;
+  }
+}
+
+@keyframes rt-cyber-run {
+  to {
+    background-position: 0 32px, 0 0;
+  }
+}
+
+.rt-step {
+  clip-path: var(--rt-step-clip);
+}
+
+.rt-holo {
+  background: var(--rt-holo) 0 0 / 300% 100%;
+  animation: rt-holo 6s linear infinite;
+}
+
+.rt-glitch-text {
+  text-shadow: 1px 0 0 #ff3da8aa, -1px 0 0 #3df2ffaa;
+}
+
 /* Global typography helpers */
+.rt-arcade,
+.rt-pix {
+  font-family: var(--rt-font-arcade);
+}
+
 .rt-mono {
   font-family: var(--rt-font-mono);
   font-variant-numeric: tabular-nums;
@@ -147,23 +239,16 @@ svg {
   font-family: var(--rt-font-pixel);
 }
 
-.rt-pix {
-  font-family: var(--rt-font-hud-label);
+.rt-display {
+  font-family: var(--rt-font-display);
 }
 
 .rt-press {
-  transition:
-    transform 250ms var(--rt-ease-spring),
-    background 200ms ease,
-    box-shadow 200ms ease;
+  transition: transform 180ms var(--rt-ease-spring), filter 160ms ease;
 }
 
 .rt-press:active:not(:disabled) {
   transform: scale(var(--rt-press-scale));
-}
-
-.rt-display {
-  font-family: var(--rt-font-display);
 }
 
 /* App Shell: 390x844 portrait design frame, max 480px centered on larger screens */
@@ -175,21 +260,62 @@ svg {
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(139, 92, 255, 0.16), transparent 55%),
-    radial-gradient(90% 60% at 85% 95%, rgba(61, 242, 255, 0.12), transparent 55%),
-    var(--rt-bg-base);
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
+  background: radial-gradient(ellipse at 50% 75%, #22185a 0, #0a0e26 55%, #060818 100%);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
 }
 
-.rt-app-grid-bg {
+/* ===== CyberBackground (DESIGN_TONE.md 공통 배경) ===== */
+.rt-cyber {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 75%, #22185a 0, #0a0e26 55%, #060818 100%);
+}
+
+.rt-cyber__g1 {
+  position: absolute;
+  inset: 0;
   background-image:
-    linear-gradient(180deg, rgba(7, 10, 20, 0.35), rgba(7, 10, 20, 0.82)),
-    repeating-linear-gradient(0deg, rgba(61, 242, 255, 0.045) 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(90deg, rgba(61, 242, 255, 0.045) 0 1px, transparent 1px 32px);
+    linear-gradient(#3df2ff1a 1px, transparent 1px),
+    linear-gradient(90deg, #3df2ff1a 1px, transparent 1px);
+  background-size: 20px 20px;
+  animation: rt-cyber-breathe 5s ease-in-out infinite;
+}
+
+.rt-cyber__g2 {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(#3df2ff66 1px, transparent 1px),
+    linear-gradient(90deg, #8a6bff66 1px, transparent 1px);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 70%);
+  mask-image: radial-gradient(circle, #000 0, transparent 70%);
+  -webkit-mask-size: 300px 300px;
+  mask-size: 300px 300px;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: rt-cyber-sweep 12s ease-in-out infinite alternate;
+}
+
+.rt-cyber__floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: -20px;
+  height: 330px;
+  background-image:
+    linear-gradient(#3df2ff40 1px, transparent 1px),
+    linear-gradient(90deg, #3df2ff40 1px, transparent 1px);
+  background-size: 32px 32px;
+  transform: perspective(260px) rotateX(62deg);
+  transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 75%);
+  mask-image: linear-gradient(transparent, #000 75%);
+  animation: rt-cyber-run 1.8s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -200,5 +326,12 @@ svg {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .rt-cyber__g1,
+  .rt-cyber__g2,
+  .rt-cyber__floor,
+  .rt-holo {
+    animation: none !important;
   }
 }

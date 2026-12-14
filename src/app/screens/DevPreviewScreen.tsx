@@ -4,6 +4,7 @@ import {
   BottomSheet,
   Button,
   ConfirmModal,
+  CyberBackground,
   DialogBox,
   GlassPanel,
   TabBar,
@@ -61,9 +62,9 @@ export function DevPreviewScreen({ onNavigate }: DevPreviewScreenProps) {
 
   return (
     <main className="rt-screen" aria-label="개발 전용 컴포넌트 미리보기">
-      <div className="rt-app-grid-bg" aria-hidden="true" />
+      <CyberBackground />
       <header className="rt-screen__topbar">
-        <span className="rt-badge rt-mono">DEV PREVIEW · GLASS ARCADE</span>
+        <span className="rt-step rt-badge rt-arcade">DEV PREVIEW · HOLO ARCADE</span>
         <Button variant="ghost" onClick={() => onNavigate('/login')}>
           로그인으로
         </Button>

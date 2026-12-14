@@ -36,6 +36,7 @@ import {
   useKeyboardControls,
   BottomSheet,
   Button,
+  CyberBackground,
   DialogBox,
   GlassPanel,
   type BattlePadCooldowns,
@@ -381,7 +382,9 @@ export function BattleScreen({
       className={`rt-battle-screen ${hasMinimap ? 'rt-battle-screen--with-minimap' : ''}`.trim()}
       aria-label="전투 화면"
     >
-      {/* ① 상단 바 (64px) */}
+      <CyberBackground />
+
+      {/* ① 상단 바 */}
       <BattleTopBar
         avatar={avatar}
         assetBaseUrl={assetBaseUrl}
@@ -389,10 +392,11 @@ export function BattleScreen({
         statusEffects={hud?.statusEffects ?? []}
         currencyGained={hud?.currencyGained ?? 0}
         stageLabel={stageDef.shortLabel}
+        activeCompanion={activeCompanion}
         onPauseClick={handlePauseClick}
       />
 
-      {/* ② 게임 화면 (가로 ÷ 1.6) */}
+      {/* ② 게임 화면 (좌우 여백 0, 가로 전체, 높이 = 가로÷1.6, 위아래 1px #3DF2FF55 선만 — 필터/장식 금지) */}
       <section
         className={`rt-battle-stage ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
         aria-label="전투 게임 화면 영역"
@@ -427,12 +431,6 @@ export function BattleScreen({
             />
           </div>
         )}
-
-        <span className="rt-hud-corner rt-hud-corner--tl rt-battle-stage__corner" aria-hidden="true" />
-        <span className="rt-hud-corner rt-hud-corner--tr rt-battle-stage__corner" aria-hidden="true" />
-        <span className="rt-hud-corner rt-hud-corner--bl rt-battle-stage__corner" aria-hidden="true" />
-        <span className="rt-hud-corner rt-hud-corner--br rt-battle-stage__corner" aria-hidden="true" />
-        <div className="rt-battle-stage__sep" aria-hidden="true" />
       </section>
 
       {/* ③ 게이지 띠 (52px) + ③' 필살기 버튼 (SP 100 시 띠 위 가운데 64px) */}

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 export interface TabBarItem {
   id: string;
   label: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   disabled?: boolean;
 }
 
@@ -32,10 +32,8 @@ export function TabBar({ items, activeId, onSelect, className = '' }: TabBarProp
             className={`rt-tabbar__item ${isActive ? 'rt-tabbar__item--active' : ''}`.trim()}
             onClick={() => onSelect(item.id)}
           >
-            <span className="rt-tabbar__icon" aria-hidden="true">
-              {item.icon}
-            </span>
-            <span>{item.label}</span>
+            <span className="rt-tabbar__dot" aria-hidden="true" />
+            <span className="rt-tabbar__label">{item.label}</span>
           </button>
         );
       })}

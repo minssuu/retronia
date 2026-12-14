@@ -5,7 +5,7 @@ import {
   type AuthService,
   type RecoveryTokens,
 } from '@/services';
-import { Button, GlassPanel, useToast } from '@/ui/components';
+import { Button, CyberBackground, GlassPanel, useToast } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 
 export interface ResetPasswordScreenProps {
@@ -56,15 +56,15 @@ export function ResetPasswordScreen({
 
   return (
     <main className="rt-screen" aria-label="새 비밀번호 설정 화면">
-      <div className="rt-app-grid-bg" aria-hidden="true" />
+      <CyberBackground />
       <div className="rt-screen__scroll rt-screen__scroll--centered">
         <header className="rt-login-brand">
-          <span className="rt-login-brand__eyebrow rt-mono">PASSWORD RECOVERY</span>
-          <h1 className="rt-login-brand__title">RETRONiA</h1>
+          <span className="rt-login-brand__eyebrow rt-arcade">PASSWORD RECOVERY</span>
+          <h1 className="rt-login-brand__title rt-arcade">RETRONiA</h1>
           <p className="rt-login-brand__subtitle">새 비밀번호를 설정해 주세요</p>
         </header>
 
-        <GlassPanel hudCorners className="rt-login-card">
+        <GlassPanel holo className="rt-login-card">
           <form onSubmit={handleSubmit} noValidate className="rt-card-stack">
             {formError && (
               <div className="rt-alert-error" role="alert">
@@ -83,7 +83,7 @@ export function ResetPasswordScreen({
                 placeholder="8자 이상 입력"
                 value={password}
                 disabled={submitting}
-                className={`rt-field__input ${passwordError ? 'rt-field__input--error' : ''}`.trim()}
+                className={`rt-step rt-field__input ${passwordError ? 'rt-field__input--error' : ''}`.trim()}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (passwordError) setPasswordError(null);
@@ -107,7 +107,7 @@ export function ResetPasswordScreen({
                 placeholder="새 비밀번호를 한 번 더 입력"
                 value={confirm}
                 disabled={submitting}
-                className={`rt-field__input ${confirmError ? 'rt-field__input--error' : ''}`.trim()}
+                className={`rt-step rt-field__input ${confirmError ? 'rt-field__input--error' : ''}`.trim()}
                 onChange={(e) => {
                   setConfirm(e.target.value);
                   if (confirmError) setConfirmError(null);

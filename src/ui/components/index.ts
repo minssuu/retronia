@@ -6,6 +6,7 @@ export { computeStickFromPoint, isPointInsideRect, STICK_DEADZONE, STICK_MAX_TRA
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
+export { CyberBackground, type CyberBackgroundProps } from './CyberBackground';
 export { DialogBox, type DialogBoxProps, type DialogBoxTone } from './DialogBox';
 export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './GlassPanel';
 export { OrientationGuard, shouldShowOrientationGuard, type OrientationCheckInput } from './OrientationGuard';

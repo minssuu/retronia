@@ -195,13 +195,17 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     expect(screen.getByTestId('status-fallback-buff_power')).toBeInTheDocument();
   });
 
-  it('shows pulsing Ultimate button at SP 100, sends ultimate InputCommand, and supports ultimate hint', () => {
+  it('shows disabled F · 0% Ultimate button below SP 100, activates at SP 100, sends ultimate InputCommand, and supports ultimate hint', () => {
     const { createGameMock, controllers } = createMockGameFactory();
     render(<BattleScreen onNavigate={vi.fn()} createGameFn={createGameMock} />);
     const ctrl = controllers[0]!;
 
-    // Initially hidden when SP < 100
-    expect(document.querySelector('[data-action="ultimate"]')).toBeNull();
+    // Initially visible with F · 0% and disabled when SP < 100
+    const initialUlt = document.querySelector('[data-action="ultimate"]') as HTMLButtonElement;
+    expect(initialUlt).not.toBeNull();
+    expect(initialUlt).toBeDisabled();
+    expect(initialUlt).toHaveAttribute('data-ready', 'false');
+    expect(initialUlt).toHaveTextContent('F · 0%');
 
     // Emit SP 100 ultimateReady + ultimate hint
     act(() => {
@@ -219,11 +223,14 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       });
     });
 
-    const ultBtn = document.querySelector('[data-action="ultimate"]') as HTMLElement;
+    const ultBtn = document.querySelector('[data-action="ultimate"]') as HTMLButtonElement;
     expect(ultBtn).not.toBeNull();
+    expect(ultBtn).not.toBeDisabled();
+    expect(ultBtn).toHaveAttribute('data-ready', 'true');
+    expect(ultBtn).toHaveTextContent('F · 100%');
     expect(ultBtn).toHaveAttribute('data-hinted', 'true');
     expect(screen.getByTestId('battle-hint-bubble')).toHaveTextContent('필살기 발동!');
-    expect(screen.getByTestId('hud-sp-value')).toHaveTextContent('100/100');
+    expect(screen.getByTestId('hud-sp-value')).toHaveTextContent('100');
 
     // Press & release ultimate -> sends button:'ultimate'
     fireEvent.pointerDown(ultBtn, { pointerId: 10 });
@@ -239,11 +246,13 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       phase: 'release',
     });
 
-    // When SP resets -> ultimate button disappears
+    // When SP resets -> ultimate button returns to disabled F · 0%
     act(() => {
       ctrl.emit('hud', makeBaseHud({ sp: { value: 0, max: 100, ultimateReady: false } }));
     });
-    expect(document.querySelector('[data-action="ultimate"]')).toBeNull();
+    const resetUlt = document.querySelector('[data-action="ultimate"]') as HTMLButtonElement;
+    expect(resetUlt).toBeDisabled();
+    expect(resetUlt).toHaveAttribute('data-ready', 'false');
   });
 
   it('hides minimap when length is 0 and renders markers/dots when length > 0', () => {
@@ -384,7 +393,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       );
     });
 
-    expect(screen.getByTestId('hud-hp-value')).toHaveTextContent('25/100');
+    expect(screen.getByTestId('hud-hp-value')).toHaveTextContent('025');
     expect(screen.getByText('3.2')).toBeInTheDocument();
     expect(screen.getByTestId('gauge-companion-chip')).toHaveTextContent('크랙');
     expect(screen.getByTestId('battle-currency-gained')).toHaveTextContent('18');

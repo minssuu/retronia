@@ -54,7 +54,7 @@ export function ConfirmModal({
           aria-modal={open ? 'true' : undefined}
           aria-labelledby={titleId}
           aria-describedby={descId}
-          className="rt-glass rt-modal"
+          className="rt-step rt-glass rt-modal"
         >
           <h2 id={titleId} className="rt-modal__title">
             {title}

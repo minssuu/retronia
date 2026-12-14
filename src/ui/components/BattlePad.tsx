@@ -6,7 +6,6 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react';
 import type { ButtonId, CooldownButtonId, HintEvent, InputCommand } from '@/shared/game-interface';
 import { COMPANION_COLORS, TOKENS, type CompanionId } from '@/ui/tokens';
@@ -33,7 +32,7 @@ export interface ActiveBuffState {
 export type BattlePadCooldowns = Partial<Record<BattlePadActionId, CooldownState>>;
 
 export interface BattlePadProps {
-  /** 현재 동행 동료. 없으면 null(공격/스킬 버튼 기본 중립 톤). */
+  /** 현재 동행 동료. 없으면 null */
   companionId?: CompanionId | null;
   cooldowns?: BattlePadCooldowns;
   /** 일시적으로 사용 불가인 버튼 (흐림 표시) */
@@ -55,109 +54,93 @@ export interface BattlePadProps {
 interface ActionButtonConfig {
   id: BattlePadActionId;
   label: string;
+  keycap: string;
   ariaLabel: string;
-  group: 'companion' | 'mobility' | 'buff';
+  color: string;
+  iconFile: string;
   supportsCooldown: boolean;
-  icon: ReactNode;
 }
 
 const LOCK_ICON = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="5" y="11" width="14" height="10" rx="2" />
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="square"
+    aria-hidden="true"
+  >
+    <rect x="5" y="11" width="14" height="10" />
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
   </svg>
 );
 
+/** DESIGN_TONE.md §컴포넌트 규칙 — 색, 키 이름표, icons_v2 픽셀 아이콘 매핑 */
 const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
   buff: {
     id: 'buff',
     label: '버프',
+    keycap: 'Q',
     ariaLabel: '지휘 버프',
-    group: 'buff',
+    color: '#FFD23F',
+    iconFile: 'buff_attack.png',
     supportsCooldown: true,
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M12 4l2.4 5 5.6.8-4 3.9 1 5.5L12 16.6 7 19.2l1-5.5-4-3.9 5.6-.8z" />
-      </svg>
-    ),
   },
   jump: {
     id: 'jump',
     label: '점프',
+    keycap: 'ALT',
     ariaLabel: '점프',
-    group: 'mobility',
+    color: '#8A6BFF',
+    iconFile: 'buff_speed.png',
     supportsCooldown: false,
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-        <path d="M6 14l6-6 6 6" />
-        <path d="M6 19l6-6 6 6" opacity="0.7" />
-      </svg>
-    ),
   },
   dash: {
     id: 'dash',
     label: '대시',
+    keycap: 'SFT',
     ariaLabel: '대시',
-    group: 'mobility',
+    color: '#8A6BFF',
+    iconFile: 'buff_charge.png',
     supportsCooldown: true,
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-        <path d="M5 6l6 6-6 6" />
-        <path d="M12 6l6 6-6 6" />
-      </svg>
-    ),
   },
   skill1: {
     id: 'skill1',
     label: '광역',
+    keycap: 'A',
     ariaLabel: '스킬1 광역 (동료 호출)',
-    group: 'companion',
+    color: '#3DF2FF',
+    iconFile: 'skill_area.png',
     supportsCooldown: true,
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2" />
-      </svg>
-    ),
   },
   skill2: {
     id: 'skill2',
     label: '원거리',
+    keycap: 'S',
     ariaLabel: '스킬2 원거리 (동료 호출)',
-    group: 'companion',
+    color: '#B6F23A',
+    iconFile: 'skill_ranged.png',
     supportsCooldown: true,
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
-        <path d="M4 12h14" />
-        <path d="M14 7l6 5-6 5" />
-        <circle cx="5" cy="12" r="2" fill="currentColor" />
-      </svg>
-    ),
   },
   skill3: {
     id: 'skill3',
     label: '합동',
+    keycap: 'D',
     ariaLabel: '스킬3 합동공격 (동료 호출)',
-    group: 'companion',
+    color: '#E04FF0',
+    iconFile: 'skill_combo.png',
     supportsCooldown: true,
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M13 2L4 14h6l-1 8 9-12h-6z" />
-      </svg>
-    ),
   },
   attack: {
     id: 'attack',
     label: '공격',
+    keycap: 'CTRL',
     ariaLabel: '기본공격 (동료 호출)',
-    group: 'companion',
+    color: '#FF3DA8',
+    iconFile: 'attack.png',
     supportsCooldown: false,
-    icon: (
-      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
-        <path d="M4 18C9 17 15 12 19 4" />
-        <path d="M8 19c5-1 10-5 13-11" opacity="0.5" />
-      </svg>
-    ),
   },
 };
 
@@ -186,6 +169,10 @@ export function BattlePad({
     () => new Set<ButtonId>([...disabledButtons, ...lockedButtons]),
     [disabledButtons, lockedButtons],
   );
+
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const iconsBaseUrl = `${normalizedBase}adventure/ui/icons_v2/`;
 
   const stickRef = useRef<HTMLDivElement | null>(null);
   const activeStickPointerId = useRef<number | null>(null);
@@ -361,10 +348,15 @@ export function BattlePad({
       style={{ '--rt-pad-companion': companionColor } as CSSProperties}
       aria-label="전투 게임패드"
     >
+      <div className="rt-pad__header" aria-hidden="true">
+        <span className="rt-pad__divider" />
+        <span className="rt-arcade rt-pad__title">RETRONiA // FIELD CONTROL</span>
+      </div>
+
       {showPadHint && activeHint && (
         <div className="rt-pad__hint-row">
           <div
-            className="rt-pad-hint-banner"
+            className="rt-step rt-glass rt-pad-hint-banner"
             role="status"
             aria-live="polite"
             data-testid="battle-hint-bubble"
@@ -380,7 +372,7 @@ export function BattlePad({
         <div className="rt-pad__left">
           <div
             ref={stickRef}
-            className={`rt-pad__stick rt-glass ${stickHinted ? 'rt-pad-hint-target' : ''}`.trim()}
+            className={`rt-pad__stick ${stickHinted ? 'rt-pad-hint-target' : ''}`.trim()}
             role="application"
             aria-label="이동 가상 스틱"
             data-hinted={stickHinted ? 'true' : undefined}
@@ -389,7 +381,8 @@ export function BattlePad({
             onPointerUp={handleStickEnd}
             onPointerCancel={handleStickEnd}
           >
-            <div className="rt-pad__stick-ring" aria-hidden="true" />
+            <div className="rt-pad__stick-dashed" aria-hidden="true" />
+            <div className="rt-pad__stick-oct" aria-hidden="true" />
             <div
               className="rt-pad__knob"
               style={{
@@ -410,29 +403,21 @@ export function BattlePad({
                 const btn = BUTTON_BY_ID[actionId];
                 const cd = cooldowns[btn.id];
                 const remainingMs = cd ? Math.max(0, cd.remainingMs) : 0;
-                const durationMs = cd && cd.durationMs > 0 ? cd.durationMs : 1;
                 const isLocked = lockedSet.has(btn.id);
                 const isDisabled = !isLocked && blockedSet.has(btn.id);
                 const isCooling = !isLocked && btn.supportsCooldown && remainingMs > 0;
                 const isHinted = showPadHint && activeHint?.target === btn.id;
                 const isBuffRunning = btn.id === 'buff' && buffActive;
 
-                const progress = isCooling
-                  ? Math.max(0, Math.min(1, 1 - remainingMs / durationMs))
-                  : 1;
-                const cdColor =
-                  btn.group === 'companion'
-                    ? companionColor
-                    : btn.group === 'buff'
-                      ? TOKENS.color.accentViolet
-                      : '#45E088';
+                const cdText =
+                  remainingMs >= 10_000
+                    ? String(Math.floor(remainingMs / 1000))
+                    : (remainingMs / 1000).toFixed(1);
 
                 const classes = [
                   'rt-pad-btn',
                   'rt-press',
-                  btn.id !== 'attack' ? 'rt-glass' : '',
                   `rt-pad-btn--${btn.id}`,
-                  !isLocked ? `rt-pad-btn--group-${btn.group}` : '',
                   pressedMap[btn.id] ? 'rt-pad-btn--pressed' : '',
                   isLocked ? 'rt-pad-btn--locked' : '',
                   isDisabled ? 'rt-pad-btn--disabled' : '',
@@ -447,6 +432,7 @@ export function BattlePad({
                     key={btn.id}
                     type="button"
                     className={classes}
+                    style={{ '--rt-btn-color': btn.color } as CSSProperties}
                     aria-label={isLocked ? `${btn.ariaLabel} (잠김)` : btn.ariaLabel}
                     aria-disabled={isLocked || isDisabled || undefined}
                     disabled={isLocked || isDisabled}
@@ -458,37 +444,41 @@ export function BattlePad({
                     onPointerUp={handleActionEnd(btn.id, 'release')}
                     onPointerCancel={handleActionEnd(btn.id, 'cancel')}
                   >
-                    {btn.supportsCooldown && !isLocked && (
-                      <span
-                        className="rt-pad-btn__cd-ring"
-                        style={
-                          {
-                            '--rt-cd-progress': progress,
-                            '--rt-cd-color': cdColor,
-                          } as CSSProperties
-                        }
-                        aria-hidden="true"
-                      />
-                    )}
-                    {isLocked ? (
-                      <span className="rt-pad-btn__lock-icon" aria-label="잠김">
-                        {LOCK_ICON}
+                    <span className="rt-step rt-pad-btn__ring" aria-hidden="true">
+                      <span className="rt-step rt-pad-btn__face">
+                        {isLocked ? (
+                          <span className="rt-pad-btn__lock-icon" aria-label="잠김">
+                            {LOCK_ICON}
+                          </span>
+                        ) : (
+                          <img
+                            src={`${iconsBaseUrl}${btn.iconFile}`}
+                            alt=""
+                            className="rt-pad-btn__icon"
+                            draggable={false}
+                          />
+                        )}
                       </span>
-                    ) : (
-                      btn.icon
-                    )}
+                    </span>
+
+                    <span className="rt-arcade rt-pad-btn__keycap" aria-hidden="true">
+                      {btn.keycap}
+                    </span>
+
                     {isCooling && (
                       <span
-                        className="rt-pad-btn__cd-mask rt-mono"
+                        className="rt-step rt-arcade rt-pad-btn__cd-mask"
                         aria-label={`쿨타임 ${(remainingMs / 1000).toFixed(1)}초`}
                       >
-                        {(remainingMs / 1000).toFixed(1)}
+                        {cdText}
                       </span>
                     )}
+
                     <small className="rt-pad-btn__label">{btn.label}</small>
+
                     {isBuffRunning && buff && (
                       <span
-                        className="rt-pad-btn__buff-timer rt-glass rt-mono"
+                        className="rt-step rt-arcade rt-pad-btn__buff-timer"
                         data-testid="buff-remaining-badge"
                         aria-label={`버프 남은 시간 ${(buff.remainingMs / 1000).toFixed(1)}초`}
                       >

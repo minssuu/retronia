@@ -71,6 +71,13 @@ export {
 } from './auth';
 export { getPublicSupabaseEnv, type PublicSupabaseEnv } from './env';
 export {
+  getAffectionUnlockStatus,
+  getHomeIllustrationUrl,
+  getNextAdventureStage,
+  pickHomeLine,
+  type AffectionUnlockStatus,
+} from './homeLines';
+export {
   exitFullscreenIfActive,
   getFullscreenPreference,
   isFullscreenSupported,

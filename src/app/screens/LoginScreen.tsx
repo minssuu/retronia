@@ -11,7 +11,7 @@ import {
   type AuthService,
   type AuthSession,
 } from '@/services';
-import { BottomSheet, Button, GlassPanel, useToast } from '@/ui/components';
+import { BottomSheet, Button, CyberBackground, GlassPanel, useToast } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 
 export interface LoginScreenProps {
@@ -144,21 +144,21 @@ export function LoginScreen({
 
   return (
     <main className="rt-screen" aria-label="로그인 화면">
-      <div className="rt-app-grid-bg" aria-hidden="true" />
+      <CyberBackground />
       <div className="rt-screen__scroll rt-screen__scroll--centered">
         <header className="rt-login-brand">
-          <span className="rt-login-brand__eyebrow rt-mono">CYBER ACTION RPG · MOBILE PORTRAIT</span>
-          <h1 className="rt-login-brand__title">RETRONiA</h1>
+          <span className="rt-login-brand__eyebrow rt-arcade">CYBER ACTION RPG</span>
+          <h1 className="rt-login-brand__title rt-arcade">RETRONiA</h1>
           <p className="rt-login-brand__subtitle">레트로니아 · 로그인하여 이어하기</p>
         </header>
 
-        <GlassPanel hudCorners className="rt-login-card">
-          <div className="rt-auth-tabs" role="tablist" aria-label="인증 방식 선택">
+        <GlassPanel holo className="rt-login-card">
+          <div className="rt-step rt-auth-tabs" role="tablist" aria-label="인증 방식 선택">
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'signin'}
-              className={`rt-auth-tab ${mode === 'signin' ? 'rt-auth-tab--active' : ''}`.trim()}
+              className={`rt-step rt-auth-tab ${mode === 'signin' ? 'rt-auth-tab--active' : ''}`.trim()}
               onClick={() => handleModeChange('signin')}
             >
               로그인
@@ -167,7 +167,7 @@ export function LoginScreen({
               type="button"
               role="tab"
               aria-selected={mode === 'signup'}
-              className={`rt-auth-tab ${mode === 'signup' ? 'rt-auth-tab--active' : ''}`.trim()}
+              className={`rt-step rt-auth-tab ${mode === 'signup' ? 'rt-auth-tab--active' : ''}`.trim()}
               onClick={() => handleModeChange('signup')}
             >
               회원가입
@@ -196,7 +196,7 @@ export function LoginScreen({
                 disabled={submitting}
                 aria-invalid={emailError ? 'true' : undefined}
                 aria-describedby={emailError ? 'auth-email-err' : undefined}
-                className={`rt-field__input ${emailError ? 'rt-field__input--error' : ''}`.trim()}
+                className={`rt-step rt-field__input ${emailError ? 'rt-field__input--error' : ''}`.trim()}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (emailError) setEmailError(null);
@@ -224,7 +224,7 @@ export function LoginScreen({
                 disabled={submitting}
                 aria-invalid={passwordError ? 'true' : undefined}
                 aria-describedby={passwordError ? 'auth-password-err' : undefined}
-                className={`rt-field__input ${passwordError ? 'rt-field__input--error' : ''}`.trim()}
+                className={`rt-step rt-field__input ${passwordError ? 'rt-field__input--error' : ''}`.trim()}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (passwordError) setPasswordError(null);
@@ -253,7 +253,7 @@ export function LoginScreen({
                   disabled={submitting}
                   aria-invalid={confirmError ? 'true' : undefined}
                   aria-describedby={confirmError ? 'auth-confirm-err' : undefined}
-                  className={`rt-field__input ${confirmError ? 'rt-field__input--error' : ''}`.trim()}
+                  className={`rt-step rt-field__input ${confirmError ? 'rt-field__input--error' : ''}`.trim()}
                   onChange={(e) => {
                     setPasswordConfirm(e.target.value);
                     if (confirmError) setConfirmError(null);
@@ -270,6 +270,7 @@ export function LoginScreen({
             <Button
               type="submit"
               variant="primary"
+              accent="pink"
               size="lg"
               fullWidth
               loading={submitting}
@@ -347,7 +348,7 @@ export function LoginScreen({
               placeholder="you@example.com"
               value={resetEmail}
               disabled={resetSubmitting}
-              className={`rt-field__input ${resetEmailError ? 'rt-field__input--error' : ''}`.trim()}
+              className={`rt-step rt-field__input ${resetEmailError ? 'rt-field__input--error' : ''}`.trim()}
               onChange={(e) => {
                 setResetEmail(e.target.value);
                 if (resetEmailError) setResetEmailError(null);

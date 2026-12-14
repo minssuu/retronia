@@ -7,6 +7,8 @@ export interface DialogBoxProps {
   /** 이름표 텍스트. system·narration처럼 이름표가 필요 없으면 null/undefined 전달 */
   speakerName?: string | null;
   speakerColor?: string;
+  /** 우측 상단 보조 오락실 태그 (예: CH.01 · LOG) */
+  metaLabel?: string | null;
   tone?: DialogBoxTone;
   /** P1 초상 표정 자리. 이미지가 없으면 비어 있는 슬롯 속성만 유지 */
   expression?: string;
@@ -21,6 +23,7 @@ export interface DialogBoxProps {
 export function DialogBox({
   speakerName,
   speakerColor = TOKENS.color.accentCyan,
+  metaLabel = null,
   tone = 'default',
   expression,
   portraitUrl = null,
@@ -70,7 +73,6 @@ export function DialogBox({
   };
 
   // 스페이스바로 넘기기 (PC 테스트). 입력창에 쓰는 중이면 무시.
-  // 대화창 자체가 버튼이라 포커스 상태의 기본 클릭과 겹치지 않게 keyup 기본 동작도 막는다.
   const clickRef = useRef(handleClick);
   clickRef.current = handleClick;
   useEffect(() => {
@@ -102,37 +104,47 @@ export function DialogBox({
   return (
     <button
       type="button"
-      className={`rt-glass rt-dialog ${toneClass} ${!hasNameTag ? 'rt-dialog--no-tag' : ''} ${className}`.trim()}
+      className={`rt-dialog ${toneClass} ${!hasNameTag ? 'rt-dialog--no-tag' : ''} ${className}`.trim()}
       style={{ '--rt-dialog-color': speakerColor } as CSSProperties}
       data-tone={tone}
       data-expression={expression ?? undefined}
       onClick={handleClick}
       aria-label={`${ariaSpeaker}: ${isComplete ? '다음으로 넘기기' : '전체 보기'}`}
     >
-      {hasNameTag && (
-        <span
-          className={`rt-dialog__tag ${tone === 'glitch' ? 'rt-dialog__tag--glitch' : ''}`.trim()}
-          data-text={speakerName ?? undefined}
-        >
-          {speakerName}
-        </span>
-      )}
+      <span className="rt-step rt-holo rt-dialog__frame">
+        <span className="rt-step rt-glass rt-dialog__inner">
+          {(hasNameTag || metaLabel) && (
+            <span className="rt-dialog__header">
+              {hasNameTag && (
+                <span
+                  className={`rt-dialog__tag ${tone === 'glitch' ? 'rt-dialog__tag--glitch' : ''}`.trim()}
+                  data-text={speakerName ?? undefined}
+                >
+                  {speakerName}
+                </span>
+              )}
+              <span className="rt-dialog__rule" aria-hidden="true" />
+              {metaLabel && <span className="rt-dialog__meta rt-arcade">{metaLabel}</span>}
+            </span>
+          )}
 
-      {portraitUrl && (
-        <span className="rt-dialog__portrait" aria-hidden="true">
-          <img src={portraitUrl} alt="" />
-        </span>
-      )}
+          {portraitUrl && (
+            <span className="rt-dialog__portrait" aria-hidden="true">
+              <img src={portraitUrl} alt="" />
+            </span>
+          )}
 
-      <p className={`rt-dialog__text ${tone === 'system' ? 'rt-mono' : ''}`.trim()}>
-        {text.slice(0, visibleCount)}
-      </p>
+          <p className={`rt-dialog__text ${tone === 'system' ? 'rt-mono' : ''}`.trim()}>
+            {text.slice(0, visibleCount)}
+          </p>
 
-      {showIndicator && isComplete && (
-        <span className="rt-dialog__next" aria-hidden="true">
-          ▼
+          {showIndicator && isComplete && (
+            <span className="rt-dialog__next rt-arcade" aria-hidden="true">
+              TAP ▼
+            </span>
+          )}
         </span>
-      )}
+      </span>
     </button>
   );
 }

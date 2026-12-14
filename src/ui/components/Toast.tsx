@@ -22,7 +22,7 @@ export function Toast({ open, message, tone = 'info' }: ToastProps) {
       role="status"
       aria-live="polite"
       aria-hidden={!open}
-      className={`rt-toast rt-toast--${tone} ${open ? 'rt-toast--open' : ''}`.trim()}
+      className={`rt-step rt-glass rt-toast rt-toast--${tone} ${open ? 'rt-toast--open' : ''}`.trim()}
     >
       <span className="rt-toast__dot" aria-hidden="true" />
       <span>{message}</span>

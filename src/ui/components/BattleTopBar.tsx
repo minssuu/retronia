@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AvatarLoadout, StatusEffect } from '@/shared/game-interface';
 import { getAppearanceFaceUrl } from '@/services';
-import { Button } from './Button';
+import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 
 export type DrawAvatarPortraitFn = (
   canvas: HTMLCanvasElement,
@@ -16,6 +16,7 @@ export interface BattleTopBarProps {
   statusEffects?: StatusEffect[];
   currencyGained?: number;
   stageLabel?: string;
+  activeCompanion?: CompanionId | null;
   onPauseClick: () => void;
 }
 
@@ -43,13 +44,12 @@ function StatusEffectIcon({
       title={`${effect.id} (${(effect.remainingMs / 1000).toFixed(1)}s)`}
       aria-label={`${effect.kind === 'buff' ? '버프' : '디버프'} ${effect.id} ${(effect.remainingMs / 1000).toFixed(1)}초 남음`}
     >
-      <span className="rt-status-icon__ring" aria-hidden="true" />
       {!imgFailed ? (
         <img
           src={iconUrl}
           alt=""
-          width={16}
-          height={16}
+          width={14}
+          height={14}
           className="rt-status-icon__img"
           onError={() => setImgFailed(true)}
         />
@@ -60,6 +60,9 @@ function StatusEffectIcon({
           aria-hidden="true"
         />
       )}
+      <span className="rt-status-icon__bar" aria-hidden="true">
+        <i style={{ width: `${Math.round(progress * 100)}%` }} />
+      </span>
     </span>
   );
 }
@@ -71,6 +74,7 @@ export function BattleTopBar({
   statusEffects = [],
   currencyGained = 0,
   stageLabel = '1-1',
+  activeCompanion = 'log',
   onPauseClick,
 }: BattleTopBarProps) {
   const portraitCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -96,84 +100,107 @@ export function BattleTopBar({
     .filter((eff) => eff.remainingMs > 0)
     .slice(0, MAX_STATUS_ICONS);
 
+  const paddedCoins = String(Math.max(0, Math.floor(currencyGained))).padStart(6, '0');
+  const companionName = activeCompanion ? COMPANION_NAMES[activeCompanion] : null;
+  const companionColor = activeCompanion ? COMPANION_COLORS[activeCompanion] : '#7C86AD';
+
   return (
     <header className="rt-battle-topbar" aria-label="전투 상단 상태 바">
       <div className="rt-battle-topbar__left">
-        <div
-          className="rt-battle-portrait rt-glass"
-          data-testid="lucid-portrait"
-          data-portrait-mode={customFaceLoaded ? 'face' : hasPortraitDrawer ? 'canvas' : 'silhouette'}
-        >
-          {hasPortraitDrawer ? (
-            <canvas
-              ref={portraitCanvasRef}
-              width={48}
-              height={48}
-              className="rt-battle-portrait__canvas"
-              aria-label="루시드 초상화"
-            />
-          ) : (
-            <svg
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="rt-battle-portrait__silhouette"
-              aria-label="루시드 실루엣"
+        <div className="rt-battle-portrait-drop">
+          <div className="rt-step rt-holo rt-battle-portrait-holo">
+            <div
+              className="rt-step rt-battle-portrait"
+              data-testid="lucid-portrait"
+              data-portrait-mode={
+                customFaceLoaded ? 'face' : hasPortraitDrawer ? 'canvas' : 'silhouette'
+              }
             >
-              <circle cx="12" cy="8.5" r="4.2" />
-              <path d="M4.5 20c.8-4 3.6-6.2 7.5-6.2s6.7 2.2 7.5 6.2H4.5z" />
-            </svg>
-          )}
-          <img
-            src={faceUrl}
-            alt="루시드 얼굴"
-            className={`rt-battle-portrait__face ${customFaceLoaded ? 'rt-battle-portrait__face--ready' : ''}`.trim()}
-            onLoad={() => setCustomFaceLoaded(true)}
-            onError={() => setCustomFaceLoaded(false)}
-          />
+              {hasPortraitDrawer ? (
+                <canvas
+                  ref={portraitCanvasRef}
+                  width={48}
+                  height={48}
+                  className="rt-battle-portrait__canvas"
+                  aria-label="루시드 초상화"
+                />
+              ) : (
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="rt-battle-portrait__silhouette"
+                  aria-label="루시드 실루엣"
+                >
+                  <circle cx="12" cy="8.5" r="4.2" />
+                  <path d="M4.5 20c.8-4 3.6-6.2 7.5-6.2s6.7 2.2 7.5 6.2H4.5z" />
+                </svg>
+              )}
+              <img
+                src={faceUrl}
+                alt="루시드 얼굴"
+                className={`rt-battle-portrait__face ${customFaceLoaded ? 'rt-battle-portrait__face--ready' : ''}`.trim()}
+                onLoad={() => setCustomFaceLoaded(true)}
+                onError={() => setCustomFaceLoaded(false)}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="rt-battle-identity rt-glass">
+        <div className="rt-battle-identity">
           <div className="rt-battle-identity__name-row">
-            <strong className="rt-battle-identity__name">루시드</strong>
-            <span className="rt-pix rt-battle-identity__stage">{stageLabel}</span>
+            <strong className="rt-battle-identity__name rt-glitch-text">루시드</strong>
+            <span className="rt-holo rt-arcade rt-battle-identity__stage">{stageLabel}</span>
+            {companionName && (
+              <span
+                className="rt-battle-companion-tag"
+                style={{ '--rt-chip-color': companionColor } as CSSProperties}
+                data-testid="gauge-companion-chip"
+              >
+                <span className="rt-battle-companion-tag__dot" aria-hidden="true" />
+                {companionName}
+              </span>
+            )}
           </div>
-          {visibleEffects.length > 0 && (
-            <div className="rt-battle-status-row" aria-label="상태 효과">
-              {visibleEffects.map((eff) => (
-                <StatusEffectIcon
-                  key={`${eff.id}-${eff.kind}`}
-                  effect={eff}
-                  assetBaseUrl={assetBaseUrl}
-                />
-              ))}
-            </div>
-          )}
+          <div className="rt-battle-status-line">
+            {visibleEffects.length > 0 ? (
+              <div className="rt-battle-status-row" aria-label="상태 효과">
+                {visibleEffects.map((eff) => (
+                  <StatusEffectIcon
+                    key={`${eff.id}-${eff.kind}`}
+                    effect={eff}
+                    assetBaseUrl={assetBaseUrl}
+                  />
+                ))}
+              </div>
+            ) : (
+              <span className="rt-arcade rt-battle-sync-text">SYNC 98% · FIELD</span>
+            )}
+          </div>
         </div>
       </div>
 
       <div className="rt-battle-topbar__right">
-        <span
-          className="rt-battle-currency rt-glass rt-mono"
+        <div
+          className="rt-battle-coin-box"
           data-testid="battle-currency-gained"
           aria-label={`획득 재화 ${currencyGained}`}
         >
-          <span className="rt-battle-currency__coin" aria-hidden="true" />
-          {currencyGained}
-        </span>
+          <span className="rt-arcade rt-battle-coin-box__label">COIN</span>
+          <span className="rt-arcade rt-battle-coin-box__value">{paddedCoins}</span>
+        </div>
 
-        <Button
-          variant="default"
+        <button
+          type="button"
           onClick={onPauseClick}
           aria-label="일시정지"
-          className="rt-battle-pause-btn rt-glass rt-press"
+          className="rt-step rt-glass rt-press rt-battle-pause-btn"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <rect x="6" y="5" width="4" height="14" rx="1.2" />
-            <rect x="14" y="5" width="4" height="14" rx="1.2" />
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M2 1h4v12H2zM8 1h4v12H8z" fill="#3DF2FF" />
           </svg>
-        </Button>
+        </button>
       </div>
     </header>
   );

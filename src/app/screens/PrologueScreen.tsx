@@ -6,7 +6,7 @@ import {
   validateRealName,
   type SaveData,
 } from '@/services';
-import { Button, DialogBox, GlassPanel } from '@/ui/components';
+import { Button, CyberBackground, DialogBox, GlassPanel } from '@/ui/components';
 
 export interface PrologueScreenProps {
   saveData: SaveData | null;
@@ -93,7 +93,7 @@ export function PrologueScreen({
       data-line-index={lineIndex}
     >
       <div className="rt-prologue__bg" aria-hidden="true" />
-      <div className="rt-app-grid-bg" aria-hidden="true" />
+      <CyberBackground />
 
       {currentLine.effect && (
         <div
@@ -104,9 +104,9 @@ export function PrologueScreen({
       )}
 
       <header className="rt-screen__topbar">
-        <span className="rt-badge rt-mono">PROLOGUE</span>
-        <span className="rt-badge rt-badge--muted rt-mono">
-          {lineIndex + 1} / {script.lines.length}
+        <span className="rt-step rt-badge rt-arcade">PROLOGUE</span>
+        <span className="rt-step rt-badge rt-badge--muted rt-arcade">
+          {lineIndex + 1}/{script.lines.length}
         </span>
       </header>
 
@@ -120,7 +120,7 @@ export function PrologueScreen({
 
       <div className="rt-prologue__bottom">
         {needsRealNameInput ? (
-          <GlassPanel hudCorners className="rt-realname-card">
+          <GlassPanel holo className="rt-realname-card">
             {meta.name && (
               <span
                 className="rt-dialog__tag"
@@ -151,7 +151,7 @@ export function PrologueScreen({
                   value={nameInput}
                   aria-invalid={nameError ? 'true' : undefined}
                   aria-describedby={nameError ? 'prologue-realname-err' : undefined}
-                  className={`rt-field__input ${nameError ? 'rt-field__input--error' : ''}`.trim()}
+                  className={`rt-step rt-field__input ${nameError ? 'rt-field__input--error' : ''}`.trim()}
                   onChange={(e) => {
                     setNameInput(e.target.value);
                     if (nameError) setNameError(null);

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CreateGame, GameEventMap, GameEventName, StageResult } from '@/shared/game-interface';
+import type {
+  CompanionId,
+  CreateGame,
+  GameEventMap,
+  GameEventName,
+  StageResult,
+} from '@/shared/game-interface';
 import {
   applyStageResultToSave,
   authService,
@@ -261,6 +267,26 @@ export function App({
     [session, saves],
   );
 
+  const handleSelectFeaturedCompanion = useCallback(
+    async (companionId: CompanionId) => {
+      if (!session) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return {
+            ...base,
+            party: { ...base.party, featuredCompanion: companionId },
+          };
+        });
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => ({
+        ...cur,
+        party: { ...cur.party, featuredCompanion: companionId },
+      }));
+    },
+    [session, saves],
+  );
+
   const handleStageResult = useCallback(
     (result: StageResult, stageBaseRewards: StageRewardBase): ApplyStageResultOutcome | void => {
       if (!session) return;
@@ -378,6 +404,8 @@ export function App({
             session={session}
             saveData={saveData}
             onNavigate={navigate}
+            onSelectStage={handleSelectStage}
+            onSelectFeaturedCompanion={handleSelectFeaturedCompanion}
             onUpdateRealName={handleUpdateRealName}
             onToggleFullscreen={handleToggleFullscreen}
             onSignOut={handleSignOut}

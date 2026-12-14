@@ -40,7 +40,7 @@ export function BottomSheet({
         aria-modal={open ? 'true' : undefined}
         aria-labelledby={titleId}
         aria-hidden={!open}
-        className={`rt-glass rt-glass--sheet rt-sheet ${open ? 'rt-sheet--open' : ''}`.trim()}
+        className={`rt-step rt-glass rt-glass--sheet rt-sheet ${open ? 'rt-sheet--open' : ''}`.trim()}
       >
         <div className="rt-sheet__grab" aria-hidden="true" />
         <header className="rt-sheet__header">

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { HintEvent, InputCommand } from '@/shared/game-interface';
-import { COMPANION_COLORS, COMPANION_NAMES, TOKENS, type CompanionId } from '@/ui/tokens';
+import type { CompanionId } from '@/ui/tokens';
 import { isPointInsideRect } from './battlePadInput';
 
 export interface BattleGaugeStripProps {
@@ -16,6 +16,8 @@ export interface BattleGaugeStripProps {
   onInput?: (command: InputCommand) => void;
 }
 
+const BLOCK_COUNT = 12;
+
 export function BattleGaugeStrip({
   hp,
   hpMax,
@@ -23,7 +25,6 @@ export function BattleGaugeStrip({
   spMax,
   ultimateReady,
   ultimateDisabled = false,
-  activeCompanion,
   activeHint = null,
   paused = false,
   onInput,
@@ -32,6 +33,9 @@ export function BattleGaugeStrip({
   const safeSpMax = Math.max(1, spMax);
   const hpRatio = Math.max(0, Math.min(1, hp / safeHpMax));
   const spRatio = Math.max(0, Math.min(1, spValue / safeSpMax));
+  const hpBlocks = Math.round(hpRatio * BLOCK_COUNT);
+  const spBlocks = Math.round(spRatio * BLOCK_COUNT);
+  const spPercent = Math.round(spRatio * 100);
   const isLowHp = hpRatio <= 0.3;
 
   const prevSpRef = useRef(spValue);
@@ -40,7 +44,6 @@ export function BattleGaugeStrip({
   const activePointerIdRef = useRef<number | null>(null);
   const [ultimatePressed, setUltimatePressed] = useState(false);
 
-  // SP가 차오를 때 짧게 반짝임
   useEffect(() => {
     if (spValue > prevSpRef.current) {
       setSpFlash(true);
@@ -51,18 +54,19 @@ export function BattleGaugeStrip({
     prevSpRef.current = spValue;
   }, [spValue]);
 
-  // 정지 또는 필살기 사라짐 시 포인터 상태 초기화
+  const canPressUltimate = !paused && ultimateReady && !ultimateDisabled;
+
   useEffect(() => {
-    if ((!paused && ultimateReady && !ultimateDisabled) || activePointerIdRef.current === null) {
+    if (canPressUltimate || activePointerIdRef.current === null) {
       return;
     }
     activePointerIdRef.current = null;
     setUltimatePressed(false);
     onInput?.({ kind: 'button', button: 'ultimate', phase: 'cancel' });
-  }, [paused, ultimateReady, ultimateDisabled, onInput]);
+  }, [canPressUltimate, onInput]);
 
   const handleUltimateDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (paused || ultimateDisabled || !ultimateReady) return;
+    if (!canPressUltimate) return;
     event.preventDefault();
     if (activePointerIdRef.current !== null) return;
     activePointerIdRef.current = event.pointerId;
@@ -99,99 +103,88 @@ export function BattleGaugeStrip({
       onInput?.({ kind: 'button', button: 'ultimate', phase });
     };
 
-  const companionColor = activeCompanion
-    ? COMPANION_COLORS[activeCompanion]
-    : TOKENS.color.textMuted;
-  const companionName = activeCompanion ? COMPANION_NAMES[activeCompanion] : '없음';
   const showUltimateHint = Boolean(activeHint?.show && activeHint.target === 'ultimate');
+  const paddedHp = String(Math.max(0, Math.round(hp))).padStart(3, '0');
+  const paddedSp = String(Math.max(0, Math.floor(spValue))).padStart(3, '0');
 
   return (
     <section className="rt-gauge-strip" aria-label="체력 및 SP 게이지">
-      {ultimateReady && (
-        <div className="rt-ultimate-anchor">
-          {showUltimateHint && activeHint && (
-            <div
-              className="rt-pad-hint-banner rt-ultimate-hint-bubble"
-              role="status"
-              aria-live="polite"
-              data-testid="battle-hint-bubble"
-              data-hint-target="ultimate"
-            >
-              <span className="rt-pad-hint-banner__dot" aria-hidden="true" />
-              <span>{activeHint.text}</span>
-            </div>
-          )}
-          <button
-            type="button"
-            className={`rt-ultimate-btn rt-press ${ultimatePressed ? 'rt-ultimate-btn--pressed' : ''} ${showUltimateHint ? 'rt-pad-hint-target' : ''}`.trim()}
-            disabled={ultimateDisabled}
-            data-action="ultimate"
-            data-hinted={showUltimateHint ? 'true' : undefined}
-            aria-label="필살기 발동"
-            onPointerDown={handleUltimateDown}
-            onPointerMove={handleUltimateMove}
-            onPointerUp={handleUltimateEnd('release')}
-            onPointerCancel={handleUltimateEnd('cancel')}
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z" />
-            </svg>
-            <span className="rt-ultimate-btn__label">필살기</span>
-          </button>
+      {showUltimateHint && activeHint && (
+        <div
+          className="rt-pad-hint-banner rt-ultimate-hint-bubble"
+          role="status"
+          aria-live="polite"
+          data-testid="battle-hint-bubble"
+          data-hint-target="ultimate"
+        >
+          <span className="rt-pad-hint-banner__dot" aria-hidden="true" />
+          <span>{activeHint.text}</span>
         </div>
       )}
 
-      <div className="rt-gauge-card rt-glass">
-        <div
-          className="rt-gauge-companion-chip rt-glass"
-          style={{ '--rt-chip-color': companionColor } as CSSProperties}
-          data-testid="gauge-companion-chip"
-        >
-          <span className="rt-gauge-companion-chip__dot" aria-hidden="true" />
-          <span className="rt-gauge-companion-chip__name">{companionName}</span>
-        </div>
-
+      <div className="rt-step rt-glass rt-gauge-card">
         <div className="rt-gauge-bars">
           <div className="rt-gauge-row">
-            <span className="rt-gauge-row__label rt-pix">HP</span>
+            <span className="rt-gauge-row__label rt-arcade rt-gauge-row__label--hp">HP</span>
             <div
-              className={`rt-gauge-track ${isLowHp ? 'rt-gauge-track--low' : ''}`.trim()}
+              className={`rt-gauge-blocks ${isLowHp ? 'rt-gauge-blocks--low' : ''}`.trim()}
               role="progressbar"
               aria-label="루시드 체력"
               aria-valuemin={0}
               aria-valuemax={safeHpMax}
               aria-valuenow={hp}
             >
-              <i
-                className="rt-gauge-fill rt-gauge-fill--hp"
-                style={{ width: `${Math.round(hpRatio * 100)}%` }}
-              />
+              {Array.from({ length: BLOCK_COUNT }, (_, i) => (
+                <span
+                  key={`hp-${i}`}
+                  className={`rt-gauge-block ${i < hpBlocks ? 'rt-gauge-block--hp' : ''}`.trim()}
+                />
+              ))}
             </div>
-            <span className="rt-gauge-row__val rt-mono" data-testid="hud-hp-value">
-              {hp}/{safeHpMax}
+            <span className="rt-gauge-row__val rt-arcade" data-testid="hud-hp-value">
+              {paddedHp}
             </span>
           </div>
 
           <div className="rt-gauge-row">
-            <span className="rt-gauge-row__label rt-pix">SP</span>
+            <span className="rt-gauge-row__label rt-arcade rt-gauge-row__label--sp">SP</span>
             <div
-              className={`rt-gauge-track ${spFlash ? 'rt-gauge-track--sp-flash' : ''} ${ultimateReady ? 'rt-gauge-track--sp-ready' : ''}`.trim()}
+              className={`rt-gauge-blocks ${spFlash ? 'rt-gauge-blocks--sp-flash' : ''} ${ultimateReady ? 'rt-gauge-blocks--sp-ready' : ''}`.trim()}
               role="progressbar"
               aria-label="SP 게이지"
               aria-valuemin={0}
               aria-valuemax={safeSpMax}
               aria-valuenow={spValue}
             >
-              <i
-                className="rt-gauge-fill rt-gauge-fill--sp"
-                style={{ width: `${Math.round(spRatio * 100)}%` }}
-              />
+              {Array.from({ length: BLOCK_COUNT }, (_, i) => (
+                <span
+                  key={`sp-${i}`}
+                  className={`rt-gauge-block ${i < spBlocks ? 'rt-gauge-block--sp' : ''}`.trim()}
+                />
+              ))}
             </div>
-            <span className="rt-gauge-row__val rt-mono" data-testid="hud-sp-value">
-              {Math.floor(spValue)}/{safeSpMax}
+            <span className="rt-gauge-row__val rt-arcade" data-testid="hud-sp-value">
+              {paddedSp}
             </span>
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`rt-step rt-press rt-ultimate-btn ${ultimateReady ? 'rt-ultimate-btn--ready' : ''} ${ultimatePressed ? 'rt-ultimate-btn--pressed' : ''} ${showUltimateHint ? 'rt-pad-hint-target' : ''}`.trim()}
+          disabled={!ultimateReady || ultimateDisabled}
+          data-action="ultimate"
+          data-ready={ultimateReady ? 'true' : 'false'}
+          data-hinted={showUltimateHint ? 'true' : undefined}
+          aria-label="필살기 발동"
+          onPointerDown={handleUltimateDown}
+          onPointerMove={handleUltimateMove}
+          onPointerUp={handleUltimateEnd('release')}
+          onPointerCancel={handleUltimateEnd('cancel')}
+        >
+          <span className="rt-arcade rt-ultimate-btn__pct">F · {spPercent}%</span>
+          <span className="rt-ultimate-btn__label">필살기</span>
+        </button>
       </div>
     </section>
   );
