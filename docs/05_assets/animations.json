@@ -4,18 +4,7 @@
   "spec": "docs/00_coordination/NANOBANANA_REQUESTS.md, docs/05_assets/PIPELINE.md",
   "characters": {
     "lucid": {
-      "layered": true,
-      "layerOrder": [
-        "body",
-        "eyes",
-        "bottom",
-        "top",
-        "onepiece",
-        "shoes",
-        "hair",
-        "headAccessory",
-        "handProp"
-      ],
+      "layered": false,
       "actions": {
         "idle": {
           "frames": 4,
@@ -218,6 +207,6 @@
     "판정 시점은 data/combat.json 의 hitAtMs 가 기준. hitFrame 은 그림을 맞추기 위한 표시용이며 판정을 바꾸지 않는다",
     "source 가 있으면 그 동작의 시트를 다른 시간으로 재생",
     "시트가 없는 동작·캐릭터는 지금의 임시 도형으로 그린다 (부분 교체 가능)",
-    "루시드 레이어는 같은 동작·같은 프레임 번호를 동시에 그린다. 파츠 시트가 없는 슬롯은 건너뛴다"
+    "루시드도 한 장짜리(body) 시트를 쓰며 외형별 폴더 lucid/<appearanceId>/<동작>/ 아래에 둔다"
   ]
 }

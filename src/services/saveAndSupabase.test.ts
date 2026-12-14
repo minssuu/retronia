@@ -4,8 +4,11 @@ import {
   applyStageResultToSave,
   createAppServices,
   createDefaultSaveData,
+  DEFAULT_APPEARANCE_ID,
   MAX_APPLIED_RESULT_IDS,
+  migrateSaveData,
   parseRecoveryFromHash,
+  SAVE_SCHEMA_VERSION,
   SaveBackendError,
   SaveManager,
   SupabaseAuthService,
@@ -273,7 +276,7 @@ describe('SupabaseAuthService, SupabaseSaveBackend, and auto service selection (
     const sampleSave = createDefaultSaveData('2026-12-14T05:00:00.000Z');
     fetchMock.mockResolvedValueOnce(jsonResponse([{ save_data: sampleSave }], 201));
     const upserted = await saveBackend.upsertSave('uuid-1', sampleSave);
-    expect(upserted.version).toBe(1);
+    expect(upserted.version).toBe(SAVE_SCHEMA_VERSION);
     expect(fetchMock).toHaveBeenLastCalledWith(
       'https://example.supabase.co/rest/v1/game_saves?on_conflict=user_id,slot_num',
       expect.objectContaining({ method: 'POST' }),
@@ -283,5 +286,39 @@ describe('SupabaseAuthService, SupabaseSaveBackend, and auto service selection (
     await expect(saveBackend.fetchSave('uuid-1')).rejects.toMatchObject({
       status: 403,
     });
+  });
+});
+
+describe('SaveData v2 wardrobe migration', () => {
+  it('migrates legacy v1 parts wardrobe and unknown appearanceId to lucid_01 while preserving valid appearanceId', () => {
+    const legacyV1 = {
+      version: 1,
+      profile: { realName: '인선', prologueSeen: true },
+      wallet: { currency: 120 },
+      wardrobe: {
+        owned: ['legacy_item'],
+        equipped: { hair: 'legacy_hair', eyes: 'legacy_eyes', onepiece: 'legacy_dress' },
+        presets: [{ name: 'p1', loadout: {} }],
+      },
+      updatedAt: '2026-12-14T00:00:00.000Z',
+    };
+
+    const migrated = migrateSaveData(legacyV1);
+    expect(migrated.version).toBe(2);
+    expect(migrated.wardrobe).toEqual({ appearanceId: DEFAULT_APPEARANCE_ID });
+    expect(migrated.profile.realName).toBe('인선');
+    expect(migrated.wallet.currency).toBe(120);
+
+    const unknownId = migrateSaveData({
+      version: 2,
+      wardrobe: { appearanceId: 'lucid_99' },
+    });
+    expect(unknownId.wardrobe).toEqual({ appearanceId: 'lucid_01' });
+
+    const validId = migrateSaveData({
+      version: 2,
+      wardrobe: { appearanceId: 'lucid_04' },
+    });
+    expect(validId.wardrobe).toEqual({ appearanceId: 'lucid_04' });
   });
 });

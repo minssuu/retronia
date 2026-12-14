@@ -3,9 +3,11 @@ import type { CreateGame, GameEventMap, GameEventName, StageResult } from '@/sha
 import {
   applyStageResultToSave,
   authService,
+  createDefaultSaveData,
   DEFAULT_STAGE_ID,
   exitFullscreenIfActive,
   isStageUnlocked,
+  normalizeAppearanceId,
   parseRecoveryFromHash,
   saveService,
   setFullscreenPreference,
@@ -23,7 +25,8 @@ import { useHashRouter } from './router';
 import { LoginScreen } from './screens/LoginScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PrologueScreen } from './screens/PrologueScreen';
-import { HomeScreen, StoryMapScreen, WardrobeScreen } from './screens/PlaceholderScreens';
+import { HomeScreen, StoryMapScreen } from './screens/PlaceholderScreens';
+import { WardrobeScreen } from './screens/WardrobeScreen';
 import { BattleScreen } from './screens/BattleScreen';
 import { createPrototypeGame } from './prototypeGame';
 
@@ -240,6 +243,24 @@ export function App({
     [session, saves],
   );
 
+  const handleSelectAppearance = useCallback(
+    async (rawAppearanceId: string) => {
+      const appearanceId = normalizeAppearanceId(rawAppearanceId);
+      if (!session) {
+        setSaveData((cur) => ({
+          ...(cur ?? createDefaultSaveData()),
+          wardrobe: { appearanceId },
+        }));
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => ({
+        ...cur,
+        wardrobe: { appearanceId },
+      }));
+    },
+    [session, saves],
+  );
+
   const handleStageResult = useCallback(
     (result: StageResult, stageBaseRewards: StageRewardBase): ApplyStageResultOutcome | void => {
       if (!session) return;
@@ -387,13 +408,9 @@ export function App({
         )}
         {route === '/wardrobe' && (
           <WardrobeScreen
-            session={session}
             saveData={saveData}
+            onSelectAppearance={handleSelectAppearance}
             onNavigate={navigate}
-            onUpdateRealName={handleUpdateRealName}
-            onToggleFullscreen={handleToggleFullscreen}
-            onSignOut={handleSignOut}
-            isDev={isDev}
           />
         )}
         {route === '/dev/preview' && isDev && <DevPreviewScreen onNavigate={navigate} />}

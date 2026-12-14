@@ -2,7 +2,6 @@ import combat from '../../data/combat.json'
 import { expect, it } from 'vitest'
 import values from '../../data/test-values.json'
 import { World } from './world'
-import { layers } from './render'
 
 const jump = { kind: 'button', button: 'jump', phase: 'press' } as const
 
@@ -48,12 +47,4 @@ it('tracks six independent buttons during dash', () => {
   world.advance(200)
   expect([...world.held]).toEqual(['attack', 'skill2', 'skill3', 'dash'])
   expect(world.x).toBeCloseTo(68.4)
-})
-
-it('replaces both garments and preserves slot order', () => {
-  const avatar = { eyes: 'a', hair: 'b', top: 'c', bottom: 'd', shoes: 'e',
-    handProp: 'f', headAccessory: 'g', onepiece: 'h' }
-  expect(layers(avatar)).toEqual(['eyes', 'onepiece', 'shoes', 'hair', 'headAccessory', 'handProp'])
-  expect(layers({ ...avatar, onepiece: null })).toEqual(
-    ['eyes', 'bottom', 'top', 'shoes', 'hair', 'headAccessory', 'handProp'])
 })

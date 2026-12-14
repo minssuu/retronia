@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://retronia.octopuslady.com/schemas/save-v1.schema.json",
-  "title": "RETRONiA SaveData v1",
+  "$id": "https://retronia.octopuslady.com/schemas/save-v2.schema.json",
+  "title": "RETRONiA SaveData v2",
   "description": "Supabase game_saves(slot_num = 1).save_data JSON 스키마",
   "type": "object",
   "additionalProperties": false,
@@ -23,7 +23,7 @@
   "properties": {
     "version": {
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "profile": {
       "type": "object",
@@ -149,47 +149,11 @@
     "wardrobe": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["owned", "equipped", "presets"],
+      "required": ["appearanceId"],
       "properties": {
-        "owned": {
-          "type": "array",
-          "items": { "type": "string" },
-          "uniqueItems": true
-        },
-        "equipped": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "hair",
-            "eyes",
-            "top",
-            "bottom",
-            "onepiece",
-            "shoes",
-            "headAccessory",
-            "handProp"
-          ],
-          "properties": {
-            "hair": { "type": ["string", "null"] },
-            "eyes": { "type": ["string", "null"] },
-            "top": { "type": ["string", "null"] },
-            "bottom": { "type": ["string", "null"] },
-            "onepiece": { "type": ["string", "null"] },
-            "shoes": { "type": ["string", "null"] },
-            "headAccessory": { "type": ["string", "null"] },
-            "handProp": { "type": ["string", "null"] }
-          }
-        },
-        "presets": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["name", "loadout"],
-            "properties": {
-              "name": { "type": "string" },
-              "loadout": { "type": "object" }
-            }
-          }
+        "appearanceId": {
+          "type": "string",
+          "enum": ["lucid_01", "lucid_02", "lucid_03", "lucid_04", "lucid_05"]
         }
       }
     },

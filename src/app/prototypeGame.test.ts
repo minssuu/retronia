@@ -9,7 +9,7 @@ function setup() {
   document.body.appendChild(container);
   const game = createPrototypeGame(container, {
     stageId: 'stage_1_2', companions: ['log'], assetBaseUrl: '/assets/game/', data: { stage },
-    avatar: { hair: null, eyes: null, top: null, bottom: null, onepiece: null, shoes: null, headAccessory: null, handProp: null },
+    avatar: { appearanceId: 'lucid_01' },
   });
   const iframe = container.querySelector('iframe')!;
   const posted: object[] = [];

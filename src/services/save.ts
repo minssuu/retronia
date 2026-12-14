@@ -1,18 +1,12 @@
 import type { AvatarLoadout, CompanionId, StageResult } from '@/shared/game-interface';
+import { DEFAULT_APPEARANCE_ID, normalizeAppearanceId } from './appearances';
 
-export const SAVE_SCHEMA_VERSION = 1 as const;
+export const SAVE_SCHEMA_VERSION = 2 as const;
 export const GAME_SAVE_SLOT = 1 as const;
 export const MAX_APPLIED_RESULT_IDS = 50;
 
 export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
-  hair: 'hair_bob_black',
-  eyes: 'eyes_black',
-  top: null,
-  bottom: null,
-  onepiece: 'onepiece_white',
-  shoes: null,
-  headAccessory: null,
-  handProp: null,
+  appearanceId: DEFAULT_APPEARANCE_ID,
 };
 
 export interface HomeFurniturePlacement {
@@ -23,7 +17,7 @@ export interface HomeFurniturePlacement {
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   profile: {
     realName: string | null;
     prologueSeen: boolean;
@@ -55,11 +49,7 @@ export interface SaveData {
     currency: number;
   };
   inventory: Record<string, number>;
-  wardrobe: {
-    owned: string[];
-    equipped: AvatarLoadout;
-    presets: Array<{ name: string; loadout: AvatarLoadout }>;
-  };
+  wardrobe: AvatarLoadout;
   homes: Record<string, { furniture: HomeFurniturePlacement[] }>;
   updatedAt: string;
 }
@@ -119,11 +109,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
       currency: 0,
     },
     inventory: {},
-    wardrobe: {
-      owned: ['hair_bob_black', 'eyes_black', 'onepiece_white'],
-      equipped: { ...DEFAULT_AVATAR_LOADOUT },
-      presets: [],
-    },
+    wardrobe: { ...DEFAULT_AVATAR_LOADOUT },
     homes: {},
     updatedAt: nowIso,
   };
@@ -134,24 +120,17 @@ function uniqueStrings<T extends string>(items: T[]): T[] {
 }
 
 /**
- * 서버 또는 로컬에서 읽은 JSON을 최신 v1 SaveData 구조로 정규화합니다.
+ * 서버 또는 로컬에서 읽은 JSON을 최신 v2 SaveData 구조로 정규화합니다.
+ * - v1 파츠 조합 세이브(owned/equipped/presets)나 목록에 없는 appearanceId는 기본 외형('lucid_01')으로 이전합니다.
  */
 export function migrateSaveData(raw: unknown): SaveData {
   const base = createDefaultSaveData();
   if (!raw || typeof raw !== 'object') return base;
-  const obj = raw as Partial<SaveData>;
-
-  const equippedRaw = obj.wardrobe?.equipped;
-  const equipped: AvatarLoadout = {
-    hair: equippedRaw?.hair ?? base.wardrobe.equipped.hair,
-    eyes: equippedRaw?.eyes ?? base.wardrobe.equipped.eyes,
-    top: equippedRaw?.top ?? null,
-    bottom: equippedRaw?.bottom ?? null,
-    onepiece: equippedRaw?.onepiece ?? base.wardrobe.equipped.onepiece,
-    shoes: equippedRaw?.shoes ?? null,
-    headAccessory: equippedRaw?.headAccessory ?? null,
-    handProp: equippedRaw?.handProp ?? null,
+  const obj = raw as Partial<SaveData> & {
+    wardrobe?: { appearanceId?: unknown };
   };
+
+  const appearanceId = normalizeAppearanceId(obj.wardrobe?.appearanceId);
 
   return {
     version: SAVE_SCHEMA_VERSION,
@@ -201,13 +180,7 @@ export function migrateSaveData(raw: unknown): SaveData {
           : 0,
     },
     inventory: obj.inventory && typeof obj.inventory === 'object' ? { ...obj.inventory } : {},
-    wardrobe: {
-      owned: Array.isArray(obj.wardrobe?.owned)
-        ? uniqueStrings(obj.wardrobe.owned)
-        : base.wardrobe.owned,
-      equipped,
-      presets: Array.isArray(obj.wardrobe?.presets) ? [...obj.wardrobe.presets] : [],
-    },
+    wardrobe: { appearanceId },
     homes: obj.homes && typeof obj.homes === 'object' ? { ...obj.homes } : {},
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : base.updatedAt,
   };

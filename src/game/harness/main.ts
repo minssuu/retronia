@@ -52,8 +52,7 @@ function start() {
     }
   }
   const assetBaseUrl = customAssets ?? (sprites.checked ? new URL('./fixtures/', document.baseURI).href : '')
-  const avatar = { eyes: sprites.checked ? 'eyes_black' : null, hair: sprites.checked ? 'hair_bob_black' : null,
-    top: null, bottom: null, shoes: null, onepiece: sprites.checked ? 'onepiece_white' : null, headAccessory: null, handProp: null }
+  const avatar = { appearanceId: 'lucid_01' }
   void drawAvatarPortrait(document.querySelector<HTMLCanvasElement>('#face')!, avatar, assetBaseUrl)
   const game = mount(stage, {
     stageId: campaign ? level.stageId : 'module_b', companions: ['log'], debug: true,

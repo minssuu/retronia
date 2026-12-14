@@ -1,4 +1,4 @@
-# 레트로니아 저장 규격서 (SAVE_SPEC) v1.0
+# 레트로니아 저장 규격서 (SAVE_SPEC) v2.0
 
 2026-12-14 · 작성 Antigravity(웹앱 담당) · 검토: Claude(조율 총괄)
 
@@ -25,13 +25,13 @@
 
 ---
 
-## 2. `save_data` JSON 구조 (v1)
+## 2. `save_data` JSON 구조 (v2)
 
 모든 필드는 `camelCase`, 시간은 ISO 8601 UTC 문자열(`updatedAt`) 또는 `ms`, ID는 `snake_case`, 인코딩은 `UTF-8`을 따릅니다.
 
 | 최상위 키 | 확정 필드 | 타입·기본값 | 의미 |
 |---|---|---|---|
-| `version` | `version` | `1` (integer) | 세이브 스키마 버전. 향후 마이그레이션 기준 |
+| `version` | `version` | `2` (integer) | 세이브 스키마 버전 (v1 파츠 조합 → v2 외형 택1 이전 기준) |
 | `profile` | `realName` | `string \| null` (`null`) | 프롤로그/설정에서 입력한 본명 (완성형 한글 1~6자) |
 | `profile` | `prologueSeen` | `boolean` (`false`) | 프롤로그 완료 여부 (`false`면 로그인 직후 `/prologue` 이동) |
 | `flags` | `trueEndingUnlocked` | `boolean` (`false`) | 진엔딩 본명 검열(`■■■`) 해제 플래그 |
@@ -49,16 +49,14 @@
 | `skills` | `tree` | `Record<string, Record<string, number>>` (`{}`) | 캐릭터별 스킬트리 투자 단계 |
 | `wallet` | `currency` | `number` (`0`) | 보유 화폐 |
 | `inventory` | `{ [itemId]: number }` | `{}` | 보유 아이템 ID별 수량 |
-| `wardrobe` | `owned` | `string[]` | 보유 의상 파츠 ID 목록 (기본 3종 포함) |
-| `wardrobe` | `equipped` | `AvatarLoadout` (8슬롯) | 현재 착용 파츠 (`hair: "hair_bob_black"`, `eyes: "eyes_black"`, `onepiece: "onepiece_white"`, 나머지 `null`) |
-| `wardrobe` | `presets` | `Array<{ name, loadout }>` (`[]`) | 저장된 코디 프리셋 |
+| `wardrobe` | `appearanceId` | `string` (`"lucid_01"`) | 선택한 루시드 완성 외형 ID (`data/appearances.json`의 `lucid_01`~`lucid_05`) |
 | `homes` | `{ [companionId]: { furniture } }` | `{}` | 동료별 마이홈 가구 배치 |
 | `updatedAt` | `updatedAt` | `string` (ISO 8601) | 마지막 저장 시각 (다중 기기 LWW 비교 기준) |
 
-### 신규 계정 기본값 및 버전 변환
+### 신규 계정 기본값 및 버전 변환 (v1 → v2)
 
-- 로그인 직후 서버(`slot_num = 1`)에 행이 없으면 `createDefaultSaveData()`로 기본 세이브를 생성하고 즉시 1회 저장합니다.
-- `migrateSaveData(raw)`는 누락된 키를 기본값으로 보완하며, 추후 `version: 2` 이상 추가 시 단계별 변환기를 연결합니다.
+- 로그인 직후 서버(`slot_num = 1`)에 행이 없으면 `createDefaultSaveData()`로 기본 세이브(`version: 2`, `wardrobe: { appearanceId: "lucid_01" }`)를 생성하고 즉시 1회 저장합니다.
+- `migrateSaveData(raw)`는 누락된 키를 기본값으로 보완하며, 기존 v1 파츠 조합 세이브(`wardrobe.owned` / `wardrobe.equipped` / `wardrobe.presets`)나 `data/appearances.json`에 없는 `appearanceId`는 모두 `wardrobe: { appearanceId: "lucid_01" }` 및 `version: 2`로 안전하게 이전합니다.
 
 ---
 
@@ -71,7 +69,8 @@
 3. **프롤로그 완료 직후** (`profile.prologueSeen = true`)
 4. **전투 `result` 이벤트 반영 직후** (`story`, `wallet`, `skills`, `affection`, `party`, `inventory`)
 5. **설정 변경 직후** (본명 변경 `profile.realName`, 전체화면 토글 `settings.fullscreen`)
-6. *(후속 화면 연동 예정)* 대표 동료 변경, 상점 구매/판매, 옷장·마이홈 이탈, 자유 필드 귀환, AP 분배
+6. **옷장 외형 변경 직후** (`wardrobe.appearanceId`)
+7. *(후속 화면 연동 예정)* 대표 동료 변경, 상점 구매/판매, 마이홈 이탈, 자유 필드 귀환, AP 분배
 
 ---
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AvatarLoadout, StatusEffect } from '@/shared/game-interface';
+import { getAppearanceFaceUrl } from '@/services';
 import { Button } from './Button';
 
 export type DrawAvatarPortraitFn = (
@@ -74,6 +75,12 @@ export function BattleTopBar({
 }: BattleTopBarProps) {
   const portraitCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const hasPortraitDrawer = typeof drawAvatarPortraitFn === 'function';
+  const [customFaceLoaded, setCustomFaceLoaded] = useState(false);
+  const faceUrl = getAppearanceFaceUrl(avatar.appearanceId);
+
+  useEffect(() => {
+    setCustomFaceLoaded(false);
+  }, [faceUrl]);
 
   useEffect(() => {
     const canvas = portraitCanvasRef.current;
@@ -95,7 +102,7 @@ export function BattleTopBar({
         <div
           className="rt-battle-portrait rt-glass"
           data-testid="lucid-portrait"
-          data-portrait-mode={hasPortraitDrawer ? 'canvas' : 'silhouette'}
+          data-portrait-mode={customFaceLoaded ? 'face' : hasPortraitDrawer ? 'canvas' : 'silhouette'}
         >
           {hasPortraitDrawer ? (
             <canvas
@@ -118,6 +125,13 @@ export function BattleTopBar({
               <path d="M4.5 20c.8-4 3.6-6.2 7.5-6.2s6.7 2.2 7.5 6.2H4.5z" />
             </svg>
           )}
+          <img
+            src={faceUrl}
+            alt="루시드 얼굴"
+            className={`rt-battle-portrait__face ${customFaceLoaded ? 'rt-battle-portrait__face--ready' : ''}`.trim()}
+            onLoad={() => setCustomFaceLoaded(true)}
+            onError={() => setCustomFaceLoaded(false)}
+          />
         </div>
 
         <div className="rt-battle-identity rt-glass">

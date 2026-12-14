@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "profile": {
     "realName": "인선",
     "prologueSeen": true
@@ -34,18 +34,7 @@
   },
   "inventory": {},
   "wardrobe": {
-    "owned": ["hair_bob_black", "eyes_black", "onepiece_white"],
-    "equipped": {
-      "hair": "hair_bob_black",
-      "eyes": "eyes_black",
-      "top": null,
-      "bottom": null,
-      "onepiece": "onepiece_white",
-      "shoes": null,
-      "headAccessory": null,
-      "handProp": null
-    },
-    "presets": []
+    "appearanceId": "lucid_01"
   },
   "homes": {},
   "updatedAt": "2026-12-14T07:00:00.000Z"

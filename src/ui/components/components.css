@@ -618,6 +618,7 @@
 }
 
 .rt-battle-portrait {
+  position: relative;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -637,6 +638,21 @@
   height: 48px;
   display: block;
   image-rendering: pixelated;
+}
+
+.rt-battle-portrait__face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rt-battle-portrait__face--ready {
+  opacity: 1;
 }
 
 .rt-battle-portrait__silhouette {

@@ -808,19 +808,261 @@
   color: var(--rt-text-muted);
 }
 
-.rt-slot-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+/* ===== Wardrobe Screen (루시드 외형 5종 택1 · Glass Arcade) ===== */
+.rt-wardrobe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 55% at 15% 6%, rgba(123, 116, 255, 0.22), transparent 58%),
+    radial-gradient(95% 45% at 90% 14%, rgba(61, 242, 255, 0.14), transparent 55%),
+    radial-gradient(120% 70% at 20% 94%, rgba(123, 116, 255, 0.22), transparent 62%),
+    radial-gradient(95% 60% at 88% 72%, rgba(61, 242, 255, 0.16), transparent 60%),
+    #070a16;
 }
 
-.rt-slot-card {
-  padding: 12px;
+.rt-wardrobe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(61, 242, 255, 0.038) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(61, 242, 255, 0.038) 0 1px, transparent 1px 32px);
+}
+
+.rt-wardrobe__topbar {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 12px) 16px 8px;
+}
+
+.rt-wardrobe__back {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--rt-text-primary);
+}
+
+.rt-wardrobe__title {
+  margin: 0;
+  flex: 1;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--rt-text-primary);
+}
+
+.rt-wardrobe__counter {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--rt-glass-border);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rt-accent-cyan);
+}
+
+.rt-wardrobe__stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  margin: 4px 14px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rt-wardrobe__corner {
+  width: 18px;
+  height: 18px;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.rt-wardrobe__glow {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  width: 78%;
+  height: 110px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(61, 242, 255, 0.34), transparent);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.rt-wardrobe__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  color: var(--rt-text-primary);
+}
+
+.rt-wardrobe__arrow:active:not(:disabled) {
+  transform: translateY(-50%) scale(var(--rt-press-scale));
+}
+
+.rt-wardrobe__arrow--prev {
+  left: 2px;
+}
+
+.rt-wardrobe__arrow--next {
+  right: 2px;
+}
+
+.rt-wardrobe__figure-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  max-height: min(58dvh, 480px);
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 56px;
+}
+
+.rt-wardrobe__standing {
+  max-height: 100%;
+  max-width: 100%;
+  height: auto;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+  animation: rt-wardrobe-breathe 4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+@keyframes rt-wardrobe-breathe {
+  50% {
+    transform: translateY(-5px) scaleY(1.008);
+  }
+}
+
+.rt-wardrobe__placeholder {
+  width: min(216px, 100%);
+  height: min(320px, 84%);
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.rt-wardrobe__silhouette {
+  color: rgba(154, 180, 224, 0.34);
+  filter: drop-shadow(0 0 18px rgba(61, 242, 255, 0.2));
+}
+
+.rt-wardrobe__placeholder-badge {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--rt-text-secondary);
+}
+
+.rt-wardrobe__footer {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: grid;
+  gap: 14px;
+  padding: 4px 20px calc(var(--safe-bottom) + 24px);
+}
+
+.rt-wardrobe__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rt-wardrobe__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition:
+    width var(--rt-motion-normal) var(--rt-ease-spring),
+    background var(--rt-motion-fast) ease,
+    box-shadow var(--rt-motion-fast) ease;
+}
+
+.rt-wardrobe__dot--active {
+  width: 24px;
+  background: var(--rt-accent-cyan);
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 14px rgba(61, 242, 255, 0.72);
+}
+
+.rt-wardrobe__info {
+  text-align: center;
   display: grid;
   gap: 4px;
+  min-height: 46px;
+  align-content: center;
+}
+
+.rt-wardrobe__name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rt-wardrobe__name {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--rt-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.rt-wardrobe__equipped-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--rt-accent-cyan);
+  border-color: rgba(61, 242, 255, 0.45);
+}
+
+.rt-wardrobe__desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rt-text-muted);
 }
 
 .rt-preview-pad-box {

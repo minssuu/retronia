@@ -124,7 +124,7 @@ export function BattleScreen({
   const resolvedStageId = stageDef.stageId;
   const nextStage = useMemo(() => getNextStage(resolvedStageId), [resolvedStageId]);
 
-  const avatar = saveData?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT;
+  const avatar = saveData?.wardrobe ?? DEFAULT_AVATAR_LOADOUT;
   const stageCompanions = useMemo(
     () => resolveStageCompanions(resolvedStageId, saveData?.party.joined ?? []),
     [resolvedStageId, saveData?.party.joined],
@@ -159,7 +159,7 @@ export function BattleScreen({
     const options: GameStartOptions = {
       stageId: stageDef.stageId,
       companions: resolveStageCompanions(stageDef.stageId, latestSave?.party.joined ?? []),
-      avatar: latestSave?.wardrobe.equipped ?? DEFAULT_AVATAR_LOADOUT,
+      avatar: latestSave?.wardrobe ?? DEFAULT_AVATAR_LOADOUT,
       seenEventIds: latestSave?.story.seenEventIds ?? [],
       data: {
         testValues: testValuesData,

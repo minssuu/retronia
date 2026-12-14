@@ -5,10 +5,9 @@ import combat from '../../data/combat.json'
 import values from '../../data/test-values.json'
 import { World } from './world'
 import { cubePose, logPose, lucidPose, sample } from './animation'
-import { Sprites, layers } from './sprites'
+import { Sprites } from './sprites'
 
-const avatar = { eyes: 'eyes_black', bottom: 'bottom_a', top: 'top_b', onepiece: 'onepiece_white',
-  shoes: null, hair: 'hair_bob_black', headAccessory: null, handProp: null }
+const avatar = { appearanceId: 'lucid_01' }
 const press = (world: World, button: ButtonId) => world.input({ kind: 'button', button, phase: 'press' })
 const world = () => new World(values, combat, 'log')
 
@@ -135,25 +134,28 @@ it('uses fallback while loading and after 404, caches failure and aborts on dest
   expect(draw()).toBe(false)
   await vi.waitFor(() => expect(debug).toHaveBeenCalled())
   expect(draw()).toBe(false)
-  expect(fetch).toHaveBeenCalledExactlyOnceWith('/test/lucid/idle/sheet.json', expect.anything())
+  expect(fetch).toHaveBeenCalledExactlyOnceWith('/test/lucid/lucid_01/idle/sheet.json', expect.anything())
   sprites.destroy()
   expect(fetch.mock.calls[0]![1].signal.aborted).toBe(true)
 })
 
-it('uses one frame and pivot for ordered layers, skips missing hair, mirrors around the feet', async () => {
-  expect(layers(avatar)).toEqual(['eyes', 'onepiece', 'hair'])
+it('loads single body sheet for selected lucid appearanceId and mirrors around the feet', async () => {
   const close = vi.fn()
   const refresh = vi.fn()
   vi.stubGlobal('fetch', async (url: string) => ({
-    ok: !url.endsWith('hair.png'),
-    json: async () => ({ frameCount: 4, frameWidth: 88, frameHeight: 87, pivot: { x: 44, y: 82 },
-      layers: { body: { file: 'body.png' }, eyes_black: { file: 'eyes.png' },
-        hair_bob_black: { file: 'hair.png' }, onepiece_white: { file: 'dress.png' } } }),
+    ok: true,
+    json: async () => ({
+      frameCount: 4,
+      frameWidth: 88,
+      frameHeight: 87,
+      pivot: { x: 44, y: 82 },
+      layers: { body: { file: 'body.png' } },
+    }),
     blob: async () => url,
   }))
   vi.spyOn(console, 'debug').mockImplementation(() => {})
   vi.stubGlobal('createImageBitmap', async (url: string) => ({ width: 352, height: 87, url, close }))
-  const sprites = new Sprites('/game', avatar, refresh)
+  const sprites = new Sprites('/game', { appearanceId: 'lucid_02' }, refresh)
   const ctx = context()
   const draw = (dir: number) => sprites.draw(ctx, 'lucid', sample('lucid', 'idle', 360), { x: 103.4, y: 252 }, dir, 3)
   expect(draw(-1)).toBe(false)
@@ -162,15 +164,22 @@ it('uses one frame and pivot for ordered layers, skips missing hair, mirrors aro
   expect(ctx.translate).toHaveBeenCalledWith(100, 252)
   expect(ctx.scale).toHaveBeenCalledWith(-1, 1)
   expect(ctx.restore).toHaveBeenCalledOnce()
-  expect(ctx.drawImage).toHaveBeenCalledTimes(3)
-  for (const [i, file] of ['body', 'eyes', 'dress'].entries()) {
-    expect(ctx.drawImage).toHaveBeenNthCalledWith(i + 1,
-      expect.objectContaining({ url: '/game/lucid/idle/' + file + '.png' }), 176, 0, 88, 87, -44, -82, 88, 87)
-  }
+  expect(ctx.drawImage).toHaveBeenCalledTimes(1)
+  expect(ctx.drawImage).toHaveBeenCalledWith(
+    expect.objectContaining({ url: '/game/lucid/lucid_02/idle/body.png' }),
+    176,
+    0,
+    88,
+    87,
+    -44,
+    -82,
+    88,
+    87,
+  )
   draw(1)
   expect(ctx.scale).toHaveBeenCalledOnce()
   sprites.destroy()
-  expect(close).toHaveBeenCalledTimes(3)
+  expect(close).toHaveBeenCalledTimes(1)
 })
 
 it('closes a decoded bitmap arriving after destroy without redrawing', async () => {
@@ -197,7 +206,7 @@ it('closes a decoded bitmap arriving after destroy without redrawing', async () 
   expect(refresh).not.toHaveBeenCalled()
 })
 
-it.each([true, false])('drawAvatarPortrait · 대기 첫 프레임 레이어 또는 단색 실루엣, 시트 존재 %s', async available => {
+it.each([true, false])('drawAvatarPortrait · 대기 첫 프레임 또는 단색 실루엣, 시트 존재 %s', async available => {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 48
   const ctx = { clearRect: vi.fn(), drawImage: vi.fn(), fillRect: vi.fn(), imageSmoothingEnabled: true }
@@ -206,19 +215,31 @@ it.each([true, false])('drawAvatarPortrait · 대기 첫 프레임 레이어 또
   const close = vi.fn()
   vi.stubGlobal('fetch', async (url: string) => ({
     ok: available, status: available ? 200 : 404, blob: async () => url,
-    json: async () => ({ frameCount: 4, frameWidth: 88, frameHeight: 87, pivot: { x: 44, y: 82 },
-      targetHeight: 72, layers: { body: { file: 'body.png' }, eyes_black: { file: 'eyes.png' },
-        hair_bob_black: { file: 'hair.png' }, onepiece_white: { file: 'dress.png' } } }),
+    json: async () => ({
+      frameCount: 4,
+      frameWidth: 88,
+      frameHeight: 87,
+      pivot: { x: 44, y: 82 },
+      targetHeight: 72,
+      layers: { body: { file: 'body.png' } },
+    }),
   }))
   vi.stubGlobal('createImageBitmap', async (url: string) => ({ width: 352, height: 87, url, close }))
   await drawAvatarPortrait(canvas, avatar, '/assets/game/')
   if (available) {
     expect(ctx.imageSmoothingEnabled).toBe(false)
-    for (const [i, file] of ['body', 'eyes', 'dress', 'hair'].entries()) {
-      expect(ctx.drawImage).toHaveBeenNthCalledWith(i + 1,
-        expect.objectContaining({ url: '/assets/game/lucid/idle/' + file + '.png' }), 23, 3, 43, 43, 0, 0, 48, 48)
-    }
-    expect(close).toHaveBeenCalledTimes(4)
+    expect(ctx.drawImage).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ url: '/assets/game/lucid/lucid_01/idle/body.png' }),
+      23,
+      3,
+      43,
+      43,
+      0,
+      0,
+      48,
+      48,
+    )
+    expect(close).toHaveBeenCalledTimes(1)
   } else {
     expect(ctx.fillRect).toHaveBeenCalled()
     expect(ctx.drawImage).not.toHaveBeenCalled()

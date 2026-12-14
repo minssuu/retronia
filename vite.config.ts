@@ -21,21 +21,22 @@ export function getAssetContentType(filePath: string): string {
 }
 
 /**
- * 요청 URL 경로를 `assets/game` 내부 파일 경로로 안전하게 변환합니다.
+ * 요청 URL 경로를 `assets/<subDir>` 내부 파일 경로로 안전하게 변환합니다.
  * 상위 디렉터리 탈출(`..`)이나 `.gitkeep` 접근은 null로 차단합니다.
  */
-export function resolveGameAssetPath(
+export function resolveStaticAssetPath(
   urlPath: string,
   baseUrl: string,
-  assetsGameRoot: string,
+  subDir: 'game' | 'ui',
+  assetsRoot: string,
 ): string | null {
   const cleanUrl = urlPath.split('?')[0]?.split('#')[0] ?? '';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const prefix = `${normalizedBase}assets/game/`;
+  const prefix = `${normalizedBase}assets/${subDir}/`;
 
   if (!cleanUrl.startsWith(prefix)) return null;
 
-  let relEncoded = cleanUrl.slice(prefix.length);
+  const relEncoded = cleanUrl.slice(prefix.length);
   if (!relEncoded) return null;
 
   let relPath: string;
@@ -47,7 +48,7 @@ export function resolveGameAssetPath(
 
   if (path.basename(relPath) === '.gitkeep') return null;
 
-  const rootResolved = path.resolve(assetsGameRoot);
+  const rootResolved = path.resolve(assetsRoot);
   const targetResolved = path.resolve(rootResolved, relPath);
   const relative = path.relative(rootResolved, targetResolved);
 
@@ -56,6 +57,17 @@ export function resolveGameAssetPath(
   }
 
   return targetResolved;
+}
+
+/**
+ * 요청 URL 경로를 `assets/game` 내부 파일 경로로 안전하게 변환합니다.
+ */
+export function resolveGameAssetPath(
+  urlPath: string,
+  baseUrl: string,
+  assetsGameRoot: string,
+): string | null {
+  return resolveStaticAssetPath(urlPath, baseUrl, 'game', assetsGameRoot);
 }
 
 /**
@@ -104,7 +116,10 @@ function copyPrototypeToDist(): Plugin {
 function serveAndCopyGameAssets(): Plugin {
   let resolvedBase = '/';
   let outDir = 'dist';
-  const assetsGameDir = path.resolve(__dirname, 'assets', 'game');
+  const assetDirs: Array<{ subDir: 'game' | 'ui'; srcDir: string }> = [
+    { subDir: 'game', srcDir: path.resolve(__dirname, 'assets', 'game') },
+    { subDir: 'ui', srcDir: path.resolve(__dirname, 'assets', 'ui') },
+  ];
 
   return {
     name: 'retronia-game-assets',
@@ -118,8 +133,15 @@ function serveAndCopyGameAssets(): Plugin {
           next();
           return;
         }
-        const filePath = resolveGameAssetPath(req.url, resolvedBase, assetsGameDir);
-        if (!filePath || !fs.existsSync(filePath)) {
+        let filePath: string | null = null;
+        for (const { subDir, srcDir } of assetDirs) {
+          const candidate = resolveStaticAssetPath(req.url, resolvedBase, subDir, srcDir);
+          if (candidate && fs.existsSync(candidate)) {
+            filePath = candidate;
+            break;
+          }
+        }
+        if (!filePath) {
           next();
           return;
         }
@@ -148,8 +170,10 @@ function serveAndCopyGameAssets(): Plugin {
       });
     },
     closeBundle() {
-      const destDir = path.resolve(__dirname, outDir, 'assets', 'game');
-      copyGameAssets(assetsGameDir, destDir);
+      for (const { subDir, srcDir } of assetDirs) {
+        const destDir = path.resolve(__dirname, outDir, 'assets', subDir);
+        copyGameAssets(srcDir, destDir);
+      }
     },
   };
 }

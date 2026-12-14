@@ -7,6 +7,7 @@ import {
   copyGameAssets,
   getAssetContentType,
   resolveGameAssetPath,
+  resolveStaticAssetPath,
 } from '../../../vite.config';
 
 describe('game assets dev serving & dist copy', () => {
@@ -83,5 +84,13 @@ describe('game assets dev serving & dist copy', () => {
     expect(getAssetContentType('sheet.json')).toBe('application/json; charset=utf-8');
     expect(getAssetContentType('body.png')).toBe('image/png');
     expect(getAssetContentType('bg.webp')).toBe('image/webp');
+
+    const uiRoot = path.resolve('assets', 'ui');
+    expect(
+      resolveStaticAssetPath('/assets/ui/appearance/lucid_01_standing.png', '/', 'ui', uiRoot),
+    ).toBe(path.join(uiRoot, 'appearance', 'lucid_01_standing.png'));
+    expect(
+      resolveStaticAssetPath('/assets/ui/../raw/secret.png', '/', 'ui', uiRoot),
+    ).toBeNull();
   });
 });

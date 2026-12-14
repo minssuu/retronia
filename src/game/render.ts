@@ -1,22 +1,12 @@
-import type { AvatarLoadout, AvatarSlot } from '../shared/game-interface'
+import type { AvatarLoadout } from '../shared/game-interface'
 import { body, type Box } from './cube'
 import type { World } from './world'
 import { cubePose, logPose, lucidPose } from './animation'
-import { layers, Sprites } from './sprites'
+import { Sprites } from './sprites'
 import { Background } from './background'
-
-export { layers }
-
-// 임시 레이어 표시용 띠. 모든 좌표는 발 중앙 기준.
-const bands: Record<AvatarSlot, [number, number, string]> = {
-  eyes: [17, 3, '#122334'], bottom: [46, 17, '#564293'], top: [28, 18, '#977efa'],
-  onepiece: [28, 35, '#977efa'], shoes: [64, 8, '#204477'], hair: [4, 9, '#ddd'],
-  headAccessory: [0, 4, '#ffe081'], handProp: [40, 4, '#fff'],
-}
 
 export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: AvatarLoadout, base: string) {
   const { lucid, companionFollow, view } = world.data
-  const parts = layers(avatar)
   const canvas = ctx.canvas
   const sprites = new Sprites(base, avatar, draw)
   const background = new Background(base, world.stage?.data.background, draw)
@@ -118,11 +108,6 @@ export function renderer(ctx: CanvasRenderingContext2D, world: World, avatar: Av
     if (world.debugBoxes) {
       ctx.fillStyle = '#143c6c88'
       ctx.fillRect(-w / 2, -lucid.hitbox.height, w, lucid.hitbox.height)
-    }
-    for (const slot of parts) {
-      const [offset, height, color] = bands[slot]
-      ctx.fillStyle = color
-      ctx.fillRect(-Math.floor(w / 2), -h + Math.round(offset * h / 72), w, Math.round(height * h / 72))
     }
   }
   return {

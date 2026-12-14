@@ -46,6 +46,16 @@ export const authService: AuthService = defaultServices.auth;
 export const saveService: SaveService = defaultServices.save;
 
 export {
+  DEFAULT_APPEARANCE_ID,
+  getAllAppearances,
+  getAppearanceById,
+  getAppearanceFaceUrl,
+  getAppearanceStandingUrl,
+  isValidAppearanceId,
+  normalizeAppearanceId,
+  type AppearanceDefinition,
+} from './appearances';
+export {
   FakeAuthService,
   MIN_PASSWORD_LENGTH,
   parseRecoveryFromHash,

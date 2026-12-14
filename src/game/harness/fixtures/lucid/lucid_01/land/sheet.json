@@ -1,0 +1,26 @@
+{
+  "character": "lucid",
+  "action": "land",
+  "frameCount": 1,
+  "frameWidth": 96,
+  "frameHeight": 95,
+  "pivot": {
+    "x": 48,
+    "y": 89
+  },
+  "scale": 0.18181818181818182,
+  "targetHeight": 72,
+  "cellSize": 512,
+  "tolerance": 24,
+  "previewLayers": [
+    "body",
+    "eyes_black",
+    "onepiece_white",
+    "hair_bob_black"
+  ],
+  "layers": {
+    "body": {
+      "file": "body.png"
+    }
+  }
+}

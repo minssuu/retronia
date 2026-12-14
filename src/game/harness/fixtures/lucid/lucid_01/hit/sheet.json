@@ -1,0 +1,26 @@
+{
+  "character": "lucid",
+  "action": "hit",
+  "frameCount": 2,
+  "frameWidth": 92,
+  "frameHeight": 91,
+  "pivot": {
+    "x": 46,
+    "y": 86
+  },
+  "scale": 0.17391304347826086,
+  "targetHeight": 72,
+  "cellSize": 512,
+  "tolerance": 24,
+  "previewLayers": [
+    "body",
+    "eyes_black",
+    "onepiece_white",
+    "hair_bob_black"
+  ],
+  "layers": {
+    "body": {
+      "file": "body.png"
+    }
+  }
+}

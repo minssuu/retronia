@@ -9,8 +9,7 @@ import { mount } from './index'
 
 const options: GameStartOptions = {
   stageId: 'test', assetBaseUrl: '', companions: ['log'], data: { testValues, combat },
-  avatar: { eyes: null, top: null, bottom: null, onepiece: null, hair: null,
-    shoes: null, handProp: null, headAccessory: null },
+  avatar: { appearanceId: 'lucid_01' },
 }
 const stage = document.createElement('div')
 const transform = vi.fn()

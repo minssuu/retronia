@@ -1,12 +1,7 @@
 import { characters } from '../../docs/05_assets/animations.json'
-import type { AvatarLoadout, AvatarSlot } from '../shared/game-interface'
+import type { AvatarLoadout } from '../shared/game-interface'
 import type { Actor, Pose } from './animation'
 import type { Point } from './cube'
-
-export function layers(avatar: AvatarLoadout) {
-  return characters.lucid.layerOrder.filter((key): key is AvatarSlot =>
-    key !== 'body' && !!avatar[key as AvatarSlot] && !(avatar.onepiece && (key === 'top' || key === 'bottom')))
-}
 
 type Metadata = {
   targetHeight?: number
@@ -18,7 +13,7 @@ type Metadata = {
   pivot: Point
   layers: Record<string, { file: string }>
 }
-type Sheet = { meta: Metadata; images: ImageBitmap[] }
+type Sheet = { meta: Metadata; image: ImageBitmap }
 
 async function get(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal })
@@ -28,55 +23,51 @@ async function get(url: string, signal: AbortSignal) {
 
 export class Sprites {
   private readonly cache = new Map<string, Sheet | null>()
-  private readonly parts: string[]
+  private readonly appearanceId: string
   private readonly controller = new AbortController()
 
   constructor(private readonly base: string, avatar: AvatarLoadout, private readonly refresh: () => void) {
-    this.parts = layers(avatar).map(slot => avatar[slot]!)
+    this.appearanceId = avatar.appearanceId || 'lucid_01'
   }
 
-  private async load(key: string, count: number, layered: boolean) {
+  private async load(key: string, count: number) {
     const { signal } = this.controller
     const path = this.base.replace(/\/?$/, '/') + key + '/'
     try {
       const meta: Metadata = await (await get(path + 'sheet.json', signal)).json()
       const { frameWidth, frameHeight, pivot, frameCount } = meta
+      const file = meta.layers?.body?.file
       if (![frameWidth, frameHeight, pivot.x, pivot.y].every(Number.isInteger)
-        || frameCount !== count || frameWidth <= 0 || frameHeight <= 0 || !meta.layers.body)
+        || frameCount !== count || frameWidth <= 0 || frameHeight <= 0 || !file)
         throw new Error('시트 규격 불일치')
-      const ids = layered ? ['body', ...this.parts] : ['body']
-      const loaded = await Promise.all(ids.map(async id => {
-        const file = meta.layers[id]?.file
-        if (!file) return
-        try {
-          const response = await get(path + encodeURIComponent(file), signal)
-          const bitmap = await createImageBitmap(await response.blob())
-          if (bitmap.width === frameWidth * frameCount && bitmap.height === frameHeight) return bitmap
-          bitmap.close()
-          throw new Error('PNG 크기 불일치')
-        } catch (error) {
-          if (!signal.aborted) console.debug('시트 레이어 생략', path, id, error)
-        }
-      }))
-      const images = loaded.filter((image): image is ImageBitmap => !!image)
-      if (signal.aborted || !loaded[0]) {
-        for (const image of images) image.close()
+      const response = await get(path + encodeURIComponent(file), signal)
+      const bitmap = await createImageBitmap(await response.blob())
+      if (bitmap.width !== frameWidth * frameCount || bitmap.height !== frameHeight) {
+        bitmap.close()
+        throw new Error('PNG 크기 불일치')
+      }
+      if (signal.aborted) {
+        bitmap.close()
         return
       }
-      this.cache.set(key, { images, meta })
+      this.cache.set(key, { image: bitmap, meta })
       this.refresh()
     } catch (error) {
       if (!signal.aborted) console.debug('도형으로 표시', path, error)
     }
   }
 
+  private sheetKey(actor: Actor, source: string) {
+    return actor === 'lucid' ? `lucid/${this.appearanceId}/${source}` : `${actor}/${source}`
+  }
+
   draw(ctx: CanvasRenderingContext2D, actor: Actor, pose: Pose, p: Point, facing: number, camera: number, cameraY = 0) {
     if (!this.base || this.controller.signal.aborted) return false
-    const key = actor + '/' + pose.source
+    const key = this.sheetKey(actor, pose.source)
     if (!this.cache.has(key)) {
       // null covers pending and unavailable sheets. Retry on the next game instance.
       this.cache.set(key, null)
-      void this.load(key, pose.count, actor === 'lucid')
+      void this.load(key, pose.count)
     }
     const sheet = this.cache.get(key)
     if (!sheet) return false
@@ -90,23 +81,22 @@ export class Sprites {
       ctx.imageSmoothingEnabled = true
       ctx.imageSmoothingQuality = 'high'
     }
-    for (const image of sheet.images) {
-      ctx.drawImage(image, pose.frame * width, 0, width, height, -pivot.x, -pivot.y, width, height)
-    }
+    ctx.drawImage(sheet.image, pose.frame * width, 0, width, height, -pivot.x, -pivot.y, width, height)
     ctx.restore()
     return true
   }
 
   async idle() {
     if (!this.base) return
-    await this.load('lucid/idle', characters.lucid.actions.idle.frames, true)
-    return this.cache.get('lucid/idle')
+    const key = this.sheetKey('lucid', 'idle')
+    await this.load(key, characters.lucid.actions.idle.frames)
+    return this.cache.get(key)
   }
 
   destroy() {
     this.controller.abort()
     for (const sheet of this.cache.values()) {
-      for (const image of sheet?.images ?? []) image.close()
+      sheet?.image.close()
     }
     this.cache.clear()
   }
@@ -139,7 +129,7 @@ export async function drawAvatarPortrait(canvas: HTMLCanvasElement, avatar: Avat
     const top = Math.max(0, Math.min(frameHeight - side, pivot.y - height - Math.round(height * 0.1)))
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.imageSmoothingEnabled = (sheet.meta.resolution ?? 1) > 1
-    for (const image of sheet.images) ctx.drawImage(image, left, top, side, side, x, y, size, size)
+    ctx.drawImage(sheet.image, left, top, side, side, x, y, size, size)
   } finally {
     sprites.destroy()
     if (portraits.get(canvas) === sprites) portraits.delete(canvas)

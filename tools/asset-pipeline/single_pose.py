@@ -192,7 +192,7 @@ def main():
             sheet = Image.new("RGBA", (size[0] * len(tiles), size[1]))
             for i, tile in enumerate(tiles):
                 sheet.paste(tile, (i * size[0], 0))
-            folder = OUT / character / action
+            folder = (OUT / "lucid" / "lucid_01" / action) if character == "lucid" else (OUT / character / action)
             folder.mkdir(parents=True, exist_ok=True)
             sheet.save(folder / "body.png", optimize=True)
             meta = dict(frameWidth=size[0], frameHeight=size[1], frameCount=len(tiles), pivot=dict(x=pivot[0], y=pivot[1]),
