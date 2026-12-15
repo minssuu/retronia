@@ -1356,40 +1356,94 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(var(--safe-top) + 12px) 14px 10px;
+  padding: calc(var(--safe-top) + 12px) 12px 10px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(6, 8, 24, 0.78) 0%, rgba(6, 8, 24, 0) 100%);
+  background: linear-gradient(180deg, rgba(6, 8, 24, 0.82) 0%, rgba(6, 8, 24, 0) 100%);
+}
+
+.rt-field__zone-switcher {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.rt-field__zone-arrow {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--rt-accent-cyan);
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.58);
+}
+
+.rt-field__zone-arrow:disabled {
+  opacity: 0.34;
+  color: var(--rt-text-muted);
+  box-shadow: inset 0 0 0 1px rgba(148, 162, 194, 0.32);
+  cursor: default;
 }
 
 .rt-field__zone-badge {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 11px;
   font-size: 13px;
   font-weight: 900;
   letter-spacing: -0.01em;
+  white-space: nowrap;
   color: var(--rt-text-primary);
-  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.62);
+}
+
+.rt-field__zone-badge--locked {
+  box-shadow: inset 0 0 0 1px rgba(148, 162, 194, 0.52);
+  color: rgba(214, 224, 245, 0.88);
 }
 
 .rt-field__zone-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
+  flex: none;
   background: var(--rt-accent-cyan);
   box-shadow: 0 0 8px rgba(61, 242, 255, 0.9);
+}
+
+.rt-field__zone-dot--locked {
+  background: rgba(148, 162, 194, 0.8);
+  box-shadow: none;
+}
+
+.rt-field__zone-caret {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--rt-accent-cyan);
+  opacity: 0.85;
 }
 
 .rt-field__progress-badge {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  padding: 8px 10px;
+  min-height: 34px;
+  padding: 6px 10px;
   font-size: 9px;
   line-height: 1;
+  flex: none;
   color: var(--rt-accent-yellow);
   box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.6);
+}
+
+.rt-field__progress-badge--locked {
+  color: rgba(184, 194, 218, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(148, 162, 194, 0.45);
 }
 
 .rt-field__scroll {
@@ -1751,6 +1805,88 @@
 .rt-field-sheet__state--cleared {
   background: #ffd23f;
   color: #050816;
+}
+
+.rt-field-sheet__state--wip {
+  background: rgba(18, 22, 54, 0.92);
+  color: #c8b6ff;
+  box-shadow: inset 0 0 0 1px rgba(138, 107, 255, 0.85);
+}
+
+.rt-field-sheet__wip-box {
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  box-shadow: inset 0 0 0 1px rgba(138, 107, 255, 0.55);
+}
+
+.rt-field-sheet__wip-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #d6c8ff;
+}
+
+.rt-field-sheet__wip-copy {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--rt-text-secondary);
+}
+
+/* 구역 선택 시트 */
+.rt-field-zone-list {
+  display: grid;
+  gap: 10px;
+}
+
+.rt-field-zone-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--rt-text-primary);
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.36);
+}
+
+.rt-field-zone-item--active {
+  box-shadow: inset 0 0 0 2px rgba(61, 242, 255, 0.85);
+  background: rgba(20, 32, 74, 0.9);
+}
+
+.rt-field-zone-item--locked {
+  opacity: 0.76;
+  box-shadow: inset 0 0 0 1px rgba(148, 162, 194, 0.4);
+}
+
+.rt-field-zone-item__main {
+  display: grid;
+  gap: 4px;
+}
+
+.rt-field-zone-item__title {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.rt-field-zone-item__sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--rt-text-secondary);
+}
+
+.rt-field-zone-item__count {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--rt-accent-yellow);
+  flex: none;
+}
+
+.rt-field-zone-item--locked .rt-field-zone-item__count {
+  color: rgba(184, 194, 218, 0.8);
 }
 
 .rt-field-sheet__meta {

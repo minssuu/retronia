@@ -1,16 +1,56 @@
 {
   "version": "0.1.0",
   "spec": "docs/03_ui/STAGE_MAP.md",
+  "zoneId": "zone_2",
+  "chapter": 2,
+  "title": "2구역 · 크랙의 구역",
+  "requiresClearedStage": "stage_1_5",
+  "lockedToast": "1구역을 먼저 클리어해 주세요",
   "image": "assets/ui/map/zone2_map.png",
   "imageSize": [1152, 2048],
-  "note": "좌표는 원본 px, 노드 중심. Claude 초안이며 웹앱 담당이 화면에서 보고 ±20px 안에서 다듬어도 됨. 2구역은 거점(base) 없음, 2-1 앞 텔레포트 패드가 도착 지점. path는 그림 속 철골 다리·계단을 따라가는 경유점.",
+  "note": "좌표는 원본 px, 노드 중심. Claude 초안에서 2-1(0,-16), 2-3(+12,-16), 2-5(-12,-14)를 지형 공터 중심으로 ±20px 내 보정. 2구역은 거점(base) 없음, 2-1 앞 텔레포트 패드가 도착 지점. path는 그림 속 철골 다리·계단을 따라가는 경유점.",
   "base": null,
   "nodes": [
-    { "stageId": "stage_2_1", "x": 560, "y": 1880 },
-    { "stageId": "stage_2_2", "x": 800, "y": 1360 },
-    { "stageId": "stage_2_3", "x": 380, "y": 1190 },
-    { "stageId": "stage_2_4", "x": 800, "y": 930 },
-    { "stageId": "stage_2_5", "x": 560, "y": 650 }
+    {
+      "stageId": "stage_2_1",
+      "shortLabel": "2-1",
+      "title": "2-1 네온 광장",
+      "background": "crack_neon_plaza",
+      "x": 560,
+      "y": 1864
+    },
+    {
+      "stageId": "stage_2_2",
+      "shortLabel": "2-2",
+      "title": "2-2 고가 철골 다리",
+      "background": "crack_skyway",
+      "x": 800,
+      "y": 1360
+    },
+    {
+      "stageId": "stage_2_3",
+      "shortLabel": "2-3",
+      "title": "2-3 뒷골목",
+      "background": "crack_back_alley",
+      "x": 392,
+      "y": 1174
+    },
+    {
+      "stageId": "stage_2_4",
+      "shortLabel": "2-4",
+      "title": "2-4 크랙의 아지트",
+      "background": "crack_hideout",
+      "x": 800,
+      "y": 930
+    },
+    {
+      "stageId": "stage_2_5",
+      "shortLabel": "2-5",
+      "title": "2-5 서버 코어",
+      "background": "crack_server_core",
+      "x": 548,
+      "y": 636
+    }
   ],
   "paths": [
     { "from": "stage_2_1", "to": "stage_2_2", "via": [[460, 1700], [440, 1560], [640, 1450]] },
