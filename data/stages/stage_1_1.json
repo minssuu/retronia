@@ -6,7 +6,7 @@
   "title": "1-1 무너지는 외벽",
   "length": 2240,
   "playerStartX": 45,
-  "background": "log_snow_cliffs",
+  "background": "log_castle_approach",
   "tutorialProtection": {
     "minHp": 1
   },
@@ -277,6 +277,6 @@
     "target": "ultimate",
     "text": "필살기 준비 완료!"
   },
-  "map": "log_snow_cliffs",
+  "map": "log_castle_approach",
   "mapTiles": 2
 }

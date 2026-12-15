@@ -110,6 +110,7 @@ export function getNextAdventureStage(clearedStages: readonly string[]): StageDe
     title: '1-1 무너지는 외벽',
     background: null,
     length: 0,
+    waveEnemyCounts: [1, 2, 3, 4],
     rewards: { currency: 30, ap: 1, affection: {}, itemIds: [] },
     joinedCompanions: [],
     raw: { stageId: DEFAULT_STAGE_ID, title: '1-1 무너지는 외벽' },

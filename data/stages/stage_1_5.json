@@ -219,7 +219,7 @@
     }
   },
   "rewards": {
-    "currency": 50,
+    "currency": 55,
     "ap": 1,
     "affection": {
       "log": 3

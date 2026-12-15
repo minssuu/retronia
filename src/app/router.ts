@@ -7,6 +7,7 @@ export const APP_ROUTES = [
   '/prologue',
   '/home',
   '/story',
+  '/field',
   '/battle',
   '/wardrobe',
 ] as const;

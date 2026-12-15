@@ -229,7 +229,7 @@ it('S1 · 시작 HUD 잠금 6종, 첫 대화와 이동 안내', async () => {
     stageProgress: level.playerStartX / level.length,
   }))
   expect(c.requests[0]?.scriptId).toBe('s11_intro')
-  expect(translate).toHaveBeenLastCalledWith(level.playerStartX, 169)
+  expect(translate).toHaveBeenLastCalledWith(level.playerStartX, 149)
   c.done()
   expect(c.hint).toHaveBeenLastCalledWith(expect.objectContaining({ hintId: 'h_move', show: true }))
   c.game.input({ kind: 'axis', x: 1, y: 0 })
@@ -323,7 +323,7 @@ it('스테이지 오른쪽 끝에서 카메라의 오른쪽 경계가 length를 
   })
   await Promise.resolve()
   game.resize(390, 244, 2)
-  expect(translate).toHaveBeenLastCalledWith(340, 169)
+  expect(translate).toHaveBeenLastCalledWith(340, 149)
   game.destroy()
 })
 

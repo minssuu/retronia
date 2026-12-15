@@ -1,9 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import combat from '../../data/combat.json'
 import data from '../../data/test-values.json'
-import stage11 from '../../data/stages/stage_1_1.json'
+import stage12 from '../../data/stages/stage_1_2.json'
 import stage15 from '../../data/stages/stage_1_5.json'
-import stage17 from '../../data/stages/stage_1_7.json'
 import { logPose, lucidPose } from './animation'
 import { Background } from './background'
 import { loadMap } from './map'
@@ -12,13 +11,13 @@ import { World } from './world'
 
 afterEach(() => vi.unstubAllGlobals())
 
-function stageWorld(source: typeof stage11 | typeof stage15 | typeof stage17 = stage11) {
+function stageWorld(source: typeof stage12 | typeof stage15 = stage12) {
   const stage = new Stage({ ...source, triggers: [], initialUnlocked: ['jump', 'dash', 'attack', 'skill1', 'skill2', 'skill3', 'buff'] })
   return new World(data, combat, 'log', stage)
 }
 
 it('M1 · 1-1 시작 시 spawn (45, 409) solid 바닥에 선다', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   expect(w.x).toBe(45)
   expect(Math.round(w.y)).toBe(409)
   expect(w.y).toBeCloseTo(408.75)
@@ -29,7 +28,7 @@ it('M1 · 1-1 시작 시 spawn (45, 409) solid 바닥에 선다', () => {
 })
 
 it('M2 · 눈 절벽 사다리 x=472.5 아래에서 스틱 위로 올라가 y=256.5 발판에 서고 로그도 climb로 따라온다', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   w.x = 472
   w.input({ kind: 'axis', x: 0, y: -1 })
   w.advance(200)
@@ -45,7 +44,7 @@ it('M2 · 눈 절벽 사다리 x=472.5 아래에서 스틱 위로 올라가 y=25
 })
 
 it('M3 · 가운데 발판(y=256.5)에서 아래+점프 시 바닥 409로 떨어지고, solid 바닥에서는 반응 없음', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   w.x = 550
   w.y = 256.5
   w.advance(10)
@@ -74,7 +73,7 @@ it('M4 · 두 번째 장(홀수, 좌우 뒤집힘) 가운데 발판 좌표가 �
 })
 
 it('M5 · 윗층 큐브는 발판 끝에서 떨어지지 않으며, 다른 층이면 추격 대신 절반 속도로 순찰한다', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   // 윗층 발판 [393.75 .. 723.75], y=256.5
   const cube = w.spawn(710, 256.5)
   expect(cube.y).toBeCloseTo(256.5)
@@ -101,7 +100,7 @@ it('M5 · 윗층 큐브는 발판 끝에서 떨어지지 않으며, 다른 층�
 })
 
 it('M6 · 세로 카메라: 바닥에서 y=240, 맨 위층(y≈191)에서 약 42, 24px 데드존 유지', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   expect(w.camera.top).toBe(240)
   // 맨 위층(y=191.25) 발판 [810..1429.5] 위로 이동
   w.x = 900
@@ -117,7 +116,7 @@ it('M6 · 세로 카메라: 바닥에서 y=240, 맨 위층(y≈191)에서 약 42
 })
 
 it('사다리 위에서 스틱 아래로 내려가기, 밧줄 공중 끝 정지, 매달린 채 점프·대시·지휘 규칙', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   // 위 발판(y=256.5)에서 사다리(x=472.5) 위 스틱 아래 → 내려가며 매달림
   w.x = 472.5
   w.y = 256.5
@@ -151,7 +150,7 @@ it('사다리 위에서 스틱 아래로 내려가기, 밧줄 공중 끝 정지,
   expect(w.vy).toBeLessThan(0)
 
   // 밧줄(x=267.75, top=196.5, bottom=296.25, 공중 끝): 85px/s, 아래 끝에서 멈춤
-  const w2 = stageWorld(stage11)
+  const w2 = stageWorld(stage12)
   w2.x = 267.75
   w2.y = 240
   w2.input({ kind: 'axis', x: 0, y: -1 })
@@ -167,7 +166,7 @@ it('사다리 위에서 스틱 아래로 내려가기, 밧줄 공중 끝 정지,
 })
 
 it('한 방향 발판은 아래에서 통과해 올라가고 가장자리에서 걸어 나가면 떨어진다', () => {
-  const w = stageWorld(stage11)
+  const w = stageWorld(stage12)
   // x=200에서 바닥(408.75) 위 바로 위 발판은 y=352.5 (470*0.75), 차이 56.25px < 점프 높이 ~71px
   w.x = 200
   w.input({ kind: 'button', button: 'jump', phase: 'press' })

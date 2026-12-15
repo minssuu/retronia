@@ -12,8 +12,8 @@ import {
   resolveStageCompanions,
 } from './index';
 
-describe('Stage catalog, unlock rules, and stage 1-2 ~ 1-7 rewards', () => {
-  it('loads stages 1-1 through 1-7 in order with titles, backgrounds, and base rewards', () => {
+describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
+  it('loads stages 1-1 through 1-5 in order with titles, backgrounds, waves, and base rewards', () => {
     const ch1 = getStagesByChapter(1);
     expect(ch1.map((s) => s.stageId)).toEqual([
       'stage_1_1',
@@ -21,19 +21,33 @@ describe('Stage catalog, unlock rules, and stage 1-2 ~ 1-7 rewards', () => {
       'stage_1_3',
       'stage_1_4',
       'stage_1_5',
-      'stage_1_6',
-      'stage_1_7',
     ]);
-    expect(getAllStages().length).toBeGreaterThanOrEqual(7);
+    expect(getAllStages()).toHaveLength(5);
+    expect(getStageById('stage_1_6')).toBeNull();
+    expect(getStageById('stage_1_7')).toBeNull();
 
-    expect(ch1.map((s) => s.rewards.currency)).toEqual([30, 35, 40, 45, 50, 55, 70]);
-    expect(getStageById('stage_1_7')?.title).toBe('1-7 로그의 성 대전당');
-    expect(getStageById('stage_1_7')?.background).toBe('log_castle_hall');
-    expect(getStageThumbnailUrl('log_castle_hall', '/')).toBe(
-      '/assets/game/backgrounds/log_castle_hall.jpg',
+    expect(ch1.map((s) => s.rewards.currency)).toEqual([30, 35, 40, 45, 55]);
+    expect(ch1.map((s) => s.waveEnemyCounts)).toEqual([
+      [1, 2, 3, 4],
+      [3, 4, 5],
+      [4, 5, 6],
+      [4, 6, 6, 7],
+      [5, 6, 7, 8],
+    ]);
+    expect(getStageById('stage_1_1')?.background).toBe('log_castle_approach');
+    expect(getStageById('stage_1_2')?.title).toBe('1-2 눈 절벽');
+    expect(getStageById('stage_1_2')?.background).toBe('log_snow_cliffs');
+    expect(getStageById('stage_1_3')?.title).toBe('1-3 오로라 절벽');
+    expect(getStageById('stage_1_3')?.background).toBe('log_aurora_cliffs');
+    expect(getStageById('stage_1_4')?.title).toBe('1-4 고목의 숲');
+    expect(getStageById('stage_1_4')?.background).toBe('log_deep_forest');
+    expect(getStageById('stage_1_5')?.title).toBe('1-5 얼어붙은 동굴');
+    expect(getStageById('stage_1_5')?.background).toBe('log_ice_cave');
+    expect(getStageThumbnailUrl('log_ice_cave', '/')).toBe(
+      '/assets/game/backgrounds/log_ice_cave.jpg',
     );
-    expect(getStageThumbnailUrl('log_castle_hall', '/retronia/')).toBe(
-      '/retronia/assets/game/backgrounds/log_castle_hall.jpg',
+    expect(getStageThumbnailUrl('log_ice_cave', '/retronia/')).toBe(
+      '/retronia/assets/game/backgrounds/log_ice_cave.jpg',
     );
   });
 
@@ -41,39 +55,34 @@ describe('Stage catalog, unlock rules, and stage 1-2 ~ 1-7 rewards', () => {
     // Initially only 1-1 is open
     expect(isStageUnlocked('stage_1_1', [])).toBe(true);
     expect(isStageUnlocked('stage_1_2', [])).toBe(false);
-    expect(isStageUnlocked('stage_1_7', [])).toBe(false);
+    expect(isStageUnlocked('stage_1_5', [])).toBe(false);
+    expect(isStageUnlocked('stage_1_6', ['stage_1_1', 'stage_1_5'])).toBe(false);
+    expect(isStageUnlocked('stage_1_7', ['stage_1_1', 'stage_1_6'])).toBe(false);
 
     // Clearing 1-1 opens 1-2 but not 1-3
     expect(isStageUnlocked('stage_1_2', ['stage_1_1'])).toBe(true);
     expect(isStageUnlocked('stage_1_3', ['stage_1_1'])).toBe(false);
 
-    // Without 1-1 cleared, 1-7 stays locked even if 1-6 is somehow listed
-    expect(isStageUnlocked('stage_1_7', ['stage_1_6'])).toBe(false);
+    // Without 1-1 cleared, 1-5 stays locked even if 1-4 is somehow listed
+    expect(isStageUnlocked('stage_1_5', ['stage_1_4'])).toBe(false);
 
-    // Clearing 1-1 ~ 1-6 opens 1-7
-    const clearedUpTo6 = [
-      'stage_1_1',
-      'stage_1_2',
-      'stage_1_3',
-      'stage_1_4',
-      'stage_1_5',
-      'stage_1_6',
-    ];
-    expect(isStageUnlocked('stage_1_7', clearedUpTo6)).toBe(true);
-    expect(getNextStage('stage_1_6')?.stageId).toBe('stage_1_7');
-    expect(getNextStage('stage_1_7')).toBeNull();
+    // Clearing 1-1 ~ 1-4 opens 1-5
+    const clearedUpTo4 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4'];
+    expect(isStageUnlocked('stage_1_5', clearedUpTo4)).toBe(true);
+    expect(getNextStage('stage_1_4')?.stageId).toBe('stage_1_5');
+    expect(getNextStage('stage_1_5')).toBeNull();
   });
 
   it('resolves companions: stage_1_1 uses log, stage_1_2+ uses save party.joined', () => {
     expect(resolveStageCompanions('stage_1_1', [])).toEqual(['log']);
     expect(resolveStageCompanions('stage_1_2', [])).toEqual([]);
     expect(resolveStageCompanions('stage_1_2', ['log'])).toEqual(['log']);
-    expect(resolveStageCompanions('stage_1_7', ['log'])).toEqual(['log']);
+    expect(resolveStageCompanions('stage_1_5', ['log'])).toEqual(['log']);
   });
 
-  it('applies first-clear full rewards and repeat-clear kill-only currency for stage 1-2 ~ 1-7', () => {
+  it('applies first-clear full rewards and repeat-clear kill-only currency for stage 1-2 ~ 1-5', () => {
     const stage12 = getStageById('stage_1_2')!;
-    const stage17 = getStageById('stage_1_7')!;
+    const stage15 = getStageById('stage_1_5')!;
 
     let save = createDefaultSaveData('2026-12-14T10:00:00.000Z');
     save = {
@@ -132,37 +141,37 @@ describe('Stage catalog, unlock rules, and stage 1-2 ~ 1-7 rewards', () => {
     expect(repeatOutcome.save.wallet.currency).toBe(70);
     expect(repeatOutcome.save.skills.ap).toBe(1);
 
-    // First clear vs repeat clear on 1-7 (base currency = 70)
-    const first17 = applyStageResultToSave(
+    // First clear vs repeat clear on 1-5 (base currency = 55)
+    const first15 = applyStageResultToSave(
       repeatOutcome.save,
       {
-        resultId: 'res_1_7_first',
-        stageId: 'stage_1_7',
+        resultId: 'res_1_5_first',
+        stageId: 'stage_1_5',
         outcome: 'clear',
         elapsedMs: 42_000,
-        rewards: { currency: 95, ap: 1, affection: { log: 3 }, itemIds: [] },
+        rewards: { currency: 80, ap: 1, affection: { log: 3 }, itemIds: [] },
         seenEventIds: [],
         joinedCompanions: [],
       },
-      stage17.rewards,
+      stage15.rewards,
       '2026-12-14T10:03:00.000Z',
     );
-    expect(first17.appliedRewards.currency).toBe(95);
-    const repeat17 = applyStageResultToSave(
-      first17.save,
+    expect(first15.appliedRewards.currency).toBe(80);
+    const repeat15 = applyStageResultToSave(
+      first15.save,
       {
-        resultId: 'res_1_7_repeat',
-        stageId: 'stage_1_7',
+        resultId: 'res_1_5_repeat',
+        stageId: 'stage_1_5',
         outcome: 'clear',
         elapsedMs: 39_000,
-        rewards: { currency: 95, ap: 1, affection: { log: 3 }, itemIds: [] },
+        rewards: { currency: 80, ap: 1, affection: { log: 3 }, itemIds: [] },
         seenEventIds: [],
         joinedCompanions: [],
       },
-      stage17.rewards,
+      stage15.rewards,
       '2026-12-14T10:04:00.000Z',
     );
-    expect(repeat17.appliedRewards.currency).toBe(25);
-    expect(repeat17.appliedRewards.ap).toBe(0);
+    expect(repeat15.appliedRewards.currency).toBe(25);
+    expect(repeat15.appliedRewards.ap).toBe(0);
   });
 });

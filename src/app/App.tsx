@@ -32,6 +32,7 @@ import { LoginScreen } from './screens/LoginScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen, StoryMapScreen } from './screens/PlaceholderScreens';
+import { FieldMapScreen } from './screens/FieldMapScreen';
 import { WardrobeScreen } from './screens/WardrobeScreen';
 import { BattleScreen } from './screens/BattleScreen';
 import { createPrototypeGame } from './prototypeGame';
@@ -414,6 +415,18 @@ export function App({
         )}
         {route === '/story' && (
           <StoryMapScreen
+            session={session}
+            saveData={saveData}
+            onNavigate={navigate}
+            onSelectStage={handleSelectStage}
+            onUpdateRealName={handleUpdateRealName}
+            onToggleFullscreen={handleToggleFullscreen}
+            onSignOut={handleSignOut}
+            isDev={isDev}
+          />
+        )}
+        {route === '/field' && (
+          <FieldMapScreen
             session={session}
             saveData={saveData}
             onNavigate={navigate}

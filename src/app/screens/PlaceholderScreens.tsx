@@ -141,7 +141,7 @@ function SettingsSheet({
   );
 }
 
-function AppBottomNavigation({
+export function AppBottomNavigation({
   activeId,
   saveData,
   onNavigate,
@@ -162,7 +162,6 @@ function AppBottomNavigation({
   onSettingsOpenChange?: (open: boolean) => void;
   isDev?: boolean;
 }) {
-  const [fieldSheetOpen, setFieldSheetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [internalSettingsOpen, setInternalSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -179,10 +178,6 @@ function AppBottomNavigation({
   ];
 
   const handleSelect = (id: string) => {
-    if (id === 'field') {
-      setFieldSheetOpen(true);
-      return;
-    }
     if (id === 'menu') {
       setMenuOpen(true);
       return;
@@ -190,6 +185,7 @@ function AppBottomNavigation({
     const routeMap: Record<string, RoutePath> = {
       home: '/home',
       story: '/story',
+      field: '/field',
       wardrobe: '/wardrobe',
     };
     const next = routeMap[id];
@@ -201,31 +197,6 @@ function AppBottomNavigation({
       <div className="rt-screen__tabbar-wrap">
         <TabBar items={items} activeId={activeId} onSelect={handleSelect} />
       </div>
-
-      <BottomSheet
-        open={fieldSheetOpen}
-        title="자유 전투 필드 (준비 중)"
-        onClose={() => setFieldSheetOpen(false)}
-      >
-        <div className="rt-card-stack">
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--rt-text-secondary)' }}>
-            자유 전투 필드는 첫 빌드 이후 단계에서 열립니다. 지금은 1-1 전투에서 조작과 패드를 바로 확인해 볼 수 있어요.
-          </p>
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={() => {
-              setFieldSheetOpen(false);
-              onNavigate('/battle');
-            }}
-          >
-            1-1 전투 셸 바로가기 (/battle)
-          </Button>
-          <Button variant="default" fullWidth onClick={() => setFieldSheetOpen(false)}>
-            닫기
-          </Button>
-        </div>
-      </BottomSheet>
 
       <BottomSheet open={menuOpen} title="화면 이동 및 메뉴" onClose={() => setMenuOpen(false)}>
         <div className="rt-card-stack">

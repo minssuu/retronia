@@ -207,20 +207,24 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(screen.getByLabelText('새 비밀번호 설정 화면')).toBeInTheDocument();
   });
 
-  it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·메뉴) and opens field sheet', async () => {
+  it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·메뉴) and opens FieldMapScreen', async () => {
     const user = userEvent.setup();
     window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
-    const noopGame = () => ({
-      start: () => {},
-      pause: () => {},
-      resume: () => {},
-      resize: () => {},
-      input: () => {},
-      dialogueDone: () => {},
-      destroy: () => {},
-      on: () => () => {},
-    });
+    const launchedStages: string[] = [];
+    const noopGame: CreateGame = (_container, options) => {
+      launchedStages.push(options.stageId);
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => {},
+        on: () => () => {},
+      };
+    };
     render(<App service={auth} saves={saves} isDev={true} createGameFn={noopGame} />);
 
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
@@ -228,16 +232,45 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(nav).toHaveTextContent(label);
     }
 
-    await user.click(screen.getByRole('button', { name: '필드' }));
-    expect(screen.getByText('자유 전투 필드 (준비 중)')).toBeInTheDocument();
+    // Clicking 필드 tab opens /field map screen (no longer "준비 중" sheet)
+    await user.click(within(nav).getByRole('button', { name: '필드' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('1구역 · 로그의 영지');
+    expect(screen.queryByText('자유 전투 필드 (준비 중)')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '1-1 전투 셸 바로가기 (/battle)' }));
+    // Tapping locked stage 1-2 shows toast and does not open sheet
+    await user.click(screen.getByTestId('field-node-stage_1_2'));
+    expect(screen.getByText('이전 스테이지를 먼저 클리어해 주세요')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Tapping castle base navigates back to /home
+    await user.click(screen.getByTestId('field-base-castle'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+
+    // Return to /field, tap open 1-1 node -> BottomSheet -> [출전] enters /battle?stage=stage_1_1
+    await user.click(
+      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
+        name: '필드',
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    await user.click(screen.getByTestId('field-node-stage_1_1'));
+    expect(screen.getByRole('dialog', { name: '1-1 무너지는 외벽' })).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('field-deploy-btn'));
     await waitFor(() => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
     });
+    expect(launchedStages).toEqual(['stage_1_1']);
   });
 
-  it('lists 1-1 ~ 1-7 with thumbnails on StoryMapScreen, enforces lock rules, and passes chosen stageId to BattleScreen', async () => {
+  it('lists 1-1 ~ 1-5 with thumbnails on StoryMapScreen, enforces lock rules, and passes chosen stageId to BattleScreen', async () => {
     const user = userEvent.setup();
     const { auth, backend, saves } = createTestServices();
     const launchedStages: string[] = [];
@@ -291,26 +324,26 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     // Old Q7 text must be removed
     expect(screen.queryByText(/첫 빌드: 1-1만 열림/)).not.toBeInTheDocument();
 
-    // All 7 stages rendered with thumbnails
+    // All 5 stages rendered with thumbnails
     const cards = screen.getAllByRole('listitem');
-    expect(cards).toHaveLength(7);
+    expect(cards).toHaveLength(5);
     expect(cards[0]).toHaveAttribute('data-stage-id', 'stage_1_1');
     expect(cards[0]).toHaveAttribute('data-stage-state', 'cleared');
     expect(cards[0]).toHaveTextContent('✓');
 
     expect(cards[1]).toHaveAttribute('data-stage-id', 'stage_1_2');
     expect(cards[1]).toHaveAttribute('data-stage-state', 'open');
-    expect(cards[1]).toHaveTextContent('1-2 오로라 절벽');
+    expect(cards[1]).toHaveTextContent('1-2 눈 절벽');
 
     expect(cards[2]).toHaveAttribute('data-stage-id', 'stage_1_3');
     expect(cards[2]).toHaveAttribute('data-stage-state', 'locked');
     expect(cards[2]).toHaveTextContent('🔒');
 
-    expect(cards[6]).toHaveAttribute('data-stage-id', 'stage_1_7');
-    expect(cards[6]).toHaveAttribute('data-stage-state', 'locked');
-    expect(cards[6]).toHaveTextContent('1-7 로그의 성 대전당');
-    const thumb7 = cards[6]!.querySelector('img') as HTMLImageElement;
-    expect(thumb7.getAttribute('src')).toMatch(/assets\/game\/backgrounds\/log_castle_hall\.jpg$/);
+    expect(cards[4]).toHaveAttribute('data-stage-id', 'stage_1_5');
+    expect(cards[4]).toHaveAttribute('data-stage-state', 'locked');
+    expect(cards[4]).toHaveTextContent('1-5 얼어붙은 동굴');
+    const thumb5 = cards[4]!.querySelector('img') as HTMLImageElement;
+    expect(thumb5.getAttribute('src')).toMatch(/assets\/game\/backgrounds\/log_ice_cave\.jpg$/);
 
     // Clicking locked 1-3 shows toast and does not enter battle
     await user.click(cards[2]!);
@@ -425,7 +458,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
 
     // Adventure CTA launches next uncleared stage (1-2)
     const adventureBtn = screen.getByTestId('home-adventure-btn');
-    expect(adventureBtn).toHaveTextContent('1-2 오로라 절벽');
+    expect(adventureBtn).toHaveTextContent('1-2 눈 절벽');
     await user.click(adventureBtn);
     await waitFor(() => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
