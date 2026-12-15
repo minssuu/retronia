@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0",
+  "spec": "docs/03_ui/STAGE_MAP.md",
+  "image": "assets/ui/map/zone2_map.png",
+  "imageSize": [1152, 2048],
+  "note": "좌표는 원본 px, 노드 중심. Claude 초안이며 웹앱 담당이 화면에서 보고 ±20px 안에서 다듬어도 됨. 2구역은 거점(base) 없음, 2-1 앞 텔레포트 패드가 도착 지점. path는 그림 속 철골 다리·계단을 따라가는 경유점.",
+  "base": null,
+  "nodes": [
+    { "stageId": "stage_2_1", "x": 560, "y": 1880 },
+    { "stageId": "stage_2_2", "x": 800, "y": 1360 },
+    { "stageId": "stage_2_3", "x": 380, "y": 1190 },
+    { "stageId": "stage_2_4", "x": 800, "y": 930 },
+    { "stageId": "stage_2_5", "x": 560, "y": 650 }
+  ],
+  "paths": [
+    { "from": "stage_2_1", "to": "stage_2_2", "via": [[460, 1700], [440, 1560], [640, 1450]] },
+    { "from": "stage_2_2", "to": "stage_2_3", "via": [[680, 1300], [520, 1220]] },
+    { "from": "stage_2_3", "to": "stage_2_4", "via": [[580, 1040], [720, 940]] },
+    { "from": "stage_2_4", "to": "stage_2_5", "via": [[740, 840], [620, 700]] }
+  ]
+}
