@@ -7,13 +7,13 @@
 - 노드·길 좌표: `data/maps/zone1_stage_map.json` (원본 px)
 
 ## 스테이지 5개 (data/stages 재구성)
-| id | 제목 | 배경 | 길이 | 웨이브 | 기본 재화 |
+| id | 제목 | 배경 | 길이(맵 타일 2장 기준) | 웨이브 | 기본 재화 |
 |---|---|---|---|---|---|
-| stage_1_1 | 1-1 무너지는 외벽 | log_castle_approach | 2600 | 1·2·3·4 (튜토리얼) | 30 |
-| stage_1_2 | 1-2 눈 절벽 | log_snow_cliffs | 2800 | 3·4·5 | 35 |
-| stage_1_3 | 1-3 오로라 절벽 | log_aurora_cliffs | 3000 | 4·5·6 | 40 |
-| stage_1_4 | 1-4 고목의 숲 | log_deep_forest | 3400 | 4·6·6·7 | 45 |
-| stage_1_5 | 1-5 얼어붙은 동굴 | log_ice_cave | 3800 | 5·6·7·8 | 55 |
+| stage_1_1 | 1-1 무너지는 외벽 | log_castle_approach | 2240 | 1·2·3·4 (튜토리얼) | 30 |
+| stage_1_2 | 1-2 눈 절벽 | log_snow_cliffs | 2240 | 3·4·5 | 35 |
+| stage_1_3 | 1-3 오로라 절벽 | log_aurora_cliffs | 2240 | 4·5·6 | 40 |
+| stage_1_4 | 1-4 고목의 숲 | log_deep_forest | 2240 | 4·6·6·7 | 45 |
+| stage_1_5 | 1-5 얼어붙은 동굴 | log_ice_cave | 2240 | 5·6·7·8 | 55 |
 - stage_1_6·stage_1_7 데이터와 테스트 기대값 삭제. log_forest_edge·log_castle_hall은 배경 파일만 남기고 스테이지에서 뺀다.
 - 해금: 1-N은 1-(N-1) 첫 클리어 시. (1-1 후 성 복귀 메인 스토리 게이트는 스토리 작성 후 별도 추가 — 지금은 넣지 않음)
 - 보상 나머지 규칙(AP 1, 로그 호감도 3, 재도전은 처치 재화만)은 기존과 같음.
