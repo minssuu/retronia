@@ -23,7 +23,7 @@ window.Image=function(...a){const im=new I(...a);list.push(im);return im};window
 header,footer,#end{display:none!important}
 html,body{height:100%;overflow:hidden;background:#060d16}
 body{display:flex!important;align-items:center;justify-content:center}
-main{width:100vw!important;box-shadow:none!important}
+main{width:max(100vw,calc(100vh*1280/660))!important;flex-shrink:0;box-shadow:none!important}
 </style>
 <script>
 const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),abs=Math.abs
