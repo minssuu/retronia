@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0",
+  "spec": "docs/03_ui/STAGE_MAP.md",
+  "image": "assets/ui/map/zone1_map.png",
+  "imageSize": [1152, 2048],
+  "note": "좌표는 원본 px, 노드 중심. Claude가 눈으로 잡은 초안이며 웹앱 담당이 화면에서 보고 ±20px 안에서 다듬어도 됨. path는 그림 속 희미한 눈길을 따라가는 경유점.",
+  "base": { "id": "castle", "title": "로그의 성", "x": 736, "y": 1843 },
+  "nodes": [
+    { "stageId": "stage_1_1", "x": 384, "y": 1338 },
+    { "stageId": "stage_1_2", "x": 896, "y": 973 },
+    { "stageId": "stage_1_3", "x": 218, "y": 755 },
+    { "stageId": "stage_1_4", "x": 870, "y": 698 },
+    { "stageId": "stage_1_5", "x": 550, "y": 474 }
+  ],
+  "paths": [
+    { "from": "castle", "to": "stage_1_1", "via": [[660, 1560], [560, 1400]] },
+    { "from": "stage_1_1", "to": "stage_1_2", "via": [[560, 1230], [700, 1100]] },
+    { "from": "stage_1_2", "to": "stage_1_3", "via": [[600, 920], [420, 830]] },
+    { "from": "stage_1_3", "to": "stage_1_4", "via": [[520, 770], [700, 720]] },
+    { "from": "stage_1_4", "to": "stage_1_5", "via": [[650, 600], [560, 540]] }
+  ]
+}
