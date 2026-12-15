@@ -465,4 +465,98 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     });
     expect(launchedStages).toEqual(['stage_1_2']);
   });
+
+  it('switches between Zone 1 and Zone 2 on FieldMapScreen, locks Zone 2 before 1-5 clear, and opens 2-1 WIP sheet after 1-5 clear', async () => {
+    const user = userEvent.setup();
+    const noopGame: CreateGame = () => ({
+      start: () => {},
+      pause: () => {},
+      resume: () => {},
+      resize: () => {},
+      input: () => {},
+      dialogueDone: () => {},
+      destroy: () => {},
+      on: () => () => {},
+    });
+
+    // 1) Before 1-5 cleared: default Zone 1 -> switch to Zone 2 -> all locked with zone-lock toast
+    const { auth: authLocked, saves: savesLocked } = createTestServices();
+    window.location.hash = '#/field';
+    const view1 = render(
+      <App service={authLocked} saves={savesLocked} isDev={true} createGameFn={noopGame} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('1구역 · 로그의 영지');
+    expect(screen.getByTestId('field-zone-prev')).toBeDisabled();
+    expect(screen.getByTestId('field-zone-next')).not.toBeDisabled();
+
+    // Switch to Zone 2 using ▶ button
+    await user.click(screen.getByTestId('field-zone-next'));
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('2구역 · 크랙의 구역');
+    expect(screen.queryByTestId('field-base-castle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('field-lucid-marker')).not.toBeInTheDocument();
+
+    // Tapping 2-1 while 1-5 is not cleared shows "1구역을 먼저 클리어해 주세요"
+    await user.click(screen.getByTestId('field-node-stage_2_1'));
+    expect(screen.getByText('1구역을 먼저 클리어해 주세요')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Tapping zone badge opens zone selector sheet and switches back to Zone 1
+    await user.click(screen.getByTestId('field-zone-badge'));
+    expect(screen.getByRole('dialog', { name: '구역 선택' })).toBeInTheDocument();
+    await user.click(screen.getByTestId('field-zone-option-zone_1'));
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('1구역 · 로그의 영지');
+
+    view1.unmount();
+
+    // 2) After 1-5 cleared: entering /field defaults to Zone 2 with 2-1 open ("준비 중" + disabled 출전)
+    const { auth: authUnlocked, backend: backendUnlocked, saves: savesUnlocked } =
+      createTestServices();
+    await backendUnlocked.upsertSave('mock_user_lucid_retronia_app', {
+      ...createDefaultSaveData(),
+      profile: { realName: '루시', prologueSeen: true },
+      story: {
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+        seenEventIds: [],
+        appliedResultIds: [],
+        endings: [],
+      },
+      party: { joined: ['log'], featuredCompanion: 'log' },
+    });
+
+    window.location.hash = '#/login';
+    render(
+      <App service={authUnlocked} saves={savesUnlocked} isDev={true} createGameFn={noopGame} />,
+    );
+    await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
+    await user.type(screen.getByLabelText('비밀번호'), 'password123');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+    const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
+    await user.click(within(nav).getByRole('button', { name: '필드' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('2구역 · 크랙의 구역');
+    expect(screen.getByTestId('field-lucid-marker')).toBeInTheDocument();
+
+    // Locked 2-2 shows standard previous-stage toast
+    await user.click(screen.getByTestId('field-node-stage_2_2'));
+    expect(screen.getByText('이전 스테이지를 먼저 클리어해 주세요')).toBeInTheDocument();
+
+    // Open 2-1 opens WIP BottomSheet with crack_neon_plaza preview and disabled [출전]
+    await user.click(screen.getByTestId('field-node-stage_2_1'));
+    const sheet = screen.getByRole('dialog', { name: '2-1 네온 광장' });
+    expect(sheet).toHaveTextContent('준비 중');
+    const thumb = sheet.querySelector('img') as HTMLImageElement;
+    expect(thumb.getAttribute('src')).toMatch(/assets\/game\/backgrounds\/crack_neon_plaza\.jpg$/);
+    expect(screen.getByTestId('field-deploy-btn')).toBeDisabled();
+  });
 });

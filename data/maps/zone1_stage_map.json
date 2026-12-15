@@ -1,6 +1,11 @@
 {
   "version": "0.1.0",
   "spec": "docs/03_ui/STAGE_MAP.md",
+  "zoneId": "zone_1",
+  "chapter": 1,
+  "title": "1구역 · 로그의 영지",
+  "requiresClearedStage": null,
+  "lockedToast": null,
   "image": "assets/ui/map/zone1_map.png",
   "imageSize": [1152, 2048],
   "note": "좌표는 원본 px, 노드 중심. Claude가 눈으로 잡은 초안이며 웹앱 담당이 화면에서 보고 ±20px 안에서 다듬어도 됨. path는 그림 속 희미한 눈길을 따라가는 경유점.",

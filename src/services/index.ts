@@ -47,9 +47,14 @@ export const saveService: SaveService = defaultServices.save;
 
 export {
   buildSmoothSvgPath,
+  getAllStageMaps,
+  getDefaultActiveZoneId,
+  getStageMapByZoneId,
   getStageMapImageUrl,
+  isZoneUnlocked,
   resolveStageMap,
   ZONE1_STAGE_MAP,
+  ZONE2_STAGE_MAP,
   type ResolvedStageMap,
   type ResolvedStageMapNode,
   type ResolvedStageMapPath,
