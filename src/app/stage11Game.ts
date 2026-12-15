@@ -1,0 +1,210 @@
+import type {
+  CreateGame,
+  GameEventMap,
+  GameEventName,
+  GameInstance,
+  HudSnapshot,
+  StageResult,
+} from '@/shared/game-interface';
+
+/**
+ * 1-1 전투 (2026-12-16): 로그 v3 연출이 들어간 1-1 본편(public/stage11, Log-Sprites/web_export.py 로 내보냄)을
+ * 게임 화면(4번 영역)에 띄운다. 패드·HUD·결과창은 웹사이트 것을 쓰고, 입력과 상태는 postMessage 로 주고받는다.
+ * 본편 쪽 테스트 UI(모션 보기·일시정지·다시 시작·키 버튼·결과창)는 내보낼 때 숨긴다.
+ */
+export const STAGE11_KILL_CURRENCY = 3;
+const COOL_TOTAL = { skill1: 6000, skill2: 4000, buff: 20000, dash: 1200 } as const;
+const BUFF_MS = 8000;
+const SP_MAX = 100;
+
+interface StateMessage {
+  hp: number;
+  sp: number;
+  buff: number;
+  dash: number;
+  cd: [number, number, number];
+  px: number;
+  cam: number;
+  W: number;
+  world: number;
+  enemies: number[];
+  bugs: Array<[number, boolean]>;
+  kills: number;
+  near: boolean;
+}
+
+interface EndMessage {
+  win: boolean;
+  kills: number;
+  purified: number;
+  hpLeft: number;
+}
+
+type Handler = (event: never) => void;
+
+export const createStage11Game: CreateGame = (container, options) => {
+  const handlers = new Map<GameEventName, Set<Handler>>();
+  const emit = <K extends GameEventName>(name: K, event: GameEventMap[K]) => {
+    for (const h of handlers.get(name) ?? []) (h as (e: GameEventMap[K]) => void)(event);
+  };
+  const iframe = document.createElement('iframe');
+  iframe.title = '전투 화면';
+  iframe.src = `${import.meta.env.BASE_URL}stage11/index.html`;
+  iframe.tabIndex = -1;
+  iframe.setAttribute('allow', 'autoplay; fullscreen');
+  Object.assign(iframe.style, { width: '100%', height: '100%', border: '0', display: 'block', pointerEvents: 'none' });
+  container.appendChild(iframe);
+
+  const startedAt = Date.now();
+  let state: 'loading' | 'ready' | 'running' | 'paused' | 'finished' | 'destroyed' = 'loading';
+  let lastHud = '';
+  let hintShown = false;
+  let sp = 0;
+
+  const post = (data: object) => {
+    try {
+      iframe.contentWindow?.postMessage({ source: 'retronia-host', ...data }, '*');
+    } catch {
+      /* 정리 중이면 무시 */
+    }
+  };
+
+  const stage = options.data.stage as
+    | { rewards?: GameEventMap['result']['rewards']; joinedCompanions?: GameEventMap['result']['joinedCompanions'] }
+    | undefined;
+
+  const ms = (s: number) => Math.max(0, Math.round(s * 1000));
+
+  const hud = (s: StateMessage) => {
+    sp = s.sp;
+    const cooldowns: HudSnapshot['cooldowns'] = {
+      jump: { remainingMs: 0, totalMs: 0 },
+      dash: { remainingMs: ms(s.dash), totalMs: COOL_TOTAL.dash },
+      attack: { remainingMs: 0, totalMs: 0 },
+      skill1: { remainingMs: ms(s.cd[0]), totalMs: COOL_TOTAL.skill1 },
+      skill2: { remainingMs: ms(s.cd[1]), totalMs: COOL_TOTAL.skill2 },
+      skill3: { remainingMs: 0, totalMs: 0 },
+      buff: { remainingMs: ms(s.cd[2]), totalMs: COOL_TOTAL.buff },
+    };
+    const buff = s.buff > 0 ? { remainingMs: ms(s.buff), totalMs: BUFF_MS } : null;
+    const snapshot: HudSnapshot = {
+      lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax: 100 },
+      companions: [],
+      cooldowns,
+      // 1-1 에는 합동기(D)가 없다.
+      disabledButtons: ['skill3'],
+      lockedButtons: [],
+      buff,
+      sp: { value: Math.round(s.sp), max: SP_MAX, ultimateReady: s.sp >= SP_MAX },
+      statusEffects: [],
+      minimap: {
+        length: Math.round(s.world),
+        lucidX: Math.round(s.px),
+        view: { left: Math.round(s.cam), right: Math.round(s.cam + s.W) },
+        companionX: null,
+        enemies: s.enemies.map(Math.round),
+        markers: s.bugs.map(([x, done]) => ({ x: Math.round(x), kind: 'gate' as const, cleared: done })),
+      },
+      currencyGained: s.kills * STAGE11_KILL_CURRENCY,
+      activeCompanion: 'log',
+      stageProgress: s.bugs.length ? s.bugs.filter(([, done]) => done).length / s.bugs.length : 0,
+    };
+    const key = JSON.stringify(snapshot);
+    if (key !== lastHud) {
+      lastHud = key;
+      emit('hud', snapshot);
+    }
+    if (s.near !== hintShown) {
+      hintShown = s.near;
+      emit('hint', { hintId: 'h_purify', target: 'attack', text: '공격 버튼을 눌러 균열을 정화하세요', show: s.near });
+    }
+  };
+
+  const finish = (end: EndMessage) => {
+    if (state === 'finished' || state === 'destroyed') return;
+    state = 'finished';
+    if (hintShown) emit('hint', { hintId: 'h_purify', target: 'attack', text: '', show: false });
+    const base = stage?.rewards ?? { currency: 0, ap: 0, affection: {}, itemIds: [] };
+    const result: StageResult = {
+      resultId: `s11_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      stageId: options.stageId,
+      outcome: end.win ? 'clear' : 'fail',
+      elapsedMs: Date.now() - startedAt,
+      seenEventIds: [],
+      joinedCompanions: end.win ? (stage?.joinedCompanions ?? []) : [],
+    };
+    if (end.win) {
+      result.rewards = {
+        currency: base.currency + end.kills * STAGE11_KILL_CURRENCY,
+        ap: base.ap,
+        affection: base.affection ?? {},
+        itemIds: base.itemIds ?? [],
+      };
+    }
+    emit('result', result);
+  };
+
+  const onMessage = (e: MessageEvent) => {
+    if (e.source !== iframe.contentWindow || state === 'destroyed') return;
+    const d = e.data as ({ source?: string; kind?: string } & Partial<StateMessage & EndMessage>) | null;
+    if (!d || d.source !== 'retronia-stage11') return;
+    if (d.kind === 'ready' && state === 'loading') {
+      state = 'ready';
+      emit('ready', { stageId: options.stageId });
+    } else if (d.kind === 'state' && state !== 'finished') {
+      hud(d as StateMessage);
+    } else if (d.kind === 'end') {
+      finish(d as EndMessage);
+    }
+  };
+  window.addEventListener('message', onMessage);
+
+  const game: GameInstance = {
+    start() {
+      if (state !== 'ready') return;
+      state = 'running';
+      post({ kind: 'start' });
+    },
+    pause(reason) {
+      if (state !== 'running') return;
+      state = 'paused';
+      post({ kind: 'pause' });
+      emit('paused', { reason });
+    },
+    resume() {
+      if (state !== 'paused') return;
+      state = 'running';
+      post({ kind: 'resume' });
+      emit('resumed', {});
+    },
+    resize() {
+      /* iframe 이 영역을 꽉 채우고, 본편이 가로 폭에 맞춰 스스로 비율을 맞춘다 */
+    },
+    input(command) {
+      if (state !== 'running') return;
+      if (command.kind === 'axis') {
+        post({ kind: 'axis', x: command.x, y: command.y });
+        return;
+      }
+      if (command.button === 'skill3') return;
+      if (command.button === 'ultimate' && command.phase === 'press' && sp < SP_MAX) return;
+      post({ kind: 'button', button: command.button, phase: command.phase });
+    },
+    dialogueDone() {
+      /* 1-1 본편에는 대화가 없다 */
+    },
+    destroy() {
+      state = 'destroyed';
+      window.removeEventListener('message', onMessage);
+      handlers.clear();
+      iframe.remove();
+    },
+    on(name, handler) {
+      const set = handlers.get(name) ?? new Set<Handler>();
+      set.add(handler as Handler);
+      handlers.set(name, set);
+      return () => set.delete(handler as Handler);
+    },
+  };
+  return game;
+};
