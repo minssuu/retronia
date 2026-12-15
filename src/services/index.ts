@@ -46,6 +46,21 @@ export const authService: AuthService = defaultServices.auth;
 export const saveService: SaveService = defaultServices.save;
 
 export {
+  buildSmoothSvgPath,
+  getStageMapImageUrl,
+  resolveStageMap,
+  ZONE1_STAGE_MAP,
+  type ResolvedStageMap,
+  type ResolvedStageMapNode,
+  type ResolvedStageMapPath,
+  type StageMapBaseNode,
+  type StageMapDefinition,
+  type StageMapNodeSpec,
+  type StageMapPathSpec,
+  type StageNodeVisualState,
+  type StagePathVisualState,
+} from './stageMap';
+export {
   DEFAULT_APPEARANCE_ID,
   getAllAppearances,
   getAppearanceById,

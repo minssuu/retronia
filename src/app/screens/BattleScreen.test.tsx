@@ -452,14 +452,14 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       ...createDefaultSaveData(),
       story: {
         ...createDefaultSaveData().story,
-        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4'],
       },
       party: { joined: ['log' as const], featuredCompanion: 'log' as const },
     };
 
     render(
       <BattleScreen
-        stageId="stage_1_7"
+        stageId="stage_1_5"
         saveData={save}
         onStageResult={onStageResult}
         onNavigate={vi.fn()}
@@ -469,27 +469,27 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     );
 
     const ctrl = controllers[0]!;
-    expect(ctrl.options.stageId).toBe('stage_1_7');
+    expect(ctrl.options.stageId).toBe('stage_1_5');
     expect(ctrl.options.companions).toEqual(['log']);
-    expect((ctrl.options.data.stage as { background?: string }).background).toBe('log_castle_hall');
+    expect((ctrl.options.data.stage as { background?: string }).background).toBe('log_ice_cave');
 
     act(() => {
       ctrl.emit('result', {
-        resultId: 'res_1_7_clear',
-        stageId: 'stage_1_7',
+        resultId: 'res_1_5_clear',
+        stageId: 'stage_1_5',
         outcome: 'clear',
         elapsedMs: 32_000,
-        rewards: { currency: 90, ap: 1, affection: { log: 3 }, itemIds: [] },
+        rewards: { currency: 80, ap: 1, affection: { log: 3 }, itemIds: [] },
         seenEventIds: [],
         joinedCompanions: [],
       });
     });
 
     expect(onStageResult).toHaveBeenCalledWith(
-      expect.objectContaining({ stageId: 'stage_1_7', outcome: 'clear' }),
-      expect.objectContaining({ currency: 70, ap: 1 }),
+      expect.objectContaining({ stageId: 'stage_1_5', outcome: 'clear' }),
+      expect.objectContaining({ currency: 55, ap: 1 }),
     );
-    // 1-7 is the last stage -> no "다음 스테이지" button
+    // 1-5 is the last stage -> no "다음 스테이지" button
     expect(screen.queryByRole('button', { name: /다음 스테이지/ })).not.toBeInTheDocument();
   });
 

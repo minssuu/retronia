@@ -7,8 +7,8 @@
   "base": { "id": "castle", "title": "로그의 성", "x": 736, "y": 1843 },
   "nodes": [
     { "stageId": "stage_1_1", "x": 384, "y": 1338 },
-    { "stageId": "stage_1_2", "x": 896, "y": 973 },
-    { "stageId": "stage_1_3", "x": 218, "y": 755 },
+    { "stageId": "stage_1_2", "x": 912, "y": 992 },
+    { "stageId": "stage_1_3", "x": 226, "y": 735 },
     { "stageId": "stage_1_4", "x": 870, "y": 698 },
     { "stageId": "stage_1_5", "x": 550, "y": 474 }
   ],

@@ -21,6 +21,7 @@ export interface StageDefinition {
   title: string;
   background: string | null;
   length: number;
+  waveEnemyCounts: number[];
   rewards: StageRewardBase;
   joinedCompanions: CompanionId[];
   raw: RawStageJson;
@@ -42,6 +43,18 @@ function parseStageCoordinates(stageId: string): { chapter: number; stageNumber:
   };
 }
 
+function extractWaveEnemyCounts(raw: RawStageJson): number[] {
+  const waves = raw.waves;
+  if (!waves || typeof waves !== 'object') return [];
+  const entries = Object.entries(waves as Record<string, { enemies?: unknown[] }>);
+  entries.sort(([a], [b]) => {
+    const na = Number(a.replace(/\D+/g, '')) || 0;
+    const nb = Number(b.replace(/\D+/g, '')) || 0;
+    return na - nb || a.localeCompare(b);
+  });
+  return entries.map(([, w]) => (Array.isArray(w?.enemies) ? w.enemies.length : 0));
+}
+
 function normalizeStageDefinition(raw: RawStageJson): StageDefinition {
   const { chapter, stageNumber } = parseStageCoordinates(raw.stageId);
   const shortLabel =
@@ -59,6 +72,7 @@ function normalizeStageDefinition(raw: RawStageJson): StageDefinition {
     title: raw.title || shortLabel,
     background: typeof raw.background === 'string' && raw.background.trim() ? raw.background.trim() : null,
     length: typeof raw.length === 'number' && Number.isFinite(raw.length) ? raw.length : 0,
+    waveEnemyCounts: extractWaveEnemyCounts(raw),
     rewards: {
       currency: raw.rewards?.currency ?? 0,
       ap: raw.rewards?.ap ?? 0,

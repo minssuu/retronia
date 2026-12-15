@@ -1340,3 +1340,492 @@
   font-weight: 900;
   clip-path: var(--rt-step-clip);
 }
+
+/* ===== Field Stage Map Screen (/field, STAGE_MAP.md + Hologram Arcade v3) ===== */
+.rt-field-screen {
+  background: #060818;
+}
+
+.rt-field__header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--safe-top) + 12px) 14px 10px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 8, 24, 0.78) 0%, rgba(6, 8, 24, 0) 100%);
+}
+
+.rt-field__zone-badge {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--rt-text-primary);
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.6);
+}
+
+.rt-field__zone-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--rt-accent-cyan);
+  box-shadow: 0 0 8px rgba(61, 242, 255, 0.9);
+}
+
+.rt-field__progress-badge {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 10px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--rt-accent-yellow);
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.6);
+}
+
+.rt-field__scroll {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--safe-bottom) + 64px);
+}
+
+.rt-field__canvas {
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max(100%, calc((100dvh - var(--safe-bottom) - 68px) * 1152 / 2048));
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rt-field__map-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* 아주 옅은 홀로그램 격자 + 느린 스캔선 */
+.rt-field__holo-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(61, 242, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(61, 242, 255, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@keyframes rt-field-scan {
+  0% {
+    transform: translateY(-120px);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+.rt-field__scanline {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rt-field__scanline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 120px;
+  background: linear-gradient(
+    180deg,
+    rgba(61, 242, 255, 0) 0%,
+    rgba(61, 242, 255, 0.14) 55%,
+    rgba(61, 242, 255, 0) 100%
+  );
+  animation: rt-field-scan 9s linear infinite;
+}
+
+/* 노드 연결 곡선 SVG */
+.rt-field__paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rt-field__path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rt-field__path--locked {
+  stroke: rgba(210, 224, 248, 0.48);
+  stroke-width: 8;
+  stroke-dasharray: 16 18;
+}
+
+.rt-field__path--glow {
+  stroke: rgba(255, 210, 63, 0.34);
+  stroke-width: 18;
+}
+
+.rt-field__path--cleared {
+  stroke: #ffd23f;
+  stroke-width: 8;
+}
+
+.rt-field__path--active {
+  stroke: #3df2ff;
+  stroke-width: 8;
+}
+
+@keyframes rt-field-path-flow {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.rt-field__path--flow {
+  stroke: #ffffff;
+  stroke-opacity: 0.9;
+  stroke-width: 4;
+  stroke-dasharray: 18 102;
+  animation: rt-field-path-flow 2.8s linear infinite;
+}
+
+/* 노드 배치 기준점 */
+.rt-field__node-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 6;
+}
+
+/* 거점: 로그의 성 */
+.rt-field__base-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--rt-accent-cyan);
+  background: linear-gradient(180deg, rgba(16, 28, 60, 0.92), rgba(8, 12, 34, 0.95));
+  box-shadow: inset 0 0 0 2px rgba(61, 242, 255, 0.8);
+  filter: drop-shadow(0 0 10px rgba(61, 242, 255, 0.4));
+}
+
+/* 스테이지 노드 44x44 (4px 계단 모서리) */
+.rt-field__node-holo-drop {
+  filter: drop-shadow(0 0 12px rgba(61, 242, 255, 0.55));
+  animation: rt-field-node-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes rt-field-node-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 10px rgba(61, 242, 255, 0.45));
+  }
+  50% {
+    transform: scale(1.07);
+    filter: drop-shadow(0 0 16px rgba(255, 61, 168, 0.65));
+  }
+}
+
+.rt-field__node-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.rt-field__node-btn--open {
+  padding: 3px;
+}
+
+.rt-field__node-btn-core {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: #0c1230f2;
+  color: #3df2ff;
+}
+
+.rt-field__node-play {
+  font-size: 11px;
+  line-height: 1;
+  transform: translateX(1px);
+  text-shadow: 0 0 8px rgba(61, 242, 255, 0.8);
+}
+
+.rt-field__node-btn--cleared {
+  background: linear-gradient(180deg, rgba(46, 36, 12, 0.94), rgba(18, 14, 8, 0.96));
+  color: #ffd23f;
+  box-shadow: inset 0 0 0 2px #ffd23f;
+  filter: drop-shadow(0 0 10px rgba(255, 210, 63, 0.45));
+}
+
+.rt-field__node-btn--locked {
+  background: rgba(16, 22, 38, 0.86);
+  color: rgba(176, 188, 214, 0.85);
+  box-shadow: inset 0 0 0 1.5px rgba(148, 162, 194, 0.55);
+}
+
+/* 노드 아래 작은 라벨 ("1-2", Press Start 2P) */
+.rt-field__node-label {
+  margin-top: 5px;
+  padding: 4px 7px;
+  font-size: 8px;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgba(8, 12, 30, 0.9);
+  color: var(--rt-text-primary);
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.48);
+}
+
+.rt-field__node-label--cleared {
+  color: #ffd23f;
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.72);
+}
+
+.rt-field__node-label--open {
+  color: #3df2ff;
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.85);
+}
+
+.rt-field__node-label--locked {
+  color: rgba(184, 194, 218, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(148, 162, 194, 0.4);
+}
+
+.rt-field__node-label--base {
+  font-family: var(--rt-font-sans);
+  font-size: 11px;
+  font-weight: 900;
+  color: #3df2ff;
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.65);
+}
+
+/* 현재 진행 노드 위 루시드 머리 아이콘 (통통) */
+@keyframes rt-field-lucid-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.rt-field__lucid-marker {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  animation: rt-field-lucid-hop 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 3px 8px rgba(6, 8, 24, 0.85));
+}
+
+.rt-field__lucid-frame {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+}
+
+.rt-field__lucid-inner {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #10193a;
+  display: grid;
+  place-items: center;
+}
+
+.rt-field__lucid-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+  transform: scale(1.65);
+  transform-origin: 50% 14%;
+  image-rendering: pixelated;
+}
+
+.rt-field__lucid-fallback {
+  font-size: 11px;
+  color: #3df2ff;
+}
+
+.rt-field__lucid-pointer {
+  width: 0;
+  height: 0;
+  margin-top: 2px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #3df2ff;
+}
+
+/* 스테이지 상세 하단 시트 */
+.rt-field-sheet {
+  display: grid;
+  gap: 12px;
+}
+
+.rt-field-sheet__thumb-wrap {
+  position: relative;
+  width: 100%;
+  height: 128px;
+  overflow: hidden;
+  background: #0b1128;
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.55);
+}
+
+.rt-field-sheet__thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rt-field-sheet__thumb-fallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #1b244e, #0a0f26);
+}
+
+.rt-field-sheet__code {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 8px;
+  font-size: 9px;
+  line-height: 1;
+  background: rgba(6, 8, 24, 0.88);
+  color: #3df2ff;
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.72);
+}
+
+.rt-field-sheet__state {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.rt-field-sheet__state--open {
+  background: linear-gradient(110deg, #3df2ff, #8a6bff);
+  color: #050816;
+}
+
+.rt-field-sheet__state--cleared {
+  background: #ffd23f;
+  color: #050816;
+}
+
+.rt-field-sheet__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.35);
+}
+
+.rt-field-sheet__meta-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rt-text-secondary);
+}
+
+.rt-field-sheet__meta-val {
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--rt-accent-cyan);
+}
+
+.rt-field-sheet__rewards {
+  display: grid;
+  gap: 8px;
+}
+
+.rt-field-sheet__reward-box {
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.45);
+}
+
+.rt-field-sheet__reward-box--repeat {
+  box-shadow: inset 0 0 0 1px rgba(138, 107, 255, 0.4);
+}
+
+.rt-field-sheet__reward-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--rt-text-primary);
+}
+
+.rt-field-sheet__claimed {
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffd23f;
+}
+
+.rt-field-sheet__reward-vals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 9px;
+  line-height: 1.4;
+  color: #ffd23f;
+}
+
+.rt-field-sheet__repeat-copy {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rt-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-field__scanline::after,
+  .rt-field__path--flow,
+  .rt-field__node-holo-drop,
+  .rt-field__lucid-marker {
+    animation: none !important;
+  }
+}
