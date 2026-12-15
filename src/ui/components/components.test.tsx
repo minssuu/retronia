@@ -6,31 +6,7 @@ import {
   computeStickFromPoint,
   ConfirmModal,
   DialogBox,
-  shouldShowOrientationGuard,
 } from '@/ui/components';
-
-describe('shouldShowOrientationGuard', () => {
-  it('allows 390x844 portrait and blocks 844x390 landscape', () => {
-    expect(
-      shouldShowOrientationGuard({ width: 390, height: 844, isCoarsePointer: true }),
-    ).toBe(false);
-    expect(
-      shouldShowOrientationGuard({ width: 844, height: 390, isCoarsePointer: false }),
-    ).toBe(true);
-    expect(
-      shouldShowOrientationGuard({ width: 844, height: 390, isCoarsePointer: true }),
-    ).toBe(true);
-  });
-
-  it('allows desktop wide screens with fine pointer, blocks landscape touch tablets', () => {
-    expect(
-      shouldShowOrientationGuard({ width: 1440, height: 900, isCoarsePointer: false }),
-    ).toBe(false);
-    expect(
-      shouldShowOrientationGuard({ width: 1024, height: 768, isCoarsePointer: true }),
-    ).toBe(true);
-  });
-});
 
 describe('DialogBox', () => {
   it('completes typewriter on first tap and advances on next tap', () => {

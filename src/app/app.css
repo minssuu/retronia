@@ -21,9 +21,17 @@
 }
 
 .rt-screen__scroll--centered {
-  justify-content: center;
+  justify-content: flex-start;
   padding-top: calc(var(--safe-top) + 20px);
   padding-bottom: calc(var(--safe-bottom) + 24px);
+}
+
+.rt-screen__scroll--centered > :first-child {
+  margin-top: auto;
+}
+
+.rt-screen__scroll--centered > :last-child {
+  margin-bottom: auto;
 }
 
 .rt-screen__topbar {

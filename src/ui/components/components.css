@@ -532,49 +532,6 @@
   box-shadow: 0 0 6px var(--rt-danger);
 }
 
-/* ===== OrientationGuard ===== */
-.rt-orientation-guard {
-  position: fixed;
-  inset: 0;
-  z-index: var(--rt-z-orientation);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: radial-gradient(ellipse at 50% 60%, #22185a 0, #0a0e26 55%, #060818 100%);
-  text-align: center;
-}
-
-.rt-orientation-guard__card {
-  width: min(100%, 340px);
-  padding: 24px 22px;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-}
-
-.rt-orientation-guard__icon {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  background: #0a1030;
-  color: var(--rt-accent-cyan);
-  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.55);
-  clip-path: var(--rt-step-clip);
-}
-
-.rt-orientation-guard__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 900;
-}
-
-.rt-orientation-guard__desc {
-  margin: 0;
-  font-size: 13px;
-  color: var(--rt-text-secondary);
-}
-
 /* ===== BattleTopBar (① prototype/holo/battle.html) ===== */
 .rt-battle-topbar {
   position: relative;

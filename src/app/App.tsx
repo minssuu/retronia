@@ -26,7 +26,7 @@ import {
   type SaveSyncState,
   type StageRewardBase,
 } from '@/services';
-import { OrientationGuard, ToastProvider } from '@/ui/components';
+import { ToastProvider } from '@/ui/components';
 import { useHashRouter } from './router';
 import { LoginScreen } from './screens/LoginScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
@@ -471,7 +471,6 @@ export function App({
           />
         )}
       </div>
-      <OrientationGuard />
     </ToastProvider>
   );
 }

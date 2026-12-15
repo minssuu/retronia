@@ -109,7 +109,6 @@ export const TOKENS = {
     sheet: 50,
     modal: 60,
     toast: 80,
-    orientationGuard: 100,
   },
 } as const;
 

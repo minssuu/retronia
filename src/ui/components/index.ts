@@ -9,7 +9,6 @@ export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
 export { CyberBackground, type CyberBackgroundProps } from './CyberBackground';
 export { DialogBox, type DialogBoxProps, type DialogBoxTone } from './DialogBox';
 export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './GlassPanel';
-export { OrientationGuard, shouldShowOrientationGuard, type OrientationCheckInput } from './OrientationGuard';
 export { TabBar, type TabBarItem, type TabBarProps } from './TabBar';
 export { Toast, ToastProvider, useToast, type ToastProps, type ToastTone } from './Toast';
 export { createKeyboardControls, useKeyboardControls, KEY_BINDINGS } from './battleKeyboard';
