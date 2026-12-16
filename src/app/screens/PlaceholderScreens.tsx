@@ -12,6 +12,7 @@ import {
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import {
   DEFAULT_BGM_VOLUME,
+  DEFAULT_SFX_VOLUME,
   TEST_OPEN_COMPANIONS,
   getAffectionUnlockStatus,
   getCompanionIllustStageCards,
@@ -24,6 +25,7 @@ import {
   isFullscreenSupported,
   isStageUnlocked,
   normalizeBgmVolume,
+  normalizeSfxVolume,
   pickHomeLine,
   resolveSelectedHomeIllustStage,
   validateRealName,
@@ -31,6 +33,8 @@ import {
   type HomeIllustStage,
   type SaveData,
 } from '@/services';
+import { playUiSfx, resolveTabBarSfx } from '@/app/audio';
+import { getReducedMotionPreferred } from '@/app/transitions';
 import type { RoutePath } from '@/app/router';
 
 interface SharedScreenProps {
@@ -42,6 +46,8 @@ interface SharedScreenProps {
   onToggleSound?: (enabled: boolean) => void | Promise<void>;
   onPreviewBgmVolume?: (volume: number) => void;
   onCommitBgmVolume?: (volume: number) => void | Promise<void>;
+  onPreviewSfxVolume?: (volume: number) => void;
+  onCommitSfxVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   isDev?: boolean;
 }
@@ -61,6 +67,8 @@ function SettingsSheet({
   onToggleSound,
   onPreviewBgmVolume,
   onCommitBgmVolume,
+  onPreviewSfxVolume,
+  onCommitSfxVolume,
   onRequestLogout,
 }: {
   open: boolean;
@@ -71,6 +79,8 @@ function SettingsSheet({
   onToggleSound?: (enabled: boolean) => void | Promise<void>;
   onPreviewBgmVolume?: (volume: number) => void;
   onCommitBgmVolume?: (volume: number) => void | Promise<void>;
+  onPreviewSfxVolume?: (volume: number) => void;
+  onCommitSfxVolume?: (volume: number) => void | Promise<void>;
   onRequestLogout: () => void;
 }) {
   const { showToast } = useToast();
@@ -80,15 +90,25 @@ function SettingsSheet({
   const fullscreenOn = saveData?.settings.fullscreen ?? true;
   const soundOn = saveData?.settings.sound ?? true;
   const savedVolume = normalizeBgmVolume(saveData?.settings.bgmVolume ?? DEFAULT_BGM_VOLUME);
+  const savedSfxVolume = normalizeSfxVolume(saveData?.settings.sfxVolume ?? DEFAULT_SFX_VOLUME);
   const [volumeDraft, setVolumeDraft] = useState<number>(savedVolume);
   const latestDraftRef = useRef<number>(savedVolume);
   const lastCommittedRef = useRef<number>(savedVolume);
+  const [sfxVolumeDraft, setSfxVolumeDraft] = useState<number>(savedSfxVolume);
+  const latestSfxDraftRef = useRef<number>(savedSfxVolume);
+  const lastSfxCommittedRef = useRef<number>(savedSfxVolume);
 
   useEffect(() => {
     setVolumeDraft(savedVolume);
     latestDraftRef.current = savedVolume;
     lastCommittedRef.current = savedVolume;
   }, [savedVolume]);
+
+  useEffect(() => {
+    setSfxVolumeDraft(savedSfxVolume);
+    latestSfxDraftRef.current = savedSfxVolume;
+    lastSfxCommittedRef.current = savedSfxVolume;
+  }, [savedSfxVolume]);
 
   const handleVolumeChange = (rawValue: number) => {
     const next = normalizeBgmVolume(rawValue);
@@ -104,11 +124,26 @@ function SettingsSheet({
     void onCommitBgmVolume?.(next);
   };
 
+  const handleSfxVolumeChange = (rawValue: number) => {
+    const next = normalizeSfxVolume(rawValue);
+    setSfxVolumeDraft(next);
+    latestSfxDraftRef.current = next;
+    onPreviewSfxVolume?.(next);
+  };
+
+  const handleSfxVolumeCommit = () => {
+    const next = latestSfxDraftRef.current;
+    if (next === lastSfxCommittedRef.current) return;
+    lastSfxCommittedRef.current = next;
+    void onCommitSfxVolume?.(next);
+  };
+
   const handleRealNameSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const err = validateRealName(nameDraft);
     if (err) {
       setNameError(err);
+      playUiSfx('deny');
       return;
     }
     setNameError(null);
@@ -153,10 +188,13 @@ function SettingsSheet({
           <div className="rt-setting-group__row">
             <div>
               <strong>사운드</strong>
-              <small>{soundOn ? '배경음악을 재생해요.' : '모든 사운드가 음소거되었어요.'}</small>
+              <small>
+                {soundOn ? '배경음악과 효과음을 재생해요.' : '모든 사운드가 음소거되었어요.'}
+              </small>
             </div>
             <Button
               variant={soundOn ? 'primary' : 'default'}
+              sfx="none"
               data-testid="settings-sound-toggle"
               onClick={() => void onToggleSound?.(!soundOn)}
             >
@@ -194,6 +232,37 @@ function SettingsSheet({
               </span>
             </div>
           </div>
+
+          <div
+            className={`rt-bgm-slider ${!soundOn ? 'rt-bgm-slider--muted' : ''}`.trim()}
+            style={{ '--rt-slider-pct': `${sfxVolumeDraft}%` } as CSSProperties}
+          >
+            <label htmlFor="settings-sfx-volume" className="rt-bgm-slider__label">
+              효과음
+            </label>
+            <div className="rt-bgm-slider__control">
+              <input
+                id="settings-sfx-volume"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={sfxVolumeDraft}
+                aria-label="효과음 음량"
+                data-testid="settings-sfx-slider"
+                className="rt-bgm-slider__input"
+                onChange={(e) => handleSfxVolumeChange(Number(e.target.value))}
+                onPointerUp={handleSfxVolumeCommit}
+                onMouseUp={handleSfxVolumeCommit}
+                onTouchEnd={handleSfxVolumeCommit}
+                onKeyUp={handleSfxVolumeCommit}
+                onBlur={handleSfxVolumeCommit}
+              />
+              <span className="rt-arcade rt-bgm-slider__value" data-testid="settings-sfx-value">
+                {sfxVolumeDraft}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="rt-setting-row">
@@ -207,6 +276,7 @@ function SettingsSheet({
           </div>
           <Button
             variant={fullscreenOn ? 'primary' : 'default'}
+            sfx="none"
             disabled={!canFullscreen}
             onClick={() => void onToggleFullscreen(!fullscreenOn)}
           >
@@ -238,6 +308,8 @@ export function AppBottomNavigation({
   onToggleSound,
   onPreviewBgmVolume,
   onCommitBgmVolume,
+  onPreviewSfxVolume,
+  onCommitSfxVolume,
   onSignOut,
   settingsOpen: controlledSettingsOpen,
   onSettingsOpenChange,
@@ -251,6 +323,8 @@ export function AppBottomNavigation({
   onToggleSound?: (enabled: boolean) => void | Promise<void>;
   onPreviewBgmVolume?: (volume: number) => void;
   onCommitBgmVolume?: (volume: number) => void | Promise<void>;
+  onPreviewSfxVolume?: (volume: number) => void;
+  onCommitSfxVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   settingsOpen?: boolean;
   onSettingsOpenChange?: (open: boolean) => void;
@@ -272,10 +346,15 @@ export function AppBottomNavigation({
   ];
 
   const handleSelect = (id: string) => {
+    const tabSfx = resolveTabBarSfx(id, activeId, !getReducedMotionPreferred());
+    if (tabSfx) {
+      playUiSfx(tabSfx);
+    }
     if (id === 'menu') {
       setMenuOpen(true);
       return;
     }
+    if (id === activeId) return;
     const routeMap: Record<string, RoutePath> = {
       home: '/home',
       story: '/story',
@@ -306,6 +385,7 @@ export function AppBottomNavigation({
           </Button>
           <Button
             variant="default"
+            sfx="none"
             fullWidth
             onClick={() => {
               setMenuOpen(false);
@@ -316,6 +396,7 @@ export function AppBottomNavigation({
           </Button>
           <Button
             variant="default"
+            sfx="none"
             fullWidth
             onClick={() => {
               setMenuOpen(false);
@@ -359,6 +440,8 @@ export function AppBottomNavigation({
         onToggleSound={onToggleSound}
         onPreviewBgmVolume={onPreviewBgmVolume}
         onCommitBgmVolume={onCommitBgmVolume}
+        onPreviewSfxVolume={onPreviewSfxVolume}
+        onCommitSfxVolume={onCommitSfxVolume}
         onRequestLogout={() => setLogoutConfirmOpen(true)}
       />
 
@@ -369,6 +452,7 @@ export function AppBottomNavigation({
         confirmLabel="로그아웃"
         cancelLabel="취소"
         danger
+        confirmSfx="none"
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
           setLogoutConfirmOpen(false);
@@ -392,6 +476,8 @@ export function HomeScreen({
   onToggleSound,
   onPreviewBgmVolume,
   onCommitBgmVolume,
+  onPreviewSfxVolume,
+  onCommitSfxVolume,
   onSignOut,
   isDev,
 }: HomeScreenProps) {
@@ -472,9 +558,11 @@ export function HomeScreen({
 
   const handleChooseCompanion = async (nextId: CompanionId) => {
     if (!selectableCompanions.includes(nextId)) {
+      playUiSfx('deny');
       showToast(`${COMPANION_NAMES[nextId]}은(는) 아직 합류하지 않았어요.`);
       return;
     }
+    playUiSfx('tap');
     setCompanion(nextId);
     setCompanionSheetOpen(false);
     await onSelectFeaturedCompanion(nextId);
@@ -502,6 +590,7 @@ export function HomeScreen({
         className="rt-home__bg-tap"
         role="presentation"
         data-testid="home-illustration-tap"
+        data-sfx="tap"
         onClick={handleNextLine}
       >
         {!isIllustMissing && illustUrl ? (
@@ -586,6 +675,7 @@ export function HomeScreen({
         <button
           type="button"
           className="rt-step rt-glass rt-press rt-home__side-btn"
+          data-sfx="deny"
           style={{ '--rt-side-color': '#FF3DA8' } as CSSProperties}
           onClick={() => showToast('준비 중이에요')}
         >
@@ -629,6 +719,7 @@ export function HomeScreen({
             type="button"
             className="rt-step rt-press rt-home__adventure-btn"
             data-testid="home-adventure-btn"
+            data-sfx="none"
             onClick={() => onSelectStage(nextStage.stageId)}
           >
             <span className="rt-arcade rt-home__adventure-play" aria-hidden="true">
@@ -764,6 +855,7 @@ export function HomeScreen({
                 <button
                   key={id}
                   type="button"
+                  data-sfx="none"
                   className={`rt-step rt-glass rt-press rt-companion-card ${active ? 'rt-companion-card--active' : ''} ${!joined ? 'rt-companion-card--locked' : ''}`.trim()}
                   style={{ '--rt-chip-color': COMPANION_COLORS[id] } as CSSProperties}
                   onClick={() => void handleChooseCompanion(id)}
@@ -792,6 +884,8 @@ export function HomeScreen({
         onToggleSound={onToggleSound}
         onPreviewBgmVolume={onPreviewBgmVolume}
         onCommitBgmVolume={onCommitBgmVolume}
+        onPreviewSfxVolume={onPreviewSfxVolume}
+        onCommitSfxVolume={onCommitSfxVolume}
         onSignOut={onSignOut}
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
@@ -814,6 +908,8 @@ export function StoryMapScreen({
   onToggleSound,
   onPreviewBgmVolume,
   onCommitBgmVolume,
+  onPreviewSfxVolume,
+  onCommitSfxVolume,
   onSignOut,
   isDev,
 }: StoryMapScreenProps) {
@@ -854,11 +950,13 @@ export function StoryMapScreen({
                 className={`rt-step rt-glass rt-press rt-stage-card rt-stage-card--${state}`}
                 data-stage-id={stage.stageId}
                 data-stage-state={state}
+                data-sfx="none"
                 aria-disabled={!isUnlocked}
                 onClick={() => {
                   if (isUnlocked) {
                     onSelectStage(stage.stageId);
                   } else {
+                    playUiSfx('deny');
                     const reqLabel = prevStage ? prevStage.shortLabel : '1-1';
                     showToast(`${reqLabel} 스테이지를 먼저 클리어해야 열려요.`);
                   }
@@ -912,6 +1010,8 @@ export function StoryMapScreen({
         onToggleSound={onToggleSound}
         onPreviewBgmVolume={onPreviewBgmVolume}
         onCommitBgmVolume={onCommitBgmVolume}
+        onPreviewSfxVolume={onPreviewSfxVolume}
+        onCommitSfxVolume={onCommitSfxVolume}
         onSignOut={onSignOut}
         isDev={isDev}
       />

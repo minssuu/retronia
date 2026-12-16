@@ -1,7 +1,9 @@
 import {
   DEFAULT_SFX_VOLUME,
+  SELECTED_SFX,
   SFX_MAX_GAIN,
   SFX_PRESETS,
+  getVariantDurationMs,
   type SfxFilterSpec,
   type SfxId,
   type SfxLayerSpec,
@@ -10,6 +12,9 @@ import {
   type SfxToneLayer,
   type SfxVariant,
 } from './sfxPresets';
+
+export const SFX_MIN_REPEAT_MS = 40;
+export const SFX_MAX_CONCURRENT = 4;
 
 export interface SfxPlayOptions {
   variant?: SfxVariant;
@@ -22,8 +27,24 @@ export interface SfxPlayOptions {
 export interface SfxSynthOptions {
   /** 테스트·커스텀 환경용 AudioContext 팩토리 주입 */
   createContext?: () => AudioContext | null;
+  /** 생략 시 SELECTED_SFX[id] 사용 */
   defaultVariant?: SfxVariant;
   initialVolume?: number;
+  /** true이면 첫 사용자 입력(pointerdown/keydown/touchstart/click) 전에는 무음 */
+  requireUserGesture?: boolean;
+  /** 같은 소리 연타 무시 간격(ms). 기본 40ms */
+  minRepeatMs?: number;
+  /** 동시 재생 허용 최대 효과음 개수. 기본 4개 */
+  maxConcurrent?: number;
+  /** 테스트용 시계 주입 */
+  now?: () => number;
+}
+
+export interface SfxPlayRecord {
+  id: SfxId;
+  variant: SfxVariant;
+  toggleState: SfxToggleState;
+  timeMs: number;
 }
 
 function clampVolume(raw: unknown): number {
@@ -60,22 +81,68 @@ function defaultCreateAudioContext(): AudioContext | null {
 /**
  * Web Audio API 즉석 합성 UI 효과음 엔진.
  * - 공용 AudioContext 하나를 지연 생성·재사용하며 HTMLAudioElement 기반 BGM 플레이어와 충돌하지 않습니다.
+ * - 첫 사용자 입력 전 무음, 같은 소리 40ms 연타 무시, 동시 최대 4개 제한, 탭 숨김 시 무음.
  * - AudioContext가 없는 환경(테스트·구형 브라우저)에서는 오류 없이 조용히 false를 반환합니다.
- * - 모든 레이어는 최소 3ms 어택으로 클릭 노이즈를 방지합니다.
  */
 export class SfxSynth {
   private createContext: () => AudioContext | null;
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private defaultVariant: SfxVariant;
+  private defaultVariant?: SfxVariant;
   private masterVolume: number;
   private muted = false;
   private destroyed = false;
 
+  private requireUserGesture: boolean;
+  private unlocked: boolean;
+  private minRepeatMs: number;
+  private maxConcurrent: number;
+  private now: () => number;
+
+  private lastPlayedAt = new Map<SfxId, number>();
+  private activeVoiceEnds: number[] = [];
+  private listenersBound = false;
+  private playListeners = new Set<(record: SfxPlayRecord) => void>();
+
   constructor(options?: SfxSynthOptions) {
     this.createContext = options?.createContext ?? defaultCreateAudioContext;
-    this.defaultVariant = options?.defaultVariant ?? 'A';
+    this.defaultVariant = options?.defaultVariant;
     this.masterVolume = clampVolume(options?.initialVolume ?? DEFAULT_SFX_VOLUME);
+    this.requireUserGesture = options?.requireUserGesture ?? false;
+    this.unlocked = !this.requireUserGesture;
+    this.minRepeatMs = options?.minRepeatMs ?? SFX_MIN_REPEAT_MS;
+    this.maxConcurrent = options?.maxConcurrent ?? SFX_MAX_CONCURRENT;
+    this.now =
+      options?.now ??
+      (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+
+    if (this.requireUserGesture) {
+      this.bindGestureListeners();
+    }
+  }
+
+  private handleUserGesture = (): void => {
+    if (this.destroyed) return;
+    this.unlocked = true;
+    this.unbindGestureListeners();
+  };
+
+  private bindGestureListeners(): void {
+    if (this.listenersBound || typeof window === 'undefined') return;
+    this.listenersBound = true;
+    window.addEventListener('pointerdown', this.handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', this.handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('touchstart', this.handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('click', this.handleUserGesture, { capture: true, passive: true });
+  }
+
+  private unbindGestureListeners(): void {
+    if (!this.listenersBound || typeof window === 'undefined') return;
+    this.listenersBound = false;
+    window.removeEventListener('pointerdown', this.handleUserGesture, true);
+    window.removeEventListener('keydown', this.handleUserGesture, true);
+    window.removeEventListener('touchstart', this.handleUserGesture, true);
+    window.removeEventListener('click', this.handleUserGesture, true);
   }
 
   private ensureContext(): AudioContext | null {
@@ -100,7 +167,6 @@ export class SfxSynth {
       const length = Math.max(1, Math.floor(ctx.sampleRate * 1.5));
       const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
       const data = buffer.getChannelData(0);
-      // 재현 가능한 결정적 LCG 노이즈(부드러운 스펙트럼)
       let seed = 0x51a7c3d9;
       for (let i = 0; i < length; i++) {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -253,10 +319,13 @@ export class SfxSynth {
 
   /**
    * 효과음을 즉석 합성해 재생합니다.
-   * - AudioContext 미지원·음소거·볼륨 0이면 오류 없이 false를 반환합니다.
+   * - 첫 입력 전·탭 숨김·음소거·볼륨 0·40ms 연타·동시 4개 초과·AudioContext 미지원 시 오류 없이 false 반환.
    */
   play(id: SfxId, options?: SfxPlayOptions): boolean {
     if (this.destroyed || this.muted) return false;
+    if (this.requireUserGesture && !this.unlocked) return false;
+    if (typeof document !== 'undefined' && document.hidden) return false;
+
     const def = SFX_PRESETS[id];
     if (!def) return false;
 
@@ -264,20 +333,49 @@ export class SfxSynth {
     const masterGain = computeSfxGain(vol, this.muted);
     if (masterGain <= 0) return false;
 
+    const nowMs = this.now();
+
+    // 같은 소리 40ms 이내 연타 무시
+    if (this.minRepeatMs > 0) {
+      const prevTime = this.lastPlayedAt.get(id);
+      if (prevTime !== undefined && nowMs - prevTime < this.minRepeatMs) {
+        return false;
+      }
+    }
+
+    // 동시 재생 최대 4개 제한
+    this.activeVoiceEnds = this.activeVoiceEnds.filter((endMs) => endMs > nowMs);
+    if (this.maxConcurrent > 0 && this.activeVoiceEnds.length >= this.maxConcurrent) {
+      return false;
+    }
+
     const ctx = this.ensureContext();
     if (!ctx) return false;
 
-    const variant = options?.variant ?? this.defaultVariant;
+    const variant = options?.variant ?? this.defaultVariant ?? SELECTED_SFX[id];
+    const toggleState = options?.toggleState ?? 'on';
     const preset = def.variants[variant] ?? def.variants.A;
     const layers =
-      options?.toggleState === 'off' && preset.offLayers ? preset.offLayers : preset.layers;
+      toggleState === 'off' && preset.offLayers ? preset.offLayers : preset.layers;
+    const durationMs = getVariantDurationMs(preset, toggleState);
 
     try {
       this.scheduleLayers(ctx, layers, masterGain);
+      this.lastPlayedAt.set(id, nowMs);
+      this.activeVoiceEnds.push(nowMs + Math.max(16, durationMs));
+      const record: SfxPlayRecord = { id, variant, toggleState, timeMs: nowMs };
+      for (const listener of this.playListeners) {
+        listener(record);
+      }
       return true;
     } catch {
       return false;
     }
+  }
+
+  onPlay(listener: (record: SfxPlayRecord) => void): () => void {
+    this.playListeners.add(listener);
+    return () => this.playListeners.delete(listener);
   }
 
   setMasterVolume(volume: number): void {
@@ -296,6 +394,10 @@ export class SfxSynth {
     return this.muted;
   }
 
+  isUnlocked(): boolean {
+    return this.unlocked;
+  }
+
   isSupported(): boolean {
     if (this.ctx) return true;
     if (typeof window === 'undefined') return false;
@@ -307,12 +409,23 @@ export class SfxSynth {
   }
 
   unlock(): void {
+    this.unlocked = true;
+    this.unbindGestureListeners();
     this.ensureContext();
+  }
+
+  resetThrottles(): void {
+    this.lastPlayedAt.clear();
+    this.activeVoiceEnds = [];
   }
 
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.unbindGestureListeners();
+    this.playListeners.clear();
+    this.lastPlayedAt.clear();
+    this.activeVoiceEnds = [];
     this.noiseBuffer = null;
     if (this.ctx && typeof this.ctx.close === 'function') {
       try {
@@ -325,4 +438,25 @@ export class SfxSynth {
   }
 }
 
-export const sharedSfxSynth = new SfxSynth();
+export const sharedSfxSynth = new SfxSynth({ requireUserGesture: true });
+
+let activeUiSfxSynth: SfxSynth = sharedSfxSynth;
+
+export function getActiveUiSfxSynth(): SfxSynth {
+  return activeUiSfxSynth;
+}
+
+export function setActiveUiSfxSynth(synth: SfxSynth): void {
+  activeUiSfxSynth = synth;
+}
+
+export function playUiSfx(id: SfxId, options?: SfxPlayOptions): boolean {
+  return activeUiSfxSynth.play(id, options);
+}
+
+/**
+ * 추후 새 일러스트 해금·호감도 단계 상승 연출 화면 연결 시 호출할 진입점.
+ */
+export function playRewardSfx(options?: Omit<SfxPlayOptions, 'toggleState'>): boolean {
+  return activeUiSfxSynth.play('reward', options);
+}

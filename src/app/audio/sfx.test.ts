@@ -1,12 +1,24 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_SFX_VOLUME,
+  SELECTED_SFX,
   SFX_IDS,
   SFX_PRESETS,
   SFX_VARIANTS,
   getVariantDurationMs,
 } from './sfxPresets';
-import { SfxSynth, computeSfxGain } from './sfxSynth';
+import {
+  SFX_MAX_CONCURRENT,
+  SFX_MIN_REPEAT_MS,
+  SfxSynth,
+  computeSfxGain,
+  type SfxPlayRecord,
+} from './sfxSynth';
+import {
+  resolveLoginSuccessSfx,
+  resolveTabBarSfx,
+  resolveTransitionSfx,
+} from './sfxEvents';
 
 function createMockAudioContext() {
   let oscCount = 0;
@@ -175,5 +187,118 @@ describe('SfxSynth (무음 폴백 · 공용 AudioContext 재사용 · 볼륨 곡
     synth.destroy();
     expect(mock.getCounts().closeCount).toBe(1);
     expect(synth.play('tap')).toBe(false);
+  });
+});
+
+describe('SELECTED_SFX & event mapping & Stage 2 playback rules', () => {
+  afterEach(() => {
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+  });
+
+  it('uses Inseon confirmed SELECTED_SFX variants by default', () => {
+    expect(SELECTED_SFX).toEqual({
+      tap: 'A',
+      back: 'B',
+      toggle: 'B',
+      nav: 'A',
+      deny: 'C',
+      select: 'C',
+      login_enter: 'B',
+      tr_scan: 'C',
+      tr_shutter_close: 'B',
+      tr_ready: 'C',
+      tr_shutter_open: 'C',
+      tr_boot: 'C',
+      reward: 'A',
+    });
+
+    let clock = 0;
+    const mock = createMockAudioContext();
+    const synth = new SfxSynth({
+      createContext: () => mock.ctx,
+      now: () => clock,
+      maxConcurrent: 20,
+    });
+    const played: SfxPlayRecord[] = [];
+    synth.onPlay((r) => played.push(r));
+
+    for (const id of SFX_IDS) {
+      clock += 200;
+      expect(synth.play(id)).toBe(true);
+    }
+
+    for (const rec of played) {
+      expect(rec.variant).toBe(SELECTED_SFX[rec.id]);
+    }
+    synth.destroy();
+  });
+
+  it('maps transitions, tab bar clicks (same-tab silent), and manual vs auto login correctly', () => {
+    expect(resolveTransitionSfx('scan')).toBe('tr_scan');
+    expect(resolveTransitionSfx('boot')).toBe('tr_boot');
+    expect(resolveTransitionSfx('grid', 'closing')).toBe('tr_shutter_close');
+    expect(resolveTransitionSfx('grid', 'holding')).toBeNull();
+    expect(resolveTransitionSfx('grid', 'ready')).toBe('tr_ready');
+    expect(resolveTransitionSfx('grid', 'opening')).toBe('tr_shutter_open');
+    expect(resolveTransitionSfx('fade')).toBeNull();
+    expect(resolveTransitionSfx('none')).toBeNull();
+
+    // Same tab -> silent; menu -> nav; route tab with transition -> null (transition wins)
+    expect(resolveTabBarSfx('home', 'home', true)).toBeNull();
+    expect(resolveTabBarSfx('story', 'story', false)).toBeNull();
+    expect(resolveTabBarSfx('menu', 'home', true)).toBe('nav');
+    expect(resolveTabBarSfx('story', 'home', true)).toBeNull();
+    expect(resolveTabBarSfx('story', 'home', false)).toBe('nav');
+
+    // Manual login plays login_enter; session restore stays silent
+    expect(resolveLoginSuccessSfx('login')).toBe('login_enter');
+    expect(resolveLoginSuccessSfx('session-restore')).toBeNull();
+    expect(resolveLoginSuccessSfx('navigate')).toBeNull();
+  });
+
+  it('enforces first-gesture gate, 40ms same-sound throttle, max 4 concurrent voices, and hidden-tab silence', () => {
+    let clock = 1000;
+    const mock = createMockAudioContext();
+    const synth = new SfxSynth({
+      createContext: () => mock.ctx,
+      requireUserGesture: true,
+      minRepeatMs: SFX_MIN_REPEAT_MS,
+      maxConcurrent: SFX_MAX_CONCURRENT,
+      now: () => clock,
+    });
+
+    // 1) Before first user gesture -> silent
+    expect(synth.play('tap')).toBe(false);
+    expect(synth.isUnlocked()).toBe(false);
+
+    // First user pointerdown unlocks
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(synth.isUnlocked()).toBe(true);
+    expect(synth.play('tap')).toBe(true);
+
+    // 2) Same-sound rapid repeat within 40ms -> ignored; after 40ms -> plays
+    clock += 20;
+    expect(synth.play('tap')).toBe(false);
+    clock += 25;
+    expect(synth.play('tap')).toBe(true);
+
+    // 3) Max 4 simultaneous active voices
+    clock += 500; // let earlier taps finish
+    expect(synth.play('tr_boot')).toBe(true); // active 1 (1260ms)
+    expect(synth.play('login_enter')).toBe(true); // active 2 (820ms)
+    expect(synth.play('reward')).toBe(true); // active 3 (860ms)
+    expect(synth.play('tr_scan')).toBe(true); // active 4 (480ms)
+    expect(synth.play('select')).toBe(false); // 5th blocked!
+
+    // After tr_scan (480ms) finishes, slot opens
+    clock += 500;
+    expect(synth.play('select')).toBe(true);
+
+    // 4) Tab hidden -> silent
+    clock += 500;
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    expect(synth.play('tap')).toBe(false);
+
+    synth.destroy();
   });
 });

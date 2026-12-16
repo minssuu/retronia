@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
+import { playUiSfx, type SfxId } from '@/app/audio';
 
 export type ButtonVariant = 'default' | 'primary' | 'danger' | 'ghost';
 export type ButtonSize = 'md' | 'lg';
@@ -11,6 +12,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
   loading?: boolean;
   hapticMs?: number;
+  sfx?: SfxId | 'none';
   children?: ReactNode;
 }
 
@@ -33,6 +35,7 @@ export function Button({
   loading = false,
   disabled = false,
   hapticMs = 6,
+  sfx = 'tap',
   className = '',
   onClick,
   children,
@@ -44,6 +47,9 @@ export function Button({
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (isDisabled) return;
     triggerHaptic(hapticMs);
+    if (sfx !== 'none') {
+      playUiSfx(sfx);
+    }
     onClick?.(event);
   };
 
@@ -65,6 +71,7 @@ export function Button({
       className={classes}
       disabled={isDisabled}
       aria-busy={loading || undefined}
+      data-sfx-handled="true"
       onClick={handleClick}
       {...rest}
     >

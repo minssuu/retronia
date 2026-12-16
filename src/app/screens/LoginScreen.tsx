@@ -12,6 +12,7 @@ import {
   type AuthSession,
 } from '@/services';
 import { BottomSheet, Button, CyberBackground, GlassPanel, useToast } from '@/ui/components';
+import { playUiSfx } from '@/app/audio';
 import type { RoutePath } from '@/app/router';
 
 export interface LoginScreenProps {
@@ -68,6 +69,7 @@ export function LoginScreen({
     const next = !fullscreenEnabled;
     setFullscreenEnabled(next);
     setFullscreenPreference(next);
+    playUiSfx('toggle', { toggleState: next ? 'on' : 'off' });
     showToast(next ? '로그인 시 전체화면 진입이 켜졌어요.' : '로그인 시 전체화면 진입이 꺼졌어요.');
   };
 
@@ -88,6 +90,7 @@ export function LoginScreen({
     setFormError(null);
 
     if (eErr || pErr || cErr) {
+      playUiSfx('deny');
       return;
     }
 
@@ -105,6 +108,7 @@ export function LoginScreen({
 
       if (!result.ok) {
         setFormError(result.error.message);
+        playUiSfx('deny');
         return;
       }
 
@@ -273,6 +277,7 @@ export function LoginScreen({
               accent="pink"
               size="lg"
               fullWidth
+              sfx="none"
               loading={submitting}
             >
               {mode === 'signin' ? '로그인' : '가입하고 시작하기'}
@@ -292,7 +297,7 @@ export function LoginScreen({
             </Button>
 
             {canFullscreen && (
-              <Button variant="ghost" onClick={handleToggleFullscreen}>
+              <Button variant="ghost" sfx="none" onClick={handleToggleFullscreen}>
                 전체화면 {fullscreenEnabled ? '켜짐' : '꺼짐'}
               </Button>
             )}

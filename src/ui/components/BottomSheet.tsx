@@ -1,4 +1,5 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, type ReactNode } from 'react';
+import { playUiSfx } from '@/app/audio';
 
 export interface BottomSheetProps {
   open: boolean;
@@ -17,22 +18,27 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const titleId = useId();
 
+  const handleClose = useCallback(() => {
+    playUiSfx('back');
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        handleClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   return (
     <>
       <div
         className={`rt-backdrop ${open ? 'rt-backdrop--open' : ''}`.trim()}
-        onClick={onClose}
+        onClick={handleClose}
         aria-hidden="true"
       />
       <section
@@ -51,7 +57,8 @@ export function BottomSheet({
             <button
               type="button"
               className="rt-sheet__close"
-              onClick={onClose}
+              data-sfx-handled="true"
+              onClick={handleClose}
               aria-label="닫기"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">

@@ -12,12 +12,14 @@ import {
   canSelectHomeIllustration,
   createDefaultSaveData,
   DEFAULT_BGM_VOLUME,
+  DEFAULT_SFX_VOLUME,
   DEFAULT_STAGE_ID,
   exitFullscreenIfActive,
   getDefaultActiveZoneId,
   isStageUnlocked,
   normalizeAppearanceId,
   normalizeBgmVolume,
+  normalizeSfxVolume,
   parseRecoveryFromHash,
   saveService,
   setFullscreenPreference,
@@ -34,8 +36,15 @@ import { ToastProvider } from '@/ui/components';
 import {
   BGM_CROSSFADE_MS,
   BgmPlayer,
+  SfxSynth,
+  playUiSfx,
   resolveBgmTrack,
+  resolveLoginSuccessSfx,
+  resolveTransitionSfx,
+  setActiveUiSfxSynth,
+  sharedSfxSynth,
   type BgmTrackId,
+  type SfxId,
 } from './audio';
 import {
   GRID_CLOSE_MS,
@@ -171,6 +180,7 @@ export interface AppProps {
   createGameFn?: CreateGame;
   disableTransitions?: boolean;
   bgmPlayer?: BgmPlayer;
+  sfxSynth?: SfxSynth;
 }
 
 export function App({
@@ -180,6 +190,7 @@ export function App({
   createGameFn,
   disableTransitions = false,
   bgmPlayer: externalBgmPlayer,
+  sfxSynth: externalSfxSynth,
 }: AppProps) {
   const [recoveryTokens, setRecoveryTokens] = useState<RecoveryTokens | null>(() =>
     typeof window === 'undefined' ? null : parseRecoveryFromHash(window.location.hash),
@@ -190,6 +201,7 @@ export function App({
   const [syncState, setSyncState] = useState<SaveSyncState>(() => saves.getSyncState());
   const [activeFieldZoneId, setActiveFieldZoneId] = useState<string | null>(null);
   const [bgmPreviewVolume, setBgmPreviewVolume] = useState<number | null>(null);
+  const [sfxPreviewVolume, setSfxPreviewVolume] = useState<number | null>(null);
   const [currentBgmTrack, setCurrentBgmTrack] = useState<BgmTrackId | null>(null);
   const clearedStages = saveData?.story.clearedStages ?? [];
 
@@ -198,6 +210,19 @@ export function App({
     ownedBgmRef.current = new BgmPlayer();
   }
   const bgm = externalBgmPlayer ?? ownedBgmRef.current!;
+  const sfx = externalSfxSynth ?? sharedSfxSynth;
+
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const lastTransitionSfxKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setActiveUiSfxSynth(sfx);
+    return () => {
+      if (externalSfxSynth) {
+        setActiveUiSfxSynth(sharedSfxSynth);
+      }
+    };
+  }, [sfx, externalSfxSynth]);
 
   useEffect(() => {
     return () => {
@@ -259,9 +284,15 @@ export function App({
       const loaded = await saves.load(nextSession.user.id);
       setSaveData(loaded);
       setFullscreenPreference(loaded.settings.fullscreen);
+      sfx.setMuted(!loaded.settings.sound);
+      sfx.setMasterVolume(loaded.settings.sfxVolume);
+      const enterSfx = resolveLoginSuccessSfx('login');
+      if (enterSfx) {
+        sfx.play(enterSfx);
+      }
       navigate(loaded.profile.prologueSeen ? '/home' : '/prologue', { source: 'login' });
     },
-    [saves, navigate],
+    [saves, sfx, navigate],
   );
 
   const handleUpdateRealName = useCallback(
@@ -288,17 +319,26 @@ export function App({
   const handleToggleFullscreen = useCallback(
     async (enabled: boolean) => {
       setFullscreenPreference(enabled);
+      sfx.play('toggle', { toggleState: enabled ? 'on' : 'off' });
       if (!session) return;
       await saves.mutateAndSave(session.user.id, (cur) => ({
         ...cur,
         settings: { ...cur.settings, fullscreen: enabled },
       }));
     },
-    [session, saves],
+    [sfx, session, saves],
   );
 
   const handleToggleSound = useCallback(
     async (enabled: boolean) => {
+      if (!enabled) {
+        // 음소거 직전 꺼짐(하강) 토글음 재생 후 음소거 적용
+        sfx.play('toggle', { toggleState: 'off' });
+        sfx.setMuted(true);
+      } else {
+        sfx.setMuted(false);
+        sfx.play('toggle', { toggleState: 'on' });
+      }
       bgm.setSettings({ sound: enabled });
       if (!session) {
         setSaveData((cur) => {
@@ -315,7 +355,7 @@ export function App({
         settings: { ...cur.settings, sound: enabled },
       }));
     },
-    [bgm, session, saves],
+    [bgm, sfx, session, saves],
   );
 
   const handlePreviewBgmVolume = useCallback(
@@ -350,6 +390,40 @@ export function App({
     [bgm, session, saves],
   );
 
+  const handlePreviewSfxVolume = useCallback(
+    (rawVolume: number) => {
+      const volume = normalizeSfxVolume(rawVolume);
+      setSfxPreviewVolume(volume);
+      sfx.setMasterVolume(volume);
+    },
+    [sfx],
+  );
+
+  const handleCommitSfxVolume = useCallback(
+    async (rawVolume: number) => {
+      const volume = normalizeSfxVolume(rawVolume);
+      setSfxPreviewVolume(null);
+      sfx.setMasterVolume(volume);
+      // 손 떼면 크기 확인용 tap 1회 재생
+      sfx.play('tap', { volume });
+      if (!session) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return {
+            ...base,
+            settings: { ...base.settings, sfxVolume: volume },
+          };
+        });
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => ({
+        ...cur,
+        settings: { ...cur.settings, sfxVolume: volume },
+      }));
+    },
+    [sfx, session, saves],
+  );
+
   const handleBattlePauseMenuChange = useCallback(
     (open: boolean) => {
       bgm.setDucked(open);
@@ -359,11 +433,18 @@ export function App({
 
   const soundEnabled = saveData?.settings.sound ?? true;
   const savedBgmVolume = saveData?.settings.bgmVolume ?? DEFAULT_BGM_VOLUME;
+  const savedSfxVolume = saveData?.settings.sfxVolume ?? DEFAULT_SFX_VOLUME;
   const effectiveBgmVolume = bgmPreviewVolume ?? savedBgmVolume;
+  const effectiveSfxVolume = sfxPreviewVolume ?? savedSfxVolume;
 
   useEffect(() => {
     bgm.setSettings({ sound: soundEnabled, bgmVolume: effectiveBgmVolume });
   }, [bgm, soundEnabled, effectiveBgmVolume]);
+
+  useEffect(() => {
+    sfx.setMuted(!soundEnabled);
+    sfx.setMasterVolume(effectiveSfxVolume);
+  }, [sfx, soundEnabled, effectiveSfxVolume]);
 
   const featuredCompanion =
     saveData?.party.featuredCompanion ?? saveData?.party.joined[0] ?? 'log';
@@ -372,6 +453,70 @@ export function App({
   const gridPhase = gridActive?.gridPhase ?? null;
   const gridTargetRoute = gridActive?.to.route ?? null;
   const gridTargetStageId = gridActive?.to.stageId ?? null;
+
+  // 화면 전환 연출 효과음 연동 (스캔 · 그리드 닫힘/READY/열림 · 부트 / 페이드 무음)
+  useEffect(() => {
+    const active = transition.active;
+    if (!active) {
+      lastTransitionSfxKeyRef.current = null;
+      return;
+    }
+    const kind = active.plan.kind;
+    const phaseKey =
+      kind === 'grid' ? `${active.id}:${kind}:${active.gridPhase ?? ''}` : `${active.id}:${kind}`;
+    if (lastTransitionSfxKeyRef.current === phaseKey) return;
+    lastTransitionSfxKeyRef.current = phaseKey;
+
+    const sfxId = resolveTransitionSfx(kind, active.gridPhase);
+    if (sfxId) {
+      sfx.play(sfxId);
+    }
+  }, [sfx, transition.active]);
+
+  // 공용 UI 클릭 효과음 위임 (.rt-press, 탭, 도트, 대화창 등 — 전투 조작 영역 및 <Button>은 제외)
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    const handleDelegatedClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      // 전투 화면 조작(게임 화면, 패드, 게이지, 상단바, 미니맵, iframe)은 UI 효과음 제외
+      if (
+        target.closest(
+          '.rt-battle-stage, .rt-battle-pad-zone, .rt-battle-gauge-strip, .rt-battle-topbar, .rt-battle-minimap, iframe',
+        )
+      ) {
+        return;
+      }
+      if (target.closest('[data-sfx-handled="true"], [data-sfx="none"]')) {
+        return;
+      }
+
+      const explicitEl = target.closest<HTMLElement>('[data-sfx]');
+      if (explicitEl) {
+        const sfxName = explicitEl.dataset.sfx;
+        if (sfxName && sfxName !== 'none') {
+          playUiSfx(sfxName as SfxId);
+        }
+        return;
+      }
+
+      const clickable = target.closest<HTMLElement>(
+        '.rt-press, .rt-auth-tab, .rt-wardrobe__dot, .rt-dialog',
+      );
+      if (!clickable) return;
+      if (
+        clickable instanceof HTMLButtonElement &&
+        (clickable.disabled || clickable.getAttribute('aria-disabled') === 'true')
+      ) {
+        return;
+      }
+      playUiSfx('tap');
+    };
+
+    shell.addEventListener('click', handleDelegatedClick);
+    return () => shell.removeEventListener('click', handleDelegatedClick);
+  }, []);
 
   useEffect(() => {
     if (route !== '/field' && gridTargetRoute !== '/field') {
@@ -395,7 +540,7 @@ export function App({
       return;
     }
 
-    if (gridPhase === 'holding') {
+    if (gridPhase === 'holding' || gridPhase === 'ready') {
       return;
     }
 
@@ -602,6 +747,8 @@ export function App({
           onToggleSound={handleToggleSound}
           onPreviewBgmVolume={handlePreviewBgmVolume}
           onCommitBgmVolume={handleCommitBgmVolume}
+          onPreviewSfxVolume={handlePreviewSfxVolume}
+          onCommitSfxVolume={handleCommitSfxVolume}
           onSignOut={handleSignOut}
           isDev={isDev}
         />
@@ -620,6 +767,8 @@ export function App({
           onToggleSound={handleToggleSound}
           onPreviewBgmVolume={handlePreviewBgmVolume}
           onCommitBgmVolume={handleCommitBgmVolume}
+          onPreviewSfxVolume={handlePreviewSfxVolume}
+          onCommitSfxVolume={handleCommitSfxVolume}
           onSignOut={handleSignOut}
           isDev={isDev}
         />
@@ -639,6 +788,8 @@ export function App({
           onToggleSound={handleToggleSound}
           onPreviewBgmVolume={handlePreviewBgmVolume}
           onCommitBgmVolume={handleCommitBgmVolume}
+          onPreviewSfxVolume={handlePreviewSfxVolume}
+          onCommitSfxVolume={handleCommitSfxVolume}
           onSignOut={handleSignOut}
           isDev={isDev}
         />
@@ -693,7 +844,7 @@ export function App({
 
   return (
     <ToastProvider>
-      <div className="rt-app-shell" data-bgm-track={currentBgmTrack ?? 'none'}>
+      <div ref={shellRef} className="rt-app-shell" data-bgm-track={currentBgmTrack ?? 'none'}>
         {showSaveError && (
           <div className="rt-save-banner" role="status" data-testid="save-status-banner">
             <span className="rt-save-banner__text">

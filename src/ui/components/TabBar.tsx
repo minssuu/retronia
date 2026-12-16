@@ -29,6 +29,7 @@ export function TabBar({ items, activeId, onSelect, className = '' }: TabBarProp
             type="button"
             disabled={item.disabled}
             aria-current={isActive ? 'page' : undefined}
+            data-sfx="none"
             className={`rt-tabbar__item ${isActive ? 'rt-tabbar__item--active' : ''}`.trim()}
             onClick={() => onSelect(item.id)}
           >

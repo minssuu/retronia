@@ -16,3 +16,43 @@ export {
   type BgmPlayerOptions,
   type BgmPlayerState,
 } from './bgmPlayer';
+export {
+  DEFAULT_SFX_VOLUME,
+  SELECTED_SFX,
+  SFX_IDS,
+  SFX_MAX_GAIN,
+  SFX_PRESETS,
+  SFX_VARIANTS,
+  computeLayersDurationMs,
+  getVariantDurationMs,
+  type SfxCategory,
+  type SfxDefinition,
+  type SfxDurationBounds,
+  type SfxFilterSpec,
+  type SfxId,
+  type SfxLayerSpec,
+  type SfxNoiseLayer,
+  type SfxToggleState,
+  type SfxToneLayer,
+  type SfxVariant,
+  type SfxVariantPreset,
+} from './sfxPresets';
+export {
+  SFX_MAX_CONCURRENT,
+  SFX_MIN_REPEAT_MS,
+  SfxSynth,
+  computeSfxGain,
+  getActiveUiSfxSynth,
+  playRewardSfx,
+  playUiSfx,
+  setActiveUiSfxSynth,
+  sharedSfxSynth,
+  type SfxPlayOptions,
+  type SfxPlayRecord,
+  type SfxSynthOptions,
+} from './sfxSynth';
+export {
+  resolveLoginSuccessSfx,
+  resolveTabBarSfx,
+  resolveTransitionSfx,
+} from './sfxEvents';

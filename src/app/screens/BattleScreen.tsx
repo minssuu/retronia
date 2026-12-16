@@ -526,10 +526,10 @@ export function BattleScreen({
             <h2 className="rt-battle-overlay__title">일시정지</h2>
             <p className="rt-battle-overlay__desc">{describePauseReason(pauseReason)}</p>
             <div className="rt-card-stack" style={{ width: '100%', marginTop: 6 }}>
-              <Button variant="primary" size="lg" fullWidth onClick={handleResumeClick}>
+              <Button variant="primary" size="lg" fullWidth sfx="back" onClick={handleResumeClick}>
                 계속하기
               </Button>
-              <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/story')}>
                 나가기
               </Button>
             </div>
@@ -549,7 +549,7 @@ export function BattleScreen({
               <Button variant="primary" fullWidth onClick={handleRetry}>
                 다시 시도
               </Button>
-              <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/story')}>
                 나가기
               </Button>
             </div>
@@ -602,16 +602,23 @@ export function BattleScreen({
                   variant="primary"
                   size="lg"
                   fullWidth
+                  sfx="none"
                   onClick={() => handleNextStage(nextStage.stageId)}
                 >
                   다음 스테이지 ({nextStage.shortLabel})
                 </Button>
-                <Button variant="default" fullWidth onClick={() => onNavigate('/home')}>
+                <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/home')}>
                   메인홈으로
                 </Button>
               </>
             ) : (
-              <Button variant="primary" size="lg" fullWidth onClick={() => onNavigate('/home')}>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                sfx="none"
+                onClick={() => onNavigate('/home')}
+              >
                 메인홈으로
               </Button>
             )}
@@ -619,7 +626,7 @@ export function BattleScreen({
               <Button variant="default" fullWidth onClick={handleRetry}>
                 재도전
               </Button>
-              <Button variant="default" fullWidth onClick={() => onNavigate('/story')}>
+              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/story')}>
                 스토리 맵
               </Button>
             </div>

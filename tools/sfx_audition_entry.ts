@@ -1,5 +1,6 @@
 import {
   DEFAULT_SFX_VOLUME,
+  SELECTED_SFX,
   SFX_IDS,
   SFX_PRESETS,
   SFX_VARIANTS,
@@ -35,21 +36,7 @@ const CATEGORY_TITLES: Record<SfxCategory, { badge: string; title: string; desc:
 
 const synth = new SfxSynth({ initialVolume: DEFAULT_SFX_VOLUME });
 
-const picks: Record<SfxId, SfxVariant> = {
-  tap: 'A',
-  back: 'A',
-  toggle: 'A',
-  nav: 'A',
-  deny: 'A',
-  select: 'A',
-  login_enter: 'A',
-  tr_scan: 'A',
-  tr_shutter_close: 'A',
-  tr_ready: 'A',
-  tr_shutter_open: 'A',
-  tr_boot: 'A',
-  reward: 'A',
-};
+const picks: Record<SfxId, SfxVariant> = { ...SELECTED_SFX };
 
 let bgmAudio: HTMLAudioElement | null = null;
 let bgmPlaying = false;
@@ -414,8 +401,13 @@ function buildAuditionPage(): void {
         vCard.dataset.variant = v;
 
         const vHead = el('div', 'aud-variant-card__head');
+        const isConfirmed = SELECTED_SFX[id] === v;
         vHead.append(
-          el('span', 'aud-arcade aud-variant-tag', `후보 ${v}`),
+          el(
+            'span',
+            'aud-arcade aud-variant-tag',
+            isConfirmed ? `★ 후보 ${v} (확정)` : `후보 ${v}`,
+          ),
           el('span', 'aud-variant-ms', `${durMs}ms`),
         );
 

@@ -58,7 +58,7 @@ interface PendingNavigation {
   source: NavigationSource;
 }
 
-export type GridShutterPhase = 'closing' | 'holding' | 'opening';
+export type GridShutterPhase = 'closing' | 'holding' | 'ready' | 'opening';
 
 interface ActiveTransition {
   id: number;
@@ -337,6 +337,11 @@ export function useTransitionNavigation({
         rt.openAt =
           elapsed +
           (rt.plan.showGridTitle ? GRID_READY_HOLD_TITLED_MS : GRID_READY_HOLD_UNTITLED_MS);
+        if (rt.plan.showGridTitle) {
+          setActive((prev) =>
+            prev && prev.id === rt.id ? { ...prev, gridPhase: 'ready' } : prev,
+          );
+        }
       }
 
       // 셔터 열림 시작 시점 통지 (BGM 페이드인 연동)

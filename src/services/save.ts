@@ -5,10 +5,18 @@ export const SAVE_SCHEMA_VERSION = 2 as const;
 export const GAME_SAVE_SLOT = 1 as const;
 export const MAX_APPLIED_RESULT_IDS = 50;
 export const DEFAULT_BGM_VOLUME = 40;
+export const DEFAULT_SFX_VOLUME = 50;
 
 export function normalizeBgmVolume(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) {
     return DEFAULT_BGM_VOLUME;
+  }
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
+export function normalizeSfxVolume(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return DEFAULT_SFX_VOLUME;
   }
   return Math.max(0, Math.min(100, Math.round(raw)));
 }
@@ -37,6 +45,7 @@ export interface SaveData {
     fullscreen: boolean;
     sound: boolean;
     bgmVolume: number;
+    sfxVolume: number;
   };
   story: {
     clearedStages: string[];
@@ -99,6 +108,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
       fullscreen: true,
       sound: true,
       bgmVolume: DEFAULT_BGM_VOLUME,
+      sfxVolume: DEFAULT_SFX_VOLUME,
     },
     story: {
       clearedStages: [],
@@ -173,6 +183,7 @@ export function migrateSaveData(raw: unknown): SaveData {
           : base.settings.fullscreen,
       sound: typeof obj.settings?.sound === 'boolean' ? obj.settings.sound : base.settings.sound,
       bgmVolume: normalizeBgmVolume(obj.settings?.bgmVolume),
+      sfxVolume: normalizeSfxVolume(obj.settings?.sfxVolume),
     },
     story: {
       clearedStages: Array.isArray(obj.story?.clearedStages)
