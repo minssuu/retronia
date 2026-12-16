@@ -20,10 +20,10 @@ describe('stageMap service', () => {
     expect(getStageMapByZoneId('zone_2')).toBe(ZONE2_STAGE_MAP);
     expect(ZONE2_STAGE_MAP?.base).toBeNull();
     expect(ZONE2_STAGE_MAP?.nodes.map((n) => [n.stageId, n.title, n.background])).toEqual([
-      ['stage_2_1', '2-1 네온 광장', 'crack_neon_plaza'],
+      ['stage_2_1', '2-1 크랙의 아지트', 'crack_hideout'],
       ['stage_2_2', '2-2 고가 철골 다리', 'crack_skyway'],
       ['stage_2_3', '2-3 뒷골목', 'crack_back_alley'],
-      ['stage_2_4', '2-4 크랙의 아지트', 'crack_hideout'],
+      ['stage_2_4', '2-4 네온 광장', 'crack_neon_plaza'],
       ['stage_2_5', '2-5 서버 코어', 'crack_server_core'],
     ]);
   });
@@ -107,7 +107,7 @@ describe('stageMap service', () => {
     expect(byId.get('stage_2_1')?.state).toBe('open');
     expect(byId.get('stage_2_1')?.isCurrent).toBe(true);
     expect(byId.get('stage_2_1')?.playable).toBe(true);
-    expect(byId.get('stage_2_1')?.background).toBe('crack_neon_plaza');
+    expect(byId.get('stage_2_1')?.background).toBe('crack_hideout');
     expect(byId.get('stage_2_2')?.state).toBe('locked');
     expect(byId.get('stage_2_2')?.playable).toBe(false);
     expect(byId.get('stage_2_5')?.state).toBe('locked');

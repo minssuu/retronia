@@ -3,10 +3,10 @@
   "status": "테스트 전용",
   "spec": "docs/03_ui/STAGE_MAP.md",
   "stageId": "stage_2_1",
-  "title": "2-1 네온 광장",
+  "title": "2-1 크랙의 아지트",
   "length": 2240,
   "playerStartX": 45,
-  "background": "crack_neon_plaza",
+  "background": "crack_hideout",
   "initialUnlocked": [
     "jump",
     "dash",

@@ -1,4 +1,12 @@
 {
+  "crack_hideout": {
+    "file": "crack_hideout.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 550,
+    "topColor": "#141727",
+    "bottomColor": "#1a1d2d"
+  },
   "crack_neon_plaza": {
     "file": "crack_neon_plaza.jpg",
     "width": 1493,

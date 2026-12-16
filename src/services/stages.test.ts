@@ -23,8 +23,8 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
       'stage_1_5',
     ]);
     expect(getAllStages()).toHaveLength(6);
-    expect(getStageById('stage_2_1')?.title).toBe('2-1 네온 광장');
-    expect(getStageById('stage_2_1')?.background).toBe('crack_neon_plaza');
+    expect(getStageById('stage_2_1')?.title).toBe('2-1 크랙의 아지트');
+    expect(getStageById('stage_2_1')?.background).toBe('crack_hideout');
     expect(getStageById('stage_2_1')?.rewards.currency).toBe(30);
     expect(getStageById('stage_2_1')?.rewards.affection).toEqual({ crack: 5 });
     expect(getStageById('stage_2_1')?.joinedCompanions).toEqual(['crack']);
