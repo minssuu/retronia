@@ -8,6 +8,7 @@ import {
   formatStoryLineText,
   getNextStage,
   getSpeakerMeta,
+  getSpeakerPortraitUrl,
   getStageById,
   getStoryScript,
   isStageUnlocked,
@@ -59,6 +60,7 @@ export interface BattleScreenProps {
   onPauseMenuChange?: (open: boolean) => void;
   createGameFn?: CreateGame;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
+  deferGameMount?: boolean;
 }
 
 interface ActiveBattleDialogue {
@@ -112,6 +114,7 @@ export function BattleScreen({
   onPauseMenuChange,
   createGameFn = gameModule.createGame,
   drawAvatarPortraitFn,
+  deferGameMount = false,
 }: BattleScreenProps) {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<GameInstance | null>(null);
@@ -157,7 +160,7 @@ export function BattleScreen({
 
   useEffect(() => {
     const hostEl = canvasHostRef.current;
-    if (!hostEl) return;
+    if (!hostEl || deferGameMount) return;
 
     setStageResult(null);
     setResultSummary(null);
@@ -170,11 +173,17 @@ export function BattleScreen({
     startedRef.current = false;
 
     const latestSave = saveDataRef.current;
+    const baseSeen = latestSave?.story.seenEventIds ?? [];
+    const seenEventIds =
+      stageDef.stageId === DEFAULT_STAGE_ID &&
+      (latestSave?.story.clearedStages ?? []).includes(DEFAULT_STAGE_ID)
+        ? [...baseSeen, '__cleared_stage_1_1']
+        : baseSeen;
     const options: GameStartOptions = {
       stageId: stageDef.stageId,
       companions: resolveStageCompanions(stageDef.stageId, latestSave?.party.joined ?? []),
       avatar: latestSave?.wardrobe ?? DEFAULT_AVATAR_LOADOUT,
-      seenEventIds: latestSave?.story.seenEventIds ?? [],
+      seenEventIds,
       data: {
         testValues: testValuesData,
         combat: combatData,
@@ -297,7 +306,7 @@ export function BattleScreen({
         gameRef.current = null;
       }
     };
-  }, [createGameFn, sessionKey, assetBaseUrl, stageDef]);
+  }, [createGameFn, sessionKey, assetBaseUrl, stageDef, deferGameMount]);
 
   // 그리드 셔터 전환 중 ready가 먼저 왔다면, 셔터가 완전히 열린 뒤 game.start() 1회 호출
   useEffect(() => {
@@ -316,30 +325,65 @@ export function BattleScreen({
     game.start();
   }, [shutterOpen]);
 
-  const handlePadInput = useCallback((command: InputCommand) => {
-    gameRef.current?.input(command);
+  const activeDialogueRef = useRef<ActiveBattleDialogue | null>(activeDialogue);
+  activeDialogueRef.current = activeDialogue;
+
+  const handleDialogueNext = useCallback(() => {
+    const current = activeDialogueRef.current;
+    if (!current) return;
+    const nextIdx = current.lineIndex + 1;
+    if (nextIdx < current.script.lines.length) {
+      setActiveDialogue({ ...current, lineIndex: nextIdx });
+      return;
+    }
+    const doneRequestId = current.requestId;
+    activeDialogueRef.current = null;
+    setActiveDialogue(null);
+    gameRef.current?.dialogueDone(doneRequestId);
   }, []);
 
+  const isTutorialDialogue = Boolean(
+    activeDialogue && activeDialogue.requestId.startsWith('tut_'),
+  );
+  const isTutorialCtrlLockDialogue = activeDialogue?.requestId === 'tut_2';
+
+  const handlePadInput = useCallback(
+    (command: InputCommand) => {
+      if (isTutorialDialogue) {
+        if (command.kind === 'button' && command.button === 'attack' && command.phase === 'press') {
+          handleDialogueNext();
+        }
+        return;
+      }
+      gameRef.current?.input(command);
+    },
+    [isTutorialDialogue, handleDialogueNext],
+  );
+
+  // 튜토리얼 대화 중 PC Ctrl 키로 대화 넘기기 (일반 대화의 Enter 역할 대체)
+  useEffect(() => {
+    if (!isTutorialDialogue || pauseReason !== null || stageResult !== null || fatalError !== null) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'ControlLeft' && e.code !== 'ControlRight') return;
+      e.preventDefault();
+      if (!e.repeat) {
+        handleDialogueNext();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isTutorialDialogue, pauseReason, stageResult, fatalError, handleDialogueNext]);
+
   const handlePauseClick = () => {
-    if (stageResult || fatalError || activeDialogue) return;
+    if (stageResult || fatalError || (activeDialogue && !isTutorialDialogue)) return;
     gameRef.current?.pause('user');
     setPauseReason((prev) => prev ?? 'user');
   };
 
   const handleResumeClick = () => {
     gameRef.current?.resume();
-  };
-
-  const handleDialogueNext = () => {
-    if (!activeDialogue) return;
-    const nextIdx = activeDialogue.lineIndex + 1;
-    if (nextIdx < activeDialogue.script.lines.length) {
-      setActiveDialogue({ ...activeDialogue, lineIndex: nextIdx });
-      return;
-    }
-    const doneRequestId = activeDialogue.requestId;
-    setActiveDialogue(null);
-    gameRef.current?.dialogueDone(doneRequestId);
   };
 
   const handleRetry = () => {
@@ -387,10 +431,11 @@ export function BattleScreen({
     ? activeDialogue.script.lines[activeDialogue.lineIndex] ?? null
     : null;
   const dialogueMeta = dialogueLine ? getSpeakerMeta(dialogueLine.speaker) : null;
+  const dialoguePortraitUrl = dialogueLine ? getSpeakerPortraitUrl(dialogueLine.speaker) : null;
 
   const showPauseOverlay =
     pauseReason !== null &&
-    activeDialogue === null &&
+    (activeDialogue === null || isTutorialDialogue) &&
     stageResult === null &&
     fatalError === null;
 
@@ -402,11 +447,22 @@ export function BattleScreen({
   }, [showPauseOverlay, onPauseMenuChange]);
   const padPaused =
     pauseReason !== null ||
-    activeDialogue !== null ||
+    (activeDialogue !== null && !isTutorialDialogue) ||
     stageResult !== null ||
     fatalError !== null;
+  const effectiveDisabledButtons = useMemo(() => {
+    if (isTutorialDialogue) {
+      return ['jump', 'dash', 'skill1', 'skill2', 'skill3', 'buff', 'ultimate'] as const;
+    }
+    return disabledButtons;
+  }, [isTutorialDialogue, disabledButtons]);
+  const stickDisabled =
+    isTutorialDialogue ||
+    (disabledButtons.includes('jump') && disabledButtons.includes('dash'));
+  const padActiveHint =
+    activeDialogue && !isTutorialCtrlLockDialogue ? null : activeHint;
   // PC 테스트용 키보드 조작 (화살표·Alt·Ctrl·A/S/D·F)
-  useKeyboardControls(handlePadInput, !padPaused);
+  useKeyboardControls(handlePadInput, !padPaused && !isTutorialDialogue);
 
   const resultTitle =
     stageResult?.outcome === 'clear'
@@ -478,6 +534,9 @@ export function BattleScreen({
               speakerColor={dialogueMeta.color}
               tone={dialogueMeta.tone}
               expression={dialogueLine.expression}
+              portraitUrl={dialoguePortraitUrl}
+              indicatorLabel={isTutorialDialogue ? 'CTRL / 공격 ▼' : 'TAP ▼'}
+              requireExternalAdvance={isTutorialCtrlLockDialogue}
               text={formatStoryLineText(dialogueLine.text, {
                 realName: saveData?.profile.realName ?? null,
                 trueEndingUnlocked: saveData?.flags.trueEndingUnlocked ?? false,
@@ -510,11 +569,12 @@ export function BattleScreen({
         <BattlePad
           companionId={activeCompanion}
           cooldowns={padCooldowns}
-          disabledButtons={disabledButtons}
+          disabledButtons={[...effectiveDisabledButtons]}
           lockedButtons={lockedButtons}
           buff={hud?.buff ?? null}
-          activeHint={activeDialogue ? null : activeHint}
+          activeHint={padActiveHint}
           paused={padPaused}
+          stickDisabled={stickDisabled}
           onInput={handlePadInput}
         />
       </section>

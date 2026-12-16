@@ -16,6 +16,10 @@ export interface DialogBoxProps {
   text: string;
   speedMs?: number;
   showIndicator?: boolean;
+  /** 인디케이터 문구 (기본 'TAP ▼', 튜토리얼에서는 'CTRL / 공격 ▼' 등) */
+  indicatorLabel?: string;
+  /** true이면 대화창 탭으로 넘어가지 않고 외부 입력(Ctrl/공격 버튼)으로만 진행 */
+  requireExternalAdvance?: boolean;
   onNext?: () => void;
   className?: string;
 }
@@ -30,6 +34,8 @@ export function DialogBox({
   text,
   speedMs = TOKENS.motion.typewriterMs,
   showIndicator = true,
+  indicatorLabel = 'TAP ▼',
+  requireExternalAdvance = false,
   onNext,
   className = '',
 }: DialogBoxProps) {
@@ -69,14 +75,15 @@ export function DialogBox({
       setVisibleCount(text.length);
       return;
     }
+    if (requireExternalAdvance) return;
     onNext?.();
   };
 
-  // 스페이스바로 넘기기 (PC 테스트). 입력창에 쓰는 중이면 무시.
+  // 스페이스바로 넘기기 (PC 테스트). 외부 키 전용(requireExternalAdvance)이면 스페이스 무시.
   const clickRef = useRef(handleClick);
   clickRef.current = handleClick;
   useEffect(() => {
-    if (!onNext) return;
+    if (!onNext || requireExternalAdvance) return;
     const typing = (t: EventTarget | null) => {
       const el = t as HTMLElement | null;
       return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -95,7 +102,7 @@ export function DialogBox({
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [onNext]);
+  }, [onNext, requireExternalAdvance]);
 
   const hasNameTag = Boolean(speakerName && speakerName.trim().length > 0);
   const toneClass = tone === 'default' ? '' : `rt-dialog--${tone}`;
@@ -140,7 +147,7 @@ export function DialogBox({
 
           {showIndicator && isComplete && (
             <span className="rt-dialog__next rt-arcade" aria-hidden="true">
-              TAP ▼
+              {indicatorLabel}
             </span>
           )}
         </span>

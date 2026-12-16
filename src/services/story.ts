@@ -56,6 +56,21 @@ export function getSpeakerMeta(speaker: StorySpeaker): SpeakerDisplayMeta {
   return SPEAKER_META[speaker] ?? SPEAKER_META.narration;
 }
 
+const SPEAKER_PORTRAIT_FILES: Partial<Record<StorySpeaker, string>> = {
+  log: 'assets/ui/home/log_1.webp',
+  crack: 'assets/ui/home/crack_1.webp',
+};
+
+export function getSpeakerPortraitUrl(
+  speaker: StorySpeaker,
+  baseUrl = import.meta.env.BASE_URL || '/',
+): string | null {
+  const rel = SPEAKER_PORTRAIT_FILES[speaker];
+  if (!rel) return null;
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}${rel}`;
+}
+
 const ALL_SCRIPTS: Record<string, StoryScript> = {
   ...(prologueData as unknown as StoryFile).scripts,
   ...(stage11StoryData as unknown as StoryFile).scripts,

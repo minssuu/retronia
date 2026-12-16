@@ -873,6 +873,14 @@ export function App({
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
           onPauseMenuChange={handleBattlePauseMenuChange}
+          deferGameMount={
+            !createGameFn &&
+            !isNewEngine() &&
+            locBattleStageId === 'stage_1_1' &&
+            !sessionRestored &&
+            !isGuest &&
+            saveData === null
+          }
           createGameFn={
             createGameFn ??
             (isNewEngine()

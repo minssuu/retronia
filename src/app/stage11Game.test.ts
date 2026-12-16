@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameStartOptions } from '@/shared/game-interface';
-import { createStage11Game } from './stage11Game';
+import { createStage11Game, shouldEnableStage11Tutorial } from './stage11Game';
 
 const options = {
   stageId: 'stage_1_1',
@@ -92,5 +92,119 @@ describe('1-1 본편 연결', () => {
     expect(lost.mock.calls[0]?.[0]).toMatchObject({ outcome: 'fail', joinedCompanions: [] });
     expect(lost.mock.calls[0]?.[0].rewards).toBeUndefined();
     lose.game.destroy();
+  });
+
+  it('1-1 미클리어 세이브와 ?tutorial=1 에서만 튜토리얼을 켜고, 클리어 세이브에서는 끈다', () => {
+    expect(shouldEnableStage11Tutorial(options, '', '')).toBe(true);
+    const clearedOpts = { ...options, seenEventIds: ['__cleared_stage_1_1'] } as GameStartOptions;
+    expect(shouldEnableStage11Tutorial(clearedOpts, '', '')).toBe(false);
+    expect(shouldEnableStage11Tutorial(clearedOpts, '?tutorial=1', '')).toBe(true);
+    expect(shouldEnableStage11Tutorial(clearedOpts, '', '#/battle?stage=stage_1_1&tutorial=1')).toBe(
+      true,
+    );
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const gCleared = createStage11Game(host, clearedOpts);
+    expect(host.querySelector('iframe')!.src).not.toContain('tutorial=1');
+    gCleared.destroy();
+  });
+
+  it('튜토리얼 단계 중 허용 버튼 외 입력을 차단하고, 대화·dialogueDone·힌트를 중계한다', () => {
+    const { game, iframe, sent, fromGame } = setup();
+    expect(iframe.src).toContain('tutorial=1');
+    const hud = vi.fn();
+    const hint = vi.fn();
+    const dialogue = vi.fn();
+    game.on('hud', hud);
+    game.on('hint', hint);
+    game.on('dialogue', dialogue);
+
+    fromGame({ kind: 'ready' });
+    game.start();
+
+    // 1) 인트로 대화 중계 + dialogueDone 전달
+    fromGame({ kind: 'dialogue', requestId: 'tut_1', scriptId: 's11_tut_intro' });
+    expect(dialogue).toHaveBeenCalledWith({ requestId: 'tut_1', scriptId: 's11_tut_intro' });
+    game.dialogueDone('tut_1');
+    expect(sent.at(-1)).toMatchObject({
+      source: 'retronia-host',
+      kind: 'dialogueDone',
+      requestId: 'tut_1',
+    });
+
+    // 2) Ctrl 전용 단계(wait_ctrl): attack 외 모든 버튼과 스틱 축 무시
+    fromGame({
+      kind: 'state',
+      ...state,
+      near: false,
+      tutPhase: 'wait_ctrl',
+      tutAllowed: 'attack',
+      tutHint: { target: 'attack', text: 'Ctrl / 공격 버튼' },
+    });
+    const snapCtrl = hud.mock.calls.at(-1)?.[0];
+    expect(snapCtrl.disabledButtons).toEqual([
+      'jump',
+      'dash',
+      'skill1',
+      'skill2',
+      'skill3',
+      'buff',
+      'ultimate',
+    ]);
+    expect(hint).toHaveBeenLastCalledWith({
+      hintId: 'h_tut',
+      target: 'attack',
+      text: 'Ctrl / 공격 버튼',
+      show: true,
+    });
+
+    const beforeBlocked = sent.length;
+    game.input({ kind: 'axis', x: 1, y: 0 });
+    game.input({ kind: 'button', button: 'skill1', phase: 'press' });
+    game.input({ kind: 'button', button: 'skill2', phase: 'press' });
+    game.input({ kind: 'button', button: 'jump', phase: 'press' });
+    expect(sent.length).toBe(beforeBlocked);
+
+    game.input({ kind: 'button', button: 'attack', phase: 'press' });
+    expect(sent.at(-1)).toMatchObject({
+      source: 'retronia-host',
+      kind: 'button',
+      button: 'attack',
+      phase: 'press',
+    });
+
+    // 3) A 전용 단계(wait_a): skill1만 허용
+    fromGame({
+      kind: 'state',
+      ...state,
+      near: false,
+      tutPhase: 'wait_a',
+      tutAllowed: 'skill1',
+      tutHint: { target: 'skill1', text: 'A / 광역 스킬' },
+    });
+    const beforeA = sent.length;
+    game.input({ kind: 'button', button: 'attack', phase: 'press' });
+    expect(sent.length).toBe(beforeA);
+    game.input({ kind: 'button', button: 'skill1', phase: 'press' });
+    expect(sent.at(-1)).toMatchObject({
+      source: 'retronia-host',
+      kind: 'button',
+      button: 'skill1',
+      phase: 'press',
+    });
+
+    // 4) 자유 플레이 복귀(done): skill3 제외 전체 개방
+    fromGame({
+      kind: 'state',
+      ...state,
+      near: false,
+      tutPhase: 'done',
+      tutAllowed: 'all',
+      tutHint: null,
+    });
+    expect(hud.mock.calls.at(-1)?.[0].disabledButtons).toEqual(['skill3']);
+
+    game.destroy();
   });
 });

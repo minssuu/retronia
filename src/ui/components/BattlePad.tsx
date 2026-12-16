@@ -45,6 +45,8 @@ export interface BattlePadProps {
   activeHint?: HintEvent | null;
   /** 정지(일시정지·대화·결과 표시 등) 시 모든 포인터 상태를 초기화하고 입력을 막습니다. */
   paused?: boolean;
+  /** 스틱만 비활성화(튜토리얼 버튼 지정 단계·대화 중) */
+  stickDisabled?: boolean;
   /** GAME_INTERFACE InputCommand 직접 전달 콜백 */
   onInput?: (command: InputCommand) => void;
   onStickChange?: (axis: StickAxis) => void;
@@ -159,6 +161,7 @@ export function BattlePad({
   buff = null,
   activeHint = null,
   paused = false,
+  stickDisabled = false,
   onInput,
   onStickChange,
   onAction,
@@ -262,8 +265,13 @@ export function BattlePad({
     emitAxisIfChanged({ x: result.axisX, y: result.axisY });
   };
 
+  useEffect(() => {
+    if (!stickDisabled || activeStickPointerId.current === null) return;
+    resetStick();
+  }, [stickDisabled, resetStick]);
+
   const handleStickDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (paused) return;
+    if (paused || stickDisabled) return;
     event.preventDefault();
     if (activeStickPointerId.current !== null && activeStickPointerId.current !== event.pointerId) {
       return;
@@ -278,7 +286,7 @@ export function BattlePad({
   };
 
   const handleStickMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (paused || activeStickPointerId.current !== event.pointerId) return;
+    if (paused || stickDisabled || activeStickPointerId.current !== event.pointerId) return;
     updateStickFromEvent(event);
   };
 
@@ -362,9 +370,10 @@ export function BattlePad({
         <div className="rt-pad__left">
           <div
             ref={stickRef}
-            className={`rt-pad__stick ${stickHinted ? 'rt-pad-hint-target' : ''}`.trim()}
+            className={`rt-pad__stick ${stickHinted ? 'rt-pad-hint-target' : ''} ${stickDisabled ? 'rt-pad__stick--disabled' : ''}`.trim()}
             role="application"
             aria-label="이동 가상 스틱"
+            aria-disabled={stickDisabled || undefined}
             data-hinted={stickHinted ? 'true' : undefined}
             onPointerDown={handleStickDown}
             onPointerMove={handleStickMove}
@@ -466,6 +475,12 @@ export function BattlePad({
                     )}
 
                     <small className="rt-pad-btn__label">{btn.label}</small>
+
+                    {isHinted && (
+                      <span className="rt-pad-btn__hint-arrow" aria-hidden="true">
+                        ▼
+                      </span>
+                    )}
 
                     {isBuffRunning && buff && (
                       <span

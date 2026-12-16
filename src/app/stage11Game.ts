@@ -1,9 +1,11 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
 import type {
+  ButtonId,
   CreateGame,
   GameEventMap,
   GameEventName,
   GameInstance,
+  GameStartOptions,
   HudSnapshot,
   StageResult,
 } from '@/shared/game-interface';
@@ -17,6 +19,8 @@ export const STAGE11_KILL_CURRENCY = 3;
 const COOL_TOTAL = { skill1: 6000, skill2: 4000, buff: 20000, dash: 1200 } as const;
 const BUFF_MS = 8000;
 const SP_MAX = 100;
+
+export type Stage11TutorialAllowed = 'none' | 'move_only' | 'attack' | 'skill1' | 'skill2' | 'all';
 
 interface StateMessage {
   hp: number;
@@ -32,6 +36,14 @@ interface StateMessage {
   bugs: Array<[number, boolean]>;
   kills: number;
   near: boolean;
+  tutPhase?: string;
+  tutAllowed?: Stage11TutorialAllowed;
+  tutHint?: { target: ButtonId; text: string } | null;
+}
+
+interface DialogueMessage {
+  requestId: string;
+  scriptId: string;
 }
 
 interface EndMessage {
@@ -41,6 +53,47 @@ interface EndMessage {
   hpLeft: number;
 }
 
+const ALL_BUTTONS: readonly ButtonId[] = [
+  'jump',
+  'dash',
+  'attack',
+  'skill1',
+  'skill2',
+  'skill3',
+  'buff',
+  'ultimate',
+];
+
+export function hasTutorialForceQuery(
+  search = typeof window !== 'undefined' ? window.location.search : '',
+  hash = typeof window !== 'undefined' ? window.location.hash : '',
+): boolean {
+  if (new URLSearchParams(search).get('tutorial') === '1') return true;
+  const qIdx = hash.indexOf('?');
+  if (qIdx >= 0 && new URLSearchParams(hash.slice(qIdx + 1)).get('tutorial') === '1') {
+    return true;
+  }
+  return false;
+}
+
+export function shouldEnableStage11Tutorial(
+  options: GameStartOptions,
+  search?: string,
+  hash?: string,
+): boolean {
+  if (hasTutorialForceQuery(search, hash)) return true;
+  return !(options.seenEventIds ?? []).includes('__cleared_stage_1_1');
+}
+
+export function disabledButtonsForTutorial(allowed: Stage11TutorialAllowed): ButtonId[] {
+  if (allowed === 'all') return ['skill3'];
+  if (allowed === 'none') return [...ALL_BUTTONS];
+  if (allowed === 'move_only') {
+    return ['attack', 'skill1', 'skill2', 'skill3', 'buff', 'ultimate'];
+  }
+  return ALL_BUTTONS.filter((btn) => btn !== allowed);
+}
+
 type Handler = (event: never) => void;
 
 export const createStage11Game: CreateGame = (container, options) => {
@@ -48,10 +101,11 @@ export const createStage11Game: CreateGame = (container, options) => {
   const emit = <K extends GameEventName>(name: K, event: GameEventMap[K]) => {
     for (const h of handlers.get(name) ?? []) (h as (e: GameEventMap[K]) => void)(event);
   };
+  const tutorialEnabled = shouldEnableStage11Tutorial(options);
   const iframe = document.createElement('iframe');
   iframe.title = '전투 화면';
   // 확대 배율 1.0: 스킬 범위가 화면에 다 들어오게 (2026-12-17 인선 결정, 기존 1.5)
-  iframe.src = `${import.meta.env.BASE_URL}stage11/index.html?zoom=1`;
+  iframe.src = `${import.meta.env.BASE_URL}stage11/index.html?zoom=1${tutorialEnabled ? '&tutorial=1' : ''}`;
   iframe.tabIndex = -1;
   iframe.setAttribute('allow', 'autoplay; fullscreen');
   Object.assign(iframe.style, { width: '100%', height: '100%', border: '0', display: 'block', pointerEvents: 'none' });
@@ -61,6 +115,8 @@ export const createStage11Game: CreateGame = (container, options) => {
   let state: 'loading' | 'ready' | 'running' | 'paused' | 'finished' | 'destroyed' = 'loading';
   let lastHud = '';
   let hintShown = false;
+  let lastTutHintKey = '';
+  let tutAllowed: Stage11TutorialAllowed = 'all';
   let sp = 0;
 
   const post = (data: object) => {
@@ -82,6 +138,7 @@ export const createStage11Game: CreateGame = (container, options) => {
 
   const hud = (s: StateMessage) => {
     sp = s.sp;
+    tutAllowed = s.tutAllowed ?? 'all';
     const cooldowns: HudSnapshot['cooldowns'] = {
       jump: { remainingMs: 0, totalMs: 0 },
       dash: { remainingMs: ms(s.dash), totalMs: COOL_TOTAL.dash },
@@ -96,8 +153,8 @@ export const createStage11Game: CreateGame = (container, options) => {
       lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax: 100 },
       companions: [],
       cooldowns,
-      // 1-1 에는 합동기(D)가 없다.
-      disabledButtons: ['skill3'],
+      // 1-1 에는 합동기(D)가 없으며, 튜토리얼 중에는 지정된 버튼만 활성화한다.
+      disabledButtons: disabledButtonsForTutorial(tutAllowed),
       lockedButtons: [],
       buff,
       sp: { value: Math.round(s.sp), max: SP_MAX, ultimateReady: s.sp >= SP_MAX },
@@ -119,7 +176,23 @@ export const createStage11Game: CreateGame = (container, options) => {
       lastHud = key;
       emit('hud', snapshot);
     }
-    if (s.near !== hintShown) {
+
+    const tutHintKey = s.tutHint ? `${s.tutPhase ?? 'tut'}:${s.tutHint.target}:${s.tutHint.text}` : '';
+    if (tutHintKey !== lastTutHintKey) {
+      lastTutHintKey = tutHintKey;
+      if (s.tutHint) {
+        emit('hint', {
+          hintId: 'h_tut',
+          target: s.tutHint.target,
+          text: s.tutHint.text,
+          show: true,
+        });
+      } else {
+        emit('hint', { hintId: 'h_tut', target: 'attack', text: '', show: false });
+      }
+    }
+
+    if (!s.tutHint && s.near !== hintShown) {
       hintShown = s.near;
       emit('hint', { hintId: 'h_purify', target: 'attack', text: '공격 버튼을 눌러 균열을 정화하세요', show: s.near });
     }
@@ -151,7 +224,9 @@ export const createStage11Game: CreateGame = (container, options) => {
 
   const onMessage = (e: MessageEvent) => {
     if (e.source !== iframe.contentWindow || state === 'destroyed') return;
-    const d = e.data as ({ source?: string; kind?: string } & Partial<StateMessage & EndMessage>) | null;
+    const d = e.data as
+      | ({ source?: string; kind?: string } & Partial<StateMessage & EndMessage & DialogueMessage>)
+      | null;
     if (!d || d.source !== 'retronia-stage11') return;
     if (d.kind === 'ready' && state === 'loading') {
       state = 'ready';
@@ -160,6 +235,8 @@ export const createStage11Game: CreateGame = (container, options) => {
     } else if (d.kind === 'state' && state !== 'finished') {
       syncSfxVolume();
       hud(d as StateMessage);
+    } else if (d.kind === 'dialogue' && d.requestId && d.scriptId && state !== 'finished') {
+      emit('dialogue', { requestId: d.requestId, scriptId: d.scriptId });
     } else if (d.kind === 'end') {
       finish(d as EndMessage);
     }
@@ -190,15 +267,24 @@ export const createStage11Game: CreateGame = (container, options) => {
     input(command) {
       if (state !== 'running') return;
       if (command.kind === 'axis') {
+        if (tutAllowed !== 'all' && tutAllowed !== 'move_only') return;
         post({ kind: 'axis', x: command.x, y: command.y });
         return;
       }
       if (command.button === 'skill3') return;
+      if (tutAllowed !== 'all') {
+        const ok =
+          tutAllowed === 'move_only'
+            ? command.button === 'jump' || command.button === 'dash'
+            : tutAllowed === command.button;
+        if (!ok) return;
+      }
       if (command.button === 'ultimate' && command.phase === 'press' && sp < SP_MAX) return;
       post({ kind: 'button', button: command.button, phase: command.phase });
     },
-    dialogueDone() {
-      /* 1-1 본편에는 대화가 없다 */
+    dialogueDone(requestId) {
+      if (state === 'destroyed') return;
+      post({ kind: 'dialogueDone', requestId });
     },
     destroy() {
       state = 'destroyed';
