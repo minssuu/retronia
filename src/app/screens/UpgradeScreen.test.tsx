@@ -84,7 +84,7 @@ describe('UpgradeScreen (AP 스킬트리)', () => {
     );
 
     expect(screen.getByTestId('upgrade-trial-banner')).toHaveTextContent(
-      '저장됨 · 전투 반영은 다음 업데이트',
+      '저장됨 · 전투에 반영돼요 (강화·핵심 칸은 준비 중)',
     );
     expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('08/08');
 

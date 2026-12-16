@@ -34,6 +34,10 @@ const SP_MAX = 100;
 
 export interface Stage21StateMessage {
   hp: number;
+  /** 루시드 최대 체력(강화 반영). 예전 빌드엔 없음 */
+  hpMax?: number;
+  /** 강화 배율: 재사용 대기(로그·크랙), 버프 추가 초 */
+  up?: { cdLog?: number; cdCrack?: number; buff?: number } | null;
   sp: number;
   buff: number;
   dash: number;
@@ -68,6 +72,8 @@ export function mapStage21StateToHud(s: Stage21StateMessage, hpMax = 100): HudSn
   const cd1 = s.cd[1] ?? 0;
   const cd2 = s.cd[2] ?? 0;
   const cd3 = s.cd[3] ?? 0;
+  const cdLog = s.up?.cdLog ?? 1;
+  const cdCrack = s.up?.cdCrack ?? 1;
 
   const cooldowns: HudSnapshot['cooldowns'] = {
     jump: { remainingMs: 0, totalMs: 0 },
@@ -75,11 +81,15 @@ export function mapStage21StateToHud(s: Stage21StateMessage, hpMax = 100): HudSn
     attack: { remainingMs: 0, totalMs: 0 },
     skill1: {
       remainingMs: ms(cd0),
-      totalMs: crackNext ? COOL_TOTAL.crackSkill1 : COOL_TOTAL.logSkill1,
+      totalMs: Math.round(
+        crackNext ? COOL_TOTAL.crackSkill1 * cdCrack : COOL_TOTAL.logSkill1 * cdLog,
+      ),
     },
     skill2: {
       remainingMs: ms(cd1),
-      totalMs: crackNext ? COOL_TOTAL.crackSkill2 : COOL_TOTAL.logSkill2,
+      totalMs: Math.round(
+        crackNext ? COOL_TOTAL.crackSkill2 * cdCrack : COOL_TOTAL.logSkill2 * cdLog,
+      ),
     },
     skill3: {
       remainingMs: ms(cd3),
@@ -88,7 +98,7 @@ export function mapStage21StateToHud(s: Stage21StateMessage, hpMax = 100): HudSn
     buff: { remainingMs: ms(cd2), totalMs: COOL_TOTAL.buff },
   };
 
-  const buff = s.buff > 0 ? { remainingMs: ms(s.buff), totalMs: BUFF_MS } : null;
+  const buff = s.buff > 0 ? { remainingMs: ms(s.buff), totalMs: BUFF_MS + Math.round((s.up?.buff ?? 0) * 1000) } : null;
   const clampedWave = Math.max(0, Math.min(STAGE21_TOTAL_WAVES, Math.round(s.wave)));
 
   return {
@@ -165,7 +175,8 @@ export const createStage21Game: CreateGame = (container, options) => {
   const hud = (s: Stage21StateMessage) => {
     sp = s.sp;
     hpMaxSeen = Math.max(hpMaxSeen, Math.round(s.hp));
-    const snapshot = mapStage21StateToHud(s, hpMaxSeen);
+    // 강화로 늘어난 최대 체력은 본편이 직접 알려 준다(예전 빌드는 관측 최댓값)
+    const snapshot = mapStage21StateToHud(s, s.hpMax ? Math.round(s.hpMax) : hpMaxSeen);
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {
       lastHud = key;

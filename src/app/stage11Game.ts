@@ -25,6 +25,10 @@ export type Stage11TutorialAllowed = 'none' | 'move_only' | 'attack' | 'skill1' 
 
 interface StateMessage {
   hp: number;
+  /** 루시드 최대 체력(강화 반영). 예전 빌드엔 없음 */
+  hpMax?: number;
+  /** 강화 배율: 재사용 대기(로그·크랙), 버프 추가 초 */
+  up?: { cdLog?: number; cdCrack?: number; buff?: number } | null;
   sp: number;
   buff: number;
   dash: number;
@@ -145,14 +149,14 @@ export const createStage11Game: CreateGame = (container, options) => {
       jump: { remainingMs: 0, totalMs: 0 },
       dash: { remainingMs: ms(s.dash), totalMs: COOL_TOTAL.dash },
       attack: { remainingMs: 0, totalMs: 0 },
-      skill1: { remainingMs: ms(s.cd[0]), totalMs: COOL_TOTAL.skill1 },
-      skill2: { remainingMs: ms(s.cd[1]), totalMs: COOL_TOTAL.skill2 },
+      skill1: { remainingMs: ms(s.cd[0]), totalMs: Math.round(COOL_TOTAL.skill1 * (s.up?.cdLog ?? 1)) },
+      skill2: { remainingMs: ms(s.cd[1]), totalMs: Math.round(COOL_TOTAL.skill2 * (s.up?.cdLog ?? 1)) },
       skill3: { remainingMs: 0, totalMs: 0 },
       buff: { remainingMs: ms(s.cd[2]), totalMs: COOL_TOTAL.buff },
     };
-    const buff = s.buff > 0 ? { remainingMs: ms(s.buff), totalMs: BUFF_MS } : null;
+    const buff = s.buff > 0 ? { remainingMs: ms(s.buff), totalMs: BUFF_MS + Math.round((s.up?.buff ?? 0) * 1000) } : null;
     const snapshot: HudSnapshot = {
-      lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax: 100 },
+      lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax: Math.round(s.hpMax ?? 100) },
       companions: [],
       cooldowns,
       // 1-1 에는 합동기(D)가 없으며, 튜토리얼 중에는 지정된 버튼만 활성화한다.

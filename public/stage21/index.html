@@ -3271,7 +3271,7 @@ render=function(){
 }
 setInterval(()=>{
  if(!started)return
- send({kind:'state',hp:p.hp,sp:p.sp,buff:p.buff,dash:p.cd,
+ send({kind:'state',hp:p.hp,hpMax:BAL.lucidHp,up:window.__retroUp&&{cdLog:__retroUp.cdLog,cdCrack:__retroUp.cdCrack,buff:__retroUp.buff},sp:p.sp,buff:p.buff,dash:p.cd,
   cd:[skillWait('A'),skillWait('S'),l.cd[4],gun.cd.D],nextSkill:!!arena.nextSkill,
   px:p.x,cam:Math.round(vl??cam),W:Math.round(lastVw||W),world,
   enemies:living().map(e=>e.x),wave:arena.wave,kills:arena.kills})
@@ -3279,5 +3279,87 @@ setInterval(()=>{
 const loaded=im=>im.complete?0:new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})})
 Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTimeout(r,20000))]).then(()=>send({kind:'ready'}))
 })()
+
+/* 강화(AP 스킬트리) 패시브 효과 — 웹 내보내기 전용 연결 코드. web_export.py / web_export_21.py 가 BRIDGE 안에 넣는다.
+   원본 전투 HTML·스킬 연출·판정은 건드리지 않고, 원본 수치(BAL)의 시작값에서 매번 다시 계산한다.
+   웹사이트가 ready 직후 {source:'retronia-host', kind:'upgrades', tree:{log:{log_atk_0:2,...}, crack:{...}}} 를 보낸다.
+   강화·핵심 칸(atk_2·atk_4·tec_2·tec_4·def_2·def_4)은 아직 "준비 중"이라 여기서 다루지 않는다. */
+;(()=>{
+ const BASE=JSON.parse(JSON.stringify(BAL))
+ const U=window.__retroUp={sp:1,inv:0,heal:0,buff:0,cdLog:1,cdCrack:1,zap:0,hpMax:BAL.lucidHp}
+ const rank=(tree,c,id)=>{const v=+(tree&&tree[c]&&tree[c][c+'_'+id]);return Number.isFinite(v)?Math.max(0,Math.min(5,Math.floor(v))):0}
+ const scale=(v,m)=>Array.isArray(v)?v.map(x=>x*m):v*m
+ const set=(k,m)=>{if(k in BASE)BAL[k]=scale(BASE[k],m)}
+ function apply(tree){
+  const L=k=>rank(tree,'log',k),C=k=>rank(tree,'crack',k)
+  // 피해: 로그 기본(log·air)·A 회오리(spin)·S 일섬(slash) / 크랙 기본(shot)·공중 기본(jump)·A 체인(chain)·S 레일건(rail)
+  set('log',1+.04*L('atk_0'));set('air',1+.04*L('atk_0'))
+  set('spin',1+.06*L('atk_1'));set('slash',1+.06*L('atk_3'))
+  set('shot',1+.04*C('atk_0'));set('jump',(1+.04*C('atk_0'))*(1+.08*C('tec_1')))
+  set('chain',1+.06*C('atk_1'));set('rail',1+.06*C('atk_3'))
+  // 루시드 최대 체력 (로그·크랙 수호 1칸 합산)
+  const oldMax=BAL.lucidHp
+  BAL.lucidHp=Math.round(BASE.lucidHp*(1+.05*(L('def_0')+C('def_0'))))
+  U.hpMax=BAL.lucidHp
+  try{if(p&&p.hp>0)p.hp=p.hp>=oldMax-1e-6?BAL.lucidHp:Math.min(BAL.lucidHp,p.hp)}catch{}
+  U.sp=1+.05*(L('tec_3')+C('tec_3'))
+  U.inv=.1*L('def_1')
+  U.heal=L('def_3')+C('def_3')
+  U.buff=.5*L('tec_1')
+  U.cdLog=1-.03*L('tec_0')
+  U.cdCrack=1-.03*C('tec_0')
+  U.zap=.4*C('def_1') // 정전기 반사: 피격 시 주변 적에게 ATK×40%/점
+ }
+ addEventListener('message',e=>{const d=e.data;if(d&&d.source==='retronia-host'&&d.kind==='upgrades')apply(d.tree||{})})
+
+ // 2-1은 living(), 1-1은 enemies 배열
+ const foes=()=>{try{return living()}catch{}try{return enemies.filter(e=>e.hp)}catch{}return[]}
+
+ // 적에게 맞힐 때: SP 획득 배율, 처치 시 회복
+ const baseHit=hitEnemy
+ hitEnemy=function(e,...a){
+  const alive=!!(e&&e.hp>0),sp0=p.sp
+  const out=baseHit.call(this,e,...a)
+  if(U.sp!==1&&p.sp>sp0)p.sp=Math.min(100,sp0+(p.sp-sp0)*U.sp)
+  if(alive&&!e.hp&&U.heal&&p.hp>0)p.hp=Math.min(BAL.lucidHp,p.hp+U.heal)
+  return out
+ }
+
+ // 루시드가 맞을 때: 무적 시간 연장, SP 배율, 정전기 반사
+ const baseTake=takeDamage
+ let zapping=false
+ takeDamage=function(n){
+  const hp0=p.hp,sp0=p.sp
+  const out=baseTake.call(this,n)
+  if(p.hp<hp0){
+   if(U.inv)p.inv+=U.inv
+   if(U.sp!==1&&p.sp>sp0)p.sp=Math.min(100,sp0+(p.sp-sp0)*U.sp)
+   if(U.zap&&p.hp>0&&!zapping){
+    zapping=true
+    try{for(const e of foes())if(e.hp&&Math.abs(e.x-p.x)<=170)hitEnemy(e,dmg(U.zap),Math.sign(e.x-p.x)||1,60,0)}finally{zapping=false}
+   }
+  }
+  return out
+ }
+
+ // 재사용 대기·버프 지속: 값이 새로 채워진 순간을 잡아 배율을 건다
+ let prevL=[0,0],prevG={A:0,S:0},prevBuff=0
+ const gunCd=()=>{try{return gun&&gun.cd}catch{return null}}
+ // 한 번 늘린 값은 곧바로 기준으로 기록해 두 번 적용되지 않게 한다
+ function catchRefill(){
+  if(U.cdLog!==1)for(const j of [0,1])if(l.cd[j]>prevL[j]+.5)l.cd[j]*=U.cdLog
+  const g=gunCd()
+  if(g&&U.cdCrack!==1)for(const k of ['A','S'])if(g[k]>prevG[k]+.5)g[k]*=U.cdCrack
+  if(U.buff&&p.buff>prevBuff+1)p.buff+=U.buff
+  prevL=[l.cd[0],l.cd[1]];if(g)prevG={A:g.A,S:g.S};prevBuff=p.buff
+ }
+ const baseStep=step
+ step=function(dt){
+  catchRefill()
+  const out=baseStep.call(this,dt)
+  catchRefill()
+  return out
+ }
+})();
 </script>
 </html>

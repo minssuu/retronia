@@ -346,7 +346,7 @@ export const SKILL_TREES: Record<CompanionId, CompanionSkillTreeDef> = {
           icon: 'spark',
           maxRank: 3,
           kind: '패시브',
-          describe: (r) => [p('피격 시 주변 적에게 감전 '), p(`${r * 4}`, true), p(' × ATK% 피해')],
+          describe: (r) => [p('피격 시 주변 적에게 공격력 '), p(`${r * 40}%`, true), p(' 감전 피해')],
         },
         {
           id: 'crack_def_2',

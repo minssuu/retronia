@@ -201,3 +201,31 @@ describe('2-1 본편 연결', () => {
     expect(snap.lucid).toEqual({ hp: 90, hpMax: 115 });
   });
 });
+
+describe('2-1 HUD 강화 반영', () => {
+  it('본편이 알려 준 최대 체력·재사용 대기 배율·버프 추가 시간을 쓴다', () => {
+    const hud = mapStage21StateToHud(
+      {
+        hp: 150,
+        hpMax: 173,
+        up: { cdLog: 0.85, cdCrack: 0.85, buff: 1.5 },
+        sp: 0,
+        buff: 5,
+        dash: 0,
+        cd: [1, 1, 0, 0],
+        nextSkill: true,
+        px: 0,
+        cam: 0,
+        W: 1280,
+        world: 1280,
+        enemies: [],
+        wave: 1,
+        kills: 0,
+      },
+      173,
+    );
+    expect(hud.lucid.hpMax).toBe(173);
+    expect(hud.cooldowns.skill1.totalMs).toBe(3400);
+    expect(hud.buff?.totalMs).toBe(9500);
+  });
+});

@@ -312,7 +312,7 @@ export function UpgradeScreen({
       {/* 저장 안내 띠 */}
       <div className="rt-upgrade__trial-strip" role="status" data-testid="upgrade-trial-banner">
         <span className="rt-upgrade__trial-dot" aria-hidden="true" />
-        <span>저장됨 · 전투 반영은 다음 업데이트</span>
+        <span>저장됨 · 전투에 반영돼요 (강화·핵심 칸은 준비 중)</span>
       </div>
 
       {/* 동료 탭 4종 */}
