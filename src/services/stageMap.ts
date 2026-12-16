@@ -1,4 +1,4 @@
-import { getStageById, isStageUnlocked, type StageDefinition } from './stages';
+import { getStageById, isStageUnlocked, TEST_OPEN_STAGES, type StageDefinition } from './stages';
 
 export interface StageMapBaseNode {
   id: string;
@@ -147,6 +147,7 @@ export function isZoneUnlocked(
   clearedStages: readonly string[],
 ): boolean {
   if (!mapData.requiresClearedStage) return true;
+  if (mapData.nodes.some((n) => TEST_OPEN_STAGES.includes(n.stageId))) return true;
   return clearedStages.includes(mapData.requiresClearedStage);
 }
 

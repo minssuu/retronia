@@ -123,9 +123,18 @@ export function getNextStage(stageId: string): StageDefinition | null {
  * - 1-1은 항상 열림
  * - 1-N (N >= 2)은 1-1과 직전 스테이지 1-(N-1)이 모두 clearedStages에 있어야 열림
  */
+/**
+ * 테스트 기간용: 앞 스테이지를 깨지 않아도 열어 두는 스테이지. (2026-12-17 인선 요청, 출시 전 비우기)
+ * 구역 해금(isZoneUnlocked)도 이 목록의 스테이지가 있으면 열린다.
+ */
+// 자동 테스트(vitest)에서는 원래 해금 규칙을 검사하도록 비워 둔다.
+export const TEST_OPEN_STAGES: readonly string[] =
+  import.meta.env.MODE === 'test' ? [] : ['stage_2_1'];
+
 export function isStageUnlocked(stageId: string, clearedStages: readonly string[]): boolean {
   const stage = getStageById(stageId);
   if (!stage) return false;
+  if (TEST_OPEN_STAGES.includes(stage.stageId)) return true;
   if (stage.stageId === DEFAULT_STAGE_ID) return true;
   if (!clearedStages.includes(DEFAULT_STAGE_ID)) return false;
 
