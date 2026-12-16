@@ -141,8 +141,11 @@ describe('BattlePad & InputCommand conversion', () => {
     fireEvent.pointerUp(attackBtn, { pointerId: 3, clientX: 300, clientY: 220 });
     expect(commands).toContainEqual({ kind: 'button', button: 'attack', phase: 'release' });
 
-    // Pointer 1 drags outside stick area -> resets axis to (0, 0)
+    // Pointer 1 drags outside stick area -> keeps pushing toward the edge until release
     fireEvent.pointerMove(stick, { pointerId: 1, clientX: 180, clientY: 70 });
+    const held = [...commands].reverse().find((c) => c.kind === 'axis') as { x: number } | undefined;
+    expect(held?.x).toBeGreaterThan(0.9);
+    fireEvent.pointerUp(stick, { pointerId: 1, clientX: 180, clientY: 70 });
     expect(commands[commands.length - 1]).toEqual({ kind: 'axis', x: 0, y: 0 });
   });
 

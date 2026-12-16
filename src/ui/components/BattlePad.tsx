@@ -255,17 +255,8 @@ export function BattlePad({
     const el = stickRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const result = computeStickFromPoint(event.clientX, event.clientY, rect);
-
-    if (!result.insideBounds) {
-      try {
-        event.currentTarget.releasePointerCapture?.(event.pointerId);
-      } catch {
-        // ignore
-      }
-      resetStick();
-      return;
-    }
+    // 인선 요청(2026-12-16): 원 밖으로 끌어도 손을 뗄 때까지 입력 유지
+    const result = computeStickFromPoint(event.clientX, event.clientY, rect, undefined, false);
 
     setKnobOffset({ x: result.knobX, y: result.knobY });
     emitAxisIfChanged({ x: result.axisX, y: result.axisY });
@@ -379,6 +370,7 @@ export function BattlePad({
             onPointerMove={handleStickMove}
             onPointerUp={handleStickEnd}
             onPointerCancel={handleStickEnd}
+            onLostPointerCapture={handleStickEnd}
           >
             <div className="rt-pad__stick-dashed" aria-hidden="true" />
             <div className="rt-pad__stick-oct" aria-hidden="true" />

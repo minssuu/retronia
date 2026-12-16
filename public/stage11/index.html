@@ -1482,7 +1482,7 @@ addEventListener('message',e=>{
   if(d.phase==='press')press(k);else keys.delete(k)}
 })
 /* 확대 카메라: 게임 카메라가 보는 1280×660 화면 안에서 루시드 주변만 잘라 칸 크기에 꽉 맞춰 그린다 */
-const ZOOM=+new URLSearchParams(location.search).get('zoom')||1.15
+const ZOOM=+new URLSearchParams(location.search).get('zoom')||1.5
 const cv=document.querySelector('canvas'),baseRender=render
 let vl=null,vt=null,lastT=performance.now()
 render=function(){

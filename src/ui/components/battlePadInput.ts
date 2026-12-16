@@ -37,8 +37,10 @@ export function computeStickFromPoint(
   clientY: number,
   rect: RectLike,
   deadzone = STICK_DEADZONE,
+  /** false 면 원 밖으로 끌려 나가도 가장자리 방향으로 계속 입력 (누르고 있는 동안 유지) */
+  requireInside = true,
 ): StickComputation {
-  if (!isPointInsideRect(clientX, clientY, rect)) {
+  if (requireInside && !isPointInsideRect(clientX, clientY, rect)) {
     return { insideBounds: false, knobX: 0, knobY: 0, axisX: 0, axisY: 0 };
   }
 
