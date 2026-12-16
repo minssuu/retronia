@@ -43,6 +43,7 @@ import {
   type DrawAvatarPortraitFn,
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
+import { useScreenReady } from '@/app/transitions';
 
 export { DEFAULT_AVATAR_LOADOUT };
 
@@ -118,6 +119,14 @@ export function BattleScreen({
   const saveDataRef = useRef(saveData);
   saveDataRef.current = saveData;
 
+  const { markReady, shutterOpen } = useScreenReady();
+  const markReadyRef = useRef(markReady);
+  markReadyRef.current = markReady;
+  const shutterOpenRef = useRef(shutterOpen);
+  shutterOpenRef.current = shutterOpen;
+  const pendingStartRef = useRef(false);
+  const startedRef = useRef(false);
+
   const stageDef = useMemo(
     () => getStageById(stageId) ?? getStageById(DEFAULT_STAGE_ID)!,
     [stageId],
@@ -155,6 +164,8 @@ export function BattleScreen({
     setActiveDialogue(null);
     setPauseReason(null);
     setFatalError(null);
+    pendingStartRef.current = false;
+    startedRef.current = false;
 
     const latestSave = saveDataRef.current;
     const options: GameStartOptions = {
@@ -183,7 +194,15 @@ export function BattleScreen({
     const unsubscribers = [
       game.on('ready', () => {
         syncResize();
-        game.start();
+        markReadyRef.current();
+        if (shutterOpenRef.current) {
+          if (!startedRef.current) {
+            startedRef.current = true;
+            game.start();
+          }
+        } else {
+          pendingStartRef.current = true;
+        }
       }),
       game.on('paused', ({ reason }) => {
         if (reason !== 'dialogue') {
@@ -232,6 +251,7 @@ export function BattleScreen({
       }),
       game.on('error', (err) => {
         if (err.fatal) {
+          markReadyRef.current();
           setFatalError(err.message);
         }
       }),
@@ -269,11 +289,30 @@ export function BattleScreen({
         unsub();
       }
       game.destroy();
+      pendingStartRef.current = false;
+      startedRef.current = false;
       if (gameRef.current === game) {
         gameRef.current = null;
       }
     };
   }, [createGameFn, sessionKey, assetBaseUrl, stageDef]);
+
+  // 그리드 셔터 전환 중 ready가 먼저 왔다면, 셔터가 완전히 열린 뒤 game.start() 1회 호출
+  useEffect(() => {
+    if (!shutterOpen || !pendingStartRef.current || startedRef.current) return;
+    const game = gameRef.current;
+    if (!game) return;
+    pendingStartRef.current = false;
+    startedRef.current = true;
+    const hostEl = canvasHostRef.current;
+    if (hostEl) {
+      const rect = hostEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        game.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+      }
+    }
+    game.start();
+  }, [shutterOpen]);
 
   const handlePadInput = useCallback((command: InputCommand) => {
     gameRef.current?.input(command);
@@ -309,6 +348,8 @@ export function BattleScreen({
     setActiveDialogue(null);
     setPauseReason(null);
     setFatalError(null);
+    pendingStartRef.current = false;
+    startedRef.current = false;
     setSessionKey((prev) => prev + 1);
   };
 

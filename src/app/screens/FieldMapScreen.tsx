@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getAllStageMaps,
   getAppearanceStandingUrl,
@@ -15,6 +15,7 @@ import {
 } from '@/services';
 import { BottomSheet, Button, useToast } from '@/ui/components';
 import type { RoutePath } from '../router';
+import { useScreenReady } from '../transitions';
 import { AppBottomNavigation } from './PlaceholderScreens';
 
 export interface FieldMapScreenProps {
@@ -74,8 +75,11 @@ export function FieldMapScreen({
   isDev,
 }: FieldMapScreenProps) {
   const { showToast } = useToast();
+  const { markReady } = useScreenReady();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const mapImgRef = useRef<HTMLImageElement | null>(null);
+  const markedReadyUrlRef = useRef<string | null>(null);
   const lastCenteredZoneRef = useRef<string | null>(null);
   const hasUserPickedZoneRef = useRef(false);
   const hasSyncedSaveZoneRef = useRef(false);
@@ -112,6 +116,31 @@ export function FieldMapScreen({
   const mapImageUrl = getStageMapImageUrl(resolved.map.image);
   const appearanceId = normalizeAppearanceId(saveData?.wardrobe.appearanceId);
   const lucidStandingUrl = getAppearanceStandingUrl(appearanceId);
+
+  const notifyMapReady = useCallback(
+    (imgEl: HTMLImageElement | null, url: string) => {
+      if (markedReadyUrlRef.current === url) return;
+      markedReadyUrlRef.current = url;
+      if (imgEl && typeof imgEl.decode === 'function') {
+        void imgEl
+          .decode()
+          .catch(() => {})
+          .finally(() => {
+            markReady();
+          });
+        return;
+      }
+      markReady();
+    },
+    [markReady],
+  );
+
+  useEffect(() => {
+    const imgEl = mapImgRef.current;
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      notifyMapReady(imgEl, mapImageUrl);
+    }
+  }, [mapImageUrl, notifyMapReady]);
 
   const selectedNode: ResolvedStageMapNode | null = useMemo(
     () => resolved.nodes.find((n) => n.stageId === selectedStageId) ?? null,
@@ -251,10 +280,16 @@ export function FieldMapScreen({
           data-testid="field-map-canvas"
         >
           <img
+            ref={mapImgRef}
             src={mapImageUrl}
             alt={`${resolved.map.title} 월드맵`}
             className="rt-field__map-img"
             draggable={false}
+            onLoad={(e) => notifyMapReady(e.currentTarget, mapImageUrl)}
+            onError={() => {
+              markedReadyUrlRef.current = mapImageUrl;
+              markReady();
+            }}
           />
 
           {/* 디자인 톤 v3: 아주 옅은 홀로그램 격자 + 느린 스캔선 */}

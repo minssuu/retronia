@@ -49,7 +49,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
   it('validates login inputs and shows auth service errors', async () => {
     const user = userEvent.setup();
     const { auth, saves } = createTestServices();
-    render(<App service={auth} saves={saves} isDev={true} />);
+    render(<App service={auth} saves={saves} isDev={true} disableTransitions />);
 
     await user.click(screen.getByRole('button', { name: '로그인' }));
     expect(screen.getByText('이메일을 입력해 주세요.')).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     };
 
     const { unmount } = render(
-      <App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />,
+      <App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} disableTransitions />,
     );
 
     // 1) Login as first-time user -> lands on /prologue
@@ -169,7 +169,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     unmount();
     window.location.hash = '#/login';
     const savesAfterReload = new SaveManager(backend);
-    render(<App service={auth} saves={savesAfterReload} isDev={true} createGameFn={mockCreateGame} />);
+    render(<App service={auth} saves={savesAfterReload} isDev={true} createGameFn={mockCreateGame} disableTransitions />);
 
     // Automatically restores session & save and jumps straight to /home with preserved progress!
     await waitFor(() => {
@@ -189,7 +189,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       profile: { realName: '루시', prologueSeen: true },
     });
 
-    render(<App service={auth} saves={saves} isDev={true} />);
+    render(<App service={auth} saves={saves} isDev={true} disableTransitions />);
 
     await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
     await user.type(screen.getByLabelText('비밀번호'), 'password123');
@@ -203,7 +203,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
   it('renders ResetPasswordScreen when returning with Supabase recovery hash', () => {
     window.location.hash = '#access_token=rec_token_xyz&type=recovery';
     const { auth, saves } = createTestServices();
-    render(<App service={auth} saves={saves} isDev={true} />);
+    render(<App service={auth} saves={saves} isDev={true} disableTransitions />);
     expect(screen.getByLabelText('새 비밀번호 설정 화면')).toBeInTheDocument();
   });
 
@@ -225,7 +225,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
         on: () => () => {},
       };
     };
-    render(<App service={auth} saves={saves} isDev={true} createGameFn={noopGame} />);
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={noopGame} disableTransitions />);
 
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
     for (const label of ['홈', '스토리', '필드', '옷장', '메뉴']) {
@@ -305,7 +305,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     });
 
     window.location.hash = '#/login';
-    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} disableTransitions />);
 
     await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
     await user.type(screen.getByLabelText('비밀번호'), 'password123');
@@ -377,7 +377,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       };
     };
 
-    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} disableTransitions />);
 
     await waitFor(() => {
       expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
@@ -421,7 +421,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     });
 
     window.location.hash = '#/login';
-    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
+    render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} disableTransitions />);
 
     await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
     await user.type(screen.getByLabelText('비밀번호'), 'password123');
@@ -511,7 +511,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     const { auth: authLocked, saves: savesLocked } = createTestServices();
     window.location.hash = '#/field';
     const view1 = render(
-      <App service={authLocked} saves={savesLocked} isDev={true} createGameFn={noopGame} />,
+      <App service={authLocked} saves={savesLocked} isDev={true} createGameFn={noopGame} disableTransitions />,
     );
 
     await waitFor(() => {
@@ -557,7 +557,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
 
     window.location.hash = '#/login';
     render(
-      <App service={authUnlocked} saves={savesUnlocked} isDev={true} createGameFn={noopGame} />,
+      <App service={authUnlocked} saves={savesUnlocked} isDev={true} createGameFn={noopGame} disableTransitions />,
     );
     await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
     await user.type(screen.getByLabelText('비밀번호'), 'password123');

@@ -28,7 +28,11 @@ import {
   type StageRewardBase,
 } from '@/services';
 import { ToastProvider } from '@/ui/components';
-import { useHashRouter } from './router';
+import {
+  TransitionLayer,
+  useTransitionNavigation,
+  type RouteLocation,
+} from './transitions';
 import { LoginScreen } from './screens/LoginScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PrologueScreen } from './screens/PrologueScreen';
@@ -155,6 +159,7 @@ export interface AppProps {
   saves?: SaveService;
   isDev?: boolean;
   createGameFn?: CreateGame;
+  disableTransitions?: boolean;
 }
 
 export function App({
@@ -162,15 +167,23 @@ export function App({
   saves = saveService,
   isDev = import.meta.env.DEV,
   createGameFn,
+  disableTransitions = false,
 }: AppProps) {
   const [recoveryTokens, setRecoveryTokens] = useState<RecoveryTokens | null>(() =>
     typeof window === 'undefined' ? null : parseRecoveryFromHash(window.location.hash),
   );
-  const { route, stageId: routeStageId, navigate } = useHashRouter(isDev);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [sessionRestored, setSessionRestored] = useState(false);
   const [saveData, setSaveData] = useState<SaveData | null>(() => saves.getCached());
   const [syncState, setSyncState] = useState<SaveSyncState>(() => saves.getSyncState());
+  const clearedStages = saveData?.story.clearedStages ?? [];
+
+  const transition = useTransitionNavigation({
+    isDev,
+    clearedStages,
+    disableTransitions,
+  });
+  const { route, stageId: routeStageId, navigate } = transition;
 
   useEffect(() => {
     const unsubStatus = saves.subscribeStatus(setSyncState);
@@ -194,7 +207,9 @@ export function App({
         setSaveData(loaded);
         setFullscreenPreference(loaded.settings.fullscreen);
         if (route === '/login') {
-          navigate(loaded.profile.prologueSeen ? '/home' : '/prologue');
+          navigate(loaded.profile.prologueSeen ? '/home' : '/prologue', {
+            source: 'session-restore',
+          });
         }
       })
       .finally(() => {
@@ -214,7 +229,7 @@ export function App({
       const loaded = await saves.load(nextSession.user.id);
       setSaveData(loaded);
       setFullscreenPreference(loaded.settings.fullscreen);
-      navigate(loaded.profile.prologueSeen ? '/home' : '/prologue');
+      navigate(loaded.profile.prologueSeen ? '/home' : '/prologue', { source: 'login' });
     },
     [saves, navigate],
   );
@@ -357,7 +372,6 @@ export function App({
   );
 
   const requestedBattleStageId = routeStageId ?? DEFAULT_STAGE_ID;
-  const clearedStages = saveData?.story.clearedStages ?? [];
   const isRequestedBattleUnlocked = isStageUnlocked(requestedBattleStageId, clearedStages);
 
   useEffect(() => {
@@ -376,11 +390,143 @@ export function App({
     navigate,
   ]);
 
-  const canMountBattle =
-    requestedBattleStageId === DEFAULT_STAGE_ID || isRequestedBattleUnlocked;
-
   const showSaveError =
     session !== null && (syncState.status === 'error' || syncState.status === 'retrying');
+
+  const renderScreen = (loc: RouteLocation, key: string) => {
+    const locBattleStageId = loc.stageId ?? DEFAULT_STAGE_ID;
+    const canMountLocBattle =
+      locBattleStageId === DEFAULT_STAGE_ID || isStageUnlocked(locBattleStageId, clearedStages);
+
+    if (loc.route === '/login') {
+      return (
+        <LoginScreen
+          key={key}
+          service={service}
+          onAuthenticated={(sess, isNew) => {
+            void handleAuthenticated(sess, isNew);
+          }}
+          onNavigate={navigate}
+          isDev={isDev}
+        />
+      );
+    }
+    if (loc.route === '/reset-password') {
+      return (
+        <ResetPasswordScreen
+          key={key}
+          service={service}
+          recoveryTokens={recoveryTokens}
+          onComplete={() => {
+            setRecoveryTokens(null);
+            navigate('/login');
+          }}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (loc.route === '/prologue') {
+      return (
+        <PrologueScreen
+          key={key}
+          saveData={saveData}
+          onSaveRealName={handleUpdateRealName}
+          onComplete={handlePrologueComplete}
+        />
+      );
+    }
+    if (loc.route === '/home') {
+      return (
+        <HomeScreen
+          key={key}
+          session={session}
+          saveData={saveData}
+          onNavigate={navigate}
+          onSelectStage={handleSelectStage}
+          onSelectFeaturedCompanion={handleSelectFeaturedCompanion}
+          onSelectHomeIllust={handleSelectHomeIllust}
+          onUpdateRealName={handleUpdateRealName}
+          onToggleFullscreen={handleToggleFullscreen}
+          onSignOut={handleSignOut}
+          isDev={isDev}
+        />
+      );
+    }
+    if (loc.route === '/story') {
+      return (
+        <StoryMapScreen
+          key={key}
+          session={session}
+          saveData={saveData}
+          onNavigate={navigate}
+          onSelectStage={handleSelectStage}
+          onUpdateRealName={handleUpdateRealName}
+          onToggleFullscreen={handleToggleFullscreen}
+          onSignOut={handleSignOut}
+          isDev={isDev}
+        />
+      );
+    }
+    if (loc.route === '/field') {
+      return (
+        <FieldMapScreen
+          key={key}
+          session={session}
+          saveData={saveData}
+          onNavigate={navigate}
+          onSelectStage={handleSelectStage}
+          onUpdateRealName={handleUpdateRealName}
+          onToggleFullscreen={handleToggleFullscreen}
+          onSignOut={handleSignOut}
+          isDev={isDev}
+        />
+      );
+    }
+    if (loc.route === '/battle' && canMountLocBattle) {
+      return (
+        <BattleScreen
+          key={key}
+          stageId={locBattleStageId}
+          saveData={saveData}
+          onStageResult={handleStageResult}
+          onNavigate={navigate}
+          onSelectStage={handleSelectStage}
+          createGameFn={
+            createGameFn ??
+            (isNewEngine()
+              ? undefined
+              : locBattleStageId === 'stage_1_1'
+                ? createStage11Game
+                : createPrototypeGame)
+          }
+        />
+      );
+    }
+    if (loc.route === '/wardrobe') {
+      return (
+        <WardrobeScreen
+          key={key}
+          saveData={saveData}
+          onSelectAppearance={handleSelectAppearance}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (loc.route === '/dev/preview' && isDev) {
+      return <DevPreviewScreen key={key} onNavigate={navigate} />;
+    }
+    if (loc.route === '/dev/battle-hud' && isDev) {
+      return (
+        <BattleScreen
+          key={key}
+          saveData={saveData}
+          onNavigate={navigate}
+          createGameFn={createDevHudPreviewGame}
+        />
+      );
+    }
+    return null;
+  };
 
   return (
     <ToastProvider>
@@ -402,104 +548,23 @@ export function App({
           </div>
         )}
 
-        {route === '/login' && (
-          <LoginScreen
-            service={service}
-            onAuthenticated={(sess, isNew) => {
-              void handleAuthenticated(sess, isNew);
-            }}
-            onNavigate={navigate}
-            isDev={isDev}
-          />
-        )}
-        {route === '/reset-password' && (
-          <ResetPasswordScreen
-            service={service}
-            recoveryTokens={recoveryTokens}
-            onComplete={() => {
-              setRecoveryTokens(null);
-              navigate('/login');
-            }}
-            onNavigate={navigate}
-          />
-        )}
-        {route === '/prologue' && (
-          <PrologueScreen
-            saveData={saveData}
-            onSaveRealName={handleUpdateRealName}
-            onComplete={handlePrologueComplete}
-          />
-        )}
-        {route === '/home' && (
-          <HomeScreen
-            session={session}
-            saveData={saveData}
-            onNavigate={navigate}
-            onSelectStage={handleSelectStage}
-            onSelectFeaturedCompanion={handleSelectFeaturedCompanion}
-            onSelectHomeIllust={handleSelectHomeIllust}
-            onUpdateRealName={handleUpdateRealName}
-            onToggleFullscreen={handleToggleFullscreen}
-            onSignOut={handleSignOut}
-            isDev={isDev}
-          />
-        )}
-        {route === '/story' && (
-          <StoryMapScreen
-            session={session}
-            saveData={saveData}
-            onNavigate={navigate}
-            onSelectStage={handleSelectStage}
-            onUpdateRealName={handleUpdateRealName}
-            onToggleFullscreen={handleToggleFullscreen}
-            onSignOut={handleSignOut}
-            isDev={isDev}
-          />
-        )}
-        {route === '/field' && (
-          <FieldMapScreen
-            session={session}
-            saveData={saveData}
-            onNavigate={navigate}
-            onSelectStage={handleSelectStage}
-            onUpdateRealName={handleUpdateRealName}
-            onToggleFullscreen={handleToggleFullscreen}
-            onSignOut={handleSignOut}
-            isDev={isDev}
-          />
-        )}
-        {route === '/battle' && canMountBattle && (
-          <BattleScreen
-            stageId={requestedBattleStageId}
-            saveData={saveData}
-            onStageResult={handleStageResult}
-            onNavigate={navigate}
-            onSelectStage={handleSelectStage}
-            createGameFn={
-              createGameFn ??
-              (isNewEngine()
-                ? undefined
-                : requestedBattleStageId === 'stage_1_1'
-                  ? createStage11Game
-                  : createPrototypeGame)
-            }
-          />
-        )}
-        {route === '/wardrobe' && (
-          <WardrobeScreen
-            saveData={saveData}
-            onSelectAppearance={handleSelectAppearance}
-            onNavigate={navigate}
-          />
-        )}
-        {route === '/dev/preview' && isDev && <DevPreviewScreen onNavigate={navigate} />}
-        {route === '/dev/battle-hud' && isDev && (
-          <BattleScreen
-            saveData={saveData}
-            onNavigate={navigate}
-            createGameFn={createDevHudPreviewGame}
-          />
-        )}
+        <TransitionLayer
+          active={transition.active}
+          primaryLocation={transition.primaryLocation}
+          secondaryLocation={transition.secondaryLocation}
+          isTransitioning={transition.isTransitioning}
+          shutterOpen={transition.shutterOpen}
+          markReady={transition.markReady}
+          setProgress={transition.setProgress}
+          canvasRef={transition.canvasRef}
+          fromLayerRef={transition.fromLayerRef}
+          toLayerRef={transition.toLayerRef}
+          rgbFromRRef={transition.rgbFromRRef}
+          rgbFromBRef={transition.rgbFromBRef}
+          rgbToRRef={transition.rgbToRRef}
+          rgbToBRef={transition.rgbToBRef}
+          renderScreen={renderScreen}
+        />
       </div>
     </ToastProvider>
   );
