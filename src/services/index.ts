@@ -171,6 +171,7 @@ export {
   getPrologueScript,
   getSpeakerMeta,
   getSpeakerPortraitUrl,
+  getSpeakerStandeeUrl,
   getStoryScript,
   type SpeakerDisplayMeta,
   type StoryEffect,

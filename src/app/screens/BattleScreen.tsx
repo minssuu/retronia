@@ -9,6 +9,7 @@ import {
   getNextStage,
   getSpeakerMeta,
   getSpeakerPortraitUrl,
+  getSpeakerStandeeUrl,
   getStageById,
   getStoryScript,
   isStageUnlocked,
@@ -431,7 +432,10 @@ export function BattleScreen({
     ? activeDialogue.script.lines[activeDialogue.lineIndex] ?? null
     : null;
   const dialogueMeta = dialogueLine ? getSpeakerMeta(dialogueLine.speaker) : null;
-  const dialoguePortraitUrl = dialogueLine ? getSpeakerPortraitUrl(dialogueLine.speaker) : null;
+  const dialogueStandeeUrl = dialogueLine ? getSpeakerStandeeUrl(dialogueLine.speaker) : null;
+  // 전신 이미지가 있으면 대화창 안 작은 초상은 빼고 옆에 세운다
+  const dialoguePortraitUrl =
+    dialogueLine && !dialogueStandeeUrl ? getSpeakerPortraitUrl(dialogueLine.speaker) : null;
 
   const showPauseOverlay =
     pauseReason !== null &&
@@ -518,6 +522,8 @@ export function BattleScreen({
           data-testid="battle-canvas-host"
         />
 
+        {activeDialogue && <div className="rt-battle-stage__talk-dim" aria-hidden="true" />}
+
         {dialogueLine?.effect && (
           <div
             key={`${activeDialogue?.requestId}-${activeDialogue?.lineIndex}-${dialogueLine.effect}`}
@@ -526,8 +532,25 @@ export function BattleScreen({
           />
         )}
 
+      </section>
+
+      {/* ②' 대화창: 게임 화면 아래 경계에 걸쳐 띄움 (게임 화면을 가리지 않게) */}
+      <div className="rt-battle-talk-anchor">
         {activeDialogue && dialogueLine && dialogueMeta && (
-          <div className="rt-battle-dialogue-layer" data-testid="battle-dialogue-layer">
+          <div
+            className={`rt-battle-dialogue-layer ${dialogueStandeeUrl ? 'rt-battle-dialogue-layer--standee' : ''}`.trim()}
+            data-testid="battle-dialogue-layer"
+          >
+            {dialogueStandeeUrl && (
+              <img
+                key={dialogueLine.speaker}
+                className="rt-battle-dialogue-layer__standee"
+                src={dialogueStandeeUrl}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+              />
+            )}
             <DialogBox
               key={`${activeDialogue.requestId}-${activeDialogue.lineIndex}`}
               speakerName={dialogueMeta.name}
@@ -535,7 +558,7 @@ export function BattleScreen({
               tone={dialogueMeta.tone}
               expression={dialogueLine.expression}
               portraitUrl={dialoguePortraitUrl}
-              indicatorLabel={isTutorialDialogue ? 'CTRL / 공격 ▼' : 'TAP ▼'}
+              indicatorLabel={isTutorialCtrlLockDialogue ? 'CTRL ▼' : '▼'}
               requireExternalAdvance={isTutorialCtrlLockDialogue}
               text={formatStoryLineText(dialogueLine.text, {
                 realName: saveData?.profile.realName ?? null,
@@ -545,7 +568,7 @@ export function BattleScreen({
             />
           </div>
         )}
-      </section>
+      </div>
 
       {/* ③ 게이지 띠 (52px) + ③' 필살기 버튼 (SP 100 시 띠 위 가운데 64px) */}
       <BattleGaugeStrip

@@ -61,6 +61,21 @@ const SPEAKER_PORTRAIT_FILES: Partial<Record<StorySpeaker, string>> = {
   crack: 'assets/ui/home/crack_1.webp',
 };
 
+/** 전투 대화창 옆에 서는 픽셀 전신(스탠딩) 이미지. 없으면 대화창만 나온다. */
+const SPEAKER_STANDEE_FILES: Partial<Record<StorySpeaker, string>> = {
+  log: 'assets/ui/battle/log_stand.webp',
+};
+
+export function getSpeakerStandeeUrl(
+  speaker: StorySpeaker,
+  baseUrl = import.meta.env.BASE_URL || '/',
+): string | null {
+  const rel = SPEAKER_STANDEE_FILES[speaker];
+  if (!rel) return null;
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}${rel}`;
+}
+
 export function getSpeakerPortraitUrl(
   speaker: StorySpeaker,
   baseUrl = import.meta.env.BASE_URL || '/',

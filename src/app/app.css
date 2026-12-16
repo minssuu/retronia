@@ -679,18 +679,58 @@
   }
 }
 
+.rt-battle-stage__talk-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  /* 가운데(줌인 대상)는 살리고 가장자리만 어둡게 */
+  background: radial-gradient(ellipse 70% 75% at 50% 45%, rgba(6, 8, 24, 0.12) 0%, rgba(6, 8, 24, 0.55) 100%);
+  animation: rt-talk-fade 0.22s ease-out both;
+}
+
+/* 대화창 자리: 게임 화면 바로 아래 높이 0 기준점. 대화창은 게이지 띠 위에 떠서 게임 화면을 가리지 않는다 */
+.rt-battle-talk-anchor {
+  position: relative;
+  z-index: 8;
+  height: 0;
+  flex: 0 0 0;
+}
+
 .rt-battle-dialogue-layer {
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: 8px;
-  z-index: 6;
+  top: 6px;
+  animation: rt-talk-rise 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.rt-battle-dialogue-layer--standee {
+  top: 22px;
+}
+
+.rt-battle-dialogue-layer__standee {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 26px);
+  width: 112px;
+  height: auto;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.35)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+  animation: rt-talk-standee 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.rt-battle-dialogue-layer .rt-dialog {
+  position: relative;
+  z-index: 1;
 }
 
 .rt-battle-dialogue-layer .rt-dialog__inner {
-  min-height: 76px;
-  padding: 9px 12px 8px;
-  gap: 5px;
+  min-height: 92px;
+  padding: 10px 14px 10px;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(14, 22, 52, 0.96), rgba(8, 12, 34, 0.97));
 }
 
 .rt-battle-dialogue-layer .rt-dialog__portrait {
@@ -699,10 +739,49 @@
   margin: 0 9px 2px 0;
 }
 
-.rt-battle-dialogue-layer .rt-dialog__text {
+.rt-battle-dialogue-layer .rt-dialog__tag {
   font-size: 13px;
-  line-height: 1.45;
-  min-height: 36px;
+}
+
+.rt-battle-dialogue-layer .rt-dialog__text {
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 44px;
+  color: #f1f4ff;
+}
+
+.rt-battle-dialogue-layer .rt-dialog__next {
+  position: absolute;
+  right: 14px;
+  bottom: 9px;
+  font-size: 11px;
+  animation: rt-talk-next 0.9s ease-in-out infinite;
+  color: #ff3da8;
+  text-shadow: 0 0 6px rgba(255, 61, 168, 0.7);
+}
+
+@keyframes rt-talk-next {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(3px); opacity: 0.55; }
+}
+@keyframes rt-talk-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rt-talk-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rt-talk-standee {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-battle-stage__talk-dim,
+  .rt-battle-dialogue-layer,
+  .rt-battle-dialogue-layer__standee {
+    animation: none;
+  }
 }
 
 /* ===== Wardrobe Screen (prototype/holo/wardrobe.html) ===== */
