@@ -18,6 +18,7 @@ import { playUiSfx } from '../audio';
 import type { RoutePath } from '../router';
 import { getReducedMotionPreferred, useScreenReady } from '../transitions';
 import { AppBottomNavigation } from './PlaceholderScreens';
+import { MapAmbientLayer } from '../field/MapAmbientLayer';
 
 export interface FieldMapScreenProps {
   session: AuthSession | null;
@@ -310,6 +311,7 @@ export function FieldMapScreen({
               markReady();
             }}
           />
+          <MapAmbientLayer key={resolved.map.zoneId} zoneId={resolved.map.zoneId} />
 
           {/* 디자인 톤 v3: 아주 옅은 홀로그램 격자 + 느린 스캔선 */}
           <div className="rt-field__holo-grid" aria-hidden="true" />
