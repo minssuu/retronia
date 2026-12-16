@@ -16,6 +16,7 @@ export interface BattleTopBarProps {
   statusEffects?: StatusEffect[];
   currencyGained?: number;
   stageLabel?: string;
+  waveLabel?: string | null;
   activeCompanion?: CompanionId | null;
   onPauseClick: () => void;
 }
@@ -74,6 +75,7 @@ export function BattleTopBar({
   statusEffects = [],
   currencyGained = 0,
   stageLabel = '1-1',
+  waveLabel = null,
   activeCompanion = 'log',
   onPauseClick,
 }: BattleTopBarProps) {
@@ -164,7 +166,11 @@ export function BattleTopBar({
             )}
           </div>
           <div className="rt-battle-status-line">
-            {visibleEffects.length > 0 ? (
+            {waveLabel ? (
+              <span className="rt-arcade rt-battle-sync-text" data-testid="battle-wave-label">
+                {waveLabel}
+              </span>
+            ) : visibleEffects.length > 0 ? (
               <div className="rt-battle-status-row" aria-label="상태 효과">
                 {visibleEffects.map((eff) => (
                   <StatusEffectIcon

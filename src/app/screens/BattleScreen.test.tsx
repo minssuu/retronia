@@ -489,7 +489,58 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       expect.objectContaining({ stageId: 'stage_1_5', outcome: 'clear' }),
       expect.objectContaining({ currency: 55, ap: 1 }),
     );
-    // 1-5 is the last stage -> no "다음 스테이지" button
+    // 1-5 클리어 후 다음 스테이지(2-1) 버튼이 노출됨
+    expect(screen.getByRole('button', { name: /다음 스테이지 \(2-1\)/ })).toBeInTheDocument();
+  });
+
+  it('displays WAVE n / 5 in BattleTopBar for stage_2_1 and hides next-stage button after clearing 2-1', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    const onStageResult = vi.fn();
+    const save = {
+      ...createDefaultSaveData(),
+      story: {
+        ...createDefaultSaveData().story,
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+      },
+      party: { joined: ['log' as const], featuredCompanion: 'log' as const },
+    };
+
+    render(
+      <BattleScreen
+        stageId="stage_2_1"
+        saveData={save}
+        onStageResult={onStageResult}
+        onNavigate={vi.fn()}
+        onSelectStage={vi.fn()}
+        createGameFn={createGameMock}
+      />,
+    );
+
+    const ctrl = controllers[0]!;
+    expect(ctrl.options.stageId).toBe('stage_2_1');
+
+    act(() => {
+      ctrl.emit('hud', makeBaseHud({ stageProgress: 3 / 5, activeCompanion: 'crack' }));
+    });
+    expect(screen.getByTestId('battle-wave-label')).toHaveTextContent('WAVE 3 / 5');
+
+    act(() => {
+      ctrl.emit('result', {
+        resultId: 'res_2_1_clear',
+        stageId: 'stage_2_1',
+        outcome: 'clear',
+        elapsedMs: 40_000,
+        rewards: { currency: 138, ap: 1, affection: { crack: 5 }, itemIds: [] },
+        seenEventIds: [],
+        joinedCompanions: ['crack'],
+      });
+    });
+
+    expect(onStageResult).toHaveBeenCalledWith(
+      expect.objectContaining({ stageId: 'stage_2_1', outcome: 'clear', joinedCompanions: ['crack'] }),
+      expect.objectContaining({ currency: 30, ap: 1 }),
+    );
+    // 2-1 is currently the last playable stage -> no "다음 스테이지" button
     expect(screen.queryByRole('button', { name: /다음 스테이지/ })).not.toBeInTheDocument();
   });
 

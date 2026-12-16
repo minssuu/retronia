@@ -1,0 +1,108 @@
+{
+  "version": "0.4.0",
+  "status": "테스트 전용",
+  "spec": "docs/03_ui/STAGE_MAP.md",
+  "stageId": "stage_2_1",
+  "title": "2-1 네온 광장",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "crack_neon_plaza",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {
+    "w1": {
+      "gateX": 684,
+      "enemies": [
+        { "type": "glitch_cube", "x": 560, "y": 416 },
+        { "type": "glitch_cube", "x": 600, "y": 416 },
+        { "type": "glitch_cube", "x": 640, "y": 416 }
+      ],
+      "onClear": []
+    },
+    "w2": {
+      "gateX": 1151,
+      "enemies": [
+        { "type": "glitch_cube", "x": 1007, "y": 416 },
+        { "type": "glitch_cube", "x": 1047, "y": 416 },
+        { "type": "glitch_cube", "x": 1086, "y": 416 },
+        { "type": "glitch_cube", "x": 1110, "y": 416 },
+        { "type": "glitch_cube", "x": 1130, "y": 416 }
+      ],
+      "onClear": []
+    },
+    "w3": {
+      "gateX": 1618,
+      "enemies": [
+        { "type": "glitch_cube", "x": 1454, "y": 416 },
+        { "type": "glitch_cube", "x": 1480, "y": 416 },
+        { "type": "glitch_cube", "x": 1506, "y": 416 },
+        { "type": "glitch_cube", "x": 1532, "y": 416 },
+        { "type": "glitch_cube", "x": 1558, "y": 416 },
+        { "type": "glitch_cube", "x": 1584, "y": 416 },
+        { "type": "glitch_cube", "x": 1600, "y": 416 }
+      ],
+      "onClear": []
+    },
+    "w4": {
+      "gateX": 1850,
+      "enemies": [
+        { "type": "glitch_cube", "x": 1660, "y": 416 },
+        { "type": "glitch_cube", "x": 1680, "y": 416 },
+        { "type": "glitch_cube", "x": 1700, "y": 416 },
+        { "type": "glitch_cube", "x": 1720, "y": 416 },
+        { "type": "glitch_cube", "x": 1740, "y": 416 },
+        { "type": "glitch_cube", "x": 1760, "y": 416 },
+        { "type": "glitch_cube", "x": 1780, "y": 416 },
+        { "type": "glitch_cube", "x": 1800, "y": 416 },
+        { "type": "glitch_cube", "x": 1820, "y": 416 }
+      ],
+      "onClear": []
+    },
+    "w5": {
+      "gateX": 2084,
+      "enemies": [
+        { "type": "glitch_cube", "x": 1860, "y": 416 },
+        { "type": "glitch_cube", "x": 1880, "y": 416 },
+        { "type": "glitch_cube", "x": 1900, "y": 416 },
+        { "type": "glitch_cube", "x": 1920, "y": 416 },
+        { "type": "glitch_cube", "x": 1940, "y": 416 },
+        { "type": "glitch_cube", "x": 1960, "y": 416 },
+        { "type": "glitch_cube", "x": 1980, "y": 416 },
+        { "type": "glitch_cube", "x": 2000, "y": 416 },
+        { "type": "glitch_cube", "x": 2020, "y": 416 },
+        { "type": "glitch_cube", "x": 2040, "y": 416 },
+        { "type": "glitch_cube", "x": 2055, "y": 416 },
+        { "type": "glitch_cube", "x": 2070, "y": 416 }
+      ],
+      "onClear": [
+        { "type": "clear" }
+      ]
+    }
+  },
+  "rewards": {
+    "currency": 30,
+    "ap": 1,
+    "affection": {
+      "crack": 5
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [
+    "crack"
+  ],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}

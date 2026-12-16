@@ -378,6 +378,10 @@ export function BattleScreen({
   const minimap = hud?.minimap ?? null;
   const hasMinimap = Boolean(minimap && minimap.length > 0);
   const resolvedPortraitDrawer = resolveDrawAvatarPortrait(drawAvatarPortraitFn);
+  const waveLabel =
+    resolvedStageId === 'stage_2_1' && hud && hud.stageProgress > 0
+      ? `WAVE ${Math.max(1, Math.min(5, Math.round(hud.stageProgress * 5)))} / 5`
+      : null;
 
   const dialogueLine = activeDialogue
     ? activeDialogue.script.lines[activeDialogue.lineIndex] ?? null
@@ -442,6 +446,7 @@ export function BattleScreen({
         statusEffects={hud?.statusEffects ?? []}
         currencyGained={hud?.currencyGained ?? 0}
         stageLabel={stageDef.shortLabel}
+        waveLabel={waveLabel}
         activeCompanion={activeCompanion}
         onPauseClick={handlePauseClick}
       />

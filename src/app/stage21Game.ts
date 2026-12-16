@@ -1,0 +1,258 @@
+import type {
+  CreateGame,
+  GameEventMap,
+  GameEventName,
+  GameInstance,
+  HudSnapshot,
+  StageResult,
+} from '@/shared/game-interface';
+
+/**
+ * 2-1 전투: 2-1 본편(public/stage21, Log-Sprites/web_export_21.py 로 내보냄)을
+ * 1-1과 같은 iframe + postMessage 방식으로 게임 화면에 띄운다.
+ * - 5웨이브 방어(정화 없음), 로그·크랙 교대 스킬(A/S), 합동기(D, 쿨타임 8초), 버프(Q), 필살기(F).
+ * - 패드·HUD·결과창은 웹사이트 것을 사용한다.
+ */
+export const STAGE21_KILL_CURRENCY = 3;
+export const STAGE21_BASE_CURRENCY = 30;
+export const STAGE21_TOTAL_WAVES = 5;
+
+const COOL_TOTAL = {
+  dash: 1200,
+  buff: 20000,
+  skill3: 8000,
+  crackSkill1: 4000,
+  crackSkill2: 3000,
+  logSkill1: 6000,
+  logSkill2: 4000,
+} as const;
+
+const BUFF_MS = 8000;
+const SP_MAX = 100;
+
+export interface Stage21StateMessage {
+  hp: number;
+  sp: number;
+  buff: number;
+  dash: number;
+  /** [A대기, S대기, Q대기, D대기] (초 단위) */
+  cd: [number, number, number, number];
+  /** true면 다음 A/S 담당이 크랙, false면 로그. 생략 시 크랙 기준 */
+  nextSkill?: boolean;
+  px: number;
+  cam: number;
+  W: number;
+  world: number;
+  enemies: number[];
+  wave: number;
+  kills: number;
+}
+
+export interface Stage21EndMessage {
+  win: boolean;
+  kills: number;
+  wave: number;
+  hpLeft: number;
+}
+
+type Handler = (event: never) => void;
+
+const ms = (sec: number) => Math.max(0, Math.round((Number.isFinite(sec) ? sec : 0) * 1000));
+
+export function mapStage21StateToHud(s: Stage21StateMessage): HudSnapshot {
+  const crackNext = s.nextSkill !== false;
+  const cd0 = s.cd[0] ?? 0;
+  const cd1 = s.cd[1] ?? 0;
+  const cd2 = s.cd[2] ?? 0;
+  const cd3 = s.cd[3] ?? 0;
+
+  const cooldowns: HudSnapshot['cooldowns'] = {
+    jump: { remainingMs: 0, totalMs: 0 },
+    dash: { remainingMs: ms(s.dash), totalMs: COOL_TOTAL.dash },
+    attack: { remainingMs: 0, totalMs: 0 },
+    skill1: {
+      remainingMs: ms(cd0),
+      totalMs: crackNext ? COOL_TOTAL.crackSkill1 : COOL_TOTAL.logSkill1,
+    },
+    skill2: {
+      remainingMs: ms(cd1),
+      totalMs: crackNext ? COOL_TOTAL.crackSkill2 : COOL_TOTAL.logSkill2,
+    },
+    skill3: {
+      remainingMs: ms(cd3),
+      totalMs: COOL_TOTAL.skill3,
+    },
+    buff: { remainingMs: ms(cd2), totalMs: COOL_TOTAL.buff },
+  };
+
+  const buff = s.buff > 0 ? { remainingMs: ms(s.buff), totalMs: BUFF_MS } : null;
+  const clampedWave = Math.max(0, Math.min(STAGE21_TOTAL_WAVES, Math.round(s.wave)));
+
+  return {
+    lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax: 100 },
+    companions: [],
+    cooldowns,
+    // 2-1에서는 합동기(D, skill3)가 열려 있다.
+    disabledButtons: [],
+    lockedButtons: [],
+    buff,
+    sp: { value: Math.round(s.sp), max: SP_MAX, ultimateReady: s.sp >= SP_MAX },
+    statusEffects: [],
+    minimap: {
+      length: Math.round(s.world),
+      lucidX: Math.round(s.px),
+      view: { left: Math.round(s.cam), right: Math.round(s.cam + s.W) },
+      companionX: null,
+      enemies: s.enemies.map(Math.round),
+      // 2-1 미니맵은 적 위치만 표시한다(균열·게이트 없음).
+      markers: [],
+    },
+    currencyGained: Math.max(0, Math.round(s.kills)) * STAGE21_KILL_CURRENCY,
+    activeCompanion: crackNext ? 'crack' : 'log',
+    stageProgress: clampedWave / STAGE21_TOTAL_WAVES,
+  };
+}
+
+export const createStage21Game: CreateGame = (container, options) => {
+  const handlers = new Map<GameEventName, Set<Handler>>();
+  const emit = <K extends GameEventName>(name: K, event: GameEventMap[K]) => {
+    for (const h of handlers.get(name) ?? []) (h as (e: GameEventMap[K]) => void)(event);
+  };
+
+  const iframe = document.createElement('iframe');
+  iframe.title = '전투 화면';
+  iframe.src = `${import.meta.env.BASE_URL}stage21/index.html`;
+  iframe.tabIndex = -1;
+  iframe.setAttribute('allow', 'autoplay; fullscreen');
+  Object.assign(iframe.style, {
+    width: '100%',
+    height: '100%',
+    border: '0',
+    display: 'block',
+    pointerEvents: 'none',
+  });
+  container.appendChild(iframe);
+
+  const startedAt = Date.now();
+  let state: 'loading' | 'ready' | 'running' | 'paused' | 'finished' | 'destroyed' = 'loading';
+  let lastHud = '';
+  let sp = 0;
+
+  const post = (data: object) => {
+    try {
+      iframe.contentWindow?.postMessage({ source: 'retronia-host', ...data }, '*');
+    } catch {
+      /* 정리 중이면 무시 */
+    }
+  };
+
+  const stage = options.data.stage as
+    | {
+        rewards?: GameEventMap['result']['rewards'];
+        joinedCompanions?: GameEventMap['result']['joinedCompanions'];
+      }
+    | undefined;
+
+  const hud = (s: Stage21StateMessage) => {
+    sp = s.sp;
+    const snapshot = mapStage21StateToHud(s);
+    const key = JSON.stringify(snapshot);
+    if (key !== lastHud) {
+      lastHud = key;
+      emit('hud', snapshot);
+    }
+  };
+
+  const finish = (end: Stage21EndMessage) => {
+    if (state === 'finished' || state === 'destroyed') return;
+    state = 'finished';
+    const base = stage?.rewards ?? {
+      currency: STAGE21_BASE_CURRENCY,
+      ap: 1,
+      affection: {},
+      itemIds: [],
+    };
+    const result: StageResult = {
+      resultId: `s21_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      stageId: options.stageId,
+      outcome: end.win ? 'clear' : 'fail',
+      elapsedMs: Date.now() - startedAt,
+      seenEventIds: [],
+      joinedCompanions: end.win ? (stage?.joinedCompanions ?? ['crack']) : [],
+    };
+    if (end.win) {
+      result.rewards = {
+        currency: base.currency + Math.max(0, Math.round(end.kills)) * STAGE21_KILL_CURRENCY,
+        ap: base.ap,
+        affection: base.affection ?? {},
+        itemIds: base.itemIds ?? [],
+      };
+    }
+    emit('result', result);
+  };
+
+  const onMessage = (e: MessageEvent) => {
+    if (e.source !== iframe.contentWindow || state === 'destroyed') return;
+    const d = e.data as
+      | ({ source?: string; kind?: string } & Partial<Stage21StateMessage & Stage21EndMessage>)
+      | null;
+    if (!d || d.source !== 'retronia-stage21') return;
+    if (d.kind === 'ready' && state === 'loading') {
+      state = 'ready';
+      emit('ready', { stageId: options.stageId });
+    } else if (d.kind === 'state' && state !== 'finished') {
+      hud(d as Stage21StateMessage);
+    } else if (d.kind === 'end') {
+      finish(d as Stage21EndMessage);
+    }
+  };
+  window.addEventListener('message', onMessage);
+
+  const game: GameInstance = {
+    start() {
+      if (state !== 'ready') return;
+      state = 'running';
+      post({ kind: 'start' });
+    },
+    pause(reason) {
+      if (state !== 'running') return;
+      state = 'paused';
+      post({ kind: 'pause' });
+      emit('paused', { reason });
+    },
+    resume() {
+      if (state !== 'paused') return;
+      state = 'running';
+      post({ kind: 'resume' });
+      emit('resumed', {});
+    },
+    resize() {
+      /* iframe 이 영역을 꽉 채우고, 본편의 확대 캔버스가 크기에 맞춰 비율을 맞춘다 */
+    },
+    input(command) {
+      if (state !== 'running') return;
+      if (command.kind === 'axis') {
+        post({ kind: 'axis', x: command.x, y: command.y });
+        return;
+      }
+      if (command.button === 'ultimate' && command.phase === 'press' && sp < SP_MAX) return;
+      post({ kind: 'button', button: command.button, phase: command.phase });
+    },
+    dialogueDone() {
+      /* 2-1 본편에는 대화가 없다 */
+    },
+    destroy() {
+      state = 'destroyed';
+      window.removeEventListener('message', onMessage);
+      handlers.clear();
+      iframe.remove();
+    },
+    on(name, handler) {
+      const set = handlers.get(name) ?? new Set<Handler>();
+      set.add(handler as Handler);
+      handlers.set(name, set);
+      return () => set.delete(handler as Handler);
+    },
+  };
+  return game;
+};

@@ -579,12 +579,18 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await user.click(screen.getByTestId('field-node-stage_2_2'));
     expect(screen.getByText('이전 스테이지를 먼저 클리어해 주세요')).toBeInTheDocument();
 
-    // Open 2-1 opens WIP BottomSheet with crack_neon_plaza preview and disabled [출전]
+    // Open 2-1 opens playable BottomSheet with crack_neon_plaza preview and enabled [출전]
     await user.click(screen.getByTestId('field-node-stage_2_1'));
     const sheet = screen.getByRole('dialog', { name: '2-1 네온 광장' });
-    expect(sheet).toHaveTextContent('준비 중');
+    expect(sheet).toHaveTextContent('미클리어');
+    expect(sheet).toHaveTextContent('크랙 +5');
     const thumb = sheet.querySelector('img') as HTMLImageElement;
     expect(thumb.getAttribute('src')).toMatch(/assets\/game\/backgrounds\/crack_neon_plaza\.jpg$/);
-    expect(screen.getByTestId('field-deploy-btn')).toBeDisabled();
+    expect(screen.getByTestId('field-deploy-btn')).not.toBeDisabled();
+    await user.click(screen.getByTestId('field-deploy-btn'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe('#/battle?stage=stage_2_1');
   });
 });

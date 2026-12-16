@@ -1,4 +1,12 @@
 {
+  "crack_neon_plaza": {
+    "file": "crack_neon_plaza.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 548,
+    "topColor": "#161d4d",
+    "bottomColor": "#242b52"
+  },
   "log_aurora_cliffs": {
     "file": "log_aurora_cliffs.jpg",
     "width": 1493,
