@@ -14,8 +14,9 @@ import {
   type SaveData,
 } from '@/services';
 import { BottomSheet, Button, useToast } from '@/ui/components';
+import { playUiSfx } from '../audio';
 import type { RoutePath } from '../router';
-import { useScreenReady } from '../transitions';
+import { getReducedMotionPreferred, useScreenReady } from '../transitions';
 import { AppBottomNavigation } from './PlaceholderScreens';
 
 export interface FieldMapScreenProps {
@@ -29,6 +30,8 @@ export interface FieldMapScreenProps {
   onToggleSound?: (enabled: boolean) => void | Promise<void>;
   onPreviewBgmVolume?: (volume: number) => void;
   onCommitBgmVolume?: (volume: number) => void | Promise<void>;
+  onPreviewSfxVolume?: (volume: number) => void;
+  onCommitSfxVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   isDev?: boolean;
 }
@@ -79,6 +82,8 @@ export function FieldMapScreen({
   onToggleSound,
   onPreviewBgmVolume,
   onCommitBgmVolume,
+  onPreviewSfxVolume,
+  onCommitSfxVolume,
   onSignOut,
   isDev,
 }: FieldMapScreenProps) {
@@ -202,11 +207,13 @@ export function FieldMapScreen({
 
   const handleNodeClick = (node: ResolvedStageMapNode) => {
     if (node.state === 'locked') {
+      playUiSfx('deny');
       showToast(
         resolved.zoneUnlocked ? '이전 스테이지를 먼저 클리어해 주세요' : resolved.lockedToast,
       );
       return;
     }
+    playUiSfx('select');
     setSelectedStageId(node.stageId);
   };
 
@@ -358,7 +365,13 @@ export function FieldMapScreen({
                 className="rt-step rt-glass rt-press rt-field__base-btn"
                 aria-label={`${resolved.map.base.title} (홈으로 이동)`}
                 data-testid={`field-base-${resolved.map.base.id}`}
-                onClick={() => onNavigate('/home')}
+                data-sfx="none"
+                onClick={() => {
+                  if (getReducedMotionPreferred()) {
+                    playUiSfx('select');
+                  }
+                  onNavigate('/home');
+                }}
               >
                 <CastlePixelIcon />
               </button>
@@ -423,6 +436,7 @@ export function FieldMapScreen({
                       className="rt-step rt-holo rt-press rt-field__node-btn rt-field__node-btn--open"
                       aria-label={`${node.title} (${ariaState})`}
                       data-testid={`field-node-${node.stageId}`}
+                      data-sfx="none"
                       onClick={() => handleNodeClick(node)}
                     >
                       <span className="rt-step rt-field__node-btn-core">
@@ -436,6 +450,7 @@ export function FieldMapScreen({
                     className={`rt-step rt-press rt-field__node-btn rt-field__node-btn--${node.state}`}
                     aria-label={`${node.title} (${ariaState})`}
                     data-testid={`field-node-${node.stageId}`}
+                    data-sfx="none"
                     onClick={() => handleNodeClick(node)}
                   >
                     {node.state === 'cleared' ? <CheckPixelIcon /> : <LockPixelIcon />}
@@ -577,6 +592,7 @@ export function FieldMapScreen({
                   accent="pink"
                   size="lg"
                   fullWidth
+                  sfx="none"
                   data-testid="field-deploy-btn"
                   onClick={handleDeploy}
                 >
@@ -621,6 +637,8 @@ export function FieldMapScreen({
         onToggleSound={onToggleSound}
         onPreviewBgmVolume={onPreviewBgmVolume}
         onCommitBgmVolume={onCommitBgmVolume}
+        onPreviewSfxVolume={onPreviewSfxVolume}
+        onCommitSfxVolume={onCommitSfxVolume}
         onSignOut={onSignOut}
         isDev={isDev}
       />

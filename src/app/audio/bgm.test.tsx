@@ -429,7 +429,7 @@ describe('App BGM & Settings integration', () => {
     await backend.upsertSave('mock_user_lucid_retronia_app', {
       ...createDefaultSaveData(),
       profile: { realName: '루시', prologueSeen: true },
-      settings: { fullscreen: true, sound: true, bgmVolume: 40 },
+      settings: { fullscreen: true, sound: true, bgmVolume: 40, sfxVolume: 50 },
     });
     await auth.signIn('lucid@retronia.app', 'password123');
     await saves.load('mock_user_lucid_retronia_app');

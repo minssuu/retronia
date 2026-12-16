@@ -711,6 +711,21 @@
   var DEFAULT_SFX_VOLUME = 50;
   var SFX_MAX_GAIN = 0.45;
   var SFX_VARIANTS = ["A", "B", "C"];
+  var SELECTED_SFX = {
+    tap: "A",
+    back: "B",
+    toggle: "B",
+    nav: "A",
+    deny: "C",
+    select: "C",
+    login_enter: "B",
+    tr_scan: "C",
+    tr_shutter_close: "B",
+    tr_ready: "C",
+    tr_shutter_open: "C",
+    tr_boot: "C",
+    reward: "A"
+  };
   var SFX_IDS = [
     "tap",
     "back",
@@ -2765,6 +2780,8 @@
   };
 
   // src/app/audio/sfxSynth.ts
+  var SFX_MIN_REPEAT_MS = 40;
+  var SFX_MAX_CONCURRENT = 4;
   function clampVolume(raw) {
     if (typeof raw !== "number" || !Number.isFinite(raw)) {
       return DEFAULT_SFX_VOLUME;
@@ -2796,9 +2813,47 @@
       __publicField(this, "masterVolume");
       __publicField(this, "muted", false);
       __publicField(this, "destroyed", false);
+      __publicField(this, "requireUserGesture");
+      __publicField(this, "unlocked");
+      __publicField(this, "minRepeatMs");
+      __publicField(this, "maxConcurrent");
+      __publicField(this, "now");
+      __publicField(this, "lastPlayedAt", /* @__PURE__ */ new Map());
+      __publicField(this, "activeVoiceEnds", []);
+      __publicField(this, "listenersBound", false);
+      __publicField(this, "playListeners", /* @__PURE__ */ new Set());
+      __publicField(this, "handleUserGesture", () => {
+        if (this.destroyed) return;
+        this.unlocked = true;
+        this.unbindGestureListeners();
+      });
       this.createContext = options?.createContext ?? defaultCreateAudioContext;
-      this.defaultVariant = options?.defaultVariant ?? "A";
+      this.defaultVariant = options?.defaultVariant;
       this.masterVolume = clampVolume(options?.initialVolume ?? DEFAULT_SFX_VOLUME);
+      this.requireUserGesture = options?.requireUserGesture ?? false;
+      this.unlocked = !this.requireUserGesture;
+      this.minRepeatMs = options?.minRepeatMs ?? SFX_MIN_REPEAT_MS;
+      this.maxConcurrent = options?.maxConcurrent ?? SFX_MAX_CONCURRENT;
+      this.now = options?.now ?? (() => typeof performance !== "undefined" ? performance.now() : Date.now());
+      if (this.requireUserGesture) {
+        this.bindGestureListeners();
+      }
+    }
+    bindGestureListeners() {
+      if (this.listenersBound || typeof window === "undefined") return;
+      this.listenersBound = true;
+      window.addEventListener("pointerdown", this.handleUserGesture, { capture: true, passive: true });
+      window.addEventListener("keydown", this.handleUserGesture, { capture: true, passive: true });
+      window.addEventListener("touchstart", this.handleUserGesture, { capture: true, passive: true });
+      window.addEventListener("click", this.handleUserGesture, { capture: true, passive: true });
+    }
+    unbindGestureListeners() {
+      if (!this.listenersBound || typeof window === "undefined") return;
+      this.listenersBound = false;
+      window.removeEventListener("pointerdown", this.handleUserGesture, true);
+      window.removeEventListener("keydown", this.handleUserGesture, true);
+      window.removeEventListener("touchstart", this.handleUserGesture, true);
+      window.removeEventListener("click", this.handleUserGesture, true);
     }
     ensureContext() {
       if (this.destroyed) return null;
@@ -2933,26 +2988,51 @@
     }
     /**
      * 효과음을 즉석 합성해 재생합니다.
-     * - AudioContext 미지원·음소거·볼륨 0이면 오류 없이 false를 반환합니다.
+     * - 첫 입력 전·탭 숨김·음소거·볼륨 0·40ms 연타·동시 4개 초과·AudioContext 미지원 시 오류 없이 false 반환.
      */
     play(id, options) {
       if (this.destroyed || this.muted) return false;
+      if (this.requireUserGesture && !this.unlocked) return false;
+      if (typeof document !== "undefined" && document.hidden) return false;
       const def = SFX_PRESETS[id];
       if (!def) return false;
       const vol = typeof options?.volume === "number" ? options.volume : this.masterVolume;
       const masterGain = computeSfxGain(vol, this.muted);
       if (masterGain <= 0) return false;
+      const nowMs = this.now();
+      if (this.minRepeatMs > 0) {
+        const prevTime = this.lastPlayedAt.get(id);
+        if (prevTime !== void 0 && nowMs - prevTime < this.minRepeatMs) {
+          return false;
+        }
+      }
+      this.activeVoiceEnds = this.activeVoiceEnds.filter((endMs) => endMs > nowMs);
+      if (this.maxConcurrent > 0 && this.activeVoiceEnds.length >= this.maxConcurrent) {
+        return false;
+      }
       const ctx = this.ensureContext();
       if (!ctx) return false;
-      const variant = options?.variant ?? this.defaultVariant;
+      const variant = options?.variant ?? this.defaultVariant ?? SELECTED_SFX[id];
+      const toggleState = options?.toggleState ?? "on";
       const preset = def.variants[variant] ?? def.variants.A;
-      const layers = options?.toggleState === "off" && preset.offLayers ? preset.offLayers : preset.layers;
+      const layers = toggleState === "off" && preset.offLayers ? preset.offLayers : preset.layers;
+      const durationMs = getVariantDurationMs(preset, toggleState);
       try {
         this.scheduleLayers(ctx, layers, masterGain);
+        this.lastPlayedAt.set(id, nowMs);
+        this.activeVoiceEnds.push(nowMs + Math.max(16, durationMs));
+        const record = { id, variant, toggleState, timeMs: nowMs };
+        for (const listener of this.playListeners) {
+          listener(record);
+        }
         return true;
       } catch {
         return false;
       }
+    }
+    onPlay(listener) {
+      this.playListeners.add(listener);
+      return () => this.playListeners.delete(listener);
     }
     setMasterVolume(volume) {
       this.masterVolume = clampVolume(volume);
@@ -2966,17 +3046,30 @@
     isMuted() {
       return this.muted;
     }
+    isUnlocked() {
+      return this.unlocked;
+    }
     isSupported() {
       if (this.ctx) return true;
       if (typeof window === "undefined") return false;
       return typeof window.AudioContext === "function" || typeof window.webkitAudioContext === "function";
     }
     unlock() {
+      this.unlocked = true;
+      this.unbindGestureListeners();
       this.ensureContext();
+    }
+    resetThrottles() {
+      this.lastPlayedAt.clear();
+      this.activeVoiceEnds = [];
     }
     destroy() {
       if (this.destroyed) return;
       this.destroyed = true;
+      this.unbindGestureListeners();
+      this.playListeners.clear();
+      this.lastPlayedAt.clear();
+      this.activeVoiceEnds = [];
       this.noiseBuffer = null;
       if (this.ctx && typeof this.ctx.close === "function") {
         try {
@@ -2988,7 +3081,7 @@
       this.ctx = null;
     }
   };
-  var sharedSfxSynth = new SfxSynth();
+  var sharedSfxSynth = new SfxSynth({ requireUserGesture: true });
 
   // tools/sfx_audition_entry.ts
   var BGM_DEFAULT_URL = "../../../public/assets/audio/bgm/home_log.mp3";
@@ -3012,21 +3105,7 @@
     }
   };
   var synth = new SfxSynth({ initialVolume: DEFAULT_SFX_VOLUME });
-  var picks = {
-    tap: "A",
-    back: "A",
-    toggle: "A",
-    nav: "A",
-    deny: "A",
-    select: "A",
-    login_enter: "A",
-    tr_scan: "A",
-    tr_shutter_close: "A",
-    tr_ready: "A",
-    tr_shutter_open: "A",
-    tr_boot: "A",
-    reward: "A"
-  };
+  var picks = { ...SELECTED_SFX };
   var bgmAudio = null;
   var bgmPlaying = false;
   var bgmCustomUrl = null;
@@ -3316,8 +3395,13 @@
           const vCard = el("div", `aud-step aud-variant-card ${picks[id] === v ? "is-picked" : ""}`);
           vCard.dataset.variant = v;
           const vHead = el("div", "aud-variant-card__head");
+          const isConfirmed = SELECTED_SFX[id] === v;
           vHead.append(
-            el("span", "aud-arcade aud-variant-tag", `\uD6C4\uBCF4 ${v}`),
+            el(
+              "span",
+              "aud-arcade aud-variant-tag",
+              isConfirmed ? `\u2605 \uD6C4\uBCF4 ${v} (\uD655\uC815)` : `\uD6C4\uBCF4 ${v}`
+            ),
             el("span", "aud-variant-ms", `${durMs}ms`)
           );
           const vName = el("div", "aud-variant-name", preset.name);

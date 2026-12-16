@@ -250,6 +250,43 @@ describe('SaveManager LWW conflict resolution & retry queue', () => {
     });
     expect(invalidType.settings.bgmVolume).toBe(40);
   });
+
+  it('normalizes settings.sfxVolume (missing -> 50, out-of-range clamped, invalid -> 50)', () => {
+    const legacyWithoutSfx = migrateSaveData({
+      version: 2,
+      settings: { fullscreen: true, sound: true, bgmVolume: 35 },
+    });
+    expect(legacyWithoutSfx.settings.sfxVolume).toBe(50);
+    expect(legacyWithoutSfx.settings.bgmVolume).toBe(35);
+
+    expect(
+      migrateSaveData({
+        version: 2,
+        settings: { fullscreen: true, sound: true, bgmVolume: 40, sfxVolume: -10 },
+      }).settings.sfxVolume,
+    ).toBe(0);
+
+    expect(
+      migrateSaveData({
+        version: 2,
+        settings: { fullscreen: true, sound: true, bgmVolume: 40, sfxVolume: 145 },
+      }).settings.sfxVolume,
+    ).toBe(100);
+
+    expect(
+      migrateSaveData({
+        version: 2,
+        settings: { fullscreen: true, sound: true, bgmVolume: 40, sfxVolume: 64.4 },
+      }).settings.sfxVolume,
+    ).toBe(64);
+
+    expect(
+      migrateSaveData({
+        version: 2,
+        settings: { fullscreen: true, sound: true, bgmVolume: 40, sfxVolume: Number.NaN },
+      }).settings.sfxVolume,
+    ).toBe(50);
+  });
 });
 
 describe('SupabaseAuthService, SupabaseSaveBackend, and auto service selection (mock fetch)', () => {

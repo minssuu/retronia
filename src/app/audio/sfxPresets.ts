@@ -82,6 +82,26 @@ export const DEFAULT_SFX_VOLUME = 50;
 export const SFX_MAX_GAIN = 0.45;
 export const SFX_VARIANTS: readonly SfxVariant[] = ['A', 'B', 'C'];
 
+/**
+ * 인선 확정 UI 효과음 후보 표 (2단계 실제 재생 기준).
+ * - 나머지 후보(A/B/C) 데이터는 추후 교체를 위해 그대로 유지합니다.
+ */
+export const SELECTED_SFX: Record<SfxId, SfxVariant> = {
+  tap: 'A',
+  back: 'B',
+  toggle: 'B',
+  nav: 'A',
+  deny: 'C',
+  select: 'C',
+  login_enter: 'B',
+  tr_scan: 'C',
+  tr_shutter_close: 'B',
+  tr_ready: 'C',
+  tr_shutter_open: 'C',
+  tr_boot: 'C',
+  reward: 'A',
+};
+
 export const SFX_IDS: readonly SfxId[] = [
   'tap',
   'back',

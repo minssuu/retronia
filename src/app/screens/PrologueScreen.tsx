@@ -7,6 +7,7 @@ import {
   type SaveData,
 } from '@/services';
 import { Button, CyberBackground, DialogBox, GlassPanel } from '@/ui/components';
+import { playUiSfx } from '@/app/audio';
 
 export interface PrologueScreenProps {
   saveData: SaveData | null;
@@ -61,6 +62,7 @@ export function PrologueScreen({
     const error = validateRealName(nameInput);
     if (error) {
       setNameError(error);
+      playUiSfx('deny');
       return;
     }
     setSavedRealName(nameInput);

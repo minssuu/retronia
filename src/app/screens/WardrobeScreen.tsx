@@ -7,6 +7,8 @@ import {
   type SaveData,
 } from '@/services';
 import { CyberBackground, useToast } from '@/ui/components';
+import { playUiSfx } from '@/app/audio';
+import { getReducedMotionPreferred } from '@/app/transitions';
 import type { RoutePath } from '@/app/router';
 
 export interface WardrobeScreenProps {
@@ -149,7 +151,13 @@ export function WardrobeScreen({
           type="button"
           className="rt-step rt-glass rt-press rt-wardrobe__back"
           aria-label="뒤로"
-          onClick={() => onNavigate('/home')}
+          data-sfx="none"
+          onClick={() => {
+            if (getReducedMotionPreferred()) {
+              playUiSfx('back');
+            }
+            onNavigate('/home');
+          }}
         >
           {PIXEL_CHEVRON}
         </button>
