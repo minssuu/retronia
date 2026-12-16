@@ -18,6 +18,7 @@ import type { RoutePath } from '@/app/router';
 export interface LoginScreenProps {
   service?: AuthService;
   onAuthenticated: (session: AuthSession, isNewAccount: boolean) => void;
+  onGuestStart?: () => void;
   onNavigate: (route: RoutePath) => void;
   isDev?: boolean;
 }
@@ -27,6 +28,7 @@ type AuthMode = 'signin' | 'signup';
 export function LoginScreen({
   service = authService,
   onAuthenticated,
+  onGuestStart,
   onNavigate,
   isDev = import.meta.env.DEV,
 }: LoginScreenProps) {
@@ -71,6 +73,14 @@ export function LoginScreen({
     setFullscreenPreference(next);
     playUiSfx('toggle', { toggleState: next ? 'on' : 'off' });
     showToast(next ? '로그인 시 전체화면 진입이 켜졌어요.' : '로그인 시 전체화면 진입이 꺼졌어요.');
+  };
+
+  const handleGuestStart = () => {
+    if (submitting) return;
+    if (fullscreenEnabled && canFullscreen) {
+      void tryEnterFullscreen();
+    }
+    onGuestStart?.();
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -304,6 +314,24 @@ export function LoginScreen({
           </div>
         </GlassPanel>
 
+        <div className="rt-guest-entry">
+          <Button
+            type="button"
+            variant="default"
+            size="lg"
+            fullWidth
+            sfx="none"
+            disabled={submitting}
+            data-testid="login-guest-btn"
+            onClick={handleGuestStart}
+          >
+            게스트로 시작하기
+          </Button>
+          <p className="rt-guest-entry__note" data-testid="login-guest-note">
+            게스트는 진행 데이터가 저장되지 않아요. 창을 닫거나 로그아웃하면 처음부터 시작해요.
+          </p>
+        </div>
+
         <GlassPanel variant="subtle" className="rt-install-card">
           <span className="rt-install-card__icon" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -320,7 +348,7 @@ export function LoginScreen({
         </GlassPanel>
 
         <p className="rt-login-footnote">
-          계정당 세이브 1개 · 자동저장 전용 (게스트 플레이 없음)
+          계정당 세이브 1개 · 자동저장 전용
           {service.mode === 'mock' ? ' · 현재 모의 인증 단계' : ''}
         </p>
 

@@ -39,6 +39,7 @@ import type { RoutePath } from '@/app/router';
 
 interface SharedScreenProps {
   session: AuthSession | null;
+  isGuest?: boolean;
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
@@ -60,8 +61,11 @@ interface HomeScreenProps extends SharedScreenProps {
 
 function SettingsSheet({
   open,
+  isGuest = false,
+  isDev = false,
   saveData,
   onClose,
+  onNavigate,
   onUpdateRealName,
   onToggleFullscreen,
   onToggleSound,
@@ -72,8 +76,11 @@ function SettingsSheet({
   onRequestLogout,
 }: {
   open: boolean;
+  isGuest?: boolean;
+  isDev?: boolean;
   saveData: SaveData | null;
   onClose: () => void;
+  onNavigate: (route: RoutePath) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
   onToggleSound?: (enabled: boolean) => void | Promise<void>;
@@ -153,8 +160,15 @@ function SettingsSheet({
 
   return (
     <BottomSheet open={open} title="설정" onClose={onClose}>
-      <div className="rt-card-stack">
-        <form onSubmit={handleRealNameSave} noValidate className="rt-card-stack">
+      <div className="rt-settings-stack">
+        {isGuest && (
+          <div className="rt-step rt-settings-guest-banner" role="status" data-testid="settings-guest-banner">
+            <span className="rt-settings-guest-banner__dot" aria-hidden="true" />
+            <span>게스트 플레이 중 · 저장 안 됨</span>
+          </div>
+        )}
+
+        <form onSubmit={handleRealNameSave} noValidate className="rt-settings-form">
           <div className="rt-field">
             <label htmlFor="settings-realname" className="rt-field__label">
               본명 변경 (완성형 한글 1~6자 · 현재: {saveData?.profile.realName ?? '미설정'})
@@ -284,16 +298,46 @@ function SettingsSheet({
           </Button>
         </div>
 
-        <Button
-          variant="danger"
-          fullWidth
-          onClick={() => {
-            onClose();
-            onRequestLogout();
-          }}
-        >
-          로그아웃
-        </Button>
+        <div className="rt-settings-actions">
+          <Button
+            variant="default"
+            sfx="none"
+            fullWidth
+            data-testid="settings-prologue-btn"
+            onClick={() => {
+              onClose();
+              onNavigate('/prologue');
+            }}
+          >
+            프롤로그 다시 보기
+          </Button>
+
+          <Button
+            variant="danger"
+            fullWidth
+            data-testid="settings-logout-btn"
+            onClick={() => {
+              onClose();
+              onRequestLogout();
+            }}
+          >
+            {isGuest ? '게스트 종료' : '로그아웃'}
+          </Button>
+
+          {isDev && (
+            <Button
+              variant="ghost"
+              fullWidth
+              data-testid="settings-dev-preview-btn"
+              onClick={() => {
+                onClose();
+                onNavigate('/dev/preview');
+              }}
+            >
+              [DEV] 컴포넌트 미리보기
+            </Button>
+          )}
+        </div>
       </div>
     </BottomSheet>
   );
@@ -301,6 +345,7 @@ function SettingsSheet({
 
 export function AppBottomNavigation({
   activeId,
+  isGuest = false,
   saveData,
   onNavigate,
   onUpdateRealName,
@@ -315,7 +360,8 @@ export function AppBottomNavigation({
   onSettingsOpenChange,
   isDev = import.meta.env.DEV,
 }: {
-  activeId: 'home' | 'story' | 'field' | 'wardrobe';
+  activeId: 'home' | 'story' | 'field' | 'wardrobe' | 'upgrade';
+  isGuest?: boolean;
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
@@ -330,7 +376,6 @@ export function AppBottomNavigation({
   onSettingsOpenChange?: (open: boolean) => void;
   isDev?: boolean;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [internalSettingsOpen, setInternalSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -342,7 +387,7 @@ export function AppBottomNavigation({
     { id: 'story', label: '스토리' },
     { id: 'field', label: '필드' },
     { id: 'wardrobe', label: '옷장' },
-    { id: 'menu', label: '메뉴' },
+    { id: 'upgrade', label: '강화' },
   ];
 
   const handleSelect = (id: string) => {
@@ -350,16 +395,13 @@ export function AppBottomNavigation({
     if (tabSfx) {
       playUiSfx(tabSfx);
     }
-    if (id === 'menu') {
-      setMenuOpen(true);
-      return;
-    }
     if (id === activeId) return;
     const routeMap: Record<string, RoutePath> = {
       home: '/home',
       story: '/story',
       field: '/field',
       wardrobe: '/wardrobe',
+      upgrade: '/upgrade',
     };
     const next = routeMap[id];
     if (next) onNavigate(next);
@@ -371,70 +413,14 @@ export function AppBottomNavigation({
         <TabBar items={items} activeId={activeId} onSelect={handleSelect} />
       </div>
 
-      <BottomSheet open={menuOpen} title="화면 이동 및 메뉴" onClose={() => setMenuOpen(false)}>
-        <div className="rt-card-stack">
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={() => {
-              setMenuOpen(false);
-              setSettingsOpen(true);
-            }}
-          >
-            설정 (본명 · 사운드 · 전체화면 · 로그아웃)
-          </Button>
-          <Button
-            variant="default"
-            sfx="none"
-            fullWidth
-            onClick={() => {
-              setMenuOpen(false);
-              onNavigate('/prologue');
-            }}
-          >
-            프롤로그 다시 보기 (/prologue)
-          </Button>
-          <Button
-            variant="default"
-            sfx="none"
-            fullWidth
-            onClick={() => {
-              setMenuOpen(false);
-              onNavigate('/battle');
-            }}
-          >
-            1-1 전투 (/battle)
-          </Button>
-          {isDev && (
-            <Button
-              variant="default"
-              fullWidth
-              onClick={() => {
-                setMenuOpen(false);
-                onNavigate('/dev/preview');
-              }}
-            >
-              [DEV] 컴포넌트 미리보기 (/dev/preview)
-            </Button>
-          )}
-          <Button
-            variant="danger"
-            fullWidth
-            onClick={() => {
-              setMenuOpen(false);
-              setLogoutConfirmOpen(true);
-            }}
-          >
-            로그아웃 (/login)
-          </Button>
-        </div>
-      </BottomSheet>
-
       <SettingsSheet
         key={settingsOpen ? 'settings-open' : 'settings-closed'}
         open={settingsOpen}
+        isGuest={isGuest}
+        isDev={isDev}
         saveData={saveData}
         onClose={() => setSettingsOpen(false)}
+        onNavigate={onNavigate}
         onUpdateRealName={onUpdateRealName}
         onToggleFullscreen={onToggleFullscreen}
         onToggleSound={onToggleSound}
@@ -447,9 +433,13 @@ export function AppBottomNavigation({
 
       <ConfirmModal
         open={logoutConfirmOpen}
-        title="로그아웃할까요?"
-        description="현재 세션을 종료하고 로그인 화면으로 돌아갑니다."
-        confirmLabel="로그아웃"
+        title={isGuest ? '게스트 플레이를 종료할까요?' : '로그아웃할까요?'}
+        description={
+          isGuest
+            ? '게스트 진행 데이터는 저장되지 않고 로그인 화면으로 돌아갑니다.'
+            : '현재 세션을 종료하고 로그인 화면으로 돌아갑니다.'
+        }
+        confirmLabel={isGuest ? '게스트 종료' : '로그아웃'}
         cancelLabel="취소"
         danger
         confirmSfx="none"
@@ -466,6 +456,7 @@ export function AppBottomNavigation({
 const ALL_COMPANIONS: CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
 
 export function HomeScreen({
+  isGuest = false,
   saveData,
   onNavigate,
   onSelectStage,
@@ -888,6 +879,7 @@ export function HomeScreen({
         onPreviewSfxVolume={onPreviewSfxVolume}
         onCommitSfxVolume={onCommitSfxVolume}
         onSignOut={onSignOut}
+        isGuest={isGuest}
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
         isDev={isDev}
@@ -901,6 +893,7 @@ interface StoryMapScreenProps extends SharedScreenProps {
 }
 
 export function StoryMapScreen({
+  isGuest = false,
   saveData,
   onNavigate,
   onSelectStage,
@@ -1004,6 +997,7 @@ export function StoryMapScreen({
 
       <AppBottomNavigation
         activeId="story"
+        isGuest={isGuest}
         saveData={saveData}
         onNavigate={onNavigate}
         onUpdateRealName={onUpdateRealName}

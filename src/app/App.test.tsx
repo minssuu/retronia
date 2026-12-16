@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateGame, GameEventMap, GameEventName } from '@/shared/game-interface';
 import {
   createDefaultSaveData,
@@ -207,7 +207,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(screen.getByLabelText('새 비밀번호 설정 화면')).toBeInTheDocument();
   });
 
-  it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·메뉴) and opens FieldMapScreen', async () => {
+  it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·강화) and navigates to /upgrade and /field', async () => {
     const user = userEvent.setup();
     window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
@@ -228,12 +228,23 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     render(<App service={auth} saves={saves} isDev={true} createGameFn={noopGame} disableTransitions />);
 
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    for (const label of ['홈', '스토리', '필드', '옷장', '메뉴']) {
+    for (const label of ['홈', '스토리', '필드', '옷장', '강화']) {
       expect(nav).toHaveTextContent(label);
     }
 
-    // Clicking 필드 tab opens /field map screen (no longer "준비 중" sheet)
-    await user.click(within(nav).getByRole('button', { name: '필드' }));
+    // Clicking 강화 tab navigates to /upgrade AP skill tree screen
+    await user.click(within(nav).getByRole('button', { name: '강화' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe('#/upgrade');
+
+    // Return to /home then open /field
+    await user.click(
+      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
+        name: '필드',
+      }),
+    );
     await waitFor(() => {
       expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
     });
@@ -592,5 +603,176 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
     });
     expect(window.location.hash).toBe('#/battle?stage=stage_2_1');
+  });
+
+  it('logs out from Home SettingsSheet through ConfirmModal back to /login and moves prologue replay into settings', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    await backend.upsertSave('mock_user_lucid_retronia_app', {
+      ...createDefaultSaveData(),
+      profile: { realName: '루시', prologueSeen: true },
+      story: {
+        clearedStages: ['stage_1_1'],
+        seenEventIds: [],
+        appliedResultIds: [],
+        endings: [],
+      },
+      party: { joined: ['log'], featuredCompanion: 'log' },
+    });
+
+    window.location.hash = '#/login';
+    render(<App service={auth} saves={saves} isDev={false} disableTransitions />);
+
+    await user.type(screen.getByLabelText('이메일'), 'lucid@retronia.app');
+    await user.type(screen.getByLabelText('비밀번호'), 'password123');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: '설정 열기' }));
+    expect(screen.getByTestId('settings-prologue-btn')).toHaveTextContent('프롤로그 다시 보기');
+    expect(screen.queryByTestId('settings-dev-preview-btn')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('settings-logout-btn'));
+    expect(screen.getByText('로그아웃할까요?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('로그인 화면')).toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe('#/login');
+  });
+
+  it('supports in-memory guest login with zero auth/save backend calls and fresh save on re-entry', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+
+    const signInSpy = vi.spyOn(auth, 'signIn');
+    const signUpSpy = vi.spyOn(auth, 'signUp');
+    const signOutSpy = vi.spyOn(auth, 'signOut');
+    const loadSpy = vi.spyOn(saves, 'load');
+    const mutateSpy = vi.spyOn(saves, 'mutateAndSave');
+    const fetchSpy = vi.spyOn(backend, 'fetchSave');
+    const upsertSpy = vi.spyOn(backend, 'upsertSave');
+
+    let emitResult: ((payload: GameEventMap['result']) => void) | null = null;
+    const mockCreateGame: CreateGame = (container) => {
+      const listeners = new Map<GameEventName, Set<(e: unknown) => void>>();
+      const canvas = document.createElement('canvas');
+      container.appendChild(canvas);
+      emitResult = (payload) => {
+        for (const fn of listeners.get('result') ?? []) fn(payload);
+      };
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => canvas.remove(),
+        on(name, handler) {
+          const set = listeners.get(name) ?? new Set();
+          set.add(handler as (e: unknown) => void);
+          listeners.set(name, set);
+          return () => set.delete(handler as (e: unknown) => void);
+        },
+      };
+    };
+
+    window.location.hash = '#/login';
+    render(
+      <App service={auth} saves={saves} isDev={false} createGameFn={mockCreateGame} disableTransitions />,
+    );
+
+    // 게스트 버튼 + 안내문 확인, 기존 "(게스트 플레이 없음)" 제거 확인
+    expect(screen.getByTestId('login-guest-btn')).toHaveTextContent('게스트로 시작하기');
+    expect(screen.getByTestId('login-guest-note')).toHaveTextContent(
+      '게스트는 진행 데이터가 저장되지 않아요. 창을 닫거나 로그아웃하면 처음부터 시작해요.',
+    );
+    expect(screen.queryByText(/게스트 플레이 없음/)).not.toBeInTheDocument();
+
+    // 게스트 시작 -> 프롤로그 진입
+    await user.click(screen.getByTestId('login-guest-btn'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('프롤로그 화면')).toBeInTheDocument();
+    });
+
+    // 프롤로그 본명 입력 + 완료 -> 1-1 전투 진입
+    const advanceLine = () => {
+      const btn = document.querySelector('.rt-dialog') as HTMLElement;
+      fireEvent.click(btn);
+      fireEvent.click(btn);
+    };
+    const prologueLines = getPrologueScript().lines;
+    for (const line of prologueLines) {
+      if (line.input === 'realName') {
+        const realNameInput = screen.getByLabelText(/본명 입력/);
+        fireEvent.change(realNameInput, { target: { value: '별빛' } });
+        fireEvent.click(screen.getByRole('button', { name: '확인' }));
+        if (line.text.includes('___')) {
+          advanceLine();
+        }
+      } else {
+        advanceLine();
+      }
+    }
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+
+    // 1-1 클리어 -> 메인홈 이동
+    act(() => {
+      emitResult?.({
+        resultId: 'guest_res_1_1',
+        stageId: 'stage_1_1',
+        outcome: 'clear',
+        elapsedMs: 12000,
+        rewards: { currency: 45, ap: 1, affection: { log: 5 }, itemIds: [] },
+        seenEventIds: [],
+        joinedCompanions: ['log'],
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: '메인홈으로' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+
+    // 설정창: "게스트 플레이 중 · 저장 안 됨" + "게스트 종료" 확인
+    await user.click(screen.getByRole('button', { name: '설정 열기' }));
+    expect(screen.getByTestId('settings-guest-banner')).toHaveTextContent(
+      '게스트 플레이 중 · 저장 안 됨',
+    );
+    expect(screen.getByLabelText(/현재: 별빛/)).toBeInTheDocument();
+    expect(screen.getByTestId('settings-logout-btn')).toHaveTextContent('게스트 종료');
+
+    // 게스트 종료 -> 확인 -> 로그인 화면
+    await user.click(screen.getByTestId('settings-logout-btn'));
+    await user.click(screen.getByRole('button', { name: '게스트 종료' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('로그인 화면')).toBeInTheDocument();
+    });
+
+    // 서버·저장 서비스 호출 0회 검증
+    expect(signInSpy).not.toHaveBeenCalled();
+    expect(signUpSpy).not.toHaveBeenCalled();
+    expect(signOutSpy).not.toHaveBeenCalled();
+    expect(loadSpy).not.toHaveBeenCalled();
+    expect(mutateSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(upsertSpy).not.toHaveBeenCalled();
+
+    // 다시 게스트로 들어가면 이전 본명·클리어가 남지 않고 새 세이브로 프롤로그부터 시작
+    await user.click(screen.getByTestId('login-guest-btn'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('프롤로그 화면')).toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe('#/prologue');
   });
 });

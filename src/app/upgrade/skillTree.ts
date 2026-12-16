@@ -1,0 +1,506 @@
+import type { CompanionId } from '@/shared/game-interface';
+
+export const SKILL_TREE_GATES = [0, 2, 4, 5, 9] as const;
+export const SKILL_TREE_BRANCHES = ['공격', '기술', '수호'] as const;
+export const SKILL_TREE_BRANCH_MAX = 13;
+export const COMPANION_TREE_ORDER: readonly CompanionId[] = ['log', 'crack', 'tilt', 'cache'];
+
+export type SkillIconId =
+  | 'sword'
+  | 'spin'
+  | 'slash'
+  | 'crown'
+  | 'clock'
+  | 'flag'
+  | 'double'
+  | 'bolt'
+  | 'shield'
+  | 'cross'
+  | 'heart'
+  | 'chain'
+  | 'gun'
+  | 'fan'
+  | 'spark'
+  | 'star';
+
+export type SkillNodeKind = '패시브' | '강화' | '핵심';
+
+export interface SkillEffectPart {
+  text: string;
+  highlight?: boolean;
+}
+
+export interface SkillNodeDef {
+  id: string;
+  name: string;
+  icon: SkillIconId;
+  maxRank: number;
+  kind: SkillNodeKind;
+  describe: (rank: number) => readonly SkillEffectPart[];
+}
+
+export interface CompanionSkillTreeDef {
+  id: CompanionId;
+  name: string;
+  color: string;
+  branches:
+    | readonly [readonly SkillNodeDef[], readonly SkillNodeDef[], readonly SkillNodeDef[]]
+    | null;
+}
+
+export type SkillTreeAllocations = Record<CompanionId, number[][]>;
+
+/** 8×8 픽셀 아이콘 비트맵 (레트로니아/_mockup/skilltree/skilltree_mockup.html 원본) */
+export const SKILL_TREE_ICONS: Record<SkillIconId, readonly string[]> = {
+  sword: ['......##', '.....##.', '....##..', '#..##...', '.###....', '..##....', '.#.#....', '#.......'],
+  spin: ['..####..', '.#....#.', '#..##..#', '#.#..#.#', '#.#.##.#', '#..#...#', '.#....#.', '..####..'],
+  slash: ['......#.', '.....##.', '....##..', '...##...', '..##....', '.##.....', '##......', '#.......'],
+  crown: ['........', '#..##..#', '##.##.##', '########', '########', '.######.', '.######.', '........'],
+  clock: ['..####..', '.#....#.', '#...#..#', '#...#..#', '#...###.', '#......#', '.#....#.', '..####..'],
+  flag: ['#.......', '####....', '#####...', '######..', '#####...', '####....', '#.......', '#.......'],
+  double: ['.....#.#', '....#.#.', '...#.#..', '..#.#...', '.#.#....', '#.#.....', '.#......', '........'],
+  bolt: ['....##..', '...##...', '..##....', '.######.', '....##..', '...##...', '..##....', '.#......'],
+  shield: ['########', '#......#', '#..##..#', '#.####.#', '#..##..#', '.#....#.', '..#..#..', '...##...'],
+  cross: ['...##...', '...##...', '...##...', '########', '########', '...##...', '...##...', '...##...'],
+  heart: ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
+  chain: ['##......', '#.#.....', '.###....', '..#.#...', '...###..', '....#.#.', '.....#.#', '......##'],
+  gun: ['........', '########', '########', '###.....', '##......', '##......', '##......', '........'],
+  fan: ['...#....', '...##...', '#..#..##', '.######.', '..####..', '.##.#..#', '#...#...', '....#...'],
+  spark: ['...#....', '...#....', '#..#..#.', '.#.#.#..', '..###...', '########', '..###...', '.#.#.#..'],
+  star: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '##....##', '........'],
+};
+
+const p = (text: string, highlight = false): SkillEffectPart => ({ text, highlight });
+
+/**
+ * 동료별 AP 스킬트리 노드 데이터.
+ * 시안(skilltree_mockup.html)의 TREES를 그대로 옮겨 추후 저장·전투 계산에 바로 연결할 수 있게 구성.
+ */
+export const SKILL_TREES: Record<CompanionId, CompanionSkillTreeDef> = {
+  log: {
+    id: 'log',
+    name: '로그',
+    color: '#F2C14E',
+    branches: [
+      [
+        {
+          id: 'log_atk_0',
+          name: '날 선 검',
+          icon: 'sword',
+          maxRank: 5,
+          kind: '패시브',
+          describe: (r) => [p('기본 공격 피해 '), p(`+${4 * r}%`, true)],
+        },
+        {
+          id: 'log_atk_1',
+          name: '회전 가속',
+          icon: 'spin',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('A 회전베기 피해 '), p(`+${6 * r}%`, true)],
+        },
+        {
+          id: 'log_atk_2',
+          name: '폭풍 회전',
+          icon: 'spin',
+          maxRank: 1,
+          kind: '강화',
+          describe: () => [
+            p('A 회오리 반경 '),
+            p('+15%', true),
+            p(', 큰 회오리가 적을 살짝 끌어당김'),
+          ],
+        },
+        {
+          id: 'log_atk_3',
+          name: '일섬 단련',
+          icon: 'slash',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('S 검기 피해 '), p(`+${6 * r}%`, true)],
+        },
+        {
+          id: 'log_atk_4',
+          name: '금빛 처형',
+          icon: 'crown',
+          maxRank: 1,
+          kind: '핵심',
+          describe: () => [
+            p('F 필살기 피해 '),
+            p('+25%', true),
+            p(', 컷인 뒤 마무리 일섬 1회 추가'),
+          ],
+        },
+      ],
+      [
+        {
+          id: 'log_tec_0',
+          name: '숨 고르기',
+          icon: 'clock',
+          maxRank: 5,
+          kind: '패시브',
+          describe: (r) => [p('A·S 재사용 대기 '), p(`−${3 * r}%`, true)],
+        },
+        {
+          id: 'log_tec_1',
+          name: '지휘 강화',
+          icon: 'flag',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('버프(Q) 지속 '), p(`+${(0.5 * r).toFixed(1)}초`, true)],
+        },
+        {
+          id: 'log_tec_2',
+          name: '이중 검기',
+          icon: 'double',
+          maxRank: 1,
+          kind: '강화',
+          describe: () => [p('S 검기가 0.25초 뒤 '), p('한 번 더', true), p(' 나감(피해 50%)')],
+        },
+        {
+          id: 'log_tec_3',
+          name: '기세',
+          icon: 'bolt',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('SP 획득 '), p(`+${5 * r}%`, true)],
+        },
+        {
+          id: 'log_tec_4',
+          name: '합동 숙련',
+          icon: 'star',
+          maxRank: 1,
+          kind: '핵심',
+          describe: () => [
+            p('합동기(D) 재사용 대기 '),
+            p('−2초', true),
+            p(', 로그 쪽 피해 +20%'),
+          ],
+        },
+      ],
+      [
+        {
+          id: 'log_def_0',
+          name: '북부의 외투',
+          icon: 'shield',
+          maxRank: 5,
+          kind: '패시브',
+          describe: (r) => [p('루시드 최대 체력 '), p(`+${5 * r}%`, true)],
+        },
+        {
+          id: 'log_def_1',
+          name: '호위 본능',
+          icon: 'shield',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('피격 후 무적 시간 '), p(`+${(0.1 * r).toFixed(1)}초`, true)],
+        },
+        {
+          id: 'log_def_2',
+          name: '수호 결계',
+          icon: 'spark',
+          maxRank: 1,
+          kind: '강화',
+          describe: () => [p('전투·웨이브 시작 시 체력 '), p('10%', true), p(' 보호막')],
+        },
+        {
+          id: 'log_def_3',
+          name: '응급 처치',
+          icon: 'cross',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('적 처치 시 체력 '), p(`${r}`, true), p(' 회복')],
+        },
+        {
+          id: 'log_def_4',
+          name: '불굴',
+          icon: 'heart',
+          maxRank: 1,
+          kind: '핵심',
+          describe: () => [
+            p('전투마다 1번, 쓰러질 피해를 받으면 '),
+            p('체력 1', true),
+            p('로 버팀'),
+          ],
+        },
+      ],
+    ],
+  },
+  crack: {
+    id: 'crack',
+    name: '크랙',
+    color: '#B6F23A',
+    branches: [
+      [
+        {
+          id: 'crack_atk_0',
+          name: '과충전 탄',
+          icon: 'gun',
+          maxRank: 5,
+          kind: '패시브',
+          describe: (r) => [p('기본 공격 피해 '), p(`+${4 * r}%`, true)],
+        },
+        {
+          id: 'crack_atk_1',
+          name: '체인 증폭',
+          icon: 'chain',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('A 체인 오버로드 피해 '), p(`+${6 * r}%`, true)],
+        },
+        {
+          id: 'crack_atk_2',
+          name: '연쇄 확장',
+          icon: 'chain',
+          maxRank: 1,
+          kind: '강화',
+          describe: () => [p('A 체인 연결 범위 '), p('+15%', true), p(', 대상 1명 추가')],
+        },
+        {
+          id: 'crack_atk_3',
+          name: '레일 과열',
+          icon: 'bolt',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('S 레일건 피해 '), p(`+${6 * r}%`, true)],
+        },
+        {
+          id: 'crack_atk_4',
+          name: '크래시 앵콜',
+          icon: 'crown',
+          maxRank: 1,
+          kind: '핵심',
+          describe: () => [
+            p('F 크래시 레이브 마지막 방전이 '),
+            p('한 번 더', true),
+            p('(총 피해 +25%)'),
+          ],
+        },
+      ],
+      [
+        {
+          id: 'crack_tec_0',
+          name: '쿨링 팬',
+          icon: 'fan',
+          maxRank: 5,
+          kind: '패시브',
+          describe: (r) => [p('A·S 재사용 대기 '), p(`−${3 * r}%`, true)],
+        },
+        {
+          id: 'crack_tec_1',
+          name: '공중 사격',
+          icon: 'gun',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('공중 기본 공격 피해 '), p(`+${8 * r}%`, true)],
+        },
+        {
+          id: 'crack_tec_2',
+          name: '더블 레일',
+          icon: 'double',
+          maxRank: 1,
+          kind: '강화',
+          describe: () => [p('S 레일건이 0.2초 뒤 '), p('한 발 더', true), p('(피해 40%)')],
+        },
+        {
+          id: 'crack_tec_3',
+          name: '감전 축적',
+          icon: 'bolt',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('SP 획득 '), p(`+${5 * r}%`, true)],
+        },
+        {
+          id: 'crack_tec_4',
+          name: '합동 과부하',
+          icon: 'star',
+          maxRank: 1,
+          kind: '핵심',
+          describe: () => [
+            p('합동기(D) 재사용 대기 '),
+            p('−2초', true),
+            p(', 폭발 범위 +20%'),
+          ],
+        },
+      ],
+      [
+        {
+          id: 'crack_def_0',
+          name: '전자 방벽',
+          icon: 'shield',
+          maxRank: 5,
+          kind: '패시브',
+          describe: (r) => [p('루시드 최대 체력 '), p(`+${5 * r}%`, true)],
+        },
+        {
+          id: 'crack_def_1',
+          name: '정전기 반사',
+          icon: 'spark',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('피격 시 주변 적에게 감전 '), p(`${r * 4}`, true), p(' × ATK% 피해')],
+        },
+        {
+          id: 'crack_def_2',
+          name: '비상 실드',
+          icon: 'shield',
+          maxRank: 1,
+          kind: '강화',
+          describe: () => [p('전투·웨이브 시작 시 체력 '), p('10%', true), p(' 보호막')],
+        },
+        {
+          id: 'crack_def_3',
+          name: '리부트',
+          icon: 'cross',
+          maxRank: 3,
+          kind: '패시브',
+          describe: (r) => [p('적 처치 시 체력 '), p(`${r}`, true), p(' 회복')],
+        },
+        {
+          id: 'crack_def_4',
+          name: '백업 프로토콜',
+          icon: 'heart',
+          maxRank: 1,
+          kind: '핵심',
+          describe: () => [
+            p('전투마다 1번, 쓰러지면 '),
+            p('체력 30%', true),
+            p('로 재기동'),
+          ],
+        },
+      ],
+    ],
+  },
+  tilt: {
+    id: 'tilt',
+    name: '틸트',
+    color: '#E04FF0',
+    branches: null,
+  },
+  cache: {
+    id: 'cache',
+    name: '캐시',
+    color: '#45E0C0',
+    branches: null,
+  },
+};
+
+/**
+ * 클리어한 스테이지 목록으로 총 AP를 계산한다.
+ * - 일반 스테이지(1~4): 1 AP
+ * - 구역 보스 스테이지(각 구역 5번): 3 AP
+ * - 과거 1-6/1-7 같은 구버전 ID는 무시한다.
+ */
+export function calculateTotalAp(clearedStages: readonly string[]): number {
+  const unique = new Set(clearedStages);
+  let total = 0;
+  for (const id of unique) {
+    const match = /^stage_(\d+)_(\d+)$/.exec(id);
+    if (!match) continue;
+    const stageNum = Number(match[2]);
+    if (stageNum < 1 || stageNum > 5) continue;
+    total += stageNum === 5 ? 3 : 1;
+  }
+  return total;
+}
+
+export function createEmptyAllocations(): SkillTreeAllocations {
+  return {
+    log: [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+    ],
+    crack: [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+    ],
+    tilt: [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+    ],
+    cache: [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+    ],
+  };
+}
+
+export function getBranchPoints(
+  alloc: SkillTreeAllocations,
+  companion: CompanionId,
+  branchIndex: number,
+): number {
+  const branch = alloc[companion]?.[branchIndex];
+  if (!branch) return 0;
+  return branch.reduce((sum, v) => sum + v, 0);
+}
+
+export function getCompanionPoints(
+  alloc: SkillTreeAllocations,
+  companion: CompanionId,
+): number {
+  const branches = alloc[companion];
+  if (!branches) return 0;
+  return branches.reduce((sum, branch) => sum + branch.reduce((a, b) => a + b, 0), 0);
+}
+
+export function getTotalSpentAp(alloc: SkillTreeAllocations): number {
+  return COMPANION_TREE_ORDER.reduce((sum, id) => sum + getCompanionPoints(alloc, id), 0);
+}
+
+export function canAddSkillPoint(
+  alloc: SkillTreeAllocations,
+  totalAp: number,
+  companion: CompanionId,
+  branchIndex: number,
+  tierIndex: number,
+): boolean {
+  const tree = SKILL_TREES[companion];
+  const node = tree.branches?.[branchIndex]?.[tierIndex];
+  if (!node) return false;
+  const current = alloc[companion]?.[branchIndex]?.[tierIndex] ?? 0;
+  const gate = SKILL_TREE_GATES[tierIndex] ?? 0;
+  return (
+    getTotalSpentAp(alloc) < totalAp &&
+    current < node.maxRank &&
+    getBranchPoints(alloc, companion, branchIndex) >= gate
+  );
+}
+
+export function canRemoveSkillPoint(
+  alloc: SkillTreeAllocations,
+  companion: CompanionId,
+  branchIndex: number,
+  tierIndex: number,
+): boolean {
+  const branch = alloc[companion]?.[branchIndex];
+  if (!branch || (branch[tierIndex] ?? 0) <= 0) return false;
+  // 찍혀 있는 상위 칸마다, 그 아래 칸 점수 합이 문턱 이상으로 남아야 함
+  for (let k = 1; k < SKILL_TREE_GATES.length; k++) {
+    if ((branch[k] ?? 0) > 0) {
+      let below = 0;
+      for (let j = 0; j < k; j++) {
+        below += (branch[j] ?? 0) - (j === tierIndex ? 1 : 0);
+      }
+      if (below < SKILL_TREE_GATES[k]!) return false;
+    }
+  }
+  return true;
+}
+
+export function isCompanionTreeUnlocked(
+  companion: CompanionId,
+  joinedCompanions: readonly CompanionId[],
+): boolean {
+  const tree = SKILL_TREES[companion];
+  if (!tree.branches) return false;
+  if (joinedCompanions.length === 0) {
+    // 첫 진입(합류 전)에도 로그 트리는 체험해 볼 수 있게 기본 개방
+    return companion === 'log';
+  }
+  return joinedCompanions.includes(companion);
+}

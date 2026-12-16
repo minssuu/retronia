@@ -25,9 +25,8 @@ export function resolveTransitionSfx(
 }
 
 /**
- * 하단 탭바(홈·스토리·필드·옷장·메뉴) 클릭 → 효과음 ID 매핑.
+ * 하단 탭바(홈·스토리·필드·옷장·강화) 클릭 → 효과음 ID 매핑.
  * - 이미 선택된 탭 재클릭: 무음(null)
- * - 메뉴 탭(시트 열기, 전환 없음): nav
  * - 화면 전환을 동반하는 탭: 전환 소리가 재생될 경우 겹침 방지를 위해 null(전환 소리 우선),
  *   전환 소리가 없을 때(동작 줄이기 페이드 등)는 nav
  */
@@ -37,7 +36,6 @@ export function resolveTabBarSfx(
   hasTransitionSound = true,
 ): SfxId | null {
   if (itemId === activeId) return null;
-  if (itemId === 'menu') return 'nav';
   return hasTransitionSound ? null : 'nav';
 }
 
