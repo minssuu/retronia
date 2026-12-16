@@ -350,7 +350,6 @@ export function BattlePad({
     >
       <div className="rt-pad__header" aria-hidden="true">
         <span className="rt-pad__divider" />
-        <span className="rt-arcade rt-pad__title">RETRONiA // FIELD CONTROL</span>
       </div>
 
       {showPadHint && activeHint && (

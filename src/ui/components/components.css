@@ -540,7 +540,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(var(--safe-top) + 14px) 16px 0;
+  padding: calc(var(--safe-top) + 10px) 16px 0;
   background: transparent;
   z-index: 5;
 }
@@ -769,7 +769,7 @@
 .rt-gauge-strip {
   position: relative;
   flex: none;
-  padding: 16px 14px 0;
+  padding: 10px 14px 0;
   z-index: 6;
 }
 
@@ -932,7 +932,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 10px 16px 8px;
+  padding: 6px 16px 4px;
   display: flex;
   flex-direction: column;
   background: transparent;
@@ -947,7 +947,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
   margin-bottom: 6px;
   flex: none;
 }
@@ -959,17 +958,9 @@
   background: linear-gradient(90deg, transparent, #3df2ff, #8a6bff, #ff3da8, transparent);
 }
 
-.rt-pad__title {
-  font-size: 7px;
-  line-height: 1;
-  color: #3df2ffaa;
-  letter-spacing: 2px;
-  white-space: nowrap;
-}
-
 .rt-pad__hint-row {
   position: absolute;
-  top: 26px;
+  top: 10px;
   left: 12px;
   right: 12px;
   display: flex;
@@ -993,7 +984,7 @@
   display: grid;
   place-items: center;
   align-self: flex-end;
-  padding-bottom: 24px;
+  padding-bottom: 18px;
 }
 
 .rt-pad__stick {
@@ -1037,7 +1028,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 24px;
+  gap: 22px;
+  padding-top: 6px;
   padding-bottom: 18px;
 }
 
@@ -1254,7 +1246,7 @@
   position: relative;
   z-index: 3;
   flex: none;
-  padding: 4px 16px calc(var(--safe-bottom) + 16px);
+  padding: 2px 16px calc(var(--safe-bottom) + 10px);
   background: transparent;
 }
 
