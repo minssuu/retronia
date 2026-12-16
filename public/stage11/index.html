@@ -60,7 +60,7 @@ let stopTime=0,shake=0,audio,queue=[];let p,l,bugs,enemies,t,cam,paused=false,re
 function start(){
  resetV3()
  hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:100,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
- l={x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
+ l={followH:0,followV:0,jumps:[],x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
  bugs=route([444,791,1200]).map(x=>({x,done:false}))
  enemies=route([370,667,1089]).map(x=>({x,d:-1,hp:40,a:0,hit:0,dead:0,cd:0}))
  t=cam=camY=rt=0;fx=[];ended=false;$('end').hidden=true;pause(false);keys.clear()
@@ -188,12 +188,12 @@ function drawHits(){
  }
 }
 
-function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false){
+function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false,height=j<2&&p.h>0?ground(p.x)-p.h:null){
  if(j===3)return // Joint attack belongs to stage 2, after meeting Crack.
  if(!reserved){
  if(l.cd[j]>1e-8||queue.some(q=>q.j===j)||j===5&&p.sp<100)return
  l.cd[j]=[6,4,0,15,20,0][j]
- if(l.a||p.lock>0){let q={j,air};if(j===2)queue.push(q);else queue.unshift(q);return}
+ if(l.a||p.lock>0){let q={j,air,height};if(j===2)queue.push(q);else queue.unshift(q);return}
  }
  if(j===4){p.buff=8;whoosh(410,1150,.31,.038);return}
  if(j===5){p.lock=1.5;p.run=false;p.dash=0;p.sp=0}
@@ -201,7 +201,7 @@ function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false){
  let d=j===1||j>=3?p.d:target?Math.sign(target.x-p.x)||p.d:p.d
  let to=j===2&&target?target.x-d*58:p.x+d*(j===0?85:73)
  
- Object.assign(l,{j,d,air,target,struck:false,a:Number.EPSILON,from:l.x,to:clamp(to,left-54,right+45),
+ Object.assign(l,{j,d,air,height,target,struck:false,a:Number.EPSILON,from:l.x,to:clamp(to,left-54,right+45),
  high:air?clamp(p.h+103,122,218):0,m:air?.315:[.05,.21,.127,.45,0,.9][j],back:air?.43:[.286,.36,.249,.6,0,1.5][j],trail:[]})
  if(j===5)beginCut();
  if(j===5)whoosh(72,575,.88,.085)
@@ -217,7 +217,13 @@ function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0){
  impact(e.x,e.y-38,base>=30||crit?4:base<15?1.5:2,beat,ultimate||base===22||l.air&&l.j===2)
 }
 const spinDelay=.116
-function updateWaves(){
+// Enemy body centred 44px above its floor. Match the visible beam and cyclone bounds.
+ function overlapsBody(e,top,bottom){
+  const mid=ground(e.x)-44
+  return mid+36>=top&&mid-36<=bottom
+ }
+ function inRail(e,base){return overlapsBody(e,base-58-36,base-58+36)}
+ function updateWaves(){
  for(let w of waves){
  let age=t-w.start
  if(w.spin){
@@ -230,7 +236,7 @@ function updateWaves(){
  }else{
   whoosh(198,58,.095,.135);whoosh(368,880,.115,.051)
  }
- for(const e of enemies)if(e.hp&&abs(e.x-w.x)<=cycloneRadius){
+ for(const e of enemies)if(e.hp&&abs(e.x-w.x)<=cycloneRadius&&overlapsBody(e,w.base-(big?371:100)*skillA,w.base+18*skillA)){
   if(big)w.contact=true
   hitEnemy(e,big?24:8,Math.sign(e.x-w.x),40,big?0:3,false,w.pulse)
  }
@@ -244,8 +250,8 @@ function updateWaves(){
    else{whoosh(153,38,.33,.15);rumble(.23);w.next=Infinity}
   }
  for(let e of enemies){
- let dist=(e.x-w.x)*w.d
- if(dist>=-50&&dist<=front+22&&!w.seen.has(e)){w.seen.add(e);(w.contacts??=[]).push({x:e.x,y:ground(e.x)-38,time:t});hitEnemy(e,22,w.d,315,5)}
+ let dist=(e.x-w.x)*w.d/skillS
+ if(dist>=-50&&dist<=front+22&&overlapsBody(e,w.base-73,w.base-5)&&!w.seen.has(e)){w.seen.add(e);(w.contacts??=[]).push({x:e.x,y:ground(e.x)-38,time:t});hitEnemy(e,22,w.d,315,5)}
  }
  }
  }
@@ -269,7 +275,7 @@ function strike(){
 
  if(l.air||l.j===1||l.j===5){shake=Math.max(shake,5);whoosh(117,28,.31,.24)}
  if(l.j<2){
- waves.push({spin:l.j===0,x:l.x+(l.j===1?l.d*30:0),start:t,d:l.d,pulse:0,next:0,seen:new Set()})
+ waves.push({base:l.height??ground(l.x),spin:l.j===0,x:l.x+(l.j===1?l.d*30:0),start:t,d:l.d,pulse:0,next:0,seen:new Set()})
  return
  }
  if(l.j===2){
@@ -282,12 +288,22 @@ function strike(){
  else if(dist>=-(l.air?86:36)&&dist<=(l.air?135:125))hitEnemy(e,l.air||l.combo===3?16:10,l.d,l.air?310:190,5)
  }
 }
+function queueJump(v){
+ l.jumps.push({at:t+.055,v})
+}
+function followJump(dt){
+ if(l.jumps.length&&t>=l.jumps[0].at)l.followV=l.jumps.shift().v
+ l.followV-=2720*dt
+ l.followH=Math.max(0,l.followH+l.followV*dt)
+ if(!l.followH)l.followV=0
+}
+function heightForLog(v){return l.height==null?0:(ground(l.x)-l.height)*(1-v)+l.followH*v}
 function assist(dt){
  l.cd=l.cd.map(v=>Math.max(0,v-dt))
  let home=clamp(p.x-p.d*76,left-54,right+45)
  if(!l.a){
  const next=p.fix?queue.findIndex(q=>q.j!==2):(queue.length?0:-1)
- if(next>=0){const [q]=queue.splice(next,1);order(q.j,q.air,true)}
+ if(next>=0){const [q]=queue.splice(next,1);order(q.j,q.air,true,q.height)}
  else if(!p.fix&&down('ControlLeft','ControlRight','KeyZ')&&!canPurify())order(2)
  }
  if(!l.a){
@@ -299,7 +315,7 @@ function assist(dt){
  let q=unit(l.a/l.m),v=smooth(unit((l.a-l.back)/.137))
  let u=l.air?1-(1-q)**1.42:1-(1-unit(l.a/(l.j===0?.05:.098)))**2.1
  l.x=(l.from+(l.to-l.from)*u)*(1-v)+home*v
- l.h=(l.air?l.high*4*q*(1-q)*(0.81+.38*q):19*Math.sin(Math.PI*unit(l.a/(l.j===0?.05:.105))))+17*Math.sin(Math.PI*v)
+ l.h=heightForLog(v)+(l.air?l.high*4*q*(1-q)*(0.81+.38*q):19*Math.sin(Math.PI*unit(l.a/(l.j===0?.05:.105))))+17*Math.sin(Math.PI*v)
  l.trail.push([l.x,ground(l.x)-l.h-37,t]);while(l.trail[0][2]<t-.084)l.trail.shift()
  
  if((l.j!==5)&&a<l.m-.065&&l.a>=l.m-.065)whoosh(840,46,.139,.14)
@@ -324,14 +340,14 @@ function step(dt){
  p.run=false;p.time+=dt;p.x=p.origin+(p.fix.x-p.d*31-p.origin)*Math.min(1,p.time*4)
  if(p.time>=2-1e-8){p.fix.done=true;p.fix=null;p.land=.12;if(bugs.every(b=>b.done)){finish(true);return}}
  }else{
- if(p.buffer>0&&p.jumps<2){p.v=p.jumps?735:800;p.jumps++;p.buffer=0}
+ if(p.buffer>0&&p.jumps<2){p.v=p.jumps?735:800;p.jumps++;queueJump(p.v);p.buffer=0}
  if(p.buffer>0)p.buffer-=dt
  if(p.dash){p.x+=p.d*(1550-680*(.17-p.dash)/.17)*dt;p.dash=Math.max(0,p.dash-dt)}
  else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt}
  p.x=clamp(p.x,left,right);p.run=!!d
  p.v-=2720*dt;p.h+=p.v*dt;if(p.h<=0){if(p.jumps)p.land=.09;p.h=p.v=p.jumps=0}
  }
- if(windV3.length)sampleWind();assist(dt);advanceCut(dt);updateWaves()
+ if(windV3.length)sampleWind();followJump(dt);assist(dt);advanceCut(dt);updateWaves()
  for(let e of enemies){
  if(newUlt()&&ultimate.age<=1.3)continue
  if(!e.hp){e.dead+=dt;continue}
@@ -440,7 +456,7 @@ function drawSkillPose(i,x,y,d,echo=0){
  c.restore()
 }
 function drawLog(){
- const y=ground(l.x)-l.h,back=l.a>l.back,age=l.a-l.m
+ const y=ground(l.x)-(l.a?l.h:l.followH),back=l.a>l.back,age=l.a-l.m
  shadow(l.x,ground(l.x),30)
  if(l.a&&l.air){fallingV3()}
  if(!legacy&&l.a&&l.j<2){if(l.j===1)pullV3();else logWindup()}
@@ -448,6 +464,7 @@ function drawLog(){
   ribbon(q=>l.trail[round(unit(q)*(l.trail.length-1))],6,amber)
  if(newUlt()&&ultimate.age<1.3){drawSkillPose(7,l.x,y,l.d);return} if(!l.a||back||l.j===2&&!l.air){
  let f=!l.a?(l.run?4+Math.floor(l.walk)%4:idle(t+.6)):back?run(t):l.a<.045?8:l.a<l.m?9:l.a<.21?10:11
+ if(!l.a&&l.followH){f=2;l.d=p.d}
  litActor(1,f,l.x,y,back?-l.d:l.d)
  }else{
  const f=l.air?(l.a<.105?4:l.a<.19?5:age<-.006?6:7):
@@ -522,7 +539,7 @@ function lighting(){
  if(l.a)lightSources.push([l.x,unit(1-abs(l.a-l.m)*5)])
  for(let w of waves){
  let a=t-w.start
- lightSources.push([w.x+(w.spin?0:w.d*Math.min(a*faultSpeed,faultReach)),unit((w.spin?.81:1)-a)*1.2])
+ lightSources.push([w.x+(w.spin?0:w.d*skillS*Math.min(a*faultSpeed,faultReach)),unit((w.spin?.81:1)-a)*1.2])
  }
  for(let ex of eruptions)lightSources.push([ex.x,unit(1-(t-ex.time)*(ex.fin?1:2.3))])
  for(let [x,pow] of lightSources)bloom(x,ground(x),185,30,pow*(waves.some(w=>t-w.start<1.08)||l.a&&l.j<2?.22:.64))
@@ -653,7 +670,7 @@ function shockRing(p,r,flat,u){
 }
 // Glass wind • isolated review pass. Times are simulation seconds, world units are unchanged.
 const legacy=false
-const cycloneRadius=510,faultSpeed=7000,faultReach=885
+const skillA=.65,skillS=.70,cycloneRadius=round(510*skillA),faultSpeed=7000,faultReach=885
 const ramp=(a,b,t)=>smooth(unit((t-a)/(b-a)))
 const gate=(a,b,h,d,t)=>ramp(a,b,t)*(1-ramp(h,d,t))
 function veil(g,v,draw){
@@ -984,7 +1001,7 @@ function vortex(w,front){
  // explosion even if a simulation step crosses the timing boundary.
  const a=w.burst===undefined ? .384*unit((t-w.start)/spinDelay) : .384+(t-w.burst)
  if(a<0||a>=.934||!tempestCells.length)return
- const y=ground(w.x),kick=a<.384?0:.7+.3*out((a-.384)/.108)
+ const y=w.base,kick=a<.384?0:.7+.3*out((a-.384)/.108)
  const drawIn=0
  const impactAge=a-.384
  // The first 44 ms of a landed hit are frozen in simulation time.
@@ -1062,6 +1079,41 @@ function resetV3(){
  windV3.length=0
  Object.assign(ultimate,{active:false,age:0,locks:[],flash:false,echo:false})
 }
+const logPortrait=new Image()
+logPortrait.src='assets/2f55ea2624.webp'
+function logBanner(){
+ const a=ultimate.age
+ if(!newUlt()||a<.025||a>=.91)return
+ const enter=1-(1-unit((a-.025)/.095))**3,exit=unit((a-.82)/.09)**2
+ c.save();c.setTransform(1,0,0,1,0,0)
+ c.translate(0,295);c.scale(1,Math.max(.001,enter-exit));c.translate(0,-295)
+ c.beginPath();c.moveTo(0,90);c.lineTo(W,152);c.lineTo(W,485);c.lineTo(0,423);c.closePath()
+ const bg=c.createLinearGradient(0,0,W,0)
+ bg.addColorStop(0,'#48351a');bg.addColorStop(.46,'#151314');bg.addColorStop(1,'#08090f')
+ c.fillStyle=bg;c.fill();c.clip()
+ c.strokeStyle='#f8ce7250';c.lineWidth=2
+ for(let i=0;i<12;i++){
+  const x=i*145-180+90*a
+  c.beginPath();c.moveTo(x,500);c.lineTo(x+170,330);c.lineTo(x+170,296);c.lineTo(x+400,66);c.stroke()
+ }
+ c.imageSmoothingQuality='high'
+ c.drawImage(logPortrait,-435-240*(1-enter)+24*a,53,1082,1582)
+ c.translate(1150+230*(1-enter),0);c.rotate(.0484)
+ c.textAlign='right';c.font='bold 60px "Malgun Gothic",sans-serif'
+ c.fillStyle='#fff9e6';c.fillText('한 마리도',0,270)
+ c.font='900 100px "Malgun Gothic",sans-serif'
+ const gold=c.createLinearGradient(0,290,0,390)
+ gold.addColorStop(0,'#fffdf2');gold.addColorStop(1,'#ffce64')
+ c.fillStyle=gold;c.fillText('못 도망간다',0,385,570)
+ c.restore()
+ c.save();c.setTransform(1,0,0,1,0,0)
+ c.translate(0,295);c.scale(1,enter-exit);c.translate(0,-295)
+ c.fillStyle='#ffdc85';c.transform(1,62/W,0,1,0,0)
+ c.fillRect(0,89,W,4);c.fillRect(0,421,W,4)
+ c.fillStyle='#fff6cf';c.fillRect(W*exit,415,W*(1-exit),1)
+ c.restore()
+}
+
 function beginCut(){
  l.m=1.3;l.x=l.from=l.to;l.high=0
  for(const e of enemies)e.still=beastFrame(e)
@@ -1130,7 +1182,8 @@ function issen(w,front){
  const a=t-w.start,reach=faultReach,head=Math.min(reach,a*faultSpeed),tail=a-reach/faultSpeed
  const decay=tail-issenHold,progress=head/reach
  if(a<0||decay>.565)return
- localV3(w.x,ground(w.x)-39,w.d,()=>{
+ localV3(w.x,w.base-39,w.d,()=>{
+  c.scale(skillS,1)
   if(!front){
    if(tail<0){
     const n=progress<.094/.515?0:progress<.224/.515?1:progress<.374/.515?2:3
@@ -1309,7 +1362,7 @@ function sparks(){
 }
 function waveArt(front){
  for(const w of waves){
- if(w.spin)vortex(w,front)
+ if(w.spin){c.save();c.translate(w.x,w.base);c.scale(skillA,skillA);c.translate(-w.x,-w.base);vortex(w,front);c.restore()}
  else issen(w,front)
  }
  if(front)return
@@ -1411,6 +1464,7 @@ function game(){
  if(l.a)drawLog()
  waveArt(true);for(const e of eruptions){if(!e.fin)landV3(e,true)}globalCut(true);sparks()
  bridgeFront()
+ logBanner()
  drawHits()
  $('life').textContent='♥'.repeat(hearts())+'♡'.repeat(6-hearts())
  $('goal').textContent='균열 정화　'+bugs.filter(b=>b.done).length+' / 3'
