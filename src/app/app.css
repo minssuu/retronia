@@ -2071,3 +2071,76 @@
     animation: none !important;
   }
 }
+
+/* ===== Screen Transitions (docs/03_ui/TRANSITIONS.md) ===== */
+.rt-transition-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rt-transition-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.rt-transition-stage--boot {
+  background: #060818;
+}
+
+.rt-transition-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+}
+
+.rt-transition-pane--from {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.rt-transition-pane--to {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.rt-transition-pane--to-fwd {
+  clip-path: inset(0px 0px 100% 0px);
+}
+
+.rt-transition-pane--to-rev {
+  clip-path: inset(100% 0px 0px 0px);
+}
+
+.rt-transition-pane--boot-black {
+  transform: scale(0.01, 0.005);
+}
+
+.rt-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  pointer-events: all;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rt-transition-overlay__canvas {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  pointer-events: none;
+}
