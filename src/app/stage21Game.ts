@@ -59,7 +59,8 @@ type Handler = (event: never) => void;
 
 const ms = (sec: number) => Math.max(0, Math.round((Number.isFinite(sec) ? sec : 0) * 1000));
 
-export function mapStage21StateToHud(s: Stage21StateMessage): HudSnapshot {
+/** hpMax: 본편 루시드 최대 체력(밸런스 표 lucidHp, 2-1 = 115). 시작 시 꽉 찬 값으로 들어오므로 관측 최댓값을 쓴다. */
+export function mapStage21StateToHud(s: Stage21StateMessage, hpMax = 100): HudSnapshot {
   const crackNext = s.nextSkill !== false;
   const cd0 = s.cd[0] ?? 0;
   const cd1 = s.cd[1] ?? 0;
@@ -89,7 +90,7 @@ export function mapStage21StateToHud(s: Stage21StateMessage): HudSnapshot {
   const clampedWave = Math.max(0, Math.min(STAGE21_TOTAL_WAVES, Math.round(s.wave)));
 
   return {
-    lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax: 100 },
+    lucid: { hp: Math.max(0, Math.round(s.hp)), hpMax },
     companions: [],
     cooldowns,
     // 2-1에서는 합동기(D, skill3)가 열려 있다.
@@ -154,9 +155,11 @@ export const createStage21Game: CreateGame = (container, options) => {
       }
     | undefined;
 
+  let hpMaxSeen = 100;
   const hud = (s: Stage21StateMessage) => {
     sp = s.sp;
-    const snapshot = mapStage21StateToHud(s);
+    hpMaxSeen = Math.max(hpMaxSeen, Math.round(s.hp));
+    const snapshot = mapStage21StateToHud(s, hpMaxSeen);
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {
       lastHud = key;

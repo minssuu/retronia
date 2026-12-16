@@ -46,6 +46,9 @@ main>canvas:first-of-type{display:none!important}
 #__view{width:100%!important;height:100%!important;display:block}
 </style>
 <script>
+
+const BAL={"atk":11.5,"dmgMul":1.14,"party":1.6,"mobHp":113,"eliteHp":317,"bossHp":null,"ultDamage":317,"lucidHp":115,"mobAtk":8,"mobTelegraphAtk":14,"eliteAtk":15,"bossBigAtk":32,"crit":{"rate":0.1,"mul":1.5},"buff":1.3,"log":[1,1,1.6],"air":1.6,"spin":[0.8,2.4],"slash":2.2,"shot":1,"jump":3,"chain":[1.2,3.4],"rail":4.2,"joint":[1,0.5,0.5,0.5,3.5]};
+const dmg=k=>BAL.atk*BAL.dmgMul*k;
 const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),abs=Math.abs
 const images=['assets/98334a541a.webp','assets/ab68247627.webp','assets/b34954b80d.webp','assets/8a061b7d66.webp','assets/946944ebb5.webp','assets/0e1187c955.webp'].map(src=>{let im=new Image;im.src=globalThis.actorData?.[src]||src;return im})
 // Local pelvis anchors and ground lines, in source pixels
@@ -64,11 +67,11 @@ function actor(k,f,x,y,d,size=1,c=g){
 function shadow(x,y,w){c.fillStyle='#07162f66';c.beginPath();c.ellipse(x,y,w,8,0,0,7);c.fill()}
 const keys=new Set,down=(...ks)=>ks.some(k=>keys.has(k)),ground=()=>548
 const partyScale=1.30,world=1280,left=44,right=1236
-let critRate=.10;const hearts=()=>Math.ceil(p.hp/100*6),gain=n=>p.sp=Math.min(100,p.sp+n)
+let critRate=BAL.crit.rate;const hearts=()=>Math.ceil(p.hp/BAL.lucidHp*6),gain=n=>p.sp=Math.min(100,p.sp+n)
 let stopTime=0,shake=0,audio,queue=[];let p,l,bugs,enemies,t,cam,paused=false,review=false,ended=false,rt=0,dir=1,rate=1,fx=[]
 function start(){
  resetV3()
- hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:100,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
+ hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:BAL.lucidHp,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
  l={x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
  bugs=[];enemies=[];p.x=610;l.x=534;resetArena()
  t=cam=camY=rt=0;fx=[];ended=false;$('end').hidden=true;pause(false);keys.clear()
@@ -223,13 +226,14 @@ function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false,height=0){
 }
 function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0,chain=false){
  if(!e.hp)return
- const crit=Math.random()<critRate,amount=round(base*(p.buff>0?1.3:1)*(crit?1.5:1))
+ const visualBase=ultimate?base:round(base*10/(BAL.atk*BAL.dmgMul))
+ const crit=Math.random()<critRate,amount=round(base*(p.buff>0?BAL.buff:1)*(crit?BAL.crit.mul:1))
  e.hp=Math.max(0,e.hp-amount);e.hit=.18;e.a=0;e.cd=.41;e.knock=d*power
  if(!e.hp)arena.kills++
  if(!ultimate)gain(sp+(e.hp?0:5))
  e.lane=t-(e.lastNumber??-1)<.65?(e.lane+1)%6:0;e.lastNumber=t;e.y=cubeFloor(e)
- hits.push({small:chain&&base===12,target:e,amount,crit,lane:e.lane,time:t,x:e.x,y:e.y-38,dead:!e.hp})
- if(!chain)impact(e.x,e.y-38,base>=30||crit?4:base<15?1.5:2,beat,ultimate||base===22||l.air&&l.j===2)
+ hits.push({small:chain&&visualBase===12,target:e,amount,crit,lane:e.lane,time:t,x:e.x,y:e.y-38,dead:!e.hp})
+ if(!chain)impact(e.x,e.y-38,visualBase>=30||crit?4:visualBase<15?1.5:2,beat,ultimate||visualBase===22||l.air&&l.j===2)
 }
 const spinDelay=.116
 // Cube body centred 44px above its floor. Match the visible beam and cyclone bounds.
@@ -253,7 +257,7 @@ const spinDelay=.116
  }
  for(const e of enemies)if(e.hp&&abs(e.x-w.x)<=cycloneRadius&&overlapsBody(e,w.base-(big?371:100)*skillA,w.base+18*skillA)){
   if(big)w.contact=true
-  hitEnemy(e,big?24:8,Math.sign(e.x-w.x),40,big?0:3,false,w.pulse)
+  hitEnemy(e,dmg(BAL.spin[big?1:0]),Math.sign(e.x-w.x),40,big?0:3,false,w.pulse)
  }
  }
  }else{
@@ -266,7 +270,7 @@ const spinDelay=.116
   }
  for(let e of enemies){
  let dist=(e.x-w.x)*w.d/skillS
- if(dist>=-50&&dist<=front+22&&overlapsBody(e,w.base-73,w.base-5)&&!w.seen.has(e)){w.seen.add(e);(w.contacts??=[]).push({x:e.x,y:cubeFloor(e)-38,time:t});hitEnemy(e,22,w.d,315,5)}
+ if(dist>=-50&&dist<=front+22&&overlapsBody(e,w.base-73,w.base-5)&&!w.seen.has(e)){w.seen.add(e);(w.contacts??=[]).push({x:e.x,y:cubeFloor(e)-38,time:t});hitEnemy(e,dmg(BAL.slash),w.d,315,5)}
  }
  }
  }
@@ -299,8 +303,8 @@ function strike(){
  }
  for(let e of enemies){
  const dist=(e.x-l.x)*l.d
- if(l.j===5){if(e.x>=cam&&e.x<=cam+W)hitEnemy(e,120,l.d,315,0,true)}
- else if(dist>=-(l.air?86:36)&&dist<=(l.air?135:125))hitEnemy(e,l.air||l.combo===3?16:10,l.d,l.air?310:190,5)
+ if(l.j===5){if(e.x>=cam&&e.x<=cam+W)hitEnemy(e,BAL.ultDamage,l.d,315,0,true)}
+ else if(dist>=-(l.air?86:36)&&dist<=(l.air?135:125))hitEnemy(e,dmg(l.air?BAL.air:BAL.log[l.combo-1]),l.d,l.air?310:190,5)
  }
 }
 function heightForLog(v){return l.height?l.height+(l.followH-l.height)*v:0}
@@ -1392,7 +1396,7 @@ function spawnBatch(){
   const side=(i+arena.pending+arena.wave)%2?-1:1
   const gap=arena.wave===1?115:83
   const x=side>0?W-65-(i>>1)*gap:65+(i>>1)*gap
-  enemies.push({x,d:-side,hp:40,a:0,hit:0,dead:0,cd:.35,walk:i*.32,spawn:t,speed:100+arena.wave*13+i*7})
+  enemies.push({x,d:-side,hp:BAL.mobHp,a:0,hit:0,dead:0,cd:.35,walk:i*.32,spawn:t,speed:100+arena.wave*13+i*7})
  }
  arena.pending-=count;arena.spawn=1.6
 }
@@ -1545,7 +1549,7 @@ const gridD=(()=>{
  function body(e){return cubeFloor(e)-lift(e)-44}
  function hurt(f,n,amount){
   const e=n.e
-  hitEnemy(e,amount,f.d,amount===35?315:0,f.paid?0:8,false,0,true)
+  hitEnemy(e,dmg(BAL.joint[amount===10?0:amount===5?n.marks:4]),f.d,amount===35?315:0,f.paid?0:8,false,0,true)
   f.paid=true;e.y=cubeFloor(e)-lift(e)
   hits.at(-1).gridLabel={small:amount!==35,dx:round(20*rand(193*n.id+31*n.marks)-10)}
  }
@@ -1810,7 +1814,7 @@ const cubeFloor=e=>e.floorY??ground(e.x)
 function blast(f){f.contacts=[];stopTime=Math.max(stopTime,.060);shake=Math.max(shake,5)
  for(const e of living()){
   const dx=(e.x-f.x)*f.d
-  if(dx>=-36&&dx<=round(978*skillS)&&inRail(e,f.y+55)){f.contacts.push({x:e.x,y:cubeFloor(e)-44});hitEnemy(e,42,f.d,315,5,false,0,true)}
+  if(dx>=-36&&dx<=round(978*skillS)&&inRail(e,f.y+55)){f.contacts.push({x:e.x,y:cubeFloor(e)-44});hitEnemy(e,dmg(BAL.rail),f.d,315,5,false,0,true)}
  }
  whoosh(1540,96,.26,.13)
 }
@@ -1830,7 +1834,7 @@ function chainTick(f,a){
  for(const n of f.nodes){
   if(n.hit||a+1e-8<n.at||!n.e.hp)continue
   n.hit=true;if(n===f.nodes[0])stopTime=Math.max(stopTime,.030)
-  hitEnemy(n.e,12,f.d,0,5,false,1,true)
+  hitEnemy(n.e,dmg(BAL.chain[0]),f.d,0,5,false,1,true)
   whoosh(1650-600*n.at,180,.062,.048)
  }
  if(!f.step&&a+1e-8>=.72){stopTime=Math.max(stopTime,.060);shake=Math.max(shake,9)
@@ -1838,7 +1842,7 @@ function chainTick(f,a){
   let contact=false
   for(const n of f.nodes)if(n.hit&&n.e.hp){
    contact=true;n.px=n.e.x;n.py=cubeFloor(n.e)
-   hitEnemy(n.e,34,Math.sign(n.e.x-f.x)||f.d,315,0,false,2,true)
+   hitEnemy(n.e,dmg(BAL.chain[1]),Math.sign(n.e.x-f.x)||f.d,315,0,false,2,true)
   }
   if(contact){rumble(.29);whoosh(2140,143,.12,.115);whoosh(172,31,.28,.21)}
  }
@@ -1896,7 +1900,7 @@ function updateGun(dt){
   const enemy=enemies.find(e=>e.hp&&!b.seen.has(e)&&abs(e.x-b.x)<32&&abs(floorY-46-b.y)<48)
   if(enemy){
    b.seen.add(enemy)
-   hitEnemy(enemy,b.air?30:10,b.d,120,5)
+   hitEnemy(enemy,dmg(b.air?BAL.jump:BAL.shot),b.d,120,5)
   }
   if(enemy||b.x< -60||b.x>W+60||b.y>floorY+40)bolts.splice(i,1)
  }
@@ -1992,7 +1996,7 @@ const rave=(()=>{
   }
   if(a>=1500&&!f.fired){
    f.fired=true
-   for(const n of f.nodes)if(n.e.hp)hitEnemy(n.e,120-n.paid,f.dirs[0],315,0,true,0,true)
+   for(const n of f.nodes)if(n.e.hp)hitEnemy(n.e,BAL.ultDamage-n.paid,f.dirs[0],315,0,true,0,true)
    shake=12;stopTime=.12
   }
   if(a>=2100){gun.x=f.path[8][0];gun.h=gun.v=0;arena.rave=null}
@@ -2273,7 +2277,7 @@ function updateArena(dt){
   const dx=p.x-e.x;e.walk+=dt
   if(e.a){
    const before=e.a;e.a+=dt
-   if(before<.48&&e.a>=.48&&abs(dx)<104&&p.h<68)takeDamage(12)
+   if(before<.48&&e.a>=.48&&abs(dx)<104&&p.h<68)takeDamage(BAL.mobTelegraphAtk)
    if(e.a>.76){e.a=0;e.cd=.94}
   }else{
    e.d=Math.sign(dx)||e.d
@@ -2282,7 +2286,7 @@ function updateArena(dt){
     if(!blocked)e.x+=e.d*dt*e.speed
    }else if(e.cd<=0)e.a=.001
   }
-  if(abs(dx)<38&&p.h<62)takeDamage(8)
+  if(abs(dx)<38&&p.h<62)takeDamage(BAL.mobAtk)
  }
  if(!p.hp||arena.pending||living().length)return
  if(arena.rave)return;arena.wait+=dt
@@ -2301,7 +2305,7 @@ function cube(e,x,y,scale=1){
  if(e.hit>.03||e.dead||Math.sin(e.walk*5.1)>.97)for(let j=0;j<5;j++)box(-44+round(Math.sin(t*52+j)*22),-75+j*12,22+j*6,2,j%2?'#ff004fb8':'#35fff0af')
  c.restore()
  if(!review&&e.hp){
-  box(x-29,y-99,58,6,'#180f24');box(x-28,y-98,56*e.hp/40,4,'#ff3063')
+  box(x-29,y-99,58,6,'#180f24');box(x-28,y-98,56*e.hp/BAL.mobHp,4,'#ff3063')
   if(e.a&&e.a<.48)label('!',x,y-114)
  }
 }

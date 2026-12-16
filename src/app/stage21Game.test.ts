@@ -189,4 +189,9 @@ describe('2-1 본편 연결', () => {
     expect(lost.mock.calls[0]?.[0].rewards).toBeUndefined();
     lose.game.destroy();
   });
+
+  it('루시드 최대 체력은 넘겨받은 값(2-1 = 115)을 쓴다', () => {
+    const snap = mapStage21StateToHud({ ...sampleState, hp: 90 }, 115);
+    expect(snap.lucid).toEqual({ hp: 90, hpMax: 115 });
+  });
 });
