@@ -276,6 +276,10 @@ export function useTransitionNavigation({
         if (toLayerRef.current) {
           toLayerRef.current.style.clipPath = frame.clipPathTo;
         }
+        // 새 화면이 다 드러나면 이전 화면은 즉시 숨김(한 프레임이라도 비쳐 보이지 않게)
+        if (fromLayerRef.current) {
+          fromLayerRef.current.style.visibility = frame.revealDone ? 'hidden' : '';
+        }
         setRgbOffset(
           fromLayerRef.current,
           rgbFromRRef.current,

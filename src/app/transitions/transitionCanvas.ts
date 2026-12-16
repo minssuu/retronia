@@ -19,6 +19,8 @@ export interface ScanDomFrame {
   revealProgress: number;
   fromRgbOffset: number;
   toRgbOffset: number;
+  /** 스캔라인이 끝까지 내려가 새 화면이 다 드러났는지(이후 이전 화면 숨김) */
+  revealDone: boolean;
   clipPathTo: string;
 }
 
@@ -193,14 +195,11 @@ export function renderScanFrame(
     }
   }
 
-  // 끝: 시안 0.10 깜빡임 1회 (목업 m 268~284 = 실제 429~454ms)
-  if (m >= 268 && m < 284) {
-    cx.fillStyle = 'rgba(61,242,255,0.10)';
-    cx.fillRect(0, 0, width, height);
-  }
+  // (끝 시안 깜빡임 제거 — 전환 중 번쩍임이 거슬린다는 피드백)
 
   const fromRgbOffset = m < 50 ? easeOutCubic(seg(m, 0, 40)) * 4 : 4;
-  const toRgbOffset = 2.5 * (1 - seg(m, 120, 290));
+  // 새 화면은 RGB 분리 없이 깨끗하게 노출(필터 on/off 시 잔상·번쩍임 방지)
+  const toRgbOffset = 0;
   const clipPathTo =
     dir > 0
       ? `inset(0px 0px ${Math.max(0, height - ly).toFixed(1)}px 0px)`
@@ -211,6 +210,7 @@ export function renderScanFrame(
     revealProgress: p,
     fromRgbOffset,
     toRgbOffset,
+    revealDone: p >= 1,
     clipPathTo,
   };
 }
