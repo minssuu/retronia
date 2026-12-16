@@ -58,12 +58,15 @@ interface PendingNavigation {
   source: NavigationSource;
 }
 
+export type GridShutterPhase = 'closing' | 'holding' | 'opening';
+
 interface ActiveTransition {
   id: number;
   from: RouteLocation;
   to: RouteLocation;
   plan: TransitionPlan;
   swapped: boolean;
+  gridPhase: GridShutterPhase | null;
 }
 
 interface ActiveRuntime {
@@ -77,6 +80,7 @@ interface ActiveRuntime {
   loadedAt: number | null;
   readyAt: number | null;
   openAt: number | null;
+  openingNotified: boolean;
   explicitProgress: number | null;
   fadeReadyAt: number | null;
   cells: GridCell[];
@@ -306,7 +310,9 @@ export function useTransitionNavigation({
         primaryRef.current = rt.to;
         setPrimaryLocation(rt.to);
         commitHash(rt.to);
-        setActive((prev) => (prev && prev.id === rt.id ? { ...prev, swapped: true } : prev));
+        setActive((prev) =>
+          prev && prev.id === rt.id ? { ...prev, swapped: true, gridPhase: 'holding' } : prev,
+        );
         if (!rt.plan.waitForReady) {
           rt.ready = true;
           rt.loadedAt = elapsed;
@@ -331,6 +337,12 @@ export function useTransitionNavigation({
         rt.openAt =
           elapsed +
           (rt.plan.showGridTitle ? GRID_READY_HOLD_TITLED_MS : GRID_READY_HOLD_UNTITLED_MS);
+      }
+
+      // 셔터 열림 시작 시점 통지 (BGM 페이드인 연동)
+      if (rt.openAt !== null && elapsed >= rt.openAt && !rt.openingNotified) {
+        rt.openingNotified = true;
+        setActive((prev) => (prev && prev.id === rt.id ? { ...prev, gridPhase: 'opening' } : prev));
       }
 
       let finished = false;
@@ -495,6 +507,7 @@ export function useTransitionNavigation({
         loadedAt: !plan.waitForReady ? startOffsetMs : null,
         readyAt: null,
         openAt: null,
+        openingNotified: false,
         explicitProgress: null,
         fadeReadyAt: null,
         cells: [],
@@ -511,6 +524,7 @@ export function useTransitionNavigation({
         to,
         plan,
         swapped: immediateSwap,
+        gridPhase: plan.kind === 'grid' ? 'closing' : null,
       });
 
       rafRef.current = window.requestAnimationFrame(runLoop);

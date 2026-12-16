@@ -4,6 +4,14 @@ import { DEFAULT_APPEARANCE_ID, normalizeAppearanceId } from './appearances';
 export const SAVE_SCHEMA_VERSION = 2 as const;
 export const GAME_SAVE_SLOT = 1 as const;
 export const MAX_APPLIED_RESULT_IDS = 50;
+export const DEFAULT_BGM_VOLUME = 40;
+
+export function normalizeBgmVolume(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return DEFAULT_BGM_VOLUME;
+  }
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
 
 export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
   appearanceId: DEFAULT_APPEARANCE_ID,
@@ -28,6 +36,7 @@ export interface SaveData {
   settings: {
     fullscreen: boolean;
     sound: boolean;
+    bgmVolume: number;
   };
   story: {
     clearedStages: string[];
@@ -89,6 +98,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
     settings: {
       fullscreen: true,
       sound: true,
+      bgmVolume: DEFAULT_BGM_VOLUME,
     },
     story: {
       clearedStages: [],
@@ -162,6 +172,7 @@ export function migrateSaveData(raw: unknown): SaveData {
           ? obj.settings.fullscreen
           : base.settings.fullscreen,
       sound: typeof obj.settings?.sound === 'boolean' ? obj.settings.sound : base.settings.sound,
+      bgmVolume: normalizeBgmVolume(obj.settings?.bgmVolume),
     },
     story: {
       clearedStages: Array.isArray(obj.story?.clearedStages)

@@ -23,8 +23,12 @@ export interface FieldMapScreenProps {
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
   onSelectStage: (stageId: string) => void;
+  onActiveZoneChange?: (zoneId: string) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
+  onToggleSound?: (enabled: boolean) => void | Promise<void>;
+  onPreviewBgmVolume?: (volume: number) => void;
+  onCommitBgmVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   isDev?: boolean;
 }
@@ -69,8 +73,12 @@ export function FieldMapScreen({
   saveData,
   onNavigate,
   onSelectStage,
+  onActiveZoneChange,
   onUpdateRealName,
   onToggleFullscreen,
+  onToggleSound,
+  onPreviewBgmVolume,
+  onCommitBgmVolume,
   onSignOut,
   isDev,
 }: FieldMapScreenProps) {
@@ -111,6 +119,10 @@ export function FieldMapScreen({
     () => resolveStageMap(clearedStages, activeMap),
     [clearedStages, activeMap],
   );
+
+  useEffect(() => {
+    onActiveZoneChange?.(resolved.map.zoneId);
+  }, [resolved.map.zoneId, onActiveZoneChange]);
 
   const [imgW, imgH] = resolved.map.imageSize;
   const mapImageUrl = getStageMapImageUrl(resolved.map.image);
@@ -606,6 +618,9 @@ export function FieldMapScreen({
         onNavigate={onNavigate}
         onUpdateRealName={onUpdateRealName}
         onToggleFullscreen={onToggleFullscreen}
+        onToggleSound={onToggleSound}
+        onPreviewBgmVolume={onPreviewBgmVolume}
+        onCommitBgmVolume={onCommitBgmVolume}
         onSignOut={onSignOut}
         isDev={isDev}
       />
