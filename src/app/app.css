@@ -713,8 +713,8 @@
   /* 로그 픽셀 얼굴·어깨 (인선 시안: 대화창 왼쪽 위에 걸쳐 크게) */
   position: absolute;
   left: 10px;
-  bottom: calc(100% - 12px);
-  width: 112px;
+  bottom: calc(100% - 4px);
+  width: 150px;
   height: auto;
   image-rendering: pixelated;
   pointer-events: none;
@@ -1308,7 +1308,7 @@
 .rt-stage-card__thumb {
   position: relative;
   flex: none;
-  width: 112px;
+  width: 150px;
   height: 68px;
   overflow: hidden;
   background: #0a1030;
