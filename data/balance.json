@@ -38,7 +38,8 @@
     "bossSeconds": 75,
     "ultimateKillsElite": true,
     "ultimateBossPct": 0.18,
-    "enemyHitPct": { "mob": 0.07, "elite": 0.13, "bossBig": 0.28 },
+    "enemyHitPct": { "mob": 0.07, "mobTelegraph": 0.12, "elite": 0.13, "bossBig": 0.28 },
+    "_telegraph": "mobTelegraph = 잡몹의 예고 공격(1-1·2-1 본편 12). 2026-12-17 인선 결정으로 유지, 체력 비율로 함께 성장.",
     "_comment": "잡몹 = 기본공격 5타(3연타 1.5세트), 정예 = 14타, 보스 = 75초. 피격은 루시드 최대 체력 대비 %. '스토리 위주, 너무 쉽지는 않게' 기준."
   },
 
@@ -52,10 +53,10 @@
       "F": { "name": "필살기", "total": "eliteHp" }
     },
     "crack": {
-      "basic": { "hits": [1.0, 1.0, 3.0], "_note": "공중 3.0/지상 1.0 — 본편 b.air?30:10. 측정 필요" },
-      "A": { "name": "체인 오버로드", "hits": [1.2, 3.4], "cd": 6, "_note": "연쇄 대상별 1.2~4.2. 측정 필요" },
-      "S": { "name": "레일건", "hits": [3.4], "cd": 4, "_note": "측정 필요" },
-      "D": { "name": "합동기", "hits": [0.5, 1.0, 3.5], "cd": 8 },
+      "basic": { "ground": 1.0, "air": 3.0, "periodSeconds": 0.325, "_note": "2026-12-17 코덱스 측정. 공격 버튼 1회 = 동료 1명(로그·크랙 교대, 앞 동작 중 동시 가능)" },
+      "A": { "name": "체인 오버로드", "hits": [1.2, 3.4], "cd": 4, "_note": "대상별 2타 4.6 (측정)" },
+      "S": { "name": "레일건", "hits": [4.2], "cd": 3, "_note": "관통, 대상별 1타 (측정)" },
+      "D": { "name": "합동기", "hits": [1.0, 0.5, 0.5, 0.5, 3.5], "cd": 8, "_note": "띄우기 1.0 + 사격 0.5×3 + 폭발 3.5 = 6.0 (측정)" },
       "F": { "name": "크래시 레이브", "total": "eliteHp" }
     },
     "crit": { "rate": 0.10, "mul": 1.5 }
@@ -63,7 +64,8 @@
 
   "rotation": {
     "_comment": "보스 체력 계산용 지속 화력 가정. 기본 3연타 1세트 시간은 측정 필요(코덱스).",
-    "basicComboSeconds": 1.0,
+    "basicComboSeconds": 1.175,
+    "_measured": "2026-12-17 코덱스: 로그 3연타 연속 유지 주기 약 1175ms",
     "skillCastSeconds": { "A": 0.6, "S": 0.4 }
   }
 }

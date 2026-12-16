@@ -17,6 +17,7 @@
    "ultDamage": 151,
    "lucidHp": 100,
    "mobAtk": 7,
+   "mobTelegraphAtk": 12,
    "eliteAtk": 13,
    "bossBigAtk": 28
   },
@@ -30,6 +31,7 @@
    "ultDamage": 171,
    "lucidHp": 100,
    "mobAtk": 7,
+   "mobTelegraphAtk": 12,
    "eliteAtk": 13,
    "bossBigAtk": 28
   },
@@ -43,6 +45,7 @@
    "ultDamage": 183,
    "lucidHp": 100,
    "mobAtk": 7,
+   "mobTelegraphAtk": 12,
    "eliteAtk": 13,
    "bossBigAtk": 28
   },
@@ -56,6 +59,7 @@
    "ultDamage": 196,
    "lucidHp": 100,
    "mobAtk": 7,
+   "mobTelegraphAtk": 12,
    "eliteAtk": 13,
    "bossBigAtk": 28
   },
@@ -65,10 +69,11 @@
    "party": 1.0,
    "mobHp": 75,
    "eliteHp": 209,
-   "bossHp": 3775,
+   "bossHp": 3367,
    "ultDamage": 209,
    "lucidHp": 100,
    "mobAtk": 7,
+   "mobTelegraphAtk": 12,
    "eliteAtk": 13,
    "bossBigAtk": 28
   },
@@ -82,6 +87,7 @@
    "ultDamage": 317,
    "lucidHp": 115,
    "mobAtk": 8,
+   "mobTelegraphAtk": 14,
    "eliteAtk": 15,
    "bossBigAtk": 32
   },
@@ -95,6 +101,7 @@
    "ultDamage": 359,
    "lucidHp": 115,
    "mobAtk": 8,
+   "mobTelegraphAtk": 14,
    "eliteAtk": 15,
    "bossBigAtk": 32
   },
@@ -108,6 +115,7 @@
    "ultDamage": 383,
    "lucidHp": 115,
    "mobAtk": 8,
+   "mobTelegraphAtk": 14,
    "eliteAtk": 15,
    "bossBigAtk": 32
   },
@@ -121,6 +129,7 @@
    "ultDamage": 408,
    "lucidHp": 115,
    "mobAtk": 8,
+   "mobTelegraphAtk": 14,
    "eliteAtk": 15,
    "bossBigAtk": 32
   },
@@ -130,10 +139,11 @@
    "party": 1.6,
    "mobHp": 155,
    "eliteHp": 434,
-   "bossHp": 7847,
+   "bossHp": 6998,
    "ultDamage": 434,
    "lucidHp": 115,
    "mobAtk": 8,
+   "mobTelegraphAtk": 14,
    "eliteAtk": 15,
    "bossBigAtk": 32
   },
@@ -147,6 +157,7 @@
    "ultDamage": 410,
    "lucidHp": 132,
    "mobAtk": 9,
+   "mobTelegraphAtk": 16,
    "eliteAtk": 17,
    "bossBigAtk": 37
   },
@@ -160,6 +171,7 @@
    "ultDamage": 462,
    "lucidHp": 132,
    "mobAtk": 9,
+   "mobTelegraphAtk": 16,
    "eliteAtk": 17,
    "bossBigAtk": 37
   },
@@ -173,6 +185,7 @@
    "ultDamage": 493,
    "lucidHp": 132,
    "mobAtk": 9,
+   "mobTelegraphAtk": 16,
    "eliteAtk": 17,
    "bossBigAtk": 37
   },
@@ -186,6 +199,7 @@
    "ultDamage": 524,
    "lucidHp": 132,
    "mobAtk": 9,
+   "mobTelegraphAtk": 16,
    "eliteAtk": 17,
    "bossBigAtk": 37
   },
@@ -195,10 +209,11 @@
    "party": 1.6,
    "mobHp": 199,
    "eliteHp": 556,
-   "bossHp": 10060,
+   "bossHp": 8971,
    "ultDamage": 556,
    "lucidHp": 132,
    "mobAtk": 9,
+   "mobTelegraphAtk": 16,
    "eliteAtk": 17,
    "bossBigAtk": 37
   },
@@ -212,6 +227,7 @@
    "ultDamage": 522,
    "lucidHp": 152,
    "mobAtk": 11,
+   "mobTelegraphAtk": 18,
    "eliteAtk": 20,
    "bossBigAtk": 43
   },
@@ -225,6 +241,7 @@
    "ultDamage": 589,
    "lucidHp": 152,
    "mobAtk": 11,
+   "mobTelegraphAtk": 18,
    "eliteAtk": 20,
    "bossBigAtk": 43
   },
@@ -238,6 +255,7 @@
    "ultDamage": 627,
    "lucidHp": 152,
    "mobAtk": 11,
+   "mobTelegraphAtk": 18,
    "eliteAtk": 20,
    "bossBigAtk": 43
   },
@@ -251,6 +269,7 @@
    "ultDamage": 666,
    "lucidHp": 152,
    "mobAtk": 11,
+   "mobTelegraphAtk": 18,
    "eliteAtk": 20,
    "bossBigAtk": 43
   },
@@ -260,10 +279,11 @@
    "party": 1.6,
    "mobHp": 252,
    "eliteHp": 705,
-   "bossHp": 12760,
+   "bossHp": 11379,
    "ultDamage": 705,
    "lucidHp": 152,
    "mobAtk": 11,
+   "mobTelegraphAtk": 18,
    "eliteAtk": 20,
    "bossBigAtk": 43
   },
@@ -277,6 +297,7 @@
    "ultDamage": 660,
    "lucidHp": 175,
    "mobAtk": 12,
+   "mobTelegraphAtk": 21,
    "eliteAtk": 23,
    "bossBigAtk": 49
   },
@@ -290,6 +311,7 @@
    "ultDamage": 743,
    "lucidHp": 175,
    "mobAtk": 12,
+   "mobTelegraphAtk": 21,
    "eliteAtk": 23,
    "bossBigAtk": 49
   },
@@ -303,6 +325,7 @@
    "ultDamage": 790,
    "lucidHp": 175,
    "mobAtk": 12,
+   "mobTelegraphAtk": 21,
    "eliteAtk": 23,
    "bossBigAtk": 49
   },
@@ -316,6 +339,7 @@
    "ultDamage": 838,
    "lucidHp": 175,
    "mobAtk": 12,
+   "mobTelegraphAtk": 21,
    "eliteAtk": 23,
    "bossBigAtk": 49
   },
@@ -325,10 +349,11 @@
    "party": 1.6,
    "mobHp": 317,
    "eliteHp": 887,
-   "bossHp": 16043,
+   "bossHp": 14307,
    "ultDamage": 887,
    "lucidHp": 175,
    "mobAtk": 12,
+   "mobTelegraphAtk": 21,
    "eliteAtk": 23,
    "bossBigAtk": 49
   },
@@ -342,6 +367,7 @@
    "ultDamage": 827,
    "lucidHp": 201,
    "mobAtk": 14,
+   "mobTelegraphAtk": 24,
    "eliteAtk": 26,
    "bossBigAtk": 56
   },
@@ -355,6 +381,7 @@
    "ultDamage": 930,
    "lucidHp": 201,
    "mobAtk": 14,
+   "mobTelegraphAtk": 24,
    "eliteAtk": 26,
    "bossBigAtk": 56
   },
@@ -368,6 +395,7 @@
    "ultDamage": 988,
    "lucidHp": 201,
    "mobAtk": 14,
+   "mobTelegraphAtk": 24,
    "eliteAtk": 26,
    "bossBigAtk": 56
   },
@@ -381,6 +409,7 @@
    "ultDamage": 1047,
    "lucidHp": 201,
    "mobAtk": 14,
+   "mobTelegraphAtk": 24,
    "eliteAtk": 26,
    "bossBigAtk": 56
   },
@@ -390,10 +419,11 @@
    "party": 1.6,
    "mobHp": 395,
    "eliteHp": 1107,
-   "bossHp": 20024,
+   "bossHp": 17857,
    "ultDamage": 1107,
    "lucidHp": 201,
    "mobAtk": 14,
+   "mobTelegraphAtk": 24,
    "eliteAtk": 26,
    "bossBigAtk": 56
   },
@@ -407,6 +437,7 @@
    "ultDamage": 1030,
    "lucidHp": 231,
    "mobAtk": 16,
+   "mobTelegraphAtk": 28,
    "eliteAtk": 30,
    "bossBigAtk": 65
   },
@@ -420,6 +451,7 @@
    "ultDamage": 1156,
    "lucidHp": 231,
    "mobAtk": 16,
+   "mobTelegraphAtk": 28,
    "eliteAtk": 30,
    "bossBigAtk": 65
   },
@@ -433,6 +465,7 @@
    "ultDamage": 1227,
    "lucidHp": 231,
    "mobAtk": 16,
+   "mobTelegraphAtk": 28,
    "eliteAtk": 30,
    "bossBigAtk": 65
   },
@@ -446,6 +479,7 @@
    "ultDamage": 1299,
    "lucidHp": 231,
    "mobAtk": 16,
+   "mobTelegraphAtk": 28,
    "eliteAtk": 30,
    "bossBigAtk": 65
   },
@@ -455,10 +489,11 @@
    "party": 1.6,
    "mobHp": 490,
    "eliteHp": 1373,
-   "bossHp": 24839,
+   "bossHp": 22151,
    "ultDamage": 1373,
    "lucidHp": 231,
    "mobAtk": 16,
+   "mobTelegraphAtk": 28,
    "eliteAtk": 30,
    "bossBigAtk": 65
   }

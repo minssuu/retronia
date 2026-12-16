@@ -64,7 +64,7 @@ def main():
             basicHit=round(atk * 1.0 * dmg_mul), A=round(atk * sum(LOG['A']['hits']) * dmg_mul),
             S=round(atk * sum(LOG['S']['hits']) * dmg_mul), F=elite,
             mob=mob, elite=elite, boss=boss, lucid=round(lucid),
-            mobAtk=round(lucid * hp_pct['mob']), eliteAtk=round(lucid * hp_pct['elite']), bossBig=round(lucid * hp_pct['bossBig']),
+            mobAtk=round(lucid * hp_pct['mob']), mobTele=round(lucid * hp_pct['mobTelegraph']), eliteAtk=round(lucid * hp_pct['elite']), bossBig=round(lucid * hp_pct['bossBig']),
             mobHitsA=round(mob / (atk * sum(LOG['A']['hits']) * dmg_mul * party), 2),
             apOptimal=round(1 + AP['valuePerApDamagePct'] / 100 * ap, 2),
         )
@@ -96,7 +96,7 @@ def main():
             r['stage']: {
                 'atk': r['atk'], 'dmgMul': r['dmgMul'], 'party': r['party'],
                 'mobHp': r['mob'], 'eliteHp': r['elite'], 'bossHp': r['boss'], 'ultDamage': r['F'],
-                'lucidHp': r['lucid'], 'mobAtk': r['mobAtk'], 'eliteAtk': r['eliteAtk'], 'bossBigAtk': r['bossBig'],
+                'lucidHp': r['lucid'], 'mobAtk': r['mobAtk'], 'mobTelegraphAtk': r['mobTele'], 'eliteAtk': r['eliteAtk'], 'bossBigAtk': r['bossBig'],
             } for r in rows
         },
     }
