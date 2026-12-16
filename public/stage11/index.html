@@ -1570,54 +1570,264 @@ function loop(ms){
 }
 start();if(location.hash==="#motion")$("mode").click();window.addEventListener("load",()=>{render();requestAnimationFrame(loop)})
 </script><script>
-/* 웹사이트 연결: 패드 입력 받기, 상태·결과 보내기 */
+/* 웹사이트 연결: 패드 입력 받기, 상태·결과 보내기 + 1-1 튜토리얼 연출 감독 */
 (()=>{
 const send=d=>{try{parent.postMessage({source:'retronia-stage11',...d},'*')}catch{}}
 const KEY={jump:'AltLeft',dash:'ShiftLeft',attack:'ControlLeft',skill1:'KeyA',skill2:'KeyS',buff:'KeyQ',ultimate:'KeyF'}
-let started=false,axis=0
-pause(true)
+const params=new URLSearchParams(location.search)
+const ZOOM=+params.get('zoom')||1.5
+const TUT_ON=params.get('tutorial')==='1'
+const REDUCED=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+let started=false,axis=0,userPaused=true,tutFreeze=false
+const syncPause=()=>pause(userPaused||tutFreeze)
+syncPause()
+
+/* 튜토리얼 상태 머신 (원본 전투 수치·배치는 건드리지 않고 위에 연출만 덧씌움) */
+let tutPhase=TUT_ON?'pending':'done'
+let tutAllowed=TUT_ON?'none':'all'
+let tutHint=null
+let tutElapsed=0
+let tutPanHold=0
+const camCtrl={active:false,curX:0,curZ:ZOOM,curD:0,fromX:0,toX:0,fromZ:ZOOM,toZ:ZOOM,fromD:0,toD:0,elapsed:0,dur:0,onDone:null}
+
+function emitState(){
+ if(!started)return
+ const isTut=tutPhase!=='done'
+ send({kind:'state',hp:p.hp,sp:p.sp,buff:p.buff,dash:p.cd,cd:[l.cd[0],l.cd[1],l.cd[4]],
+  px:p.x,cam,W,world,enemies:enemies.filter(e=>e.hp).map(e=>e.x),bugs:bugs.map(b=>[b.x,b.done]),
+  kills:enemies.filter(e=>!e.hp).length,near:!isTut&&!!canPurify()&&!p.fix,
+  tutPhase,tutAllowed,tutHint})
+}
+
+function setTut(phase,allowed,hint){
+ tutPhase=phase;tutAllowed=allowed;tutHint=hint||null;tutElapsed=0
+ emitState()
+}
+
+function tweenCam(toX,toZ,toD,durMs,onDone){
+ const fromX=camCtrl.active?camCtrl.curX:p.x
+ const fromZ=camCtrl.active?camCtrl.curZ:ZOOM
+ const fromD=camCtrl.active?camCtrl.curD:0
+ camCtrl.active=true
+ camCtrl.fromX=fromX;camCtrl.toX=toX
+ camCtrl.fromZ=fromZ;camCtrl.toZ=toZ
+ camCtrl.fromD=fromD;camCtrl.toD=toD
+ camCtrl.curX=fromX;camCtrl.curZ=fromZ;camCtrl.curD=fromD
+ camCtrl.elapsed=0
+ camCtrl.dur=REDUCED?0:durMs/1000
+ camCtrl.onDone=onDone||null
+}
+
+function holdThen(ms,fn){
+ tutPanHold=REDUCED?Math.min(ms,420)/1000:ms/1000
+ camCtrl.onDone=fn
+}
+
+function beginTutorialIntro(){
+ tutFreeze=true;syncPause()
+ setTut('intro_zoom','none',null)
+ const e0=enemies[0],b0=bugs[0]
+ const midX=e0&&b0?(e0.x+b0.x)/2:p.x+260
+ tweenCam(midX,Math.max(ZOOM*1.48,1.48),.44,760,()=>{
+  setTut('intro_dialogue','none',null)
+  send({kind:'dialogue',requestId:'tut_1',scriptId:'s11_tut_intro'})
+ })
+}
+
+function startRiftPan(){
+ tutFreeze=true;syncPause()
+ setTut('pan_rifts','none',null)
+ const b1=bugs[1],b2=bugs[2]
+ if(!b1||!b2){
+  setTut('final_dialogue','none',null)
+  send({kind:'dialogue',requestId:'tut_4',scriptId:'s11_tut_more'})
+  return
+ }
+ tweenCam(b1.x,Math.max(ZOOM*1.2,1.2),0,760,()=>{
+  holdThen(640,()=>{
+   tweenCam(b2.x,Math.max(ZOOM*1.2,1.2),0,760,()=>{
+    holdThen(640,()=>{
+     tweenCam(p.x,ZOOM,0,720,()=>{
+      setTut('final_dialogue','none',null)
+      send({kind:'dialogue',requestId:'tut_4',scriptId:'s11_tut_more'})
+     })
+    })
+   })
+  })
+ })
+}
+
+function handleDialogueDone(reqId){
+ if(tutPhase==='intro_dialogue'&&reqId==='tut_1'){
+  setTut('intro_return','none',null)
+  tweenCam(p.x,ZOOM,0,660,()=>{
+   camCtrl.active=false
+   tutFreeze=false;syncPause()
+   setTut('approach_enemy','move_only',null)
+  })
+ }else if(tutPhase==='wait_ctrl'&&reqId==='tut_2'){
+  setTut('exec_ctrl','none',null)
+  tutFreeze=false;syncPause()
+  p.d=1;keys.clear();l.cd[2]=0;l.a=0;queue.length=0
+  order(2)
+ }else if(tutPhase==='purify_dialogue'&&reqId==='tut_3'){
+  tutFreeze=false;syncPause()
+  setTut('approach_rift','move_only',null)
+ }else if(tutPhase==='final_dialogue'&&reqId==='tut_4'){
+  camCtrl.active=false
+  tutFreeze=false;syncPause()
+  l.cd=[0,0,0,0,0,0]
+  setTut('done','all',null)
+ }
+}
+
+const baseStep=step
+step=function(dt){
+ const e0=enemies[0]
+ if(tutPhase!=='done'&&p.hp>0)p.inv=Math.max(p.inv,.25)
+ if(tutPhase==='approach_enemy'&&e0){e0.a=0;e0.cd=1}
+ baseStep(dt)
+ if(tutPhase==='done')return
+ tutElapsed+=dt
+ if(tutPhase==='approach_enemy'&&e0&&e0.hp>0){
+  e0.a=0;e0.cd=1
+  if(p.x>=e0.x-170){
+   p.x=Math.min(p.x,e0.x-125);p.d=1;p.run=false;p.dash=0
+   axis=0;keys.clear()
+   tutFreeze=true;syncPause()
+   setTut('wait_ctrl','attack',{target:'attack',text:'Ctrl / 공격 버튼'})
+   send({kind:'dialogue',requestId:'tut_2',scriptId:'s11_tut_attack'})
+  }
+ }else if(tutPhase==='exec_ctrl'){
+  if(e0&&e0.hp<=0)e0.hp=1
+  if(e0){e0.a=0;e0.cd=1}
+  if((tutElapsed>=.36&&!l.a)||tutElapsed>=.75){
+   axis=0;keys.clear();tutFreeze=true;syncPause()
+   setTut('wait_a','skill1',{target:'skill1',text:'A / 광역 스킬'})
+  }
+ }else if(tutPhase==='exec_a'){
+  if(e0&&e0.hp<=0)e0.hp=1
+  if(e0){e0.a=0;e0.cd=1}
+  const spinDone=waves.every(w=>!w.spin||w.pulse>=2)
+  if((tutElapsed>=.50&&spinDone)||tutElapsed>=.95){
+   axis=0;keys.clear();tutFreeze=true;syncPause()
+   setTut('wait_s','skill2',{target:'skill2',text:'S / 원거리 스킬'})
+  }
+ }else if(tutPhase==='exec_s'){
+  if(e0){e0.a=0;e0.cd=1}
+  if((e0&&e0.hp<=0&&e0.dead>=.34)||tutElapsed>=.90){
+   if(e0&&e0.hp>0)e0.hp=0
+   axis=0;keys.clear();tutFreeze=true;syncPause()
+   setTut('purify_dialogue','none',null)
+   send({kind:'dialogue',requestId:'tut_3',scriptId:'s11_tut_purify'})
+  }
+ }else if(tutPhase==='approach_rift'){
+  const b0=bugs[0]
+  if(b0&&!b0.done&&canPurify()===b0){
+   axis=0;keys.clear();p.run=false;p.dash=0
+   tutFreeze=true;syncPause()
+   setTut('wait_purify','attack',{target:'attack',text:'Ctrl / 균열 정화'})
+  }
+ }else if(tutPhase==='exec_purify'){
+  const b0=bugs[0]
+  if(b0&&b0.done){
+   axis=0;keys.clear();p.run=false
+   startRiftPan()
+  }
+ }
+}
+
 const base=finish
 finish=function(win){const was=ended;base(win);if(!was)send({kind:'end',win,kills:enemies.filter(e=>!e.hp).length,purified:bugs.filter(b=>b.done).length,hpLeft:p.hp})}
 function setAxis(x){
+ if(tutAllowed!=='all'&&tutAllowed!=='move_only'){keys.delete('ArrowLeft');keys.delete('ArrowRight');axis=0;return}
  const v=x>.3?1:x<-.3?-1:0;if(v===axis)return
  keys.delete('ArrowLeft');keys.delete('ArrowRight');axis=v
  if(v)press(v>0?'ArrowRight':'ArrowLeft')
 }
+function isBtnAllowed(btn){
+ if(tutAllowed==='all')return true
+ if(tutAllowed==='move_only')return btn==='jump'||btn==='dash'
+ return tutAllowed===btn
+}
 addEventListener('message',e=>{
  const d=e.data;if(!d||d.source!=='retronia-host')return
- if(d.kind==='start'){started=true;pause(false)}
- else if(d.kind==='pause'){pause(true);axis=0}
- else if(d.kind==='resume'){pause(false)}
+ if(d.kind==='start'){
+  started=true;userPaused=false
+  if(TUT_ON&&tutPhase==='pending')beginTutorialIntro()
+  else{tutFreeze=false;syncPause();emitState()}
+ }
+ else if(d.kind==='pause'){userPaused=true;axis=0;syncPause()}
+ else if(d.kind==='resume'){userPaused=false;syncPause()}
+ else if(d.kind==='dialogueDone'){handleDialogueDone(d.requestId)}
  else if(d.kind==='axis')setAxis(d.x)
  else if(d.kind==='sfxVolume'){const v=+d.value;window.__retroSfxVolume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):1}
- else if(d.kind==='button'){const k=KEY[d.button];if(!k)return
-  if(d.phase==='press')press(k);else keys.delete(k)}
+ else if(d.kind==='button'){
+  const btn=d.button,k=KEY[btn];if(!k)return
+  if(!isBtnAllowed(btn)){if(d.phase!=='press')keys.delete(k);return}
+  if(d.phase==='press'){
+   if(tutPhase==='wait_a'&&btn==='skill1'){
+    setTut('exec_a','none',null);tutFreeze=false;syncPause();l.cd[0]=0;l.a=0;p.d=1;press('KeyA');return
+   }
+   if(tutPhase==='wait_s'&&btn==='skill2'){
+    setTut('exec_s','none',null);tutFreeze=false;syncPause();l.cd[1]=0;l.a=0;p.d=1;press('KeyS');return
+   }
+   if(tutPhase==='wait_purify'&&btn==='attack'){
+    setTut('exec_purify','none',null);tutFreeze=false;syncPause();press('ControlLeft');return
+   }
+   press(k)
+  }else keys.delete(k)
+ }
 })
-/* 확대 카메라: 게임 카메라가 보는 1280×660 화면 안에서 루시드 주변만 잘라 칸 크기에 꽉 맞춰 그린다 */
-const ZOOM=+new URLSearchParams(location.search).get('zoom')||1.5
+/* 확대 카메라 + 튜토리얼 카메라 연출(줌인·팬·어두워짐) */
 const cv=document.querySelector('canvas'),baseRender=render
 let vl=null,vt=null,lastT=performance.now()
 render=function(){
+ const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastT)/1000));lastT=now
+ if(camCtrl.active&&!userPaused){
+  if(tutPanHold>0){
+   tutPanHold-=dt
+   if(tutPanHold<=0&&camCtrl.onDone){const fn=camCtrl.onDone;camCtrl.onDone=null;fn()}
+  }else if(camCtrl.dur<=0){
+   camCtrl.curX=camCtrl.toX;camCtrl.curZ=camCtrl.toZ;camCtrl.curD=camCtrl.toD
+   if(camCtrl.onDone){const fn=camCtrl.onDone;camCtrl.onDone=null;fn()}
+  }else if(camCtrl.elapsed<camCtrl.dur){
+   camCtrl.elapsed=Math.min(camCtrl.dur,camCtrl.elapsed+dt)
+   const u=camCtrl.elapsed/camCtrl.dur,e=u*u*(3-2*u)
+   camCtrl.curX=camCtrl.fromX+(camCtrl.toX-camCtrl.fromX)*e
+   camCtrl.curZ=camCtrl.fromZ+(camCtrl.toZ-camCtrl.fromZ)*e
+   camCtrl.curD=camCtrl.fromD+(camCtrl.toD-camCtrl.fromD)*e
+   if(camCtrl.elapsed>=camCtrl.dur&&camCtrl.onDone){const fn=camCtrl.onDone;camCtrl.onDone=null;fn()}
+  }
+ }
  const dpr=Math.min(2,devicePixelRatio||1),bw=Math.max(1,innerWidth),bh=Math.max(1,innerHeight)
  const cw=Math.round(bw*dpr),ch=Math.round(bh*dpr)
  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
- let vh=660/ZOOM,vw=vh*bw/bh
+ const activeZ=camCtrl.active?camCtrl.curZ:ZOOM
+ let vh=660/activeZ,vw=vh*bw/bh
  if(vw>1280){vw=1280;vh=vw*bh/bw}
- const tl=clamp(p.x-vw*.38,cam,cam+1280-vw),tt=clamp(ground(p.x)-camY-vh*.74+camY,camY,camY+660-vh)
- const now=performance.now(),k=vl===null?1:1-Math.exp(-10*Math.min(.1,(now-lastT)/1000));lastT=now
- vl=vl===null?tl:vl+(tl-vl)*k;vt=vt===null?tt:vt+(tt-vt)*k
- vl=clamp(vl,cam,cam+1280-vw);vt=clamp(vt,camY,camY+660-vh)
+ if(camCtrl.active){
+  cam=clamp(camCtrl.curX-W/2,0,world-W)
+  camY=Math.max(0,ground(camCtrl.curX)-434)
+  vl=clamp(camCtrl.curX-vw*.5,cam,cam+1280-vw)
+  vt=clamp(ground(camCtrl.curX)-camY-vh*.72+camY,camY,camY+660-vh)
+ }else{
+  const tl=clamp(p.x-vw*.38,cam,cam+1280-vw),tt=clamp(ground(p.x)-camY-vh*.74+camY,camY,camY+660-vh)
+  const k=vl===null?1:1-Math.exp(-10*dt)
+  vl=vl===null?tl:vl+(tl-vl)*k;vt=vt===null?tt:vt+(tt-vt)*k
+  vl=clamp(vl,cam,cam+1280-vw);vt=clamp(vt,camY,camY+660-vh)
+ }
  const s=ch/vh
  c.setTransform(s,0,0,s,-s*(vl-cam),-s*(vt-camY))
  baseRender()
  c.setTransform(1,0,0,1,0,0)
+ if(camCtrl.active&&camCtrl.curD>.005){
+  c.fillStyle='rgba(4,10,22,'+camCtrl.curD.toFixed(3)+')'
+  c.fillRect(0,0,cw,ch)
+ }
 }
-setInterval(()=>{
- if(!started)return
- send({kind:'state',hp:p.hp,sp:p.sp,buff:p.buff,dash:p.cd,cd:[l.cd[0],l.cd[1],l.cd[4]],
-  px:p.x,cam,W,world,enemies:enemies.filter(e=>e.hp).map(e=>e.x),bugs:bugs.map(b=>[b.x,b.done]),
-  kills:enemies.filter(e=>!e.hp).length,near:!!canPurify()&&!p.fix})
-},100)
+setInterval(emitState,100)
 const loaded=im=>im.complete?0:new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})})
 Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTimeout(r,20000))]).then(()=>send({kind:'ready'}))
 })()

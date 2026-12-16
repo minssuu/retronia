@@ -3,6 +3,42 @@
   "status": "초안 (인선이 나중에 문구 수정)",
   "spec": "docs/06_story/STORY_SPEC.md",
   "scripts": {
+    "s11_tut_intro": {
+      "lines": [
+        {
+          "speaker": "log",
+          "text": "…버그다, 루시드. 저것들은 내가 잡을 테니 넌 균열을 맡아.",
+          "expression": "serious"
+        }
+      ]
+    },
+    "s11_tut_attack": {
+      "lines": [
+        {
+          "speaker": "log",
+          "text": "지금이다.",
+          "expression": "serious"
+        }
+      ]
+    },
+    "s11_tut_purify": {
+      "lines": [
+        {
+          "speaker": "log",
+          "text": "자, 루시드. 네 차례야.",
+          "expression": "default"
+        }
+      ]
+    },
+    "s11_tut_more": {
+      "lines": [
+        {
+          "speaker": "log",
+          "text": "두 곳 더 있다. 빠르게 가지.",
+          "expression": "serious"
+        }
+      ]
+    },
     "s11_intro": {
       "lines": [
         {
