@@ -660,7 +660,13 @@ export function FieldMapScreen({
 
             {selectedNode.playable && selectedNode.stage ? (
               <>
-                {selectedNode.stage.waveEnemyCounts.length > 0 && (
+                {selectedNode.stage.stageId === 'stage_1_1' ? (
+                  // 1-1은 튜토리얼 스테이지 (2026-12-17 인선 결정: 웨이브 구성 대신 '튜토리얼'만 표시)
+                  <div className="rt-step rt-glass rt-field-sheet__meta" data-testid="field-sheet-tutorial">
+                    <span className="rt-field-sheet__meta-label">구성</span>
+                    <strong className="rt-arcade rt-field-sheet__meta-val">튜토리얼</strong>
+                  </div>
+                ) : selectedNode.stage.waveEnemyCounts.length > 0 && (
                   <div className="rt-step rt-glass rt-field-sheet__meta">
                     <span className="rt-field-sheet__meta-label">웨이브 구성</span>
                     <strong className="rt-arcade rt-field-sheet__meta-val">
