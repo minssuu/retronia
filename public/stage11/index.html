@@ -74,6 +74,7 @@ function finish(win){
  if(win)window.parent.postMessage({source:'retronia-adventure',kind:'clear',kills,purified,hpLeft:p.hp,currency},'*')
 }
 function nearby(){return !p.h&&!p.dash&&bugs.find(b=>!b.done&&abs(b.x-p.x)<78)}
+function canPurify(){return p.lock<=0&&p.h<40&&bugs.find(b=>!b.done&&abs(b.x-p.x)<96)}
 const logSkills={KeyA:0,KeyS:1,KeyQ:4,KeyF:5}
 function press(k){
  if(k==='KeyR')return start()
@@ -85,8 +86,8 @@ function press(k){
  audio??=new AudioContext();if(audio.state==='suspended')audio.resume()
  }
  if(k.startsWith('Control')||k==='KeyZ'){
- const b=!p.buffer&&nearby()
- if(b&&p.lock<=0){keys.delete(k);p.fix=b;p.d=Math.sign(b.x-p.x)||1;p.origin=p.x;p.time=0;return}
+ const b=canPurify()
+ if(b){keys.delete(k);p.dash=0;p.buffer=0;p.h=p.v=p.jumps=0;p.fix=b;p.d=Math.sign(b.x-p.x)||1;p.origin=p.x;p.time=0;return}
  order(2)
  }
  if(Object.hasOwn(logSkills,k))order(logSkills[k])
@@ -287,7 +288,7 @@ function assist(dt){
  if(!l.a){
  const next=p.fix?queue.findIndex(q=>q.j!==2):(queue.length?0:-1)
  if(next>=0){const [q]=queue.splice(next,1);order(q.j,q.air,true)}
- else if(!p.fix&&down('ControlLeft','ControlRight','KeyZ')&&!nearby())order(2)
+ else if(!p.fix&&down('ControlLeft','ControlRight','KeyZ')&&!canPurify())order(2)
  }
  if(!l.a){
  const dx=home-l.x,travel=clamp(dx,-465*dt,465*dt)
@@ -1394,7 +1395,7 @@ function bridgeFront(){
 
 function game(){
  lighting()
- for(let b of bugs)if(!b.done){glitch(b.x,ground(b.x)-(b.x>511*zoom&&b.x<982*zoom?21:0),t,b===p.fix?p.time/2:0);if(b===p.fix)label('정화 중　'+Math.floor(p.time*50)+'%',b.x,ground(b.x)-124);else if(b===nearby())label('Ctrl　정화',b.x,ground(b.x)-124)}
+ for(let b of bugs)if(!b.done){glitch(b.x,ground(b.x)-(b.x>511*zoom&&b.x<982*zoom?21:0),t,b===p.fix?p.time/2:0);if(b===p.fix)label('정화 중　'+Math.floor(p.time*50)+'%',b.x,ground(b.x)-124);else if(b===canPurify())label('Ctrl　정화',b.x,ground(b.x)-124)}
  for(let e of enemies)if(e.dead<.76){
  let y=ground(e.x);c.globalAlpha=Math.min(1,(.76-e.dead)*3);shadow(e.x,y,49);if(e.hit>.13)c.filter=waves.some(w=>t-w.start<.61)?"brightness(1.6)":"brightness(3)"
  pose(2,beastFrame(e),beastX(e),y,e.d,.68);c.filter="none"
@@ -1413,7 +1414,7 @@ function game(){
  drawHits()
  $('life').textContent='♥'.repeat(hearts())+'♡'.repeat(6-hearts())
  $('goal').textContent='균열 정화　'+bugs.filter(b=>b.done).length+' / 3'
- $('atk').innerHTML='<kbd>Ctrl</kbd>'+(p.fix?'정화 중':nearby()&&!p.buffer?'정화':p.h?'내려찍기':'횡베기')
+ $('atk').innerHTML='<kbd>Ctrl</kbd>'+(p.fix?'정화 중':canPurify()?'정화':p.h?'내려찍기':'횡베기')
  $('fill').style.width=p.sp+'%';$('sp').textContent='SP '+p.sp+' / 100'
  $('boost').textContent=p.buff>0?'로그 강화 ×1.3　'+p.buff.toFixed(1)+'초':''
  ;['KeyA','KeyS','ShiftLeft','KeyQ','KeyF'].forEach((key,i)=>{
@@ -1504,7 +1505,7 @@ setInterval(()=>{
  if(!started)return
  send({kind:'state',hp:p.hp,sp:p.sp,buff:p.buff,dash:p.cd,cd:[l.cd[0],l.cd[1],l.cd[4]],
   px:p.x,cam,W,world,enemies:enemies.filter(e=>e.hp).map(e=>e.x),bugs:bugs.map(b=>[b.x,b.done]),
-  kills:enemies.filter(e=>!e.hp).length,near:!!nearby()&&!p.fix})
+  kills:enemies.filter(e=>!e.hp).length,near:!!canPurify()&&!p.fix})
 },100)
 const loaded=im=>im.complete?0:new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})})
 Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTimeout(r,20000))]).then(()=>send({kind:'ready'}))
