@@ -91,11 +91,25 @@ export {
 } from './auth';
 export { getPublicSupabaseEnv, type PublicSupabaseEnv } from './env';
 export {
+  AFFECTION_CHECKPOINTS,
+  HOME_ILLUST_STAGES,
+  HOME_ILLUSTRATION_AVAILABILITY,
+  TEST_OPEN_COMPANIONS,
+  TEST_UNLOCK_ALL_ILLUST,
+  canSelectHomeIllustration,
+  getAffectionStage,
   getAffectionUnlockStatus,
+  getCompanionIllustStageCards,
   getHomeIllustrationUrl,
   getNextAdventureStage,
+  getStageRequiredAffection,
+  hasHomeIllustration,
+  isHomeIllustrationUnlocked,
   pickHomeLine,
+  resolveSelectedHomeIllustStage,
   type AffectionUnlockStatus,
+  type HomeIllustStage,
+  type HomeIllustStageCard,
 } from './homeLines';
 export {
   exitFullscreenIfActive,

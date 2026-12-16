@@ -434,8 +434,14 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     // Affection HUD & currency
     expect(screen.getByTestId('home-affection-hud')).toHaveTextContent('로그');
     expect(screen.getByTestId('home-affection-value')).toHaveTextContent('♥ 42/100');
-    expect(screen.getByTestId('home-affection-next')).toHaveTextContent('개인 스토리 #2 해금까지 ♥ 8');
+    expect(screen.getByTestId('home-affection-next')).toHaveTextContent('3단계 해금까지 ♥ 18');
     expect(screen.getByTestId('home-currency')).toHaveTextContent('◆ 1,240');
+
+    // Default illustration is Log stage 1 (.webp)
+    expect(screen.getByTestId('home-illust-img')).toHaveAttribute(
+      'src',
+      '/assets/ui/home/log_1.webp',
+    );
 
     // Tap illustration advances dialogue line without duplicating raw {name}
     const dialogBox = document.querySelector('.rt-dialog') as HTMLElement;
@@ -444,17 +450,39 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await user.click(screen.getByTestId('home-illustration-tap'));
     expect(document.querySelector('.rt-dialog')?.textContent).not.toContain('{name}');
 
-    // Right side buttons: 선물 / 스토리 -> "준비 중이에요", 동행 -> Companion switch sheet
+    // Right side buttons: 선물 -> "준비 중이에요", 호감도 -> 일러스트 설정 시트, 동행 -> 대표 동료 선택
     const sideActions = screen.getByRole('complementary', { name: '동료 상호작용' });
     await user.click(within(sideActions).getByRole('button', { name: '선물' }));
     expect(screen.getByText('준비 중이에요')).toBeInTheDocument();
 
-    await user.click(within(sideActions).getByRole('button', { name: '스토리' }));
-    expect(screen.getByText('준비 중이에요')).toBeInTheDocument();
+    // Open 호감도 sheet, verify 4단계 is "준비 중" & disabled, select 2단계 -> updates main home illustration
+    await user.click(within(sideActions).getByRole('button', { name: '호감도' }));
+    const affSheet = screen.getByRole('dialog', { name: '로그 호감도' });
+    expect(within(affSheet).getByTestId('affection-sheet-value')).toHaveTextContent('♥ 42/100');
+    expect(within(affSheet).getByTestId('affection-sheet-status')).toHaveTextContent(
+      '3단계 해금까지 ♥ 18',
+    );
+    const stage4Card = within(affSheet).getByTestId('affection-stage-card-4');
+    expect(stage4Card).toBeDisabled();
+    expect(stage4Card).toHaveTextContent('준비 중');
 
+    await user.click(within(affSheet).getByTestId('affection-stage-card-2'));
+    expect(screen.getByText('2단계 일러스트로 설정했어요')).toBeInTheDocument();
+    expect(screen.getByTestId('home-illust-img')).toHaveAttribute(
+      'src',
+      '/assets/ui/home/log_2.webp',
+    );
+    await user.click(within(affSheet).getByRole('button', { name: '닫기' }));
+
+    // Open 동행 sheet: Crack is temporarily selectable for testing even though party.joined only has log
     await user.click(within(sideActions).getByRole('button', { name: '동행' }));
-    expect(screen.getByRole('dialog', { name: '대표 동료 선택' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '닫기' }));
+    const companionSheet = screen.getByRole('dialog', { name: '대표 동료 선택' });
+    await user.click(within(companionSheet).getByRole('button', { name: /크랙/ }));
+    expect(screen.getByTestId('home-affection-hud')).toHaveTextContent('크랙');
+    expect(screen.getByTestId('home-illust-img')).toHaveAttribute(
+      'src',
+      '/assets/ui/home/crack_1.webp',
+    );
 
     // Adventure CTA launches next uncleared stage (1-2)
     const adventureBtn = screen.getByTestId('home-adventure-btn');
