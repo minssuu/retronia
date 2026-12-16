@@ -585,7 +585,7 @@ export function HomeScreen({
       aria-label="메인홈 화면"
       style={{ '--rt-home-companion': companionColor } as CSSProperties}
     >
-      {/* 풀스크린 일러스트 (필터/주사선 없음, 탭하면 다음 대사) */}
+      {/* 풀스크린 일러스트 (아주 옅은 홀로그램 막 — 2026-12-17 인선 요청, 탭하면 다음 대사) */}
       <div
         className="rt-home__bg-tap"
         role="presentation"
@@ -613,6 +613,7 @@ export function HomeScreen({
             </span>
           </div>
         )}
+        <div className="rt-home__holo" aria-hidden="true" data-testid="home-holo" />
         <div className="rt-home__scrim" aria-hidden="true" />
       </div>
 

@@ -2285,3 +2285,148 @@
 .rt-screen__scroll::-webkit-scrollbar {
   display: none;
 }
+
+
+/* ───── 메인홈 일러스트 홀로그램 막 (아주 옅게) ───── */
+.rt-home__holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* 촘촘한 주사선 + 가장자리 옅은 투사광 */
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 120% 90% at 50% 45%, transparent 62%, rgba(61, 242, 255, 0.07) 100%);
+  mix-blend-mode: screen;
+  animation: rt-home-holo-flicker 9s steps(1, end) infinite;
+}
+/* 천천히 내려가는 스캔 띠 (동료 색) */
+.rt-home__holo::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22%;
+  top: -22%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--rt-home-companion, #3df2ff) 9%, transparent) 70%,
+    color-mix(in srgb, var(--rt-home-companion, #3df2ff) 16%, transparent) 96%,
+    transparent
+  );
+  animation: rt-home-holo-scan 8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+/* 아주 가끔 한 줄 지직 */
+.rt-home__holo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38%;
+  height: 2px;
+  background: rgba(200, 255, 255, 0.18);
+  opacity: 0;
+  animation: rt-home-holo-glitch 11s linear infinite;
+}
+@keyframes rt-home-holo-scan {
+  0% { transform: translateY(0); }
+  70%, 100% { transform: translateY(560%); }
+}
+@keyframes rt-home-holo-flicker {
+  0%, 100% { opacity: 1; }
+  41% { opacity: 0.75; }
+  42% { opacity: 1; }
+  77% { opacity: 0.85; }
+  78% { opacity: 1; }
+}
+@keyframes rt-home-holo-glitch {
+  0%, 62%, 64.5%, 100% { opacity: 0; transform: translateY(0); }
+  62.5% { opacity: 1; transform: translateY(0); }
+  63.5% { opacity: 0.7; transform: translateY(140px); }
+}
+
+/* ───── 필드맵 구역 전환 (스캔 와이프) ───── */
+.rt-zone-fx {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: calc(var(--safe-bottom) + 64px);
+  z-index: 11;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.rt-zone-fx__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(61, 242, 255, 0.09) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(61, 242, 255, 0.09) 1px, transparent 1px) 0 0 / 22px 22px,
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 45%, #0c1a3a 0%, #050915 78%);
+}
+.rt-zone-fx__beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #8ff9ff;
+  box-shadow:
+    0 0 10px 3px rgba(63, 243, 255, 0.75),
+    0 0 42px 12px rgba(63, 243, 255, 0.22);
+}
+.rt-zone-fx__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #dff9ff;
+  text-shadow: 0 0 12px rgba(63, 243, 255, 0.6);
+  opacity: 0;
+}
+.rt-zone-fx__label span {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: #3df2ff;
+  animation: rt-zone-fx-blink 0.9s steps(2, end) infinite;
+}
+.rt-zone-fx__label strong {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.rt-zone-fx--hold .rt-zone-fx__beam { display: none; }
+.rt-zone-fx--hold .rt-zone-fx__label { animation: rt-zone-fx-fade-in 0.18s ease-out forwards; }
+.rt-zone-fx--in .rt-zone-fx__label { opacity: 1; animation: rt-zone-fx-fade-out 0.16s ease-in forwards; }
+
+/* 다음 구역: 오른쪽에서 왼쪽으로 덮고, 같은 방향으로 걷힘 */
+.rt-zone-fx--out.rt-zone-fx--next .rt-zone-fx__veil { animation: rt-zone-fx-cover-from-right 0.42s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.rt-zone-fx--out.rt-zone-fx--next .rt-zone-fx__beam { animation: rt-zone-fx-beam-rtl 0.42s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.rt-zone-fx--in.rt-zone-fx--next .rt-zone-fx__veil { animation: rt-zone-fx-reveal-to-left 0.48s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.rt-zone-fx--in.rt-zone-fx--next .rt-zone-fx__beam { animation: rt-zone-fx-beam-rtl 0.48s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+/* 이전 구역: 반대 방향 */
+.rt-zone-fx--out.rt-zone-fx--prev .rt-zone-fx__veil { animation: rt-zone-fx-cover-from-left 0.42s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.rt-zone-fx--out.rt-zone-fx--prev .rt-zone-fx__beam { animation: rt-zone-fx-beam-ltr 0.42s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.rt-zone-fx--in.rt-zone-fx--prev .rt-zone-fx__veil { animation: rt-zone-fx-reveal-to-right 0.48s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.rt-zone-fx--in.rt-zone-fx--prev .rt-zone-fx__beam { animation: rt-zone-fx-beam-ltr 0.48s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+
+@keyframes rt-zone-fx-cover-from-right { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rt-zone-fx-cover-from-left { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rt-zone-fx-reveal-to-left { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+@keyframes rt-zone-fx-reveal-to-right { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes rt-zone-fx-beam-rtl { from { left: 100%; } to { left: 0%; } }
+@keyframes rt-zone-fx-beam-ltr { from { left: 0%; } to { left: 100%; } }
+@keyframes rt-zone-fx-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes rt-zone-fx-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rt-zone-fx-blink { 50% { opacity: 0.35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-home__holo,
+  .rt-home__holo::before,
+  .rt-home__holo::after { animation: none; }
+}

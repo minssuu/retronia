@@ -35,7 +35,19 @@ export interface FieldMapScreenProps {
   onCommitSfxVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   isDev?: boolean;
+  /** 구역 전환 스캔 연출 (테스트에서는 끔) */
+  animateZoneSwitch?: boolean;
 }
+
+interface ZoneFx {
+  key: number;
+  dir: 1 | -1;
+  title: string;
+  phase: 'out' | 'hold' | 'in';
+}
+const ZONE_FX_OUT_MS = 420;
+const ZONE_FX_IN_MS = 480;
+const ZONE_FX_MIN_HOLD_MS = 360;
 
 function CastlePixelIcon() {
   return (
@@ -86,6 +98,7 @@ export function FieldMapScreen({
   onPreviewSfxVolume,
   onCommitSfxVolume,
   onSignOut,
+  animateZoneSwitch = true,
   isDev,
 }: FieldMapScreenProps) {
   const { showToast } = useToast();
@@ -193,11 +206,65 @@ export function FieldMapScreen({
     return undefined;
   }, [resolved.map.zoneId, resolved.focusStageId, resolved.nodes, imgW, imgH]);
 
+  // 구역 전환 연출: 스캔선이 지도를 덮고(out) → 새 지도 로딩 대기(hold, 구역 이름 표시) → 스캔선이 걷히며 새 지도(in)
+  const [zoneFx, setZoneFx] = useState<ZoneFx | null>(null);
+  const zoneFxBusyRef = useRef(false);
+  const zoneFxTimersRef = useRef<number[]>([]);
+  useEffect(
+    () => () => {
+      zoneFxTimersRef.current.forEach((id) => window.clearTimeout(id));
+    },
+    [],
+  );
+
   const handleSelectZone = (zoneId: string) => {
-    hasUserPickedZoneRef.current = true;
     setSelectedStageId(null);
     setZoneSheetOpen(false);
-    setActiveZoneId(zoneId);
+    if (zoneId === activeZoneId || zoneFxBusyRef.current) return;
+    hasUserPickedZoneRef.current = true;
+    const targetIndex = zones.findIndex((z) => z.zoneId === zoneId);
+    const target = zones[targetIndex];
+    if (!target || !animateZoneSwitch || getReducedMotionPreferred()) {
+      setActiveZoneId(zoneId);
+      return;
+    }
+
+    zoneFxBusyRef.current = true;
+    const later = (fn: () => void, ms: number) => {
+      zoneFxTimersRef.current.push(window.setTimeout(fn, ms));
+    };
+    // 새 지도 그림 미리 받기 (최대 4초 대기)
+    const preload = new Promise<void>((resolve) => {
+      const img = new Image();
+      const done = () => resolve();
+      img.onload = done;
+      img.onerror = done;
+      img.src = getStageMapImageUrl(target.image);
+      later(done, 4000);
+    });
+
+    const fx: ZoneFx = {
+      key: Date.now(),
+      dir: targetIndex > activeZoneIndex ? 1 : -1,
+      title: target.title,
+      phase: 'out',
+    };
+    playUiSfx('tr_scan');
+    setZoneFx(fx);
+    later(() => {
+      setActiveZoneId(zoneId);
+      setZoneFx({ ...fx, phase: 'hold' });
+      // 구역 이름을 최소 시간 보여준 뒤, 새 지도 로딩까지 끝나면 걷힘
+      const minHold = new Promise<void>((resolve) => later(resolve, ZONE_FX_MIN_HOLD_MS));
+      void Promise.all([preload, minHold]).then(() => {
+        playUiSfx('tr_scan');
+        setZoneFx({ ...fx, phase: 'in' });
+        later(() => {
+          setZoneFx(null);
+          zoneFxBusyRef.current = false;
+        }, ZONE_FX_IN_MS);
+      });
+    }, ZONE_FX_OUT_MS);
   };
 
   const handleStepZone = (delta: -1 | 1) => {
@@ -293,6 +360,38 @@ export function FieldMapScreen({
       </header>
 
       {/* 세로 스크롤 월드맵 */}
+      {zoneFx && (
+        <div
+          key={zoneFx.key}
+          className={`rt-zone-fx rt-zone-fx--${zoneFx.phase} rt-zone-fx--${zoneFx.dir > 0 ? 'next' : 'prev'}`}
+          aria-hidden="true"
+          data-testid="field-zone-fx"
+        >
+          <div className="rt-zone-fx__veil" />
+          <div className="rt-zone-fx__beam" />
+          <div className="rt-zone-fx__label">
+            <span className="rt-arcade">ZONE LINK</span>
+            <strong>{zoneFx.title}</strong>
+          </div>
+        </div>
+      )}
+
+      {zoneFx && (
+        <div
+          key={zoneFx.key}
+          className={`rt-zone-fx rt-zone-fx--${zoneFx.phase} rt-zone-fx--${zoneFx.dir > 0 ? 'next' : 'prev'}`}
+          aria-hidden="true"
+          data-testid="field-zone-fx"
+        >
+          <div className="rt-zone-fx__veil" />
+          <div className="rt-zone-fx__beam" />
+          <div className="rt-zone-fx__label">
+            <span className="rt-arcade">ZONE LINK</span>
+            <strong>{zoneFx.title}</strong>
+          </div>
+        </div>
+      )}
+
       <div ref={scrollRef} className="rt-field__scroll" data-testid="field-map-scroll">
         <div
           ref={canvasRef}

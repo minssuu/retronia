@@ -784,6 +784,7 @@ export function App({
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
           onActiveZoneChange={setActiveFieldZoneId}
+          animateZoneSwitch={!disableTransitions}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
           onToggleSound={handleToggleSound}
