@@ -23,7 +23,8 @@ window.Image=function(...a){const im=new I(...a);list.push(im);return im};window
 header,footer,#end{display:none!important}
 html,body{height:100%;overflow:hidden;background:#060d16}
 body{display:flex!important;align-items:center;justify-content:center}
-main{width:max(100vw,calc(100vh*1280/660))!important;flex-shrink:0;box-shadow:none!important}
+main{width:100vw!important;height:100vh;box-shadow:none!important}
+canvas{width:100%!important;height:100%!important}
 </style>
 <script>
 const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),abs=Math.abs
@@ -1480,6 +1481,25 @@ addEventListener('message',e=>{
  else if(d.kind==='button'){const k=KEY[d.button];if(!k)return
   if(d.phase==='press')press(k);else keys.delete(k)}
 })
+/* 확대 카메라: 게임 카메라가 보는 1280×660 화면 안에서 루시드 주변만 잘라 칸 크기에 꽉 맞춰 그린다 */
+const ZOOM=+new URLSearchParams(location.search).get('zoom')||1.15
+const cv=document.querySelector('canvas'),baseRender=render
+let vl=null,vt=null,lastT=performance.now()
+render=function(){
+ const dpr=Math.min(2,devicePixelRatio||1),bw=Math.max(1,innerWidth),bh=Math.max(1,innerHeight)
+ const cw=Math.round(bw*dpr),ch=Math.round(bh*dpr)
+ if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+ let vh=660/ZOOM,vw=vh*bw/bh
+ if(vw>1280){vw=1280;vh=vw*bh/bw}
+ const tl=clamp(p.x-vw*.38,cam,cam+1280-vw),tt=clamp(ground(p.x)-camY-vh*.74+camY,camY,camY+660-vh)
+ const now=performance.now(),k=vl===null?1:1-Math.exp(-10*Math.min(.1,(now-lastT)/1000));lastT=now
+ vl=vl===null?tl:vl+(tl-vl)*k;vt=vt===null?tt:vt+(tt-vt)*k
+ vl=clamp(vl,cam,cam+1280-vw);vt=clamp(vt,camY,camY+660-vh)
+ const s=ch/vh
+ c.setTransform(s,0,0,s,-s*(vl-cam),-s*(vt-camY))
+ baseRender()
+ c.setTransform(1,0,0,1,0,0)
+}
 setInterval(()=>{
  if(!started)return
  send({kind:'state',hp:p.hp,sp:p.sp,buff:p.buff,dash:p.cd,cd:[l.cd[0],l.cd[1],l.cd[4]],
