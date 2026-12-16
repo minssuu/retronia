@@ -1,0 +1,3508 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RETRONiA UI 효과음 1단계 시청(試聽) 페이지</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-deep: #060818;
+      --bg-base: #0a0e26;
+      --bg-glow: #22185a;
+      --panel: linear-gradient(180deg, #16244cd0, #0a1030ee);
+      --panel-solid: #0a1030;
+      --track: #1b2347;
+      --text: #edebf5;
+      --text-sub: #b9c1e0;
+      --text-muted: #7c86ad;
+      --cyan: #3df2ff;
+      --violet: #8a6bff;
+      --pink: #ff3da8;
+      --yellow: #ffd23f;
+      --step-clip: polygon(
+        0 4px, 4px 4px, 4px 0,
+        calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+        100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+        4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+      );
+      --font-sans: "Noto Sans KR", "Pretendard Variable", Pretendard, "Malgun Gothic", system-ui, sans-serif;
+      --font-arcade: "Press Start 2P", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(ellipse at 50% 75%, var(--bg-glow), var(--bg-base) 55%, var(--bg-deep));
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(61, 242, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(61, 242, 255, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .aud-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .aud-step { clip-path: var(--step-clip); }
+    .aud-arcade { font-family: var(--font-arcade); }
+
+    .aud-header {
+      padding: 16px;
+      background: var(--panel);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aud-header__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .aud-header__eyebrow {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+    }
+
+    .aud-header__title {
+      margin: 4px 0 0;
+      font-size: clamp(18px, 4.4vw, 24px);
+      font-weight: 900;
+      color: var(--text);
+      text-shadow: 1px 0 0 #ff3da8aa, -1px 0 0 #3df2ffaa;
+    }
+
+    .aud-header__sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .aud-toolbar {
+      position: sticky;
+      top: 8px;
+      z-index: 10;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #16244cf2, #0a1030fa);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.65);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 18px;
+    }
+
+    .aud-vol-box {
+      flex: 1 1 210px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .aud-vol-box label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .aud-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      min-width: 90px;
+      height: 10px;
+      margin: 0;
+      background: linear-gradient(
+        90deg,
+        var(--cyan) 0%,
+        var(--cyan) var(--pct, 50%),
+        var(--track) var(--pct, 50%),
+        var(--track) 100%
+      );
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.45);
+      cursor: pointer;
+    }
+
+    .aud-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 18px;
+      background: var(--text);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 8px rgba(61, 242, 255, 0.65);
+      cursor: pointer;
+    }
+
+    .aud-slider::-moz-range-thumb {
+      width: 14px;
+      height: 18px;
+      border-radius: 0;
+      background: var(--text);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 8px rgba(61, 242, 255, 0.65);
+      cursor: pointer;
+    }
+
+    .aud-vol-num {
+      min-width: 34px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--cyan);
+      text-shadow: 0 0 6px rgba(61, 242, 255, 0.55);
+    }
+
+    .aud-bgm-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aud-bgm-btn,
+    .aud-file-btn,
+    .aud-action-btn,
+    .aud-play-btn,
+    .aud-flow-btn,
+    .aud-copy-btn {
+      border: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 80ms ease, filter 120ms ease;
+    }
+
+    .aud-bgm-btn:active,
+    .aud-file-btn:active,
+    .aud-action-btn:active,
+    .aud-play-btn:active,
+    .aud-flow-btn:active,
+    .aud-copy-btn:active {
+      transform: scale(0.96);
+    }
+
+    .aud-bgm-btn {
+      padding: 8px 12px;
+      font-size: 12px;
+      background: var(--panel-solid);
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.6);
+    }
+
+    .aud-bgm-btn.is-on {
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      color: #060818;
+      filter: drop-shadow(0 0 8px rgba(61, 242, 255, 0.55));
+    }
+
+    .aud-file-btn {
+      padding: 8px 10px;
+      font-size: 11.5px;
+      background: var(--panel-solid);
+      color: var(--text-sub);
+      box-shadow: inset 0 0 0 1px rgba(138, 107, 255, 0.55);
+    }
+
+    .aud-status-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(61, 242, 255, 0.22);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    #status-readout { color: var(--cyan); font-weight: 700; }
+
+    .aud-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aud-section__head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .aud-badge {
+      align-self: flex-start;
+      padding: 4px 8px;
+      font-size: 8px;
+      letter-spacing: 0.08em;
+      background: var(--panel-solid);
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.55);
+    }
+
+    .aud-badge--pink {
+      color: var(--pink);
+      box-shadow: inset 0 0 0 1px rgba(255, 61, 168, 0.65);
+    }
+
+    .aud-badge--yellow {
+      color: var(--yellow);
+      box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.65);
+    }
+
+    .aud-section__title {
+      margin: 2px 0 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .aud-section__desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .aud-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aud-card {
+      padding: 14px;
+      background: var(--panel);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aud-card__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .aud-card__info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .aud-card__title-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aud-id-chip {
+      padding: 4px 7px;
+      font-size: 9px;
+      background: #060818;
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.5);
+    }
+
+    .aud-card__title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .aud-card__situation {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .aud-card__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aud-dur-pill {
+      padding: 5px 8px;
+      font-size: 8.5px;
+      background: var(--track);
+      color: var(--yellow);
+      box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.45);
+    }
+
+    .aud-action-btn {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      background: linear-gradient(90deg, var(--pink), var(--violet));
+      color: var(--text);
+    }
+
+    .aud-action-btn.is-busy {
+      filter: drop-shadow(0 0 8px rgba(255, 61, 168, 0.65));
+    }
+
+    .aud-variants {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .aud-variant-card {
+      padding: 10px;
+      background: var(--panel-solid);
+      box-shadow: inset 0 0 0 1px rgba(124, 134, 173, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .aud-variant-card.is-picked {
+      box-shadow: inset 0 0 0 1.5px var(--cyan);
+    }
+
+    .aud-variant-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .aud-variant-tag {
+      font-size: 8.5px;
+      color: var(--cyan);
+    }
+
+    .aud-variant-ms {
+      font-family: var(--font-arcade);
+      font-size: 8px;
+      color: var(--text-muted);
+    }
+
+    .aud-variant-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .aud-variant-sum {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .aud-variant-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .aud-play-btn {
+      flex: 1;
+      padding: 8px 6px;
+      font-size: 12px;
+      background: var(--track);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.45);
+    }
+
+    .aud-play-btn--alt {
+      box-shadow: inset 0 0 0 1px rgba(138, 107, 255, 0.55);
+      color: var(--text-sub);
+    }
+
+    .aud-play-btn:hover {
+      box-shadow: inset 0 0 0 1px var(--cyan);
+      color: var(--cyan);
+    }
+
+    .aud-play-btn.is-playing {
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      color: #060818;
+      filter: drop-shadow(0 0 8px rgba(61, 242, 255, 0.6));
+    }
+
+    .aud-tr-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(61, 242, 255, 0.16);
+    }
+
+    .aud-tr-bar__meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .aud-tr-bar__time {
+      font-size: 8.5px;
+      color: var(--cyan);
+    }
+
+    .aud-tr-bar__track {
+      height: 8px;
+      background: var(--track);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.35);
+      overflow: hidden;
+    }
+
+    .aud-tr-bar__fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      box-shadow: 0 0 8px rgba(61, 242, 255, 0.65);
+    }
+
+    .aud-tr-bar__track--pink {
+      box-shadow: inset 0 0 0 1px rgba(255, 61, 168, 0.45);
+    }
+
+    .aud-tr-bar__fill--pink {
+      background: linear-gradient(90deg, var(--pink), var(--cyan));
+    }
+
+    .aud-flow-card {
+      padding: 14px;
+      background: var(--panel);
+      box-shadow: inset 0 0 0 1px rgba(255, 61, 168, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aud-flow-card__head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .aud-flow-sels {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .aud-flow-sel {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .aud-select {
+      padding: 8px 10px;
+      border: 0;
+      background: var(--panel-solid);
+      color: var(--cyan);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.45);
+    }
+
+    .aud-flow-btn {
+      padding: 11px 14px;
+      font-size: 13.5px;
+      background: linear-gradient(90deg, var(--pink), var(--violet));
+      color: var(--text);
+      filter: drop-shadow(0 0 8px rgba(255, 61, 168, 0.45));
+    }
+
+    .aud-summary-card {
+      padding: 16px;
+      background: var(--panel);
+      box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .aud-radio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+    }
+
+    .aud-radio-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--panel-solid);
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.22);
+    }
+
+    .aud-radio-row__label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-sub);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .aud-radio-row__label span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .aud-id-mini {
+      flex: none;
+      font-family: var(--font-arcade);
+      font-size: 8px;
+      color: var(--cyan);
+    }
+
+    .aud-radio-opts {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aud-radio-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 9px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .aud-radio-opt input {
+      accent-color: var(--cyan);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .aud-summary-out {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .aud-summary-text {
+      flex: 1;
+      padding: 10px 12px;
+      border: 0;
+      resize: none;
+      background: #060818;
+      color: var(--cyan);
+      font-family: var(--font-arcade);
+      font-size: 10px;
+      line-height: 1.65;
+      box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.45);
+    }
+
+    .aud-copy-btn {
+      flex: none;
+      padding: 10px 16px;
+      font-size: 12.5px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      color: #060818;
+    }
+
+    .aud-copy-btn.is-copied {
+      background: var(--yellow);
+      color: #060818;
+    }
+
+    @media (max-width: 760px) {
+      .aud-variants { grid-template-columns: 1fr; }
+      .aud-radio-grid { grid-template-columns: 1fr; }
+      .aud-summary-out { flex-direction: column; }
+    }
+
+    @media (max-width: 440px) {
+      .aud-shell { padding: 12px 10px 36px; gap: 14px; }
+      .aud-toolbar { padding: 10px 12px; }
+      .aud-flow-sels { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aud-shell">
+    <header class="aud-step aud-header">
+      <div class="aud-header__top">
+        <div>
+          <div class="aud-arcade aud-header__eyebrow">RETRONiA // UI SFX AUDITION STAGE 1</div>
+          <h1 class="aud-header__title">UI 효과음 1단계 시청(試聽) 페이지</h1>
+          <p class="aud-header__sub">
+            Web Audio API 즉석 합성(음원 파일 없음) · 홀로그램 아케이드 톤 · 13종 × A/B/C 후보 비교.
+            오프라인에서 더블클릭으로 바로 재생됩니다.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <div class="aud-step aud-toolbar" role="region" aria-label="효과음 및 배경음악 컨트롤">
+      <div class="aud-vol-box">
+        <label for="master-vol">효과음 마스터</label>
+        <input id="master-vol" class="aud-slider" type="range" min="0" max="100" step="1" value="50" aria-label="효과음 마스터 볼륨" />
+        <span id="master-vol-val" class="aud-arcade aud-vol-num">50</span>
+      </div>
+      <div class="aud-bgm-box">
+        <button id="btn-bgm-toggle" class="aud-step aud-bgm-btn" type="button">BGM 같이 틀기 (0.08)</button>
+        <button id="btn-bgm-file" class="aud-step aud-file-btn" type="button">MP3 선택</button>
+        <input id="bgm-file-input" type="file" accept="audio/*" hidden />
+      </div>
+      <div class="aud-status-bar">
+        <span id="status-readout">버튼을 눌러 후보 A/B/C를 들어보세요.</span>
+        <span id="bgm-note">BGM: home_log.mp3 (기본 0.08) 대기</span>
+      </div>
+    </div>
+
+    <main id="audition-root"></main>
+  </div>
+
+  <script>
+"use strict";
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // src/app/audio/sfxPresets.ts
+  var DEFAULT_SFX_VOLUME = 50;
+  var SFX_MAX_GAIN = 0.45;
+  var SFX_VARIANTS = ["A", "B", "C"];
+  var SFX_IDS = [
+    "tap",
+    "back",
+    "toggle",
+    "nav",
+    "deny",
+    "select",
+    "login_enter",
+    "tr_scan",
+    "tr_shutter_close",
+    "tr_ready",
+    "tr_shutter_open",
+    "tr_boot",
+    "reward"
+  ];
+  function computeLayersDurationMs(layers) {
+    let maxEnd = 0;
+    for (const layer of layers) {
+      const end = layer.startMs + layer.durationMs;
+      if (end > maxEnd) maxEnd = end;
+    }
+    return Math.round(maxEnd);
+  }
+  function getVariantDurationMs(preset, toggleState = "on") {
+    const layers = toggleState === "off" && preset.offLayers ? preset.offLayers : preset.layers;
+    return computeLayersDurationMs(layers);
+  }
+  var SFX_PRESETS = {
+    tap: {
+      id: "tap",
+      category: "ui",
+      title: "\uC77C\uBC18 \uBC84\uD2BC \uD0ED",
+      situation: "\uAC00\uC7A5 \uC790\uC8FC \uB204\uB974\uB294 \uBC84\uD2BC \xB7 100\uBC88 \uB20C\uB7EC\uB3C4 \uC548 \uAC70\uC2AC\uB9AC\uB294 \uAC00\uBCBC\uC6B4 \uD1A1",
+      durationLabel: "\u2264 60ms",
+      bounds: { maxMs: 60 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uD06C\uB9AC\uC2A4\uD0C8 \uB4DC\uB86D",
+          summary: "\uC0AC\uC778\uD30C 740\u2192520Hz \uB2E8\uC77C \uC9E7\uC740 \uD1A1(44ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 44,
+              wave: "sine",
+              freqStart: 740,
+              freqEnd: 520,
+              gain: 0.22,
+              attackMs: 4,
+              releaseMs: 36
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uD640\uB85C \uC18C\uD504\uD2B8 \uD2F1",
+          summary: "\uC0BC\uAC01\uD30C 620\u2192840Hz + 2.4kHz \uBBF8\uC138 \uC5D0\uC5B4 \uD2F1(48ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 48,
+              wave: "triangle",
+              freqStart: 620,
+              freqEnd: 840,
+              gain: 0.17,
+              attackMs: 4,
+              releaseMs: 38,
+              filter: { type: "lowpass", freqStart: 2200 }
+            },
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 22,
+              gain: 0.06,
+              attackMs: 3,
+              releaseMs: 17,
+              filter: { type: "bandpass", freqStart: 2400, q: 3.2 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uC720\uB9AC \uBC84\uBE14 \uD551",
+          summary: "\uC0AC\uC778\uD30C 880Hz + 5\uB3C4 \uBC30\uC74C 1320Hz \uB9D1\uC740 \uC810\uB4F1(52ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 52,
+              wave: "sine",
+              freqStart: 880,
+              freqEnd: 860,
+              gain: 0.18,
+              attackMs: 5,
+              releaseMs: 42
+            },
+            {
+              kind: "tone",
+              startMs: 4,
+              durationMs: 40,
+              wave: "sine",
+              freqStart: 1320,
+              gain: 0.06,
+              attackMs: 4,
+              releaseMs: 32
+            }
+          ]
+        }
+      }
+    },
+    back: {
+      id: "back",
+      category: "ui",
+      title: "\uB4A4\uB85C\uAC00\uAE30 \xB7 \uB2EB\uAE30",
+      situation: "\uC2DC\uD2B8 \uB2EB\uAE30\xB7\uC774\uC804 \uD654\uBA74 \uBCF5\uADC0 \xB7 tap\uBCF4\uB2E4 \uB0AE\uACE0 \uC544\uB798\uB85C \uB0B4\uB824\uC549\uB294 \uC74C",
+      durationLabel: "\u2264 90ms",
+      bounds: { maxMs: 90 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uD558\uAC15 \uC0AC\uC778",
+          summary: "\uC0AC\uC778\uD30C 540\u2192340Hz \uBD80\uB4DC\uB7EC\uC6B4 \uD558\uD5A5 \uC2AC\uB77C\uC774\uB4DC(72ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 72,
+              wave: "sine",
+              freqStart: 540,
+              freqEnd: 340,
+              gain: 0.22,
+              attackMs: 5,
+              releaseMs: 60
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "2\uC74C \uD328\uB110 \uC811\uD798",
+          summary: "\uC0BC\uAC01\uD30C 520\u2192390Hz \uB4A4 \uC0AC\uC778 360\u2192280Hz 2\uB2E8 \uC811\uD798(80ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 40,
+              wave: "triangle",
+              freqStart: 520,
+              freqEnd: 390,
+              gain: 0.16,
+              attackMs: 4,
+              releaseMs: 30,
+              filter: { type: "lowpass", freqStart: 1700 }
+            },
+            {
+              kind: "tone",
+              startMs: 34,
+              durationMs: 46,
+              wave: "sine",
+              freqStart: 360,
+              freqEnd: 280,
+              gain: 0.19,
+              attackMs: 4,
+              releaseMs: 38
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uC5D0\uC5B4 \uD3F4",
+          summary: "\uC0AC\uC778 480\u2192310Hz + 1.4k\u2192700Hz \uC18C\uD504\uD2B8 \uC5D0\uC5B4 \uB178\uC774\uC988(76ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 76,
+              wave: "sine",
+              freqStart: 480,
+              freqEnd: 310,
+              gain: 0.19,
+              attackMs: 5,
+              releaseMs: 64
+            },
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 44,
+              gain: 0.06,
+              attackMs: 4,
+              releaseMs: 36,
+              filter: { type: "bandpass", freqStart: 1400, freqEnd: 700, q: 2.2 }
+            }
+          ]
+        }
+      }
+    },
+    toggle: {
+      id: "toggle",
+      category: "ui",
+      title: "\uC2A4\uC704\uCE58 \xB7 \uD1A0\uAE00 (\uCF1C\uC9D0/\uAEBC\uC9D0)",
+      situation: "\uC124\uC815 \uCF1C\uC9D0(\uC0C1\uC2B9) / \uAEBC\uC9D0(\uD558\uAC15) 2\uC885 \uD55C \uC30D",
+      durationLabel: "\u2264 80ms",
+      bounds: { maxMs: 80 },
+      hasTogglePair: true,
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uB514\uC9C0\uD138 \uAE00\uB77C\uC774\uB4DC",
+          summary: "\uC0AC\uC778+\uC0BC\uAC01\uD30C, \uCF1C\uC9D0 480\u2192720Hz / \uAEBC\uC9D0 680\u2192440Hz(68ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 68,
+              wave: "sine",
+              freqStart: 480,
+              freqEnd: 720,
+              gain: 0.2,
+              attackMs: 4,
+              releaseMs: 54
+            },
+            {
+              kind: "tone",
+              startMs: 10,
+              durationMs: 50,
+              wave: "triangle",
+              freqStart: 960,
+              freqEnd: 1080,
+              gain: 0.06,
+              attackMs: 4,
+              releaseMs: 40,
+              filter: { type: "lowpass", freqStart: 2400 }
+            }
+          ],
+          offLayers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 68,
+              wave: "sine",
+              freqStart: 680,
+              freqEnd: 440,
+              gain: 0.2,
+              attackMs: 4,
+              releaseMs: 54
+            },
+            {
+              kind: "tone",
+              startMs: 6,
+              durationMs: 46,
+              wave: "triangle",
+              freqStart: 920,
+              freqEnd: 620,
+              gain: 0.05,
+              attackMs: 4,
+              releaseMs: 36,
+              filter: { type: "lowpass", freqStart: 2e3 }
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "5\uB3C4 2\uC74C \uCE69",
+          summary: "\uC0AC\uC778 2\uC74C, \uCF1C\uC9D0 C5(523)\u2192G5(784) / \uAEBC\uC9D0 G5\u2192C5(74ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 34,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.17,
+              attackMs: 4,
+              releaseMs: 26
+            },
+            {
+              kind: "tone",
+              startMs: 28,
+              durationMs: 46,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.21,
+              attackMs: 4,
+              releaseMs: 38
+            }
+          ],
+          offLayers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 34,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.17,
+              attackMs: 4,
+              releaseMs: 26
+            },
+            {
+              kind: "tone",
+              startMs: 28,
+              durationMs: 46,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.19,
+              attackMs: 4,
+              releaseMs: 38
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uD640\uB85C \uC2A4\uB0C5 \uC2A4\uC704\uCE58",
+          summary: "\uC0BC\uAC01\uD30C \uC0C1\uC2B9/\uD558\uAC15 + 2.2kHz \uC9E7\uC740 \uC2A4\uB0C5 \uB178\uC774\uC988(72ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 72,
+              wave: "triangle",
+              freqStart: 560,
+              freqEnd: 840,
+              gain: 0.18,
+              attackMs: 4,
+              releaseMs: 56,
+              filter: { type: "lowpass", freqStart: 2400 }
+            },
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 20,
+              gain: 0.07,
+              attackMs: 3,
+              releaseMs: 15,
+              filter: { type: "bandpass", freqStart: 2200, q: 3 }
+            }
+          ],
+          offLayers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 72,
+              wave: "triangle",
+              freqStart: 740,
+              freqEnd: 460,
+              gain: 0.18,
+              attackMs: 4,
+              releaseMs: 56,
+              filter: { type: "lowpass", freqStart: 1900 }
+            },
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 20,
+              gain: 0.06,
+              attackMs: 3,
+              releaseMs: 15,
+              filter: { type: "bandpass", freqStart: 1600, q: 3 }
+            }
+          ]
+        }
+      }
+    },
+    nav: {
+      id: "nav",
+      category: "ui",
+      title: "\uD558\uB2E8 \uD0ED \uC804\uD658",
+      situation: "\uD648\xB7\uC2A4\uD1A0\uB9AC\xB7\uD544\uB4DC\xB7\uC637\uC7A5\xB7\uBA54\uB274 \uD0ED \uC774\uB3D9 \xB7 tap\uBCF4\uB2E4 \uD55C \uB2E8\uACC4 \uC874\uC7AC\uAC10",
+      durationLabel: "\u2264 120ms",
+      bounds: { maxMs: 120 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uD640\uB85C \uC2AC\uB77C\uC774\uB4DC",
+          summary: "\uC0BC\uAC01\uD30C 440\u2192660Hz + 1.8k\u21923.2kHz \uC5D0\uC5B4 \uC2A4\uC715(100ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 100,
+              wave: "triangle",
+              freqStart: 440,
+              freqEnd: 660,
+              gain: 0.2,
+              attackMs: 5,
+              releaseMs: 82,
+              filter: { type: "lowpass", freqStart: 2400 }
+            },
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 70,
+              gain: 0.065,
+              attackMs: 5,
+              releaseMs: 55,
+              filter: { type: "bandpass", freqStart: 1800, freqEnd: 3200, q: 2.6 }
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "2\uC74C \uC26C\uBA38 \uD0ED",
+          summary: "\uC0AC\uC778 C5(523)\u2192E5(659) + 1318Hz \uC605\uC740 \uC625\uD0C0\uBE0C \uC26C\uBA38(110ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 54,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.18,
+              attackMs: 4,
+              releaseMs: 42
+            },
+            {
+              kind: "tone",
+              startMs: 36,
+              durationMs: 74,
+              wave: "sine",
+              freqStart: 659.25,
+              gain: 0.21,
+              attackMs: 5,
+              releaseMs: 60
+            },
+            {
+              kind: "tone",
+              startMs: 42,
+              durationMs: 64,
+              wave: "sine",
+              freqStart: 1318.5,
+              gain: 0.065,
+              attackMs: 6,
+              releaseMs: 52
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uAE00\uB77C\uC2A4 \uAE00\uB77C\uC774\uB4DC",
+          summary: "\uC0AC\uC778 392\u2192587Hz + \uB514\uD2A0 5\uB3C4 \uBC30\uC74C\uC758 \uCC28\uBD84\uD55C \uC804\uD658(106ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 106,
+              wave: "sine",
+              freqStart: 392,
+              freqEnd: 587.33,
+              gain: 0.2,
+              attackMs: 6,
+              releaseMs: 88
+            },
+            {
+              kind: "tone",
+              startMs: 10,
+              durationMs: 92,
+              wave: "sine",
+              freqStart: 587.33,
+              freqEnd: 880,
+              detune: 7,
+              gain: 0.09,
+              attackMs: 6,
+              releaseMs: 76
+            }
+          ]
+        }
+      }
+    },
+    deny: {
+      id: "deny",
+      category: "ui",
+      title: "\uC7A0\uAE40 \xB7 \uBD88\uAC00 \uB3D9\uC791",
+      situation: '\uC7A0\uAE34 \uC2A4\uD14C\uC774\uC9C0\xB7\uBD88\uAC00 \uBC84\uD2BC \xB7 \uBB34\uC12D\uC9C0 \uC54A\uC740 \uB0AE\uC740 \uB450 \uBC88 "\uD22D\uD22D"',
+      durationLabel: "\u2264 160ms",
+      bounds: { maxMs: 160 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uC18C\uD504\uD2B8 \uB354\uBE14 \uD22D",
+          summary: "\uC800\uC74C \uC0AC\uC778 220\u2192185Hz 2\uC5F0\uD0C0(0\xB778ms, \uCD1D 145ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 62,
+              wave: "sine",
+              freqStart: 220,
+              freqEnd: 185,
+              gain: 0.24,
+              attackMs: 5,
+              releaseMs: 50
+            },
+            {
+              kind: "tone",
+              startMs: 78,
+              durationMs: 67,
+              wave: "sine",
+              freqStart: 205,
+              freqEnd: 170,
+              gain: 0.24,
+              attackMs: 5,
+              releaseMs: 54
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uD558\uD5A5 2\uC74C \uD1A1\uD1A1",
+          summary: "\uB85C\uC6B0\uD328\uC2A4 \uC0BC\uAC01\uD30C 320Hz \u2192 250Hz \uBD80\uB4DC\uB7EC\uC6B4 2\uBC15(150ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 58,
+              wave: "triangle",
+              freqStart: 320,
+              freqEnd: 295,
+              gain: 0.2,
+              attackMs: 5,
+              releaseMs: 46,
+              filter: { type: "lowpass", freqStart: 900 }
+            },
+            {
+              kind: "tone",
+              startMs: 78,
+              durationMs: 72,
+              wave: "triangle",
+              freqStart: 260,
+              freqEnd: 230,
+              gain: 0.22,
+              attackMs: 5,
+              releaseMs: 58,
+              filter: { type: "lowpass", freqStart: 820 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uBA38\uD50C\uB4DC \uD328\uB110 \uB77D",
+          summary: "\uC0AC\uC778 240\u2192185Hz + 550Hz \uC800\uC5ED \uB178\uC774\uC988 2\uC5F0\uD0C0(155ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 60,
+              wave: "sine",
+              freqStart: 240,
+              freqEnd: 195,
+              gain: 0.21,
+              attackMs: 4,
+              releaseMs: 48
+            },
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 36,
+              gain: 0.08,
+              attackMs: 4,
+              releaseMs: 28,
+              filter: { type: "lowpass", freqStart: 560 }
+            },
+            {
+              kind: "tone",
+              startMs: 82,
+              durationMs: 73,
+              wave: "sine",
+              freqStart: 210,
+              freqEnd: 168,
+              gain: 0.22,
+              attackMs: 4,
+              releaseMs: 60
+            },
+            {
+              kind: "noise",
+              startMs: 82,
+              durationMs: 40,
+              gain: 0.08,
+              attackMs: 4,
+              releaseMs: 30,
+              filter: { type: "lowpass", freqStart: 500 }
+            }
+          ]
+        }
+      }
+    },
+    select: {
+      id: "select",
+      category: "ui",
+      title: "\uC2A4\uD14C\uC774\uC9C0 \uB178\uB4DC \uC120\uD0DD",
+      situation: "\uD544\uB4DC\uB9F5 \uB178\uB4DC \uC120\uD0DD \xB7 \uD640\uB85C \uD328\uB110\uC774 \uCF1C\uC9C0\uB294 \uBC18\uC9DD\uC784",
+      durationLabel: "\u2264 150ms",
+      bounds: { maxMs: 150 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uD640\uB85C \uC2A4\uD30C\uD06C",
+          summary: "\uC0AC\uC778 659\u2192988Hz \uC0C1\uC2B9 + 1976Hz \uB9D1\uC740 \uC26C\uBA38 \uAF2C\uB9AC(135ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 96,
+              wave: "sine",
+              freqStart: 659.25,
+              freqEnd: 987.77,
+              gain: 0.2,
+              attackMs: 5,
+              releaseMs: 80
+            },
+            {
+              kind: "tone",
+              startMs: 45,
+              durationMs: 90,
+              wave: "sine",
+              freqStart: 1975.5,
+              gain: 0.075,
+              attackMs: 8,
+              releaseMs: 74
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "2\uC74C \uD328\uB110 \uC810\uB4F1",
+          summary: "\uC0BC\uAC01\uD30C E5(659)\u2192B5(988) 2\uC74C + 2.8kHz \uBC18\uC9DD \uB178\uC774\uC988(140ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 56,
+              wave: "triangle",
+              freqStart: 659.25,
+              gain: 0.17,
+              attackMs: 4,
+              releaseMs: 44,
+              filter: { type: "lowpass", freqStart: 2500 }
+            },
+            {
+              kind: "tone",
+              startMs: 40,
+              durationMs: 100,
+              wave: "sine",
+              freqStart: 987.77,
+              gain: 0.21,
+              attackMs: 5,
+              releaseMs: 84
+            },
+            {
+              kind: "noise",
+              startMs: 36,
+              durationMs: 46,
+              gain: 0.055,
+              attackMs: 4,
+              releaseMs: 36,
+              filter: { type: "bandpass", freqStart: 2800, q: 3.4 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uB514\uD2A0 \uD06C\uB9AC\uC2A4\uD0C8",
+          summary: "\uC0AC\uC778 587\u2192880Hz + +8cent \uB514\uD2A0 \uB808\uC774\uC5B4\uC758 \uD22C\uBA85\uD55C \uCF1C\uC9D0(145ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 145,
+              wave: "sine",
+              freqStart: 587.33,
+              freqEnd: 880,
+              gain: 0.18,
+              attackMs: 6,
+              releaseMs: 120
+            },
+            {
+              kind: "tone",
+              startMs: 12,
+              durationMs: 133,
+              wave: "sine",
+              freqStart: 880,
+              freqEnd: 1174.66,
+              detune: 8,
+              gain: 0.1,
+              attackMs: 8,
+              releaseMs: 110
+            }
+          ]
+        }
+      }
+    },
+    login_enter: {
+      id: "login_enter",
+      category: "event",
+      title: "\uB85C\uADF8\uC778 \uC131\uACF5 \u2192 \uAC8C\uC784 \uC9C4\uC785",
+      situation: '"\uC811\uC18D \uC644\uB8CC" \xB7 \uC704\uB85C \uC5F4\uB9AC\uB294 \uC0C1\uC2B9 \uC544\uB974\uD398\uC9C0\uC624 + \uC26C\uBA38',
+      durationLabel: "600~900ms",
+      bounds: { minMs: 600, maxMs: 900 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uC0AC\uC774\uBC84 \uB9C1\uD06C \uC544\uB974\uD398\uC9C0\uC624",
+          summary: "C5\u2192E5\u2192G5\u2192B5\u2192C6 \uC0C1\uC2B9 \uC544\uB974\uD398\uC9C0\uC624 + \uD558\uC774\uD328\uC2A4 \uC26C\uBA38(760ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 180,
+              wave: "triangle",
+              freqStart: 523.25,
+              gain: 0.15,
+              attackMs: 6,
+              releaseMs: 150,
+              filter: { type: "lowpass", freqStart: 2200 }
+            },
+            {
+              kind: "tone",
+              startMs: 85,
+              durationMs: 210,
+              wave: "sine",
+              freqStart: 659.25,
+              gain: 0.18,
+              attackMs: 6,
+              releaseMs: 175
+            },
+            {
+              kind: "tone",
+              startMs: 170,
+              durationMs: 250,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.19,
+              attackMs: 6,
+              releaseMs: 210
+            },
+            {
+              kind: "tone",
+              startMs: 255,
+              durationMs: 320,
+              wave: "sine",
+              freqStart: 987.77,
+              gain: 0.17,
+              attackMs: 8,
+              releaseMs: 280
+            },
+            {
+              kind: "tone",
+              startMs: 340,
+              durationMs: 420,
+              wave: "sine",
+              freqStart: 1046.5,
+              detune: 5,
+              gain: 0.21,
+              attackMs: 10,
+              releaseMs: 360
+            },
+            {
+              kind: "noise",
+              startMs: 260,
+              durationMs: 420,
+              gain: 0.045,
+              attackMs: 30,
+              releaseMs: 340,
+              filter: { type: "bandpass", freqStart: 2600, freqEnd: 4200, q: 2.4 }
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uC6DC \uD328\uB4DC \uB9AC\uD504\uD2B8",
+          summary: "\uC0BC\uAC01\uD30C \uBCA0\uC774\uC2A4 C4 + \uC0AC\uC778 G4\u2192C5\u2192D5\u2192G5 \uBD80\uB4DC\uB7EC\uC6B4 \uC0C1\uC2B9(820ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 680,
+              wave: "triangle",
+              freqStart: 261.63,
+              freqEnd: 261.63,
+              gain: 0.13,
+              attackMs: 35,
+              releaseMs: 420,
+              filter: { type: "lowpass", freqStart: 900, freqEnd: 1500 }
+            },
+            {
+              kind: "tone",
+              startMs: 40,
+              durationMs: 240,
+              wave: "sine",
+              freqStart: 392,
+              gain: 0.16,
+              attackMs: 8,
+              releaseMs: 200
+            },
+            {
+              kind: "tone",
+              startMs: 150,
+              durationMs: 260,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.18,
+              attackMs: 8,
+              releaseMs: 220
+            },
+            {
+              kind: "tone",
+              startMs: 260,
+              durationMs: 300,
+              wave: "sine",
+              freqStart: 587.33,
+              gain: 0.18,
+              attackMs: 8,
+              releaseMs: 250
+            },
+            {
+              kind: "tone",
+              startMs: 370,
+              durationMs: 450,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.21,
+              attackMs: 12,
+              releaseMs: 390
+            },
+            {
+              kind: "tone",
+              startMs: 390,
+              durationMs: 420,
+              wave: "sine",
+              freqStart: 1567.98,
+              detune: -6,
+              gain: 0.06,
+              attackMs: 18,
+              releaseMs: 360
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uD06C\uB9AC\uC2A4\uD0C8 \uB3C4\uD0B9",
+          summary: "\uB9D1\uC740 \uC0AC\uC778 D5\u2192F#5\u2192A5\u2192D6 4\uC74C \uB3C4\uD0B9 + \uB514\uD2A0 \uC26C\uBA38(720ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 180,
+              wave: "sine",
+              freqStart: 587.33,
+              gain: 0.17,
+              attackMs: 6,
+              releaseMs: 150
+            },
+            {
+              kind: "tone",
+              startMs: 95,
+              durationMs: 210,
+              wave: "sine",
+              freqStart: 739.99,
+              gain: 0.18,
+              attackMs: 6,
+              releaseMs: 175
+            },
+            {
+              kind: "tone",
+              startMs: 190,
+              durationMs: 260,
+              wave: "sine",
+              freqStart: 880,
+              gain: 0.19,
+              attackMs: 6,
+              releaseMs: 220
+            },
+            {
+              kind: "tone",
+              startMs: 285,
+              durationMs: 435,
+              wave: "sine",
+              freqStart: 1174.66,
+              gain: 0.2,
+              attackMs: 10,
+              releaseMs: 370
+            },
+            {
+              kind: "tone",
+              startMs: 295,
+              durationMs: 425,
+              wave: "sine",
+              freqStart: 1174.66,
+              detune: 10,
+              gain: 0.09,
+              attackMs: 16,
+              releaseMs: 360
+            }
+          ]
+        }
+      }
+    },
+    tr_scan: {
+      id: "tr_scan",
+      category: "transition",
+      title: "\u2460 \uC2A4\uCE94 \uC804\uD658",
+      situation: "\uD648\u2194\uC2A4\uD1A0\uB9AC \uB4F1 \uBA54\uB274 \uC774\uB3D9 \xB7 \uD654\uBA74\uC744 \uD6D1\uB294 \uC9C0\uC789 \uC2A4\uC715",
+      durationLabel: "480ms",
+      bounds: { minMs: 440, maxMs: 480, barMs: 480 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uC2DC\uC548 \uBE54 \uC2A4\uC715",
+          summary: "\uBC34\uB4DC\uD328\uC2A4 \uB178\uC774\uC988 700\u21923400Hz + \uC0AC\uC778 340\u2192880\u2192520Hz \uC2A4\uC715(480ms)",
+          layers: [
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 440,
+              gain: 0.11,
+              attackMs: 25,
+              releaseMs: 220,
+              filter: { type: "bandpass", freqStart: 700, freqEnd: 3400, q: 2.2 }
+            },
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 260,
+              wave: "sine",
+              freqStart: 340,
+              freqEnd: 880,
+              gain: 0.13,
+              attackMs: 18,
+              releaseMs: 140
+            },
+            {
+              kind: "tone",
+              startMs: 180,
+              durationMs: 300,
+              wave: "sine",
+              freqStart: 840,
+              freqEnd: 520,
+              gain: 0.11,
+              attackMs: 16,
+              releaseMs: 240
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uB4C0\uC5BC \uB808\uC774\uC800 \uD6D1\uAE30",
+          summary: "\uC0BC\uAC01\uD30C \uB85C\uC6B0\uD328\uC2A4 280\u2192780Hz + \uACE0\uC5ED \uC0AC\uC778 \uC26C\uBA38 + \uC5D0\uC5B4(480ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 480,
+              wave: "triangle",
+              freqStart: 280,
+              freqEnd: 780,
+              gain: 0.13,
+              attackMs: 22,
+              releaseMs: 260,
+              filter: { type: "lowpass", freqStart: 900, freqEnd: 2400 }
+            },
+            {
+              kind: "tone",
+              startMs: 40,
+              durationMs: 420,
+              wave: "sine",
+              freqStart: 1320,
+              freqEnd: 2200,
+              gain: 0.055,
+              attackMs: 30,
+              releaseMs: 280
+            },
+            {
+              kind: "noise",
+              startMs: 20,
+              durationMs: 440,
+              gain: 0.08,
+              attackMs: 28,
+              releaseMs: 260,
+              filter: { type: "bandpass", freqStart: 1800, freqEnd: 2800, q: 3 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uAE00\uB9AC\uCE58 \uB9AC\uB4EC \uC2A4\uCE94",
+          summary: "3\uB2E8 \uBBF8\uC138 \uC2A4\uCE94 \uD384\uC2A4(0\xB7135\xB7270ms) + 900\u21923000Hz \uC2A4\uC715(480ms)",
+          layers: [
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 480,
+              gain: 0.095,
+              attackMs: 20,
+              releaseMs: 260,
+              filter: { type: "bandpass", freqStart: 900, freqEnd: 3e3, q: 2.5 }
+            },
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 110,
+              wave: "sine",
+              freqStart: 440,
+              freqEnd: 560,
+              gain: 0.11,
+              attackMs: 6,
+              releaseMs: 85
+            },
+            {
+              kind: "tone",
+              startMs: 135,
+              durationMs: 115,
+              wave: "sine",
+              freqStart: 587,
+              freqEnd: 720,
+              gain: 0.12,
+              attackMs: 6,
+              releaseMs: 90
+            },
+            {
+              kind: "tone",
+              startMs: 270,
+              durationMs: 210,
+              wave: "sine",
+              freqStart: 740,
+              freqEnd: 580,
+              gain: 0.12,
+              attackMs: 8,
+              releaseMs: 180
+            }
+          ]
+        }
+      }
+    },
+    tr_shutter_close: {
+      id: "tr_shutter_close",
+      category: "transition",
+      title: "\u2461 \uADF8\uB9AC\uB4DC \uC154\uD130 \uB2EB\uD798",
+      situation: '\uD544\uB4DC\xB7\uC804\uD22C \uC9C4\uC785 \xB7 \uCE78\uC774 \uCC29\uCC29\uCC29 \uB2EB\uD788\uACE0 \uB9C8\uC9C0\uB9C9\uC5D0 "\uCCA0\uCEE5" \uC7A0\uAE40',
+      durationLabel: "420ms",
+      bounds: { minMs: 390, maxMs: 420, barMs: 420 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "4\uD2F1 \uCC29\uCC29\uCC29 \u2192 \uCCA0\uCEE5",
+          summary: "\uD558\uAC15 4\uD2F1(0\xB770\xB7145\xB7220ms) + 300ms \uC800\uC74C \uC7A0\uAE40 \uB798\uCE58(420ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 38,
+              wave: "triangle",
+              freqStart: 820,
+              freqEnd: 680,
+              gain: 0.14,
+              attackMs: 3,
+              releaseMs: 30,
+              filter: { type: "lowpass", freqStart: 2200 }
+            },
+            {
+              kind: "tone",
+              startMs: 70,
+              durationMs: 38,
+              wave: "triangle",
+              freqStart: 720,
+              freqEnd: 590,
+              gain: 0.15,
+              attackMs: 3,
+              releaseMs: 30,
+              filter: { type: "lowpass", freqStart: 2e3 }
+            },
+            {
+              kind: "tone",
+              startMs: 145,
+              durationMs: 40,
+              wave: "triangle",
+              freqStart: 620,
+              freqEnd: 500,
+              gain: 0.16,
+              attackMs: 3,
+              releaseMs: 32,
+              filter: { type: "lowpass", freqStart: 1800 }
+            },
+            {
+              kind: "tone",
+              startMs: 220,
+              durationMs: 42,
+              wave: "triangle",
+              freqStart: 520,
+              freqEnd: 410,
+              gain: 0.17,
+              attackMs: 3,
+              releaseMs: 34,
+              filter: { type: "lowpass", freqStart: 1600 }
+            },
+            {
+              kind: "tone",
+              startMs: 300,
+              durationMs: 120,
+              wave: "sine",
+              freqStart: 220,
+              freqEnd: 110,
+              gain: 0.25,
+              attackMs: 4,
+              releaseMs: 105
+            },
+            {
+              kind: "noise",
+              startMs: 300,
+              durationMs: 75,
+              gain: 0.12,
+              attackMs: 3,
+              releaseMs: 65,
+              filter: { type: "bandpass", freqStart: 1100, freqEnd: 550, q: 2.2 }
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uCE90\uC2A4\uCF00\uC774\uB4DC 5\uD0C0\uC77C \uB77D",
+          summary: "\uBE60\uB978 5\uD0C0\uC77C \uC0AC\uC778 \uD2F1(0~220ms) + 290ms \uBB35\uC9C1\uD55C \uB3C4\uD0B9(420ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 32,
+              wave: "sine",
+              freqStart: 940,
+              freqEnd: 820,
+              gain: 0.13,
+              attackMs: 3,
+              releaseMs: 24
+            },
+            {
+              kind: "tone",
+              startMs: 55,
+              durationMs: 32,
+              wave: "sine",
+              freqStart: 830,
+              freqEnd: 710,
+              gain: 0.14,
+              attackMs: 3,
+              releaseMs: 24
+            },
+            {
+              kind: "tone",
+              startMs: 110,
+              durationMs: 34,
+              wave: "sine",
+              freqStart: 720,
+              freqEnd: 600,
+              gain: 0.15,
+              attackMs: 3,
+              releaseMs: 26
+            },
+            {
+              kind: "tone",
+              startMs: 165,
+              durationMs: 36,
+              wave: "sine",
+              freqStart: 610,
+              freqEnd: 490,
+              gain: 0.16,
+              attackMs: 3,
+              releaseMs: 28
+            },
+            {
+              kind: "tone",
+              startMs: 220,
+              durationMs: 38,
+              wave: "sine",
+              freqStart: 500,
+              freqEnd: 380,
+              gain: 0.17,
+              attackMs: 3,
+              releaseMs: 30
+            },
+            {
+              kind: "tone",
+              startMs: 290,
+              durationMs: 130,
+              wave: "triangle",
+              freqStart: 190,
+              freqEnd: 96,
+              gain: 0.24,
+              attackMs: 4,
+              releaseMs: 112,
+              filter: { type: "lowpass", freqStart: 780 }
+            },
+            {
+              kind: "noise",
+              startMs: 292,
+              durationMs: 52,
+              gain: 0.1,
+              attackMs: 3,
+              releaseMs: 44,
+              filter: { type: "bandpass", freqStart: 1600, q: 2.8 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uD640\uB85C \uD3F4\uB4DC \uB77D",
+          summary: "\uD558\uD5A5 \uB178\uC774\uC988 \uC2A4\uC715(2.2k\u2192600Hz) + 3\uD2F1 + \uD06C\uB9AC\uC2A4\uD53C \uB798\uCE58(420ms)",
+          layers: [
+            {
+              kind: "noise",
+              startMs: 0,
+              durationMs: 310,
+              gain: 0.08,
+              attackMs: 15,
+              releaseMs: 180,
+              filter: { type: "bandpass", freqStart: 2200, freqEnd: 600, q: 2 }
+            },
+            {
+              kind: "tone",
+              startMs: 35,
+              durationMs: 42,
+              wave: "sine",
+              freqStart: 760,
+              freqEnd: 620,
+              gain: 0.14,
+              attackMs: 3,
+              releaseMs: 34
+            },
+            {
+              kind: "tone",
+              startMs: 125,
+              durationMs: 44,
+              wave: "sine",
+              freqStart: 620,
+              freqEnd: 480,
+              gain: 0.16,
+              attackMs: 3,
+              releaseMs: 36
+            },
+            {
+              kind: "tone",
+              startMs: 215,
+              durationMs: 46,
+              wave: "sine",
+              freqStart: 480,
+              freqEnd: 350,
+              gain: 0.17,
+              attackMs: 3,
+              releaseMs: 38
+            },
+            {
+              kind: "tone",
+              startMs: 305,
+              durationMs: 115,
+              wave: "sine",
+              freqStart: 260,
+              freqEnd: 135,
+              gain: 0.23,
+              attackMs: 4,
+              releaseMs: 98
+            },
+            {
+              kind: "noise",
+              startMs: 305,
+              durationMs: 60,
+              gain: 0.11,
+              attackMs: 3,
+              releaseMs: 50,
+              filter: { type: "bandpass", freqStart: 1450, freqEnd: 750, q: 2.5 }
+            }
+          ]
+        }
+      }
+    },
+    tr_ready: {
+      id: "tr_ready",
+      category: "transition",
+      title: "\u2461 \uB85C\uB529 \uB05D READY",
+      situation: "\uC154\uD130 \uB85C\uB529 \uC644\uB8CC READY \uD50C\uB798\uC2DC \xB7 \uB9D1\uC740 \uD655\uC778\uC74C \uD55C \uBC88",
+      durationLabel: "\u2264 300ms (\uD45C\uC2DC 220ms)",
+      bounds: { maxMs: 300, barMs: 220 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uD074\uB9AC\uC5B4 2\uC74C \uD551",
+          summary: "\uC0AC\uC778 G5(784) \u2192 C6(1046) \uB9D1\uACE0 \uB2E8\uC815\uD55C \uD655\uC778\uC74C(220ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 74,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.19,
+              attackMs: 4,
+              releaseMs: 60
+            },
+            {
+              kind: "tone",
+              startMs: 54,
+              durationMs: 166,
+              wave: "sine",
+              freqStart: 1046.5,
+              gain: 0.23,
+              attackMs: 5,
+              releaseMs: 145
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uBCA8 \uD654\uC74C \uD50C\uB798\uC2DC",
+          summary: "\uC0AC\uC778 C6(1046) + E6(1318) \uB3D9\uC2DC \uC810\uB4F1 + \uC0BC\uAC01\uD30C \uBC30\uC74C(240ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 240,
+              wave: "sine",
+              freqStart: 1046.5,
+              gain: 0.2,
+              attackMs: 5,
+              releaseMs: 215
+            },
+            {
+              kind: "tone",
+              startMs: 12,
+              durationMs: 228,
+              wave: "sine",
+              freqStart: 1318.51,
+              gain: 0.13,
+              attackMs: 6,
+              releaseMs: 205
+            },
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 110,
+              wave: "triangle",
+              freqStart: 523.25,
+              gain: 0.1,
+              attackMs: 5,
+              releaseMs: 90,
+              filter: { type: "lowpass", freqStart: 1800 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uC544\uCF00\uC774\uB4DC \uB808\uB514",
+          summary: "\uC0BC\uAC01\uD30C 587\u2192880Hz \uC9E7\uC740 \uB3C4\uC57D \uD6C4 \uC0AC\uC778 1175Hz \uD551(210ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 68,
+              wave: "triangle",
+              freqStart: 587.33,
+              freqEnd: 880,
+              gain: 0.16,
+              attackMs: 4,
+              releaseMs: 54,
+              filter: { type: "lowpass", freqStart: 2400 }
+            },
+            {
+              kind: "tone",
+              startMs: 62,
+              durationMs: 148,
+              wave: "sine",
+              freqStart: 1174.66,
+              gain: 0.21,
+              attackMs: 4,
+              releaseMs: 130
+            }
+          ]
+        }
+      }
+    },
+    tr_shutter_open: {
+      id: "tr_shutter_open",
+      category: "transition",
+      title: "\u2461 \uADF8\uB9AC\uB4DC \uC154\uD130 \uC5F4\uB9BC",
+      situation: "\uAC00\uC6B4\uB370\u2192\uBC14\uAE65 \uC5F4\uB9BC \xB7 \uB2EB\uD798\uC758 \uC5ED\uBC29\uD5A5, \uC704\uB85C \uD480\uB9AC\uBA70 \uAC1C\uBC29",
+      durationLabel: "~520ms",
+      bounds: { minMs: 460, maxMs: 520, barMs: 520 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uC5B8\uB77D \u2192 \uC0C1\uC2B9 4\uD2F1",
+          summary: "\uD574\uC81C \uD2F1(320\u2192480Hz) \uB4A4 \uC0C1\uC2B9 4\uD2F1 + 700\u21923200Hz \uAC1C\uBC29 \uC5D0\uC5B4(520ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 75,
+              wave: "sine",
+              freqStart: 240,
+              freqEnd: 420,
+              gain: 0.19,
+              attackMs: 4,
+              releaseMs: 60
+            },
+            {
+              kind: "tone",
+              startMs: 85,
+              durationMs: 52,
+              wave: "triangle",
+              freqStart: 480,
+              freqEnd: 600,
+              gain: 0.14,
+              attackMs: 4,
+              releaseMs: 40,
+              filter: { type: "lowpass", freqStart: 2e3 }
+            },
+            {
+              kind: "tone",
+              startMs: 165,
+              durationMs: 56,
+              wave: "triangle",
+              freqStart: 600,
+              freqEnd: 740,
+              gain: 0.14,
+              attackMs: 4,
+              releaseMs: 44,
+              filter: { type: "lowpass", freqStart: 2200 }
+            },
+            {
+              kind: "tone",
+              startMs: 245,
+              durationMs: 64,
+              wave: "triangle",
+              freqStart: 740,
+              freqEnd: 880,
+              gain: 0.13,
+              attackMs: 4,
+              releaseMs: 50,
+              filter: { type: "lowpass", freqStart: 2500 }
+            },
+            {
+              kind: "tone",
+              startMs: 325,
+              durationMs: 195,
+              wave: "sine",
+              freqStart: 880,
+              freqEnd: 1046.5,
+              gain: 0.13,
+              attackMs: 8,
+              releaseMs: 170
+            },
+            {
+              kind: "noise",
+              startMs: 60,
+              durationMs: 420,
+              gain: 0.08,
+              attackMs: 30,
+              releaseMs: 260,
+              filter: { type: "bandpass", freqStart: 750, freqEnd: 3200, q: 2 }
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uC13C\uD130 \uBE14\uB8F8 \uAC1C\uBC29",
+          summary: "\uC0AC\uC778 260\u2192780Hz \uAC1C\uBC29 \uC2A4\uC715 + \uC0C1\uC2B9 3\uC74C(523\xB7659\xB71046Hz)(520ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 340,
+              wave: "sine",
+              freqStart: 260,
+              freqEnd: 780,
+              gain: 0.15,
+              attackMs: 18,
+              releaseMs: 220
+            },
+            {
+              kind: "tone",
+              startMs: 90,
+              durationMs: 170,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.13,
+              attackMs: 8,
+              releaseMs: 140
+            },
+            {
+              kind: "tone",
+              startMs: 180,
+              durationMs: 210,
+              wave: "sine",
+              freqStart: 659.25,
+              gain: 0.14,
+              attackMs: 8,
+              releaseMs: 175
+            },
+            {
+              kind: "tone",
+              startMs: 270,
+              durationMs: 250,
+              wave: "sine",
+              freqStart: 1046.5,
+              gain: 0.13,
+              attackMs: 10,
+              releaseMs: 220
+            },
+            {
+              kind: "noise",
+              startMs: 40,
+              durationMs: 440,
+              gain: 0.065,
+              attackMs: 35,
+              releaseMs: 300,
+              filter: { type: "bandpass", freqStart: 1100, freqEnd: 3400, q: 2.3 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uD0C0\uC77C \uBE0C\uB9AC\uC988 5\uC0C1\uC2B9",
+          summary: "5\uD68C \uC0C1\uC2B9 \uC0AC\uC778 \uD0C0\uC77C \uD2F1(0~260ms) + \uD558\uC774\uD328\uC2A4 \uC5D0\uC5B4 \uAC1C\uBC29(500ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 40,
+              wave: "sine",
+              freqStart: 420,
+              freqEnd: 510,
+              gain: 0.14,
+              attackMs: 3,
+              releaseMs: 30
+            },
+            {
+              kind: "tone",
+              startMs: 65,
+              durationMs: 42,
+              wave: "sine",
+              freqStart: 520,
+              freqEnd: 620,
+              gain: 0.14,
+              attackMs: 3,
+              releaseMs: 32
+            },
+            {
+              kind: "tone",
+              startMs: 130,
+              durationMs: 46,
+              wave: "sine",
+              freqStart: 640,
+              freqEnd: 750,
+              gain: 0.14,
+              attackMs: 3,
+              releaseMs: 36
+            },
+            {
+              kind: "tone",
+              startMs: 195,
+              durationMs: 52,
+              wave: "sine",
+              freqStart: 760,
+              freqEnd: 880,
+              gain: 0.14,
+              attackMs: 4,
+              releaseMs: 40
+            },
+            {
+              kind: "tone",
+              startMs: 260,
+              durationMs: 240,
+              wave: "sine",
+              freqStart: 920,
+              freqEnd: 1174.66,
+              gain: 0.13,
+              attackMs: 8,
+              releaseMs: 210
+            },
+            {
+              kind: "noise",
+              startMs: 90,
+              durationMs: 390,
+              gain: 0.065,
+              attackMs: 35,
+              releaseMs: 260,
+              filter: { type: "highpass", freqStart: 1400, freqEnd: 3200 }
+            }
+          ]
+        }
+      }
+    },
+    tr_boot: {
+      id: "tr_boot",
+      category: "transition",
+      title: "\u2462 \uBD80\uD2B8 \uC804\uD658 (\uCCAB \uC9C4\uC785)",
+      situation: "\uC804\uC6D0 \uCF1C\uC9D0 \uD5D8(0~364ms) \u2192 \uB9C1\uD06C \uC2A4\uCE94(364~868ms) \u2192 \uC548\uC815(868~1260ms)",
+      durationLabel: "1260ms",
+      bounds: { minMs: 1200, maxMs: 1260, barMs: 1260 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "CRT \uB9C1\uD06C \uBD80\uD2B8",
+          summary: "\uC804\uC6D0 \uD5D8(110\u2192180Hz) \u2192 3\uB9C1\uD06C \uD2F1 \u2192 CRT \uAC1C\uBC29 \uC2A4\uC715 + C5\xB7G5 \uC548\uC815(1260ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 380,
+              wave: "triangle",
+              freqStart: 110,
+              freqEnd: 185,
+              gain: 0.15,
+              attackMs: 40,
+              releaseMs: 200,
+              filter: { type: "lowpass", freqStart: 420, freqEnd: 880 }
+            },
+            {
+              kind: "tone",
+              startMs: 390,
+              durationMs: 70,
+              wave: "sine",
+              freqStart: 659.25,
+              gain: 0.11,
+              attackMs: 4,
+              releaseMs: 56
+            },
+            {
+              kind: "tone",
+              startMs: 520,
+              durationMs: 70,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.12,
+              attackMs: 4,
+              releaseMs: 56
+            },
+            {
+              kind: "tone",
+              startMs: 650,
+              durationMs: 120,
+              wave: "sine",
+              freqStart: 987.77,
+              freqEnd: 1046.5,
+              gain: 0.13,
+              attackMs: 6,
+              releaseMs: 96
+            },
+            {
+              kind: "noise",
+              startMs: 420,
+              durationMs: 460,
+              gain: 0.055,
+              attackMs: 40,
+              releaseMs: 240,
+              filter: { type: "bandpass", freqStart: 900, freqEnd: 2900, q: 2.6 }
+            },
+            {
+              kind: "tone",
+              startMs: 860,
+              durationMs: 400,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.17,
+              attackMs: 24,
+              releaseMs: 330
+            },
+            {
+              kind: "tone",
+              startMs: 875,
+              durationMs: 385,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.14,
+              attackMs: 28,
+              releaseMs: 320
+            },
+            {
+              kind: "tone",
+              startMs: 895,
+              durationMs: 365,
+              wave: "sine",
+              freqStart: 1046.5,
+              detune: 6,
+              gain: 0.085,
+              attackMs: 32,
+              releaseMs: 300
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uD640\uB85C\uCF54\uC5B4 \uAE30\uB3D9",
+          summary: "\uB530\uB73B\uD55C 130\u2192260Hz \uCF54\uC5B4 \uC0C1\uC2B9 \u2192 4\uC2A4\uCE94 \uD384\uC2A4 \u2192 D5\xB7A5 \uC548\uC815\uC74C(1260ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 520,
+              wave: "triangle",
+              freqStart: 130.81,
+              freqEnd: 261.63,
+              gain: 0.14,
+              attackMs: 55,
+              releaseMs: 260,
+              filter: { type: "lowpass", freqStart: 380, freqEnd: 1200 }
+            },
+            {
+              kind: "tone",
+              startMs: 380,
+              durationMs: 80,
+              wave: "sine",
+              freqStart: 440,
+              gain: 0.11,
+              attackMs: 5,
+              releaseMs: 65
+            },
+            {
+              kind: "tone",
+              startMs: 495,
+              durationMs: 80,
+              wave: "sine",
+              freqStart: 587.33,
+              gain: 0.12,
+              attackMs: 5,
+              releaseMs: 65
+            },
+            {
+              kind: "tone",
+              startMs: 610,
+              durationMs: 85,
+              wave: "sine",
+              freqStart: 739.99,
+              gain: 0.12,
+              attackMs: 5,
+              releaseMs: 70
+            },
+            {
+              kind: "tone",
+              startMs: 725,
+              durationMs: 110,
+              wave: "sine",
+              freqStart: 880,
+              gain: 0.13,
+              attackMs: 6,
+              releaseMs: 90
+            },
+            {
+              kind: "tone",
+              startMs: 865,
+              durationMs: 395,
+              wave: "sine",
+              freqStart: 587.33,
+              gain: 0.17,
+              attackMs: 24,
+              releaseMs: 330
+            },
+            {
+              kind: "tone",
+              startMs: 880,
+              durationMs: 380,
+              wave: "sine",
+              freqStart: 880,
+              detune: -5,
+              gain: 0.14,
+              attackMs: 30,
+              releaseMs: 315
+            },
+            {
+              kind: "noise",
+              startMs: 840,
+              durationMs: 340,
+              gain: 0.055,
+              attackMs: 25,
+              releaseMs: 260,
+              filter: { type: "bandpass", freqStart: 1600, freqEnd: 3600, q: 2.2 }
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uBBF8\uB2C8\uBA40 \uD130\uBBF8\uB110 \uB9C1\uD06C",
+          summary: "\uC808\uC81C\uB41C 146Hz \uD5D8 \u2192 \uB370\uC774\uD130 \uB9AC\uB4EC 3\uC74C \u2192 \uC720\uB9AC\uBE5B C5\xB7E5\xB7B5 \uC26C\uBA38(1260ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 360,
+              wave: "sine",
+              freqStart: 146.83,
+              freqEnd: 196,
+              gain: 0.14,
+              attackMs: 45,
+              releaseMs: 220
+            },
+            {
+              kind: "tone",
+              startMs: 380,
+              durationMs: 55,
+              wave: "triangle",
+              freqStart: 523.25,
+              gain: 0.11,
+              attackMs: 4,
+              releaseMs: 42,
+              filter: { type: "lowpass", freqStart: 1800 }
+            },
+            {
+              kind: "tone",
+              startMs: 505,
+              durationMs: 55,
+              wave: "triangle",
+              freqStart: 659.25,
+              gain: 0.11,
+              attackMs: 4,
+              releaseMs: 42,
+              filter: { type: "lowpass", freqStart: 2e3 }
+            },
+            {
+              kind: "tone",
+              startMs: 630,
+              durationMs: 110,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.12,
+              attackMs: 5,
+              releaseMs: 90
+            },
+            {
+              kind: "tone",
+              startMs: 868,
+              durationMs: 392,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.15,
+              attackMs: 26,
+              releaseMs: 330
+            },
+            {
+              kind: "tone",
+              startMs: 882,
+              durationMs: 378,
+              wave: "sine",
+              freqStart: 659.25,
+              gain: 0.13,
+              attackMs: 28,
+              releaseMs: 315
+            },
+            {
+              kind: "tone",
+              startMs: 900,
+              durationMs: 360,
+              wave: "sine",
+              freqStart: 987.77,
+              detune: 7,
+              gain: 0.1,
+              attackMs: 32,
+              releaseMs: 300
+            }
+          ]
+        }
+      }
+    },
+    reward: {
+      id: "reward",
+      category: "event",
+      title: "\uC77C\uB7EC\uC2A4\uD2B8 \uD574\uAE08 \xB7 \uD638\uAC10\uB3C4 \uC0C1\uC2B9",
+      situation: "\uBC18\uC9DD\uC774\uB294 \uCD95\uD558\uC74C \xB7 \uACFC\uD558\uC9C0 \uC54A\uACE0 \uB9D1\uC740 \uC131\uCDE8\uAC10",
+      durationLabel: "700~1000ms",
+      bounds: { minMs: 700, maxMs: 1e3 },
+      variants: {
+        A: {
+          variant: "A",
+          name: "\uC2A4\uD0C0\uB77C\uC774\uD2B8 \uD321\uD30C\uB974",
+          summary: "\uC0AC\uC778 C5\u2192E5\u2192G5\u2192C6 \uC0C1\uC2B9 + 2093Hz \uBC18\uC9DD \uC26C\uBA38 \uC5EC\uC6B4(860ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 190,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.17,
+              attackMs: 6,
+              releaseMs: 160
+            },
+            {
+              kind: "tone",
+              startMs: 110,
+              durationMs: 220,
+              wave: "sine",
+              freqStart: 659.25,
+              gain: 0.18,
+              attackMs: 6,
+              releaseMs: 185
+            },
+            {
+              kind: "tone",
+              startMs: 220,
+              durationMs: 270,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.19,
+              attackMs: 6,
+              releaseMs: 230
+            },
+            {
+              kind: "tone",
+              startMs: 330,
+              durationMs: 530,
+              wave: "sine",
+              freqStart: 1046.5,
+              gain: 0.21,
+              attackMs: 10,
+              releaseMs: 460
+            },
+            {
+              kind: "tone",
+              startMs: 355,
+              durationMs: 495,
+              wave: "sine",
+              freqStart: 2093,
+              detune: 6,
+              gain: 0.065,
+              attackMs: 22,
+              releaseMs: 430
+            }
+          ]
+        },
+        B: {
+          variant: "B",
+          name: "\uD558\uD2B8 \uBE14\uB8F8",
+          summary: "\uB530\uB73B\uD55C \uC0BC\uAC01\uD30C F4\u2192A4\u2192C5\u2192F5 + \uC0AC\uC778 \uC625\uD0C0\uBE0C \uD3EC\uADFC\uD55C \uCD95\uD558(920ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 240,
+              wave: "triangle",
+              freqStart: 349.23,
+              gain: 0.15,
+              attackMs: 8,
+              releaseMs: 200,
+              filter: { type: "lowpass", freqStart: 1700 }
+            },
+            {
+              kind: "tone",
+              startMs: 120,
+              durationMs: 260,
+              wave: "triangle",
+              freqStart: 440,
+              gain: 0.16,
+              attackMs: 8,
+              releaseMs: 220,
+              filter: { type: "lowpass", freqStart: 1900 }
+            },
+            {
+              kind: "tone",
+              startMs: 240,
+              durationMs: 310,
+              wave: "sine",
+              freqStart: 523.25,
+              gain: 0.18,
+              attackMs: 8,
+              releaseMs: 260
+            },
+            {
+              kind: "tone",
+              startMs: 360,
+              durationMs: 560,
+              wave: "sine",
+              freqStart: 698.46,
+              gain: 0.2,
+              attackMs: 12,
+              releaseMs: 480
+            },
+            {
+              kind: "tone",
+              startMs: 380,
+              durationMs: 520,
+              wave: "sine",
+              freqStart: 1396.91,
+              detune: -5,
+              gain: 0.08,
+              attackMs: 20,
+              releaseMs: 450
+            }
+          ]
+        },
+        C: {
+          variant: "C",
+          name: "\uD504\uB9AC\uC998 \uCC28\uC784",
+          summary: "\uC0AC\uC778 G4\u2192B4\u2192D5\u2192F#5\u2192G5 \uBD84\uC0B0 \uD654\uC74C + \uB514\uD2A0 \uBC18\uC9DD\uC784(780ms)",
+          layers: [
+            {
+              kind: "tone",
+              startMs: 0,
+              durationMs: 160,
+              wave: "sine",
+              freqStart: 392,
+              gain: 0.15,
+              attackMs: 5,
+              releaseMs: 135
+            },
+            {
+              kind: "tone",
+              startMs: 80,
+              durationMs: 180,
+              wave: "sine",
+              freqStart: 493.88,
+              gain: 0.16,
+              attackMs: 5,
+              releaseMs: 150
+            },
+            {
+              kind: "tone",
+              startMs: 160,
+              durationMs: 210,
+              wave: "sine",
+              freqStart: 587.33,
+              gain: 0.17,
+              attackMs: 6,
+              releaseMs: 180
+            },
+            {
+              kind: "tone",
+              startMs: 240,
+              durationMs: 260,
+              wave: "sine",
+              freqStart: 739.99,
+              gain: 0.18,
+              attackMs: 6,
+              releaseMs: 225
+            },
+            {
+              kind: "tone",
+              startMs: 320,
+              durationMs: 460,
+              wave: "sine",
+              freqStart: 783.99,
+              gain: 0.2,
+              attackMs: 10,
+              releaseMs: 400
+            },
+            {
+              kind: "tone",
+              startMs: 335,
+              durationMs: 445,
+              wave: "sine",
+              freqStart: 1567.98,
+              detune: 9,
+              gain: 0.075,
+              attackMs: 18,
+              releaseMs: 385
+            }
+          ]
+        }
+      }
+    }
+  };
+
+  // src/app/audio/sfxSynth.ts
+  function clampVolume(raw) {
+    if (typeof raw !== "number" || !Number.isFinite(raw)) {
+      return DEFAULT_SFX_VOLUME;
+    }
+    return Math.max(0, Math.min(100, Math.round(raw)));
+  }
+  function computeSfxGain(volume = DEFAULT_SFX_VOLUME, muted = false) {
+    if (muted) return 0;
+    const clamped = clampVolume(volume);
+    const norm = clamped / 100;
+    return norm * norm * SFX_MAX_GAIN;
+  }
+  function defaultCreateAudioContext() {
+    if (typeof window === "undefined") return null;
+    const Ctor = window.AudioContext ?? window.webkitAudioContext;
+    if (typeof Ctor !== "function") return null;
+    try {
+      return new Ctor();
+    } catch {
+      return null;
+    }
+  }
+  var SfxSynth = class {
+    constructor(options) {
+      __publicField(this, "createContext");
+      __publicField(this, "ctx", null);
+      __publicField(this, "noiseBuffer", null);
+      __publicField(this, "defaultVariant");
+      __publicField(this, "masterVolume");
+      __publicField(this, "muted", false);
+      __publicField(this, "destroyed", false);
+      this.createContext = options?.createContext ?? defaultCreateAudioContext;
+      this.defaultVariant = options?.defaultVariant ?? "A";
+      this.masterVolume = clampVolume(options?.initialVolume ?? DEFAULT_SFX_VOLUME);
+    }
+    ensureContext() {
+      if (this.destroyed) return null;
+      if (!this.ctx) {
+        this.ctx = this.createContext();
+      }
+      if (!this.ctx) return null;
+      if (this.ctx.state === "suspended" && typeof this.ctx.resume === "function") {
+        try {
+          void this.ctx.resume().catch(() => {
+          });
+        } catch {
+        }
+      }
+      return this.ctx;
+    }
+    getNoiseBuffer(ctx) {
+      if (this.noiseBuffer) return this.noiseBuffer;
+      try {
+        const length = Math.max(1, Math.floor(ctx.sampleRate * 1.5));
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let seed = 1369949145;
+        for (let i = 0; i < length; i++) {
+          seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+          data[i] = seed / 4294967295 * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+        return buffer;
+      } catch {
+        return null;
+      }
+    }
+    createFilter(ctx, spec, t0, durSec) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = spec.type;
+      const fStart = Math.max(40, spec.freqStart);
+      filter.frequency.setValueAtTime(fStart, t0);
+      if (typeof spec.freqEnd === "number" && spec.freqEnd > 0 && spec.freqEnd !== spec.freqStart) {
+        filter.frequency.exponentialRampToValueAtTime(Math.max(40, spec.freqEnd), t0 + durSec);
+      }
+      if (typeof spec.q === "number") {
+        filter.Q.setValueAtTime(spec.q, t0);
+      }
+      return filter;
+    }
+    scheduleEnvelope(gainNode, t0, durSec, peakGain, attackMs, releaseMs) {
+      const safePeak = Math.max(1e-4, peakGain);
+      const atkSec = Math.min(durSec * 0.5, Math.max(3e-3, attackMs / 1e3));
+      const relSec = Math.min(durSec - atkSec, Math.max(4e-3, releaseMs / 1e3));
+      const tPeak = t0 + atkSec;
+      const tRelStart = Math.max(tPeak, t0 + durSec - relSec);
+      const tEnd = t0 + durSec;
+      gainNode.gain.setValueAtTime(1e-4, t0);
+      gainNode.gain.linearRampToValueAtTime(safePeak, tPeak);
+      if (tRelStart > tPeak + 5e-4) {
+        gainNode.gain.setValueAtTime(safePeak, tRelStart);
+      }
+      gainNode.gain.exponentialRampToValueAtTime(1e-4, Math.max(tPeak + 1e-3, tEnd - 1e-3));
+      gainNode.gain.linearRampToValueAtTime(0, tEnd);
+    }
+    scheduleTone(ctx, layer, baseTime, masterGain) {
+      const t0 = baseTime + layer.startMs / 1e3;
+      const durSec = Math.max(8e-3, layer.durationMs / 1e3);
+      const osc = ctx.createOscillator();
+      osc.type = layer.wave;
+      const fStart = Math.max(20, layer.freqStart);
+      osc.frequency.setValueAtTime(fStart, t0);
+      if (typeof layer.freqEnd === "number" && layer.freqEnd > 0 && layer.freqEnd !== layer.freqStart) {
+        const fEnd = Math.max(20, layer.freqEnd);
+        if (layer.freqCurve === "lin") {
+          osc.frequency.linearRampToValueAtTime(fEnd, t0 + durSec);
+        } else {
+          osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + durSec);
+        }
+      }
+      if (typeof layer.detune === "number" && layer.detune !== 0) {
+        osc.detune.setValueAtTime(layer.detune, t0);
+      }
+      const gainNode = ctx.createGain();
+      this.scheduleEnvelope(
+        gainNode,
+        t0,
+        durSec,
+        layer.gain * masterGain,
+        layer.attackMs,
+        layer.releaseMs
+      );
+      if (layer.filter) {
+        const filter = this.createFilter(ctx, layer.filter, t0, durSec);
+        osc.connect(filter);
+        filter.connect(gainNode);
+      } else {
+        osc.connect(gainNode);
+      }
+      gainNode.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + durSec + 5e-3);
+    }
+    scheduleNoise(ctx, layer, baseTime, masterGain) {
+      const buffer = this.getNoiseBuffer(ctx);
+      if (!buffer) return;
+      const t0 = baseTime + layer.startMs / 1e3;
+      const durSec = Math.max(8e-3, layer.durationMs / 1e3);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.createFilter(ctx, layer.filter, t0, durSec);
+      const gainNode = ctx.createGain();
+      this.scheduleEnvelope(
+        gainNode,
+        t0,
+        durSec,
+        layer.gain * masterGain,
+        layer.attackMs,
+        layer.releaseMs
+      );
+      src.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      src.start(t0);
+      src.stop(t0 + durSec + 5e-3);
+    }
+    scheduleLayers(ctx, layers, masterGain) {
+      const baseTime = ctx.currentTime + 4e-3;
+      for (const layer of layers) {
+        if (layer.kind === "tone") {
+          this.scheduleTone(ctx, layer, baseTime, masterGain);
+        } else {
+          this.scheduleNoise(ctx, layer, baseTime, masterGain);
+        }
+      }
+    }
+    /**
+     * 효과음을 즉석 합성해 재생합니다.
+     * - AudioContext 미지원·음소거·볼륨 0이면 오류 없이 false를 반환합니다.
+     */
+    play(id, options) {
+      if (this.destroyed || this.muted) return false;
+      const def = SFX_PRESETS[id];
+      if (!def) return false;
+      const vol = typeof options?.volume === "number" ? options.volume : this.masterVolume;
+      const masterGain = computeSfxGain(vol, this.muted);
+      if (masterGain <= 0) return false;
+      const ctx = this.ensureContext();
+      if (!ctx) return false;
+      const variant = options?.variant ?? this.defaultVariant;
+      const preset = def.variants[variant] ?? def.variants.A;
+      const layers = options?.toggleState === "off" && preset.offLayers ? preset.offLayers : preset.layers;
+      try {
+        this.scheduleLayers(ctx, layers, masterGain);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    setMasterVolume(volume) {
+      this.masterVolume = clampVolume(volume);
+    }
+    getMasterVolume() {
+      return this.masterVolume;
+    }
+    setMuted(muted) {
+      this.muted = muted;
+    }
+    isMuted() {
+      return this.muted;
+    }
+    isSupported() {
+      if (this.ctx) return true;
+      if (typeof window === "undefined") return false;
+      return typeof window.AudioContext === "function" || typeof window.webkitAudioContext === "function";
+    }
+    unlock() {
+      this.ensureContext();
+    }
+    destroy() {
+      if (this.destroyed) return;
+      this.destroyed = true;
+      this.noiseBuffer = null;
+      if (this.ctx && typeof this.ctx.close === "function") {
+        try {
+          void this.ctx.close().catch(() => {
+          });
+        } catch {
+        }
+      }
+      this.ctx = null;
+    }
+  };
+  var sharedSfxSynth = new SfxSynth();
+
+  // tools/sfx_audition_entry.ts
+  var BGM_DEFAULT_URL = "../../../public/assets/audio/bgm/home_log.mp3";
+  var BGM_DEFAULT_GAIN = 0.08;
+  var SHUTTER_WAIT_MS = 900;
+  var CATEGORY_TITLES = {
+    ui: {
+      badge: "UI INTERACTION",
+      title: "\uAE30\uBCF8 \uC870\uC791\uC74C (6\uC885)",
+      desc: "\uC790\uC8FC \uB4E3\uB294 \uBC84\uD2BC\xB7\uD0ED\xB7\uD1A0\uAE00 \uC18C\uB9AC. BGM \uC704\uC5D0 \uAC00\uBCCD\uAC8C \uC5B9\uD788\uB294 \uC9E7\uC740 \uB514\uC9C0\uD138 \uC2E0\uC2A4."
+    },
+    event: {
+      badge: "MILESTONE",
+      title: "\uC9C4\uC785 \xB7 \uCD95\uD558\uC74C (2\uC885)",
+      desc: "\uB85C\uADF8\uC778 \uC9C4\uC785\uACFC \uC77C\uB7EC\uC2A4\uD2B8 \uD574\uAE08\xB7\uD638\uAC10\uB3C4 \uC0C1\uC2B9\uC6A9 \uC0C1\uC2B9 \uC544\uB974\uD398\uC9C0\uC624 & \uC26C\uBA38."
+    },
+    transition: {
+      badge: "TRANSITIONS",
+      title: "\uD654\uBA74 \uC804\uD658\uC74C (5\uC885 \xB7 \u2463 \uD398\uC774\uB4DC\uB294 \uBB34\uC74C)",
+      desc: "TRANSITIONS.md \uC2E4\uC81C \uAE38\uC774(480 \xB7 420 \xB7 220 \xB7 520 \xB7 1260ms)\uC640 \uB3D9\uAE30\uD654\uB41C \uC9C4\uD589 \uB9C9\uB300\uB85C \uAE38\uC774 \uD655\uC778."
+    }
+  };
+  var synth = new SfxSynth({ initialVolume: DEFAULT_SFX_VOLUME });
+  var picks = {
+    tap: "A",
+    back: "A",
+    toggle: "A",
+    nav: "A",
+    deny: "A",
+    select: "A",
+    login_enter: "A",
+    tr_scan: "A",
+    tr_shutter_close: "A",
+    tr_ready: "A",
+    tr_shutter_open: "A",
+    tr_boot: "A",
+    reward: "A"
+  };
+  var bgmAudio = null;
+  var bgmPlaying = false;
+  var bgmCustomUrl = null;
+  var barRafs = /* @__PURE__ */ new Map();
+  var rapidTimerIds = [];
+  var flowTimerIds = [];
+  var flowRafId = null;
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== void 0) node.textContent = text;
+    return node;
+  }
+  function setStatus(text) {
+    const statusEl = document.getElementById("status-readout");
+    if (statusEl) statusEl.textContent = text;
+  }
+  function animateBar(key, fillEl, timeEl, durationMs) {
+    if (!fillEl) return;
+    const prev = barRafs.get(key);
+    if (prev !== void 0) cancelAnimationFrame(prev);
+    const t0 = performance.now();
+    fillEl.style.width = "0%";
+    if (timeEl) timeEl.textContent = `0 / ${durationMs}ms`;
+    const step = (now) => {
+      const elapsed = Math.min(durationMs, Math.max(0, now - t0));
+      const pct = durationMs > 0 ? elapsed / durationMs * 100 : 100;
+      fillEl.style.width = `${pct.toFixed(1)}%`;
+      if (timeEl) timeEl.textContent = `${Math.round(elapsed)} / ${durationMs}ms`;
+      if (elapsed < durationMs) {
+        barRafs.set(key, requestAnimationFrame(step));
+      } else {
+        barRafs.delete(key);
+      }
+    };
+    barRafs.set(key, requestAnimationFrame(step));
+  }
+  function triggerPlay(id, variant, toggleState = "on") {
+    const def = SFX_PRESETS[id];
+    const preset = def.variants[variant];
+    const durMs = getVariantDurationMs(preset, toggleState);
+    const ok = synth.play(id, { variant, toggleState });
+    const suffix = def.hasTogglePair ? toggleState === "on" ? " [\uCF1C\uC9D0 \u25B2]" : " [\uAEBC\uC9D0 \u25BC]" : "";
+    setStatus(
+      ok ? `\uC7AC\uC0DD: ${id} \xB7 \uD6C4\uBCF4 ${variant}${suffix} (${preset.name} \xB7 ${durMs}ms)` : `\uC7AC\uC0DD \uBD88\uAC00: AudioContext \uBBF8\uC9C0\uC6D0 \uB610\uB294 \uBCFC\uB968 0 (${id} ${variant})`
+    );
+    if (def.bounds.barMs) {
+      const fill = document.getElementById(`bar-fill-${id}`);
+      const readout = document.getElementById(`bar-time-${id}`);
+      animateBar(id, fill, readout, def.bounds.barMs);
+    }
+    const row = document.getElementById(`row-${id}`);
+    if (row) {
+      row.querySelectorAll(".aud-play-btn").forEach((btn) => btn.classList.remove("is-playing"));
+      const selector = def.hasTogglePair ? `.aud-play-btn[data-variant="${variant}"][data-toggle="${toggleState}"]` : `.aud-play-btn[data-variant="${variant}"]`;
+      const activeBtn = row.querySelector(selector);
+      if (activeBtn) {
+        activeBtn.classList.add("is-playing");
+        window.setTimeout(() => activeBtn.classList.remove("is-playing"), Math.max(180, durMs));
+      }
+    }
+    return ok;
+  }
+  function updateSummary() {
+    const summaryEl = document.getElementById("summary-text");
+    if (!summaryEl) return;
+    summaryEl.value = SFX_IDS.map((id) => `${id}=${picks[id]}`).join(", ");
+  }
+  function setPick(id, variant) {
+    picks[id] = variant;
+    const radio = document.querySelector(
+      `input[name="pick-${id}"][value="${variant}"]`
+    );
+    if (radio) radio.checked = true;
+    const row = document.getElementById(`row-${id}`);
+    if (row) {
+      row.querySelectorAll(".aud-variant-card").forEach((card) => {
+        card.classList.toggle("is-picked", card.getAttribute("data-variant") === variant);
+      });
+    }
+    if (id === "tr_shutter_close" || id === "tr_ready" || id === "tr_shutter_open") {
+      const sel = document.querySelector(`#flow-sel-${id}`);
+      if (sel) sel.value = variant;
+    }
+    updateSummary();
+  }
+  function stopRapidTap() {
+    for (const tid of rapidTimerIds) clearTimeout(tid);
+    rapidTimerIds = [];
+    const btn = document.getElementById("btn-rapid-tap");
+    if (btn) {
+      btn.classList.remove("is-busy");
+      btn.textContent = "\uC5F0\uD0C0 \uD14C\uC2A4\uD2B8 (0.12s \xD7 10)";
+    }
+  }
+  function runRapidTap() {
+    stopRapidTap();
+    const variant = picks.tap;
+    const btn = document.getElementById("btn-rapid-tap");
+    if (btn) btn.classList.add("is-busy");
+    const total = 10;
+    for (let i = 0; i < total; i++) {
+      const tid = window.setTimeout(() => {
+        triggerPlay("tap", variant);
+        if (btn) btn.textContent = `\uC5F0\uD0C0 \uC911 ${i + 1}/${total} (${variant})`;
+        if (i === total - 1) {
+          const doneTid = window.setTimeout(() => stopRapidTap(), 180);
+          rapidTimerIds.push(doneTid);
+        }
+      }, i * 120);
+      rapidTimerIds.push(tid);
+    }
+  }
+  function stopShutterFlow() {
+    for (const tid of flowTimerIds) clearTimeout(tid);
+    flowTimerIds = [];
+    if (flowRafId !== null) {
+      cancelAnimationFrame(flowRafId);
+      flowRafId = null;
+    }
+    const btn = document.getElementById("btn-shutter-flow");
+    if (btn) btn.classList.remove("is-busy");
+  }
+  function runShutterFlow() {
+    stopShutterFlow();
+    const vClose = document.querySelector("#flow-sel-tr_shutter_close")?.value || picks.tr_shutter_close;
+    const vReady = document.querySelector("#flow-sel-tr_ready")?.value || picks.tr_ready;
+    const vOpen = document.querySelector("#flow-sel-tr_shutter_open")?.value || picks.tr_shutter_open;
+    const closeMs = SFX_PRESETS.tr_shutter_close.bounds.barMs ?? 420;
+    const readyMs = SFX_PRESETS.tr_ready.bounds.barMs ?? 220;
+    const openMs = SFX_PRESETS.tr_shutter_open.bounds.barMs ?? 520;
+    const totalMs = closeMs + SHUTTER_WAIT_MS + readyMs + openMs;
+    const btn = document.getElementById("btn-shutter-flow");
+    const fill = document.getElementById("flow-bar-fill");
+    const phaseLabel = document.getElementById("flow-phase-label");
+    if (btn) btn.classList.add("is-busy");
+    const t0 = performance.now();
+    triggerPlay("tr_shutter_close", vClose);
+    if (phaseLabel) phaseLabel.textContent = `1/4 \uB2EB\uD798 (${vClose} \xB7 ${closeMs}ms)`;
+    flowTimerIds.push(
+      window.setTimeout(() => {
+        if (phaseLabel) phaseLabel.textContent = `2/4 \uB85C\uB529 \uB300\uAE30 (${SHUTTER_WAIT_MS}ms \xB7 \uBB34\uC74C)`;
+      }, closeMs)
+    );
+    flowTimerIds.push(
+      window.setTimeout(() => {
+        triggerPlay("tr_ready", vReady);
+        if (phaseLabel) phaseLabel.textContent = `3/4 READY (${vReady} \xB7 ${readyMs}ms)`;
+      }, closeMs + SHUTTER_WAIT_MS)
+    );
+    flowTimerIds.push(
+      window.setTimeout(() => {
+        triggerPlay("tr_shutter_open", vOpen);
+        if (phaseLabel) phaseLabel.textContent = `4/4 \uC5F4\uB9BC (${vOpen} \xB7 ${openMs}ms)`;
+      }, closeMs + SHUTTER_WAIT_MS + readyMs)
+    );
+    flowTimerIds.push(
+      window.setTimeout(() => {
+        if (phaseLabel) phaseLabel.textContent = `\uC644\uB8CC (\uCD1D ${totalMs}ms \xB7 \uB2EB\uD798 ${vClose} / READY ${vReady} / \uC5F4\uB9BC ${vOpen})`;
+        if (btn) btn.classList.remove("is-busy");
+      }, totalMs + 30)
+    );
+    const tick = (now) => {
+      const elapsed = Math.min(totalMs, Math.max(0, now - t0));
+      if (fill) fill.style.width = `${(elapsed / totalMs * 100).toFixed(1)}%`;
+      if (elapsed < totalMs) {
+        flowRafId = requestAnimationFrame(tick);
+      } else {
+        flowRafId = null;
+      }
+    };
+    flowRafId = requestAnimationFrame(tick);
+  }
+  function updateBgmUi(note) {
+    const btn = document.getElementById("btn-bgm-toggle");
+    const noteEl = document.getElementById("bgm-note");
+    if (btn) {
+      btn.classList.toggle("is-on", bgmPlaying);
+      btn.textContent = bgmPlaying ? "BGM \uB044\uAE30 (0.08 \uC7AC\uC0DD \uC911)" : "BGM \uAC19\uC774 \uD2C0\uAE30 (0.08)";
+    }
+    if (noteEl && note !== void 0) {
+      noteEl.textContent = note;
+    }
+  }
+  function toggleBgm() {
+    if (bgmPlaying && bgmAudio) {
+      bgmAudio.pause();
+      bgmPlaying = false;
+      updateBgmUi("BGM \uC815\uC9C0\uB428");
+      return;
+    }
+    const src = bgmCustomUrl ?? BGM_DEFAULT_URL;
+    if (!bgmAudio || bgmAudio.dataset.src !== src) {
+      if (bgmAudio) bgmAudio.pause();
+      bgmAudio = new Audio(src);
+      bgmAudio.dataset.src = src;
+      bgmAudio.loop = true;
+      bgmAudio.volume = BGM_DEFAULT_GAIN;
+      bgmAudio.addEventListener("error", () => {
+        bgmPlaying = false;
+        updateBgmUi('\uAE30\uBCF8 \uACBD\uB85C MP3\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC5B4\uC694. \uC624\uB978\uCABD "MP3 \uC120\uD0DD"\uC73C\uB85C \uACE8\uB77C \uC8FC\uC138\uC694.');
+      });
+    }
+    bgmAudio.volume = BGM_DEFAULT_GAIN;
+    const p = bgmAudio.play();
+    bgmPlaying = true;
+    updateBgmUi(bgmCustomUrl ? "\uC120\uD0DD\uD55C MP3 \uC7AC\uC0DD \uC911 (\uBCFC\uB968 0.08)" : "home_log.mp3 \uC7AC\uC0DD \uC911 (\uBCFC\uB968 0.08)");
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        bgmPlaying = false;
+        updateBgmUi('BGM \uB85C\uB4DC \uC2E4\uD328 \u2014 \uC624\uB978\uCABD "MP3 \uC120\uD0DD"\uC73C\uB85C home_log.mp3\uB97C \uC120\uD0DD\uD574 \uC8FC\uC138\uC694.');
+      });
+    }
+  }
+  function buildAuditionPage() {
+    const root = document.getElementById("audition-root");
+    if (!root) return;
+    const volSlider = document.getElementById("master-vol");
+    const volVal = document.getElementById("master-vol-val");
+    if (volSlider) {
+      volSlider.value = String(DEFAULT_SFX_VOLUME);
+      volSlider.style.setProperty("--pct", `${DEFAULT_SFX_VOLUME}%`);
+      if (volVal) volVal.textContent = String(DEFAULT_SFX_VOLUME);
+      volSlider.addEventListener("input", () => {
+        const v = Number(volSlider.value);
+        synth.setMasterVolume(v);
+        volSlider.style.setProperty("--pct", `${v}%`);
+        if (volVal) volVal.textContent = String(v);
+      });
+    }
+    document.getElementById("btn-bgm-toggle")?.addEventListener("click", toggleBgm);
+    const bgmFileInput = document.getElementById("bgm-file-input");
+    document.getElementById("btn-bgm-file")?.addEventListener("click", () => bgmFileInput?.click());
+    bgmFileInput?.addEventListener("change", () => {
+      const file = bgmFileInput.files?.[0];
+      if (!file) return;
+      if (bgmCustomUrl) URL.revokeObjectURL(bgmCustomUrl);
+      bgmCustomUrl = URL.createObjectURL(file);
+      if (bgmAudio) {
+        bgmAudio.pause();
+        bgmAudio = null;
+      }
+      bgmPlaying = false;
+      toggleBgm();
+    });
+    const categories = ["ui", "event", "transition"];
+    for (const cat of categories) {
+      const meta = CATEGORY_TITLES[cat];
+      const section = el("section", "aud-section");
+      const head = el("div", "aud-section__head");
+      head.append(
+        el("span", "aud-arcade aud-badge", meta.badge),
+        el("h2", "aud-section__title", meta.title),
+        el("p", "aud-section__desc", meta.desc)
+      );
+      section.append(head);
+      const list = el("div", "aud-list");
+      for (const id of SFX_IDS) {
+        const def = SFX_PRESETS[id];
+        if (def.category !== cat) continue;
+        const row = el("article", "aud-step aud-card");
+        row.id = `row-${id}`;
+        row.dataset.sfxId = id;
+        const rowTop = el("div", "aud-card__top");
+        const info = el("div", "aud-card__info");
+        const titleLine = el("div", "aud-card__title-line");
+        titleLine.append(
+          el("code", "aud-arcade aud-id-chip", id),
+          el("strong", "aud-card__title", def.title)
+        );
+        info.append(titleLine, el("p", "aud-card__situation", def.situation));
+        const rightMeta = el("div", "aud-card__meta");
+        rightMeta.append(el("span", "aud-arcade aud-dur-pill", def.durationLabel));
+        if (id === "tap") {
+          const rapidBtn = el("button", "aud-step aud-action-btn", "\uC5F0\uD0C0 \uD14C\uC2A4\uD2B8 (0.12s \xD7 10)");
+          rapidBtn.id = "btn-rapid-tap";
+          rapidBtn.type = "button";
+          rapidBtn.addEventListener("click", runRapidTap);
+          rightMeta.append(rapidBtn);
+        }
+        rowTop.append(info, rightMeta);
+        row.append(rowTop);
+        const vGrid = el("div", "aud-variants");
+        for (const v of SFX_VARIANTS) {
+          const preset = def.variants[v];
+          const durMs = getVariantDurationMs(preset, "on");
+          const vCard = el("div", `aud-step aud-variant-card ${picks[id] === v ? "is-picked" : ""}`);
+          vCard.dataset.variant = v;
+          const vHead = el("div", "aud-variant-card__head");
+          vHead.append(
+            el("span", "aud-arcade aud-variant-tag", `\uD6C4\uBCF4 ${v}`),
+            el("span", "aud-variant-ms", `${durMs}ms`)
+          );
+          const vName = el("div", "aud-variant-name", preset.name);
+          const vSum = el("p", "aud-variant-sum", preset.summary);
+          const btnRow = el("div", "aud-variant-btns");
+          if (def.hasTogglePair) {
+            const onBtn = el("button", "aud-step aud-play-btn aud-play-btn--half", "\u25B6 \uCF1C\uC9D0 \u25B2");
+            onBtn.type = "button";
+            onBtn.dataset.variant = v;
+            onBtn.dataset.toggle = "on";
+            onBtn.addEventListener("click", () => {
+              setPick(id, v);
+              triggerPlay(id, v, "on");
+            });
+            const offBtn = el("button", "aud-step aud-play-btn aud-play-btn--half aud-play-btn--alt", "\u25B6 \uAEBC\uC9D0 \u25BC");
+            offBtn.type = "button";
+            offBtn.dataset.variant = v;
+            offBtn.dataset.toggle = "off";
+            offBtn.addEventListener("click", () => {
+              setPick(id, v);
+              triggerPlay(id, v, "off");
+            });
+            btnRow.append(onBtn, offBtn);
+          } else {
+            const playBtn = el("button", "aud-step aud-play-btn", `\u25B6 ${v} \uB4E3\uAE30`);
+            playBtn.type = "button";
+            playBtn.dataset.variant = v;
+            playBtn.addEventListener("click", () => {
+              setPick(id, v);
+              triggerPlay(id, v);
+            });
+            btnRow.append(playBtn);
+          }
+          vCard.append(vHead, vName, vSum, btnRow);
+          vGrid.append(vCard);
+        }
+        row.append(vGrid);
+        if (def.bounds.barMs) {
+          const barWrap = el("div", "aud-tr-bar");
+          const barMeta = el("div", "aud-tr-bar__meta");
+          const barTime = el("span", "aud-arcade aud-tr-bar__time", `0 / ${def.bounds.barMs}ms`);
+          barTime.id = `bar-time-${id}`;
+          barMeta.append(el("span", "aud-tr-bar__label", "\uC804\uD658 \uAE38\uC774 \uB3D9\uAE30\uD654 \uB9C9\uB300"), barTime);
+          const track = el("div", "aud-tr-bar__track");
+          const fill = el("div", "aud-tr-bar__fill");
+          fill.id = `bar-fill-${id}`;
+          track.append(fill);
+          barWrap.append(barMeta, track);
+          row.append(barWrap);
+        }
+        list.append(row);
+      }
+      section.append(list);
+      if (cat === "transition") {
+        const flowCard = el("div", "aud-step aud-flow-card");
+        flowCard.id = "shutter-flow-card";
+        const flowHead = el("div", "aud-flow-card__head");
+        flowHead.append(
+          el("span", "aud-arcade aud-badge aud-badge--pink", "SHUTTER SEQUENCE"),
+          el("strong", "aud-card__title", "\u2461 \uC154\uD130 \uC804\uCCB4 \uD750\uB984 (\uB2EB\uD798 420ms \u2192 \uB300\uAE30 900ms \u2192 READY 220ms \u2192 \uC5F4\uB9BC 520ms)")
+        );
+        const selRow = el("div", "aud-flow-sels");
+        const flowStages = [
+          { id: "tr_shutter_close", label: "\uB2EB\uD798" },
+          { id: "tr_ready", label: "READY" },
+          { id: "tr_shutter_open", label: "\uC5F4\uB9BC" }
+        ];
+        for (const st of flowStages) {
+          const grp = el("label", "aud-flow-sel");
+          grp.append(el("span", "", st.label));
+          const select = el("select", "aud-step aud-select");
+          select.id = `flow-sel-${st.id}`;
+          for (const v of SFX_VARIANTS) {
+            const opt = el("option", "", `\uD6C4\uBCF4 ${v}`);
+            opt.value = v;
+            if (picks[st.id] === v) opt.selected = true;
+            select.append(opt);
+          }
+          select.addEventListener("change", () => {
+            setPick(st.id, select.value);
+          });
+          grp.append(select);
+          selRow.append(grp);
+        }
+        const flowBtn = el("button", "aud-step aud-flow-btn", "\u25B6 \u2461 \uC154\uD130 \uC804\uCCB4 \uD750\uB984 \uC7AC\uC0DD");
+        flowBtn.id = "btn-shutter-flow";
+        flowBtn.type = "button";
+        flowBtn.addEventListener("click", runShutterFlow);
+        const flowBarWrap = el("div", "aud-tr-bar");
+        const flowMeta = el("div", "aud-tr-bar__meta");
+        const flowPhase = el("span", "aud-tr-bar__label", "\uB300\uAE30 \uC911 (\uCD1D 2060ms)");
+        flowPhase.id = "flow-phase-label";
+        flowMeta.append(flowPhase, el("span", "aud-arcade aud-tr-bar__time", "420 + 900 + 220 + 520ms"));
+        const flowTrack = el("div", "aud-tr-bar__track aud-tr-bar__track--pink");
+        const flowFill = el("div", "aud-tr-bar__fill aud-tr-bar__fill--pink");
+        flowFill.id = "flow-bar-fill";
+        flowTrack.append(flowFill);
+        flowBarWrap.append(flowMeta, flowTrack);
+        flowCard.append(flowHead, selRow, flowBtn, flowBarWrap);
+        section.append(flowCard);
+      }
+      root.append(section);
+    }
+    const summarySection = el("section", "aud-section");
+    summarySection.id = "summary-section";
+    const sumCard = el("div", "aud-step aud-summary-card");
+    const sumHead = el("div", "aud-section__head");
+    sumHead.append(
+      el("span", "aud-arcade aud-badge aud-badge--yellow", "SELECTION SUMMARY"),
+      el("h2", "aud-section__title", "\uACE0\uB978 \uD6C4\uBCF4 \uC694\uC57D"),
+      el("p", "aud-section__desc", "\uAC01 \uC18C\uB9AC\uC758 A\xB7B\xB7C\uB97C \uACE0\uB978 \uB4A4 \uD55C \uC904 \uC694\uC57D\uC744 \uBCF5\uC0AC\uD574 \uC804\uB2EC\uD574 \uC8FC\uC138\uC694.")
+    );
+    sumCard.append(sumHead);
+    const radioGrid = el("div", "aud-radio-grid");
+    for (const id of SFX_IDS) {
+      const def = SFX_PRESETS[id];
+      const item = el("div", "aud-radio-row");
+      const lbl = el("div", "aud-radio-row__label");
+      lbl.append(el("code", "aud-id-mini", id), el("span", "", def.title));
+      const opts = el("div", "aud-radio-opts");
+      for (const v of SFX_VARIANTS) {
+        const optLabel = el("label", "aud-radio-opt");
+        const input = el("input");
+        input.type = "radio";
+        input.name = `pick-${id}`;
+        input.value = v;
+        input.checked = picks[id] === v;
+        input.addEventListener("change", () => setPick(id, v));
+        optLabel.append(input, el("span", "aud-arcade", v));
+        opts.append(optLabel);
+      }
+      item.append(lbl, opts);
+      radioGrid.append(item);
+    }
+    sumCard.append(radioGrid);
+    const outWrap = el("div", "aud-summary-out");
+    const textarea = el("textarea", "aud-step aud-summary-text");
+    textarea.id = "summary-text";
+    textarea.readOnly = true;
+    textarea.rows = 2;
+    const copyBtn = el("button", "aud-step aud-copy-btn", "\uC694\uC57D \uBCF5\uC0AC");
+    copyBtn.id = "btn-copy-summary";
+    copyBtn.type = "button";
+    copyBtn.addEventListener("click", () => {
+      const text = textarea.value;
+      const markCopied = () => {
+        copyBtn.textContent = "\uBCF5\uC0AC \uC644\uB8CC!";
+        copyBtn.classList.add("is-copied");
+        window.setTimeout(() => {
+          copyBtn.textContent = "\uC694\uC57D \uBCF5\uC0AC";
+          copyBtn.classList.remove("is-copied");
+        }, 1500);
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+          textarea.select();
+          document.execCommand("copy");
+          markCopied();
+        });
+      } else {
+        textarea.select();
+        document.execCommand("copy");
+        markCopied();
+      }
+    });
+    outWrap.append(textarea, copyBtn);
+    sumCard.append(outWrap);
+    summarySection.append(sumCard);
+    root.append(summarySection);
+    updateSummary();
+    window.__sfxAudition = {
+      ids: SFX_IDS,
+      variants: SFX_VARIANTS,
+      play: triggerPlay,
+      getPicks: () => ({ ...picks }),
+      getMasterVolume: () => synth.getMasterVolume()
+    };
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", buildAuditionPage);
+  } else {
+    buildAuditionPage();
+  }
+})();
+
+  </script>
+</body>
+</html>
