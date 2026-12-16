@@ -2826,6 +2826,34 @@
   background: #7c86ad;
 }
 
+.rt-upgrade-node--wip {
+  opacity: 0.72;
+}
+
+.rt-upgrade-node--wip.rt-upgrade-node--locked {
+  opacity: 0.42;
+}
+
+.rt-upgrade-node--wip.rt-upgrade-node--sel {
+  opacity: 1;
+}
+
+.rt-upgrade-node--wip .rt-upgrade-node__icon {
+  width: 22px;
+  height: 22px;
+}
+
+.rt-upgrade-node__wip {
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 5px;
+  background: rgba(20, 28, 62, 0.96);
+  color: #aeb8dc;
+  border: 1px solid rgba(138, 107, 255, 0.55);
+  white-space: nowrap;
+}
+
 .rt-upgrade__detail-wrap {
   position: relative;
   z-index: 1;
@@ -2924,5 +2952,13 @@
 
 .rt-upgrade__action--dis {
   opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.rt-upgrade__action--wip {
+  background: rgba(24, 30, 62, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(138, 107, 255, 0.5);
+  color: #aeb8dc;
+  opacity: 0.82;
   cursor: not-allowed;
 }

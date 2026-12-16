@@ -7,7 +7,10 @@ const options = {
   companions: ['log'],
   avatar: {},
   seenEventIds: [],
-  data: { stage: { rewards: { currency: 30, ap: 1, affection: { log: 5 }, itemIds: [] }, joinedCompanions: ['log'] } },
+  data: {
+    skills: { tree: { log: { log_atk_0: 2 } } },
+    stage: { rewards: { currency: 30, ap: 1, affection: { log: 5 }, itemIds: [] }, joinedCompanions: ['log'] },
+  },
   assetBaseUrl: '/assets/game/',
 } as unknown as GameStartOptions;
 
@@ -36,6 +39,11 @@ describe('1-1 본편 연결', () => {
     game.on('ready', ready);
     fromGame({ kind: 'ready' });
     expect(ready).toHaveBeenCalledWith({ stageId: 'stage_1_1' });
+    expect(sent).toContainEqual({
+      source: 'retronia-host',
+      kind: 'upgrades',
+      tree: { log: { log_atk_0: 2 } },
+    });
     game.start();
     expect(sent.at(-1)).toMatchObject({ source: 'retronia-host', kind: 'start' });
     game.destroy();

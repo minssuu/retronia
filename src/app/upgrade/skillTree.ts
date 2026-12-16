@@ -50,6 +50,14 @@ export interface CompanionSkillTreeDef {
 
 export type SkillTreeAllocations = Record<CompanionId, number[][]>;
 
+/** SaveData.skills.tree 저장 포맷: tree[companionId][nodeId] = rank */
+export type SavedSkillTree = Record<string, Record<string, number>>;
+
+/** 강화·핵심 칸은 전투 효과 연결 전까지 '준비 중'으로 잠금한다. */
+export function isSkillNodeWip(node: Pick<SkillNodeDef, 'kind'>): boolean {
+  return node.kind !== '패시브';
+}
+
 /** 8×8 픽셀 아이콘 비트맵 (레트로니아/_mockup/skilltree/skilltree_mockup.html 원본) */
 export const SKILL_TREE_ICONS: Record<SkillIconId, readonly string[]> = {
   sword: ['......##', '.....##.', '....##..', '#..##...', '.###....', '..##....', '.#.#....', '#.......'],
@@ -461,7 +469,7 @@ export function canAddSkillPoint(
 ): boolean {
   const tree = SKILL_TREES[companion];
   const node = tree.branches?.[branchIndex]?.[tierIndex];
-  if (!node) return false;
+  if (!node || isSkillNodeWip(node)) return false;
   const current = alloc[companion]?.[branchIndex]?.[tierIndex] ?? 0;
   const gate = SKILL_TREE_GATES[tierIndex] ?? 0;
   return (
@@ -503,4 +511,177 @@ export function isCompanionTreeUnlocked(
     return companion === 'log';
   }
   return joinedCompanions.includes(companion);
+}
+
+/** 화면 배열 상태 -> SaveData.skills.tree 직렬화 (양수 랭크·패시브만 기록) */
+export function serializeSkillTree(alloc: SkillTreeAllocations): SavedSkillTree {
+  const result: SavedSkillTree = {};
+  for (const companionId of COMPANION_TREE_ORDER) {
+    const branches = SKILL_TREES[companionId].branches;
+    if (!branches) continue;
+    const compMap: Record<string, number> = {};
+    for (let bIdx = 0; bIdx < branches.length; bIdx++) {
+      const nodes = branches[bIdx]!;
+      for (let tIdx = 0; tIdx < nodes.length; tIdx++) {
+        const node = nodes[tIdx]!;
+        if (isSkillNodeWip(node)) continue;
+        const rawRank = alloc[companionId]?.[bIdx]?.[tIdx] ?? 0;
+        const rank = Math.max(0, Math.min(node.maxRank, Math.floor(rawRank)));
+        if (rank > 0) {
+          compMap[node.id] = rank;
+        }
+      }
+    }
+    if (Object.keys(compMap).length > 0) {
+      result[companionId] = compMap;
+    }
+  }
+  return result;
+}
+
+export interface DeserializeSkillTreeResult {
+  allocations: SkillTreeAllocations;
+  /** 데이터 꼬임(준비 중 칸 포함, 문턱 위반, 총 AP 초과)으로 자동 보정되었는지 여부 */
+  trimmed: boolean;
+}
+
+/**
+ * SaveData.skills.tree -> 화면 배열 상태 역직렬화.
+ * - 준비 중(강화·핵심) 칸 및 알 수 없는 ID는 무시.
+ * - 문턱 조건이 깨진 상위 칸을 정리.
+ * - 쓴 AP가 totalAp보다 크면(남은 AP 음수) 뒤쪽 티어(4 -> 0)·뒤쪽 동료·뒤쪽 가지부터 깎아 맞춘다.
+ */
+export function deserializeSkillTree(
+  rawTree: SavedSkillTree | undefined | null,
+  totalAp: number,
+): DeserializeSkillTreeResult {
+  const alloc = createEmptyAllocations();
+  const safeTotalAp = Math.max(0, Math.floor(Number.isFinite(totalAp) ? totalAp : 0));
+  let trimmed = false;
+
+  if (rawTree && typeof rawTree === 'object') {
+    for (const companionId of COMPANION_TREE_ORDER) {
+      const branches = SKILL_TREES[companionId].branches;
+      const rawComp = rawTree[companionId];
+      if (!branches || !rawComp || typeof rawComp !== 'object') continue;
+      for (let bIdx = 0; bIdx < branches.length; bIdx++) {
+        const nodes = branches[bIdx]!;
+        for (let tIdx = 0; tIdx < nodes.length; tIdx++) {
+          const node = nodes[tIdx]!;
+          const rawVal = rawComp[node.id];
+          if (typeof rawVal !== 'number' || !Number.isFinite(rawVal) || rawVal <= 0) continue;
+          if (isSkillNodeWip(node)) {
+            trimmed = true;
+            continue;
+          }
+          const clamped = Math.max(0, Math.min(node.maxRank, Math.floor(rawVal)));
+          if (clamped !== rawVal) {
+            trimmed = true;
+          }
+          alloc[companionId][bIdx]![tIdx] = clamped;
+        }
+      }
+    }
+  }
+
+  // 1) 문턱 위반 보정: 위 티어부터 확인해 하위 점수가 모자라면 상위 칸을 비운다
+  for (const companionId of COMPANION_TREE_ORDER) {
+    const branches = SKILL_TREES[companionId].branches;
+    if (!branches) continue;
+    for (let bIdx = 0; bIdx < branches.length; bIdx++) {
+      const branch = alloc[companionId][bIdx]!;
+      for (let tIdx = SKILL_TREE_GATES.length - 1; tIdx >= 1; tIdx--) {
+        if ((branch[tIdx] ?? 0) <= 0) continue;
+        let below = 0;
+        for (let j = 0; j < tIdx; j++) {
+          below += branch[j] ?? 0;
+        }
+        if (below < SKILL_TREE_GATES[tIdx]!) {
+          branch[tIdx] = 0;
+          trimmed = true;
+        }
+      }
+    }
+  }
+
+  // 2) 남은 AP가 음수(spent > totalAp)면 뒤쪽 칸(높은 티어 -> 뒤쪽 동료 -> 뒤쪽 가지)부터 1씩 깎는다
+  let excess = getTotalSpentAp(alloc) - safeTotalAp;
+  if (excess > 0) {
+    trimmed = true;
+    for (let tIdx = SKILL_TREE_GATES.length - 1; tIdx >= 0 && excess > 0; tIdx--) {
+      for (let cIdx = COMPANION_TREE_ORDER.length - 1; cIdx >= 0 && excess > 0; cIdx--) {
+        const companionId = COMPANION_TREE_ORDER[cIdx]!;
+        const branches = SKILL_TREES[companionId].branches;
+        if (!branches) continue;
+        for (let bIdx = branches.length - 1; bIdx >= 0 && excess > 0; bIdx--) {
+          const branch = alloc[companionId][bIdx]!;
+          while ((branch[tIdx] ?? 0) > 0 && excess > 0 && canRemoveSkillPoint(alloc, companionId, bIdx, tIdx)) {
+            branch[tIdx] = (branch[tIdx] ?? 0) - 1;
+            excess -= 1;
+          }
+        }
+      }
+    }
+    // 만일 문턱 제약으로 아직 남았다면 뒤쪽 티어부터 강제 정리
+    for (let tIdx = SKILL_TREE_GATES.length - 1; tIdx >= 0 && excess > 0; tIdx--) {
+      for (let cIdx = COMPANION_TREE_ORDER.length - 1; cIdx >= 0 && excess > 0; cIdx--) {
+        const companionId = COMPANION_TREE_ORDER[cIdx]!;
+        const branches = SKILL_TREES[companionId].branches;
+        if (!branches) continue;
+        for (let bIdx = branches.length - 1; bIdx >= 0 && excess > 0; bIdx--) {
+          const branch = alloc[companionId][bIdx]!;
+          while ((branch[tIdx] ?? 0) > 0 && excess > 0) {
+            branch[tIdx] = (branch[tIdx] ?? 0) - 1;
+            excess -= 1;
+          }
+        }
+      }
+    }
+  }
+
+  return { allocations: alloc, trimmed };
+}
+
+/** 전투 진입 시 현재 파티 동료의 스킬트리 값만 추려서 전달한다. */
+export function filterPartySkillTree(
+  rawTree: SavedSkillTree | undefined | null,
+  companions: readonly CompanionId[],
+): SavedSkillTree {
+  if (!rawTree || typeof rawTree !== 'object') return {};
+  const result: SavedSkillTree = {};
+  for (const id of companions) {
+    const compMap = rawTree[id];
+    if (!compMap || typeof compMap !== 'object') continue;
+    const clean: Record<string, number> = {};
+    for (const [nodeId, rank] of Object.entries(compMap)) {
+      if (typeof rank === 'number' && Number.isFinite(rank) && rank > 0) {
+        clean[nodeId] = Math.floor(rank);
+      }
+    }
+    if (Object.keys(clean).length > 0) {
+      result[id] = clean;
+    }
+  }
+  return result;
+}
+
+/** GameStartOptions.data.skills에서 안전하게 tree를 꺼낸다. */
+export function extractUpgradeTreeFromBundle(skillsData: unknown): SavedSkillTree {
+  if (!skillsData || typeof skillsData !== 'object') return {};
+  const maybeTree = (skillsData as { tree?: unknown }).tree;
+  if (!maybeTree || typeof maybeTree !== 'object') return {};
+  const result: SavedSkillTree = {};
+  for (const [compId, rawMap] of Object.entries(maybeTree as Record<string, unknown>)) {
+    if (!rawMap || typeof rawMap !== 'object') continue;
+    const clean: Record<string, number> = {};
+    for (const [nodeId, rank] of Object.entries(rawMap as Record<string, unknown>)) {
+      if (typeof rank === 'number' && Number.isFinite(rank) && rank > 0) {
+        clean[nodeId] = Math.floor(rank);
+      }
+    }
+    if (Object.keys(clean).length > 0) {
+      result[compId] = clean;
+    }
+  }
+  return result;
 }

@@ -744,6 +744,30 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
 
+    // 게스트로 강화 화면에서 패시브 찍기 -> 메모리 유지 + 서버·저장 호출 0회
+    await user.click(screen.getByRole('button', { name: '강화' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/01');
+    await user.click(screen.getByTestId('upgrade-plus-btn'));
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('00/01');
+    // 홈으로 이동(언마운트 플러시) 후 다시 강화로 돌아오면 메모리 세이브에 유지됨
+    await user.click(screen.getByRole('button', { name: '홈' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: '강화' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('00/01');
+    expect(screen.getByTestId('upgrade-detail-rank')).toHaveTextContent('1/5');
+    await user.click(screen.getByRole('button', { name: '홈' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
+    });
+
     // 설정창: "게스트 플레이 중 · 저장 안 됨" + "게스트 종료" 확인
     await user.click(screen.getByRole('button', { name: '설정 열기' }));
     expect(screen.getByTestId('settings-guest-banner')).toHaveTextContent(
@@ -774,5 +798,95 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('프롤로그 화면')).toBeInTheDocument();
     });
     expect(window.location.hash).toBe('#/prologue');
+  });
+
+  it('persists passive skill tree points across reload and passes party tree to BattleScreen', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    const signed = await auth.signUp('tree@retronia.local', 'pass1234');
+    if (!signed.ok) throw new Error('signup failed');
+    await saves.mutateAndSave(signed.data.user.id, (cur) => ({
+      ...cur,
+      profile: { realName: '테스터', prologueSeen: true },
+      story: {
+        ...cur.story,
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3'],
+      },
+      party: {
+        joined: ['log'],
+        featuredCompanion: 'log',
+      },
+    }));
+
+    let capturedSkillsData: unknown = null;
+    const mockGame: CreateGame = (host, options) => {
+      capturedSkillsData = options.data.skills;
+      const canvas = document.createElement('canvas');
+      host.appendChild(canvas);
+      const listeners = new Map<GameEventName, Set<(e: unknown) => void>>();
+      return {
+        start: () => {},
+        pause: () => {},
+        resume: () => {},
+        resize: () => {},
+        input: () => {},
+        dialogueDone: () => {},
+        destroy: () => canvas.remove(),
+        on(name, handler) {
+          const set = listeners.get(name) ?? new Set();
+          set.add(handler as (e: unknown) => void);
+          listeners.set(name, set);
+          return () => set.delete(handler as (e: unknown) => void);
+        },
+      };
+    };
+
+    window.location.hash = '#/upgrade';
+    const first = render(
+      <App service={auth} saves={saves} isDev={false} createGameFn={mockGame} disableTransitions />,
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
+      expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('03/03');
+    });
+
+    // 패시브 2회 찍기 -> 언마운트(새로고침 시뮬레이션) 시 즉시 저장 플러시
+    await user.click(screen.getByTestId('upgrade-plus-btn'));
+    await user.click(screen.getByTestId('upgrade-plus-btn'));
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/03');
+    first.unmount();
+    await waitFor(() => {
+      expect(saves.getCached()?.skills.tree).toEqual({ log: { log_atk_0: 2 } });
+    });
+
+    // 새 SaveManager 인스턴스로 새로고침 후 복원 확인
+    const freshSaves = new SaveManager(backend);
+    window.location.hash = '#/upgrade';
+    render(
+      <App
+        service={auth}
+        saves={freshSaves}
+        isDev={false}
+        createGameFn={mockGame}
+        disableTransitions
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
+      expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/03');
+      expect(screen.getByTestId('upgrade-detail-rank')).toHaveTextContent('2/5');
+    });
+
+    // 전투 진입 시 options.data.skills.tree에 현재 파티 동료(log) 트리 값이 담겨 전달됨
+    await user.click(screen.getByRole('button', { name: '필드' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    window.location.hash = '#/battle?stage=stage_1_1';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+    });
+    expect(capturedSkillsData).toEqual({ tree: { log: { log_atk_0: 2 } } });
   });
 });

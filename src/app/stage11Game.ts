@@ -1,4 +1,5 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
+import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
   CreateGame,
   GameEventMap,
@@ -77,6 +78,7 @@ export const createStage11Game: CreateGame = (container, options) => {
   const stage = options.data.stage as
     | { rewards?: GameEventMap['result']['rewards']; joinedCompanions?: GameEventMap['result']['joinedCompanions'] }
     | undefined;
+  const upgradeTree = extractUpgradeTreeFromBundle(options.data.skills);
 
   const ms = (s: number) => Math.max(0, Math.round(s * 1000));
 
@@ -156,6 +158,7 @@ export const createStage11Game: CreateGame = (container, options) => {
     if (d.kind === 'ready' && state === 'loading') {
       state = 'ready';
       syncSfxVolume();
+      post({ kind: 'upgrades', tree: upgradeTree });
       emit('ready', { stageId: options.stageId });
     } else if (d.kind === 'state' && state !== 'finished') {
       syncSfxVolume();

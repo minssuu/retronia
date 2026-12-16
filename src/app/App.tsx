@@ -33,6 +33,7 @@ import {
   type StageRewardBase,
 } from '@/services';
 import { ToastProvider } from '@/ui/components';
+import { calculateTotalAp, type SavedSkillTree } from '@/app/upgrade/skillTree';
 import {
   BGM_CROSSFADE_MS,
   BgmPlayer,
@@ -679,6 +680,35 @@ export function App({
     [session, saves],
   );
 
+  const handleSaveSkillTree = useCallback(
+    async (tree: SavedSkillTree) => {
+      if (isGuest) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return {
+            ...base,
+            skills: {
+              ...base.skills,
+              ap: calculateTotalAp(base.story.clearedStages),
+              tree,
+            },
+          };
+        });
+        return;
+      }
+      if (!session) return;
+      await saves.mutateAndSave(session.user.id, (cur) => ({
+        ...cur,
+        skills: {
+          ...cur.skills,
+          ap: calculateTotalAp(cur.story.clearedStages),
+          tree,
+        },
+      }));
+    },
+    [isGuest, session, saves],
+  );
+
   const handleStageResult = useCallback(
     (result: StageResult, stageBaseRewards: StageRewardBase): ApplyStageResultOutcome | void => {
       if (isGuest) {
@@ -903,6 +933,7 @@ export function App({
           session={session}
           isGuest={isGuest}
           saveData={saveData}
+          onSaveSkillTree={handleSaveSkillTree}
           onNavigate={navigate}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}

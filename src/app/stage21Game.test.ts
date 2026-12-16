@@ -8,6 +8,7 @@ const options = {
   avatar: {},
   seenEventIds: [],
   data: {
+    skills: { tree: { log: { log_atk_0: 3 }, crack: { crack_atk_0: 2 } } },
     stage: {
       rewards: { currency: 30, ap: 1, affection: { crack: 5 }, itemIds: [] },
       joinedCompanions: ['crack'],
@@ -62,6 +63,11 @@ describe('2-1 본편 연결', () => {
 
     fromGame({ kind: 'ready' });
     expect(ready).toHaveBeenCalledWith({ stageId: 'stage_2_1' });
+    expect(sent).toContainEqual({
+      source: 'retronia-host',
+      kind: 'upgrades',
+      tree: { log: { log_atk_0: 3 }, crack: { crack_atk_0: 2 } },
+    });
 
     game.start();
     expect(sent.at(-1)).toMatchObject({ source: 'retronia-host', kind: 'start' });
