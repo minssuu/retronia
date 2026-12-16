@@ -209,12 +209,19 @@ export function FieldMapScreen({
   // 구역 전환 연출: 스캔선이 지도를 덮고(out) → 새 지도 로딩 대기(hold, 구역 이름 표시) → 스캔선이 걷히며 새 지도(in)
   const [zoneFx, setZoneFx] = useState<ZoneFx | null>(null);
   const zoneFxBusyRef = useRef(false);
+  const zoneFxRunIdRef = useRef(0);
   const zoneFxTimersRef = useRef<number[]>([]);
+  const clearZoneFxTimers = useCallback(() => {
+    zoneFxTimersRef.current.forEach((id) => window.clearTimeout(id));
+    zoneFxTimersRef.current = [];
+  }, []);
   useEffect(
     () => () => {
-      zoneFxTimersRef.current.forEach((id) => window.clearTimeout(id));
+      zoneFxRunIdRef.current += 1;
+      clearZoneFxTimers();
+      zoneFxBusyRef.current = false;
     },
-    [],
+    [clearZoneFxTimers],
   );
 
   const handleSelectZone = (zoneId: string) => {
@@ -229,14 +236,25 @@ export function FieldMapScreen({
       return;
     }
 
+    const runId = ++zoneFxRunIdRef.current;
+    clearZoneFxTimers();
     zoneFxBusyRef.current = true;
     const later = (fn: () => void, ms: number) => {
-      zoneFxTimersRef.current.push(window.setTimeout(fn, ms));
+      const id = window.setTimeout(() => {
+        if (zoneFxRunIdRef.current !== runId) return;
+        fn();
+      }, ms);
+      zoneFxTimersRef.current.push(id);
     };
     // 새 지도 그림 미리 받기 (최대 4초 대기)
     const preload = new Promise<void>((resolve) => {
       const img = new Image();
-      const done = () => resolve();
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
       img.onload = done;
       img.onerror = done;
       img.src = getStageMapImageUrl(target.image);
@@ -244,7 +262,7 @@ export function FieldMapScreen({
     });
 
     const fx: ZoneFx = {
-      key: Date.now(),
+      key: runId,
       dir: targetIndex > activeZoneIndex ? 1 : -1,
       title: target.title,
       phase: 'out',
@@ -257,11 +275,13 @@ export function FieldMapScreen({
       // 구역 이름을 최소 시간 보여준 뒤, 새 지도 로딩까지 끝나면 걷힘
       const minHold = new Promise<void>((resolve) => later(resolve, ZONE_FX_MIN_HOLD_MS));
       void Promise.all([preload, minHold]).then(() => {
+        if (zoneFxRunIdRef.current !== runId) return;
         playUiSfx('tr_scan');
         setZoneFx({ ...fx, phase: 'in' });
         later(() => {
           setZoneFx(null);
           zoneFxBusyRef.current = false;
+          clearZoneFxTimers();
         }, ZONE_FX_IN_MS);
       });
     }, ZONE_FX_OUT_MS);
@@ -360,22 +380,6 @@ export function FieldMapScreen({
       </header>
 
       {/* 세로 스크롤 월드맵 */}
-      {zoneFx && (
-        <div
-          key={zoneFx.key}
-          className={`rt-zone-fx rt-zone-fx--${zoneFx.phase} rt-zone-fx--${zoneFx.dir > 0 ? 'next' : 'prev'}`}
-          aria-hidden="true"
-          data-testid="field-zone-fx"
-        >
-          <div className="rt-zone-fx__veil" />
-          <div className="rt-zone-fx__beam" />
-          <div className="rt-zone-fx__label">
-            <span className="rt-arcade">ZONE LINK</span>
-            <strong>{zoneFx.title}</strong>
-          </div>
-        </div>
-      )}
-
       {zoneFx && (
         <div
           key={zoneFx.key}

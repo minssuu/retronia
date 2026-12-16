@@ -2357,6 +2357,9 @@
   overflow: hidden;
   pointer-events: auto;
 }
+.rt-zone-fx--in {
+  pointer-events: none;
+}
 .rt-zone-fx__veil {
   position: absolute;
   inset: 0;
@@ -2419,8 +2422,16 @@
 @keyframes rt-zone-fx-cover-from-left { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes rt-zone-fx-reveal-to-left { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
 @keyframes rt-zone-fx-reveal-to-right { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
-@keyframes rt-zone-fx-beam-rtl { from { left: 100%; } to { left: 0%; } }
-@keyframes rt-zone-fx-beam-ltr { from { left: 0%; } to { left: 100%; } }
+@keyframes rt-zone-fx-beam-rtl {
+  0% { left: 100%; opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: 0%; opacity: 0; }
+}
+@keyframes rt-zone-fx-beam-ltr {
+  0% { left: 0%; opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
 @keyframes rt-zone-fx-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes rt-zone-fx-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes rt-zone-fx-blink { 50% { opacity: 0.35; } }
