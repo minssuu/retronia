@@ -1,3 +1,4 @@
+import { createSfxVolumeSync } from '@/app/stageSfxVolume';
 import type {
   CreateGame,
   GameEventMap,
@@ -69,6 +70,9 @@ export const createStage11Game: CreateGame = (container, options) => {
       /* 정리 중이면 무시 */
     }
   };
+
+  // 사이트 효과음 볼륨·음소거를 전투 안 스킬 시전음에 맞춘다
+  const syncSfxVolume = createSfxVolumeSync(post);
 
   const stage = options.data.stage as
     | { rewards?: GameEventMap['result']['rewards']; joinedCompanions?: GameEventMap['result']['joinedCompanions'] }
@@ -151,8 +155,10 @@ export const createStage11Game: CreateGame = (container, options) => {
     if (!d || d.source !== 'retronia-stage11') return;
     if (d.kind === 'ready' && state === 'loading') {
       state = 'ready';
+      syncSfxVolume();
       emit('ready', { stageId: options.stageId });
     } else if (d.kind === 'state' && state !== 'finished') {
+      syncSfxVolume();
       hud(d as StateMessage);
     } else if (d.kind === 'end') {
       finish(d as EndMessage);

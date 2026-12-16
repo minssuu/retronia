@@ -60,6 +60,58 @@ const path=[[0,346],[128,347],[184,351],[236,356],[310,362],[376,367],[440,364],
 const route=xs=>xs.map(x=>Math.round(x*zoom))
 let critRate=BAL.crit.rate;const hearts=()=>Math.ceil(p.hp/BAL.lucidHp*6),gain=n=>p.sp=Math.min(100,p.sp+n)
 let stopTime=0,shake=0,audio,queue=[];let p,l,bugs,enemies,t,cam,paused=false,review=false,ended=false,rt=0,dir=1,rate=1,fx=[]
+// BEGIN SKILL SFX
+const SKILL_SFX_GAIN=.38
+// Positive seconds delay playback. Negative values skip the corresponding intro.
+const skillShift={log_A:-.13,log_S:-.14,log_F:-.46,crack_A:.06,crack_S:.06,crack_F:.06,joint_D:-.06}
+const skillBank={"log_A":"assets/80639e2dae.mp3","log_S":"assets/dffd188e32.mp3","log_F":"assets/7a46cb2dcc.mp3"}
+const skillBuffers=new Map()
+let sfxMaster,sfxVolume=1
+const initialVolume=window.__retroSfxVolume??1
+Object.defineProperty(window,'__retroSfxVolume',{
+ configurable:true,
+ get(){return sfxVolume},
+ set(value){
+  const n=Number(value)
+  sfxVolume=Number.isFinite(n)?Math.max(0,Math.min(1,n)):1
+  if(sfxMaster)sfxMaster.gain.value=sfxVolume
+ }
+})
+window.__retroSfxVolume=initialVolume
+async function decodeSkill(url){
+ try{
+  const bytes=url.startsWith('data:')?
+   Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:
+   await (await fetch(url)).arrayBuffer()
+  return await audio.decodeAudioData(bytes)
+ }catch{return null}
+}
+try{
+ if(typeof AudioContext!=='undefined'){
+  audio??=new AudioContext()
+  sfxMaster=audio.createGain()
+  sfxMaster.gain.value=sfxVolume
+  const output=audio.destination
+  sfxMaster.connect(output)
+  for(const [id,url] of Object.entries(skillBank))skillBuffers.set(id,decodeSkill(url))
+ }
+}catch{audio=undefined}
+async function playSkill(id){
+ if(!audio||!sfxVolume)return
+ const when=audio.currentTime+skillShift[id]
+ try{
+  const clip=await skillBuffers.get(id)
+  if(!clip||!sfxVolume)return
+  const offset=Math.max(0,audio.currentTime-when)
+  if(offset>=clip.duration)return
+  const source=audio.createBufferSource(),level=audio.createGain()
+  source.buffer=clip
+  level.gain.value=SKILL_SFX_GAIN
+  source.connect(level).connect(sfxMaster)
+  source.start(Math.max(when,audio.currentTime),offset)
+ }catch{}
+}
+// END SKILL SFX
 function start(){
  resetV3()
  hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:BAL.lucidHp,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
@@ -86,7 +138,7 @@ function press(k){
  keys.add(k)
  if(p.fix&&!Object.hasOwn(logSkills,k)){keys.delete(k);return}
  if(typeof AudioContext!=='undefined'){
- audio??=new AudioContext();if(audio.state==='suspended')audio.resume()
+ if(audio?.state==='suspended')audio.resume().catch(()=>{})
  }
  if(k.startsWith('Control')||k==='KeyZ'){
  const b=canPurify()
@@ -103,7 +155,7 @@ function whoosh(freq,end,len,vol){
  let now=audio.currentTime,o=audio.createOscillator(),v=audio.createGain()
  o.type='triangle';o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(end,now+len)
  v.gain.setValueAtTime(vol,now);v.gain.exponentialRampToValueAtTime(.0001,now+len)
- o.connect(v).connect(audio.destination);o.start();o.stop(now+len)
+ o.connect(v).connect(sfxMaster);o.start();o.stop(now+len)
 }
 
 const hits=[],waves=[],round=Math.round,W=1280;let camY=0
@@ -207,8 +259,8 @@ function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false,height=j<2&&p.h>0
  Object.assign(l,{j,d,air,height,target,struck:false,a:Number.EPSILON,from:l.x,to:clamp(to,left-54,right+45),
  high:air?clamp(p.h+103,122,218):0,m:air?.315:[.05,.21,.127,.45,0,.9][j],back:air?.43:[.286,.36,.249,.6,0,1.5][j],trail:[]})
  if(j===5)beginCut();
- if(j===5)whoosh(72,575,.88,.085)
- whoosh(air?95:930,air?530:84,air?.205:.115,.11)
+ if(j===0||j===1||j===5)playSkill(j===0?'log_A':j===1?'log_S':'log_F')
+ else whoosh(air?95:930,air?530:84,air?.205:.115,.11)
 }
 function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0){
  if(!e.hp)return
@@ -248,10 +300,10 @@ const spinDelay=.116
  }else{
  let front=Math.min(faultReach,age*faultSpeed)
  if(front>=w.next){
-   if(!w.next){whoosh(325,81,.12,.044);w.next=199}
-   else if(w.next===199){whoosh(520,100,.19,.065);w.next=454}
-   else if(w.next===454){whoosh(805,115,.25,.081);w.next=753}
-   else{whoosh(153,38,.33,.15);rumble(.23);w.next=Infinity}
+   if(!w.next){w.next=199}
+   else if(w.next===199){w.next=454}
+   else if(w.next===454){w.next=753}
+   else{w.next=Infinity}
   }
  for(let e of enemies){
  let dist=(e.x-w.x)*w.d/skillS
@@ -322,7 +374,7 @@ function assist(dt){
  l.h=heightForLog(v)+(l.air?l.high*4*q*(1-q)*(0.81+.38*q):19*Math.sin(Math.PI*unit(l.a/(l.j===0?.05:.105))))+17*Math.sin(Math.PI*v)
  l.trail.push([l.x,ground(l.x)-l.h-37,t]);while(l.trail[0][2]<t-.084)l.trail.shift()
  
- if((l.j!==5)&&a<l.m-.065&&l.a>=l.m-.065)whoosh(840,46,.139,.14)
+ if(l.j===2&&a<l.m-.065&&l.a>=l.m-.065)whoosh(840,46,.139,.14)
  if(a<l.m&&l.a+1e-9>=l.m&& !l.struck){l.struck=true;strike()}
  if(l.a+1e-9>=l.back+.137){l.a=l.h=0;l.run=false;l.d=p.d}
 }
@@ -507,7 +559,7 @@ function rumble(len){
  let n=Math.floor(audio.sampleRate*len),buf=audio.createBuffer(1,n,audio.sampleRate),data=buf.getChannelData(0)
  let z=0
  for(let i=0;i<n;i++){z=z*.88+(Math.random()-.5)*.115;data[i]=z*(1-i/n)**2}
- let src=audio.createBufferSource();src.buffer=buf;src.connect(audio.destination);src.start()
+ let src=audio.createBufferSource();src.buffer=buf;src.connect(sfxMaster);src.start()
  whoosh(97,24,len,.18)
 }
 function bloom(x,y,w,h,alpha){
@@ -1537,6 +1589,7 @@ addEventListener('message',e=>{
  else if(d.kind==='pause'){pause(true);axis=0}
  else if(d.kind==='resume'){pause(false)}
  else if(d.kind==='axis')setAxis(d.x)
+ else if(d.kind==='sfxVolume'){const v=+d.value;window.__retroSfxVolume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):1}
  else if(d.kind==='button'){const k=KEY[d.button];if(!k)return
   if(d.phase==='press')press(k);else keys.delete(k)}
 })
