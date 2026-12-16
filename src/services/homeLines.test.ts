@@ -167,6 +167,16 @@ describe('homeLines service', () => {
         'stage_1_6',
         'stage_1_7',
       ]).stageId,
-    ).toBe('stage_1_5');
+    ).toBe('stage_2_1');
+    expect(
+      getNextAdventureStage([
+        'stage_1_1',
+        'stage_1_2',
+        'stage_1_3',
+        'stage_1_4',
+        'stage_1_5',
+        'stage_2_1',
+      ]).stageId,
+    ).toBe('stage_2_1');
   });
 });

@@ -22,7 +22,12 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
       'stage_1_4',
       'stage_1_5',
     ]);
-    expect(getAllStages()).toHaveLength(5);
+    expect(getAllStages()).toHaveLength(6);
+    expect(getStageById('stage_2_1')?.title).toBe('2-1 네온 광장');
+    expect(getStageById('stage_2_1')?.background).toBe('crack_neon_plaza');
+    expect(getStageById('stage_2_1')?.rewards.currency).toBe(30);
+    expect(getStageById('stage_2_1')?.rewards.affection).toEqual({ crack: 5 });
+    expect(getStageById('stage_2_1')?.joinedCompanions).toEqual(['crack']);
     expect(getStageById('stage_1_6')).toBeNull();
     expect(getStageById('stage_1_7')).toBeNull();
 
@@ -70,7 +75,10 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     const clearedUpTo4 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4'];
     expect(isStageUnlocked('stage_1_5', clearedUpTo4)).toBe(true);
     expect(getNextStage('stage_1_4')?.stageId).toBe('stage_1_5');
-    expect(getNextStage('stage_1_5')).toBeNull();
+    expect(getNextStage('stage_1_5')?.stageId).toBe('stage_2_1');
+    expect(getNextStage('stage_2_1')).toBeNull();
+    expect(isStageUnlocked('stage_2_1', clearedUpTo4)).toBe(false);
+    expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5'])).toBe(true);
   });
 
   it('resolves companions: stage_1_1 uses log, stage_1_2+ uses save party.joined', () => {

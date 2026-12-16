@@ -227,6 +227,7 @@ export function FieldMapScreen({
 
   const selectedThumb = selectedNode ? getStageThumbnailUrl(selectedNode.background) : null;
   const selectedAffectionLog = selectedNode?.stage?.rewards.affection?.log ?? 0;
+  const selectedAffectionCrack = selectedNode?.stage?.rewards.affection?.crack ?? 0;
 
   return (
     <main
@@ -576,6 +577,7 @@ export function FieldMapScreen({
                       <span>◆ +{selectedNode.stage.rewards.currency}</span>
                       <span>AP +{selectedNode.stage.rewards.ap}</span>
                       {selectedAffectionLog > 0 && <span>♥ 로그 +{selectedAffectionLog}</span>}
+                      {selectedAffectionCrack > 0 && <span>♥ 크랙 +{selectedAffectionCrack}</span>}
                     </div>
                   </div>
 

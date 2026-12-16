@@ -85,7 +85,7 @@ describe('stageMap service', () => {
     ]);
   });
 
-  it('resolves Zone 2 locked before 1-5 clear and opens 2-1 preview node after 1-5 clear', () => {
+  it('resolves Zone 2 locked before 1-5 clear and opens playable 2-1 node after 1-5 clear (2-2~2-5 WIP)', () => {
     const locked = resolveStageMap(['stage_1_1', 'stage_1_2'], ZONE2_STAGE_MAP!);
     expect(locked.zoneUnlocked).toBe(false);
     expect(locked.lockedToast).toBe('1구역을 먼저 클리어해 주세요');
@@ -106,10 +106,12 @@ describe('stageMap service', () => {
     const byId = new Map(unlocked.nodes.map((n) => [n.stageId, n]));
     expect(byId.get('stage_2_1')?.state).toBe('open');
     expect(byId.get('stage_2_1')?.isCurrent).toBe(true);
-    expect(byId.get('stage_2_1')?.playable).toBe(false);
+    expect(byId.get('stage_2_1')?.playable).toBe(true);
     expect(byId.get('stage_2_1')?.background).toBe('crack_neon_plaza');
     expect(byId.get('stage_2_2')?.state).toBe('locked');
+    expect(byId.get('stage_2_2')?.playable).toBe(false);
     expect(byId.get('stage_2_5')?.state).toBe('locked');
+    expect(byId.get('stage_2_5')?.playable).toBe(false);
   });
 
   it('safely ignores legacy stage_1_6 and stage_1_7 ids in clearedStages', () => {
