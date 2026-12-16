@@ -58,6 +58,7 @@ import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen, StoryMapScreen } from './screens/PlaceholderScreens';
 import { FieldMapScreen } from './screens/FieldMapScreen';
 import { WardrobeScreen } from './screens/WardrobeScreen';
+import { UpgradeScreen } from './screens/UpgradeScreen';
 import { BattleScreen } from './screens/BattleScreen';
 import { createPrototypeGame } from './prototypeGame';
 import { createStage11Game } from './stage11Game';
@@ -197,8 +198,13 @@ export function App({
     typeof window === 'undefined' ? null : parseRecoveryFromHash(window.location.hash),
   );
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
   const [sessionRestored, setSessionRestored] = useState(false);
   const [saveData, setSaveData] = useState<SaveData | null>(() => saves.getCached());
+  const isGuestRef = useRef(isGuest);
+  isGuestRef.current = isGuest;
+  const saveDataRef = useRef(saveData);
+  saveDataRef.current = saveData;
   const [syncState, setSyncState] = useState<SaveSyncState>(() => saves.getSyncState());
   const [activeFieldZoneId, setActiveFieldZoneId] = useState<string | null>(null);
   const [bgmPreviewVolume, setBgmPreviewVolume] = useState<number | null>(null);
@@ -243,7 +249,11 @@ export function App({
 
   useEffect(() => {
     const unsubStatus = saves.subscribeStatus(setSyncState);
-    const unsubData = saves.subscribeData(setSaveData);
+    const unsubData = saves.subscribeData((next) => {
+      if (!isGuestRef.current) {
+        setSaveData(next);
+      }
+    });
     return () => {
       unsubStatus();
       unsubData();
@@ -281,6 +291,7 @@ export function App({
 
   const handleAuthenticated = useCallback(
     async (nextSession: AuthSession, _isNewAccount: boolean) => {
+      setIsGuest(false);
       setSession(nextSession);
       const loaded = await saves.load(nextSession.user.id);
       setSaveData(loaded);
@@ -296,18 +307,48 @@ export function App({
     [saves, sfx, navigate],
   );
 
+  // 게스트 시작: 서버·Supabase·localStorage 저장 없이 메모리 전용 새 세이브로 프롤로그부터 시작
+  const handleStartGuest = useCallback(() => {
+    const fresh = createDefaultSaveData();
+    setIsGuest(true);
+    setSession(null);
+    setSaveData(fresh);
+    sfx.setMuted(!fresh.settings.sound);
+    sfx.setMasterVolume(fresh.settings.sfxVolume);
+    const enterSfx = resolveLoginSuccessSfx('login');
+    if (enterSfx) {
+      sfx.play(enterSfx);
+    }
+    navigate('/prologue', { source: 'login' });
+  }, [sfx, navigate]);
+
   const handleUpdateRealName = useCallback(
     async (realName: string) => {
+      if (isGuest) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return { ...base, profile: { ...base.profile, realName } };
+        });
+        return;
+      }
       if (!session) return;
       await saves.mutateAndSave(session.user.id, (cur) => ({
         ...cur,
         profile: { ...cur.profile, realName },
       }));
     },
-    [session, saves],
+    [isGuest, session, saves],
   );
 
   const handlePrologueComplete = useCallback(async () => {
+    if (isGuest) {
+      setSaveData((cur) => {
+        const base = cur ?? createDefaultSaveData();
+        return { ...base, profile: { ...base.profile, prologueSeen: true } };
+      });
+      navigate('/battle');
+      return;
+    }
     if (session) {
       await saves.mutateAndSave(session.user.id, (cur) => ({
         ...cur,
@@ -315,19 +356,26 @@ export function App({
       }));
     }
     navigate('/battle');
-  }, [session, saves, navigate]);
+  }, [isGuest, session, saves, navigate]);
 
   const handleToggleFullscreen = useCallback(
     async (enabled: boolean) => {
       setFullscreenPreference(enabled);
       sfx.play('toggle', { toggleState: enabled ? 'on' : 'off' });
+      if (isGuest) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return { ...base, settings: { ...base.settings, fullscreen: enabled } };
+        });
+        return;
+      }
       if (!session) return;
       await saves.mutateAndSave(session.user.id, (cur) => ({
         ...cur,
         settings: { ...cur.settings, fullscreen: enabled },
       }));
     },
-    [sfx, session, saves],
+    [sfx, isGuest, session, saves],
   );
 
   const handleToggleSound = useCallback(
@@ -633,6 +681,12 @@ export function App({
 
   const handleStageResult = useCallback(
     (result: StageResult, stageBaseRewards: StageRewardBase): ApplyStageResultOutcome | void => {
+      if (isGuest) {
+        const current = saveDataRef.current ?? createDefaultSaveData();
+        const outcome = applyStageResultToSave(current, result, stageBaseRewards);
+        setSaveData(outcome.save);
+        return outcome;
+      }
       if (!session) return;
       const current = saves.getCached();
       const preview = current
@@ -645,28 +699,36 @@ export function App({
 
       return preview;
     },
-    [session, saves],
+    [isGuest, session, saves],
   );
 
   const handleSignOut = useCallback(() => {
-    void service.signOut();
     void exitFullscreenIfActive();
+    if (isGuest) {
+      setIsGuest(false);
+      setSession(null);
+      setSaveData(null);
+      navigate('/login');
+      return;
+    }
+    void service.signOut();
     saves.clearSession();
     setSession(null);
     setSaveData(null);
     navigate('/login');
-  }, [service, saves, navigate]);
+  }, [isGuest, service, saves, navigate]);
 
   const handleSelectStage = useCallback(
     (nextStageId: string) => {
-      const currentCleared =
-        saves.getCached()?.story.clearedStages ?? saveData?.story.clearedStages ?? [];
+      const currentCleared = isGuest
+        ? (saveDataRef.current?.story.clearedStages ?? [])
+        : (saves.getCached()?.story.clearedStages ?? saveData?.story.clearedStages ?? []);
       if (!isStageUnlocked(nextStageId, currentCleared)) {
         return;
       }
       navigate('/battle', { stageId: nextStageId });
     },
-    [saves, saveData, navigate],
+    [isGuest, saves, saveData, navigate],
   );
 
   const requestedBattleStageId = routeStageId ?? DEFAULT_STAGE_ID;
@@ -704,6 +766,7 @@ export function App({
           onAuthenticated={(sess, isNew) => {
             void handleAuthenticated(sess, isNew);
           }}
+          onGuestStart={handleStartGuest}
           onNavigate={navigate}
           isDev={isDev}
         />
@@ -738,6 +801,7 @@ export function App({
         <HomeScreen
           key={key}
           session={session}
+          isGuest={isGuest}
           saveData={saveData}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
@@ -760,6 +824,7 @@ export function App({
         <StoryMapScreen
           key={key}
           session={session}
+          isGuest={isGuest}
           saveData={saveData}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
@@ -780,6 +845,7 @@ export function App({
         <FieldMapScreen
           key={key}
           session={session}
+          isGuest={isGuest}
           saveData={saveData}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
@@ -827,6 +893,26 @@ export function App({
           saveData={saveData}
           onSelectAppearance={handleSelectAppearance}
           onNavigate={navigate}
+        />
+      );
+    }
+    if (loc.route === '/upgrade') {
+      return (
+        <UpgradeScreen
+          key={key}
+          session={session}
+          isGuest={isGuest}
+          saveData={saveData}
+          onNavigate={navigate}
+          onUpdateRealName={handleUpdateRealName}
+          onToggleFullscreen={handleToggleFullscreen}
+          onToggleSound={handleToggleSound}
+          onPreviewBgmVolume={handlePreviewBgmVolume}
+          onCommitBgmVolume={handleCommitBgmVolume}
+          onPreviewSfxVolume={handlePreviewSfxVolume}
+          onCommitSfxVolume={handleCommitSfxVolume}
+          onSignOut={handleSignOut}
+          isDev={isDev}
         />
       );
     }

@@ -243,10 +243,11 @@ describe('SELECTED_SFX & event mapping & Stage 2 playback rules', () => {
     expect(resolveTransitionSfx('fade')).toBeNull();
     expect(resolveTransitionSfx('none')).toBeNull();
 
-    // Same tab -> silent; menu -> nav; route tab with transition -> null (transition wins)
+    // Same tab -> silent; route tab with transition -> null (transition wins); reduced motion -> nav
     expect(resolveTabBarSfx('home', 'home', true)).toBeNull();
     expect(resolveTabBarSfx('story', 'story', false)).toBeNull();
-    expect(resolveTabBarSfx('menu', 'home', true)).toBe('nav');
+    expect(resolveTabBarSfx('upgrade', 'home', true)).toBeNull();
+    expect(resolveTabBarSfx('upgrade', 'home', false)).toBe('nav');
     expect(resolveTabBarSfx('story', 'home', true)).toBeNull();
     expect(resolveTabBarSfx('story', 'home', false)).toBe('nav');
 

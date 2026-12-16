@@ -29,7 +29,7 @@ const PREVIEW_TABS: TabBarItem[] = [
   { id: 'story', label: '스토리', icon: <span>▤</span> },
   { id: 'field', label: '필드', icon: <span>✦</span> },
   { id: 'wardrobe', label: '옷장', icon: <span>◈</span> },
-  { id: 'menu', label: '메뉴', icon: <span>≡</span> },
+  { id: 'upgrade', label: '강화', icon: <span>▲</span> },
 ];
 
 export function DevPreviewScreen({ onNavigate }: DevPreviewScreenProps) {
@@ -73,7 +73,7 @@ export function DevPreviewScreen({ onNavigate }: DevPreviewScreenProps) {
       <div className="rt-screen__scroll" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
         {/* Route switcher */}
         <GlassPanel padding="16px">
-          <p className="rt-section-title">1. 라우트 이동 테스트 (6개 경로)</p>
+          <p className="rt-section-title">1. 라우트 이동 테스트 ({APP_ROUTES.length}개 경로)</p>
           <div className="rt-chip-row">
             {APP_ROUTES.map((r) => (
               <Button key={r} variant="default" onClick={() => onNavigate(r)}>

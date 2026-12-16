@@ -22,6 +22,7 @@ import { MapAmbientLayer } from '../field/MapAmbientLayer';
 
 export interface FieldMapScreenProps {
   session: AuthSession | null;
+  isGuest?: boolean;
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
   onSelectStage: (stageId: string) => void;
@@ -86,6 +87,7 @@ function CheckPixelIcon() {
 }
 
 export function FieldMapScreen({
+  isGuest = false,
   saveData,
   onNavigate,
   onSelectStage,
@@ -737,6 +739,7 @@ export function FieldMapScreen({
 
       <AppBottomNavigation
         activeId="field"
+        isGuest={isGuest}
         saveData={saveData}
         onNavigate={onNavigate}
         onUpdateRealName={onUpdateRealName}

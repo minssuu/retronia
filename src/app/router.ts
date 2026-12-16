@@ -10,6 +10,7 @@ export const APP_ROUTES = [
   '/field',
   '/battle',
   '/wardrobe',
+  '/upgrade',
 ] as const;
 
 export type AppRoutePath = (typeof APP_ROUTES)[number];
