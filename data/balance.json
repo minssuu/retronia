@@ -1,0 +1,69 @@
+{
+  "version": "0.1.0",
+  "spec": "docs/02_rules/BALANCE.md",
+  "status": "추천안 (인선 승인 대기)",
+  "note": "모든 피해 = 동료 공격력(ATK) × 스킬 계수. 적 체력·공격력은 '그 스테이지에서 예상되는 플레이어 힘'에서 역산한다. 표는 tools/balance_sim.py 로 생성.",
+
+  "structure": {
+    "chapters": 7,
+    "stagesPerChapter": 5,
+    "bossStageIndex": 5,
+    "finalStage": "7-5"
+  },
+
+  "ap": {
+    "rewardNormal": 1,
+    "rewardBoss": 3,
+    "rewardFinal": 0,
+    "respec": "무제한 무료",
+    "valuePerApDamagePct": 4,
+    "expectedDamageShare": 0.5,
+    "_comment": "AP 1점 = 피해 +4% 상당. 예상치는 '절반은 피해, 절반은 쿨타임·체력 등에 찍는다'로 계산. 무제한 초기화라 최적 분배 시 최대 +4%×AP."
+  },
+
+  "growth": {
+    "baseAtk": 10,
+    "chapterAtkMul": 1.15,
+    "lucidBaseHp": 100,
+    "chapterHpMul": 1.15,
+    "partyFactor": { "1": 1.0, "2": 1.6, "3": 1.6, "4": 1.6, "5": 1.6, "6": 1.6, "7": 1.6 },
+    "_partyComment": "장별 전투 파티 화력 배수. 1장 로그 1명, 2장부터 2명(로그+크랙) 가정. 3장 이후 전투 동행 인원 규칙은 미정 — 정해지면 갱신.",
+    "stageRamp": [0.9, 1.0, 1.05, 1.1, 1.15],
+    "_rampComment": "장 안에서 x-1~x-5 적 강도 보정. x-1은 새 동료 합류 직후라 살짝 쉽게."
+  },
+
+  "targets": {
+    "mobBasicHits": 5,
+    "eliteBasicHits": 14,
+    "bossSeconds": 75,
+    "ultimateKillsElite": true,
+    "ultimateBossPct": 0.18,
+    "enemyHitPct": { "mob": 0.07, "elite": 0.13, "bossBig": 0.28 },
+    "_comment": "잡몹 = 기본공격 5타(3연타 1.5세트), 정예 = 14타, 보스 = 75초. 피격은 루시드 최대 체력 대비 %. '스토리 위주, 너무 쉽지는 않게' 기준."
+  },
+
+  "skills": {
+    "_comment": "계수 = 피해 / ATK. 현재 본편 값(ATK 10 기준)을 그대로 계수로 옮긴 것. cd는 초.",
+    "log": {
+      "basic": { "hits": [1.0, 1.0, 1.6], "air": 1.6 },
+      "A": { "name": "회전베기", "hits": [0.8, 2.4], "cd": 6 },
+      "S": { "name": "검기", "hits": [2.2], "cd": 4 },
+      "Q": { "name": "버프", "damageMul": 1.3, "duration": 8, "cd": 20 },
+      "F": { "name": "필살기", "total": "eliteHp" }
+    },
+    "crack": {
+      "basic": { "hits": [1.0, 1.0, 3.0], "_note": "공중 3.0/지상 1.0 — 본편 b.air?30:10. 측정 필요" },
+      "A": { "name": "체인 오버로드", "hits": [1.2, 3.4], "cd": 6, "_note": "연쇄 대상별 1.2~4.2. 측정 필요" },
+      "S": { "name": "레일건", "hits": [3.4], "cd": 4, "_note": "측정 필요" },
+      "D": { "name": "합동기", "hits": [0.5, 1.0, 3.5], "cd": 8 },
+      "F": { "name": "크래시 레이브", "total": "eliteHp" }
+    },
+    "crit": { "rate": 0.10, "mul": 1.5 }
+  },
+
+  "rotation": {
+    "_comment": "보스 체력 계산용 지속 화력 가정. 기본 3연타 1세트 시간은 측정 필요(코덱스).",
+    "basicComboSeconds": 1.0,
+    "skillCastSeconds": { "A": 0.6, "S": 0.4 }
+  }
+}
