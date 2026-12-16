@@ -46,6 +46,12 @@ import {
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 import { useScreenReady } from '@/app/transitions';
+import {
+  calculateTotalAp,
+  deserializeSkillTree,
+  filterPartySkillTree,
+  serializeSkillTree,
+} from '@/app/upgrade/skillTree';
 
 export { DEFAULT_AVATAR_LOADOUT };
 
@@ -180,14 +186,21 @@ export function BattleScreen({
       (latestSave?.story.clearedStages ?? []).includes(DEFAULT_STAGE_ID)
         ? [...baseSeen, '__cleared_stage_1_1']
         : baseSeen;
+    const companions = resolveStageCompanions(stageDef.stageId, latestSave?.party.joined ?? []);
+    const totalAp = calculateTotalAp(latestSave?.story.clearedStages ?? []);
+    const normalizedTree = serializeSkillTree(
+      deserializeSkillTree(latestSave?.skills.tree, totalAp).allocations,
+    );
+    const partySkillTree = filterPartySkillTree(normalizedTree, companions);
     const options: GameStartOptions = {
       stageId: stageDef.stageId,
-      companions: resolveStageCompanions(stageDef.stageId, latestSave?.party.joined ?? []),
+      companions,
       avatar: latestSave?.wardrobe ?? DEFAULT_AVATAR_LOADOUT,
       seenEventIds,
       data: {
         testValues: testValuesData,
         combat: combatData,
+        skills: { tree: partySkillTree },
         stage: stageDef.raw,
       },
       assetBaseUrl,

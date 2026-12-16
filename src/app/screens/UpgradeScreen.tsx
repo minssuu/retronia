@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CompanionId } from '@/shared/game-interface';
 import type { AuthSession, SaveData } from '@/services';
 import { ConfirmModal, CyberBackground, useToast } from '@/ui/components';
@@ -10,25 +10,32 @@ import {
   canRemoveSkillPoint,
   COMPANION_TREE_ORDER,
   createEmptyAllocations,
+  deserializeSkillTree,
   getBranchPoints,
   getCompanionPoints,
   getTotalSpentAp,
   isCompanionTreeUnlocked,
+  isSkillNodeWip,
+  serializeSkillTree,
   SKILL_TREE_BRANCH_MAX,
   SKILL_TREE_BRANCHES,
   SKILL_TREE_GATES,
   SKILL_TREE_ICONS,
   SKILL_TREES,
+  type SavedSkillTree,
   type SkillEffectPart,
   type SkillIconId,
   type SkillTreeAllocations,
 } from '@/app/upgrade/skillTree';
 import { AppBottomNavigation } from './PlaceholderScreens';
 
+export const SKILL_TREE_SAVE_DEBOUNCE_MS = 600;
+
 export interface UpgradeScreenProps {
   session: AuthSession | null;
   isGuest?: boolean;
   saveData: SaveData | null;
+  onSaveSkillTree?: (tree: SavedSkillTree) => void | Promise<void>;
   onNavigate: (route: RoutePath) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
@@ -86,6 +93,7 @@ function EffectParts({ parts }: { parts: readonly SkillEffectPart[] }) {
 export function UpgradeScreen({
   isGuest = false,
   saveData,
+  onSaveSkillTree,
   onNavigate,
   onUpdateRealName,
   onToggleFullscreen,
@@ -104,10 +112,69 @@ export function UpgradeScreen({
     [saveData?.story.clearedStages],
   );
 
-  // 이번 단계는 체험판 화면 전용(컴포넌트 내부 상태로만 유지, 저장·전투 미반영)
-  const [allocations, setAllocations] = useState<SkillTreeAllocations>(() =>
-    createEmptyAllocations(),
+  const [allocations, setAllocations] = useState<SkillTreeAllocations>(
+    () => deserializeSkillTree(saveData?.skills.tree, totalAp).allocations,
   );
+  const allocationsRef = useRef(allocations);
+  allocationsRef.current = allocations;
+  const onSaveSkillTreeRef = useRef(onSaveSkillTree);
+  onSaveSkillTreeRef.current = onSaveSkillTree;
+  const pendingTreeRef = useRef<SavedSkillTree | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flushPendingSave = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const pending = pendingTreeRef.current;
+    if (pending !== null) {
+      pendingTreeRef.current = null;
+      void onSaveSkillTreeRef.current?.(pending);
+    }
+  }, []);
+
+  const scheduleSave = useCallback(
+    (nextAlloc: SkillTreeAllocations) => {
+      pendingTreeRef.current = serializeSkillTree(nextAlloc);
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current);
+      }
+      saveTimerRef.current = setTimeout(() => {
+        saveTimerRef.current = null;
+        const pending = pendingTreeRef.current;
+        if (pending !== null) {
+          pendingTreeRef.current = null;
+          void onSaveSkillTreeRef.current?.(pending);
+        }
+      }, SKILL_TREE_SAVE_DEBOUNCE_MS);
+    },
+    [],
+  );
+
+  // 화면을 떠날 때 아직 전송되지 않은 디바운스 저장을 즉시 반영
+  useEffect(() => () => flushPendingSave(), [flushPendingSave]);
+
+  const savedTreeKey = useMemo(
+    () => JSON.stringify(saveData?.skills.tree ?? {}),
+    [saveData?.skills.tree],
+  );
+  useEffect(() => {
+    if (pendingTreeRef.current !== null) return;
+    const { allocations: hydrated, trimmed } = deserializeSkillTree(
+      saveData?.skills.tree,
+      totalAp,
+    );
+    allocationsRef.current = hydrated;
+    setAllocations(hydrated);
+    if (trimmed && saveData) {
+      const cleaned = serializeSkillTree(hydrated);
+      if (JSON.stringify(cleaned) !== savedTreeKey) {
+        void onSaveSkillTreeRef.current?.(cleaned);
+      }
+    }
+  }, [savedTreeKey, totalAp, saveData]);
+
   const [activeCompanion, setActiveCompanion] = useState<CompanionId>(() => {
     const featured = saveData?.party.featuredCompanion;
     if (featured && isCompanionTreeUnlocked(featured, joinedCompanions)) {
@@ -130,6 +197,7 @@ export function UpgradeScreen({
   const remainingAp = Math.max(0, totalAp - spentAp);
 
   const selectedNode = branches[selectedBranch]![selectedTier]!;
+  const isSelectedWip = isSkillNodeWip(selectedNode);
   const selectedRank = allocations[safeCompanion][selectedBranch]![selectedTier] ?? 0;
   const selectedBranchPts = getBranchPoints(allocations, safeCompanion, selectedBranch);
   const selectedGate = SKILL_TREE_GATES[selectedTier]!;
@@ -163,46 +231,56 @@ export function UpgradeScreen({
   };
 
   const handleAddPoint = () => {
-    if (!canAdd) {
+    const cur = allocationsRef.current;
+    if (!canAddSkillPoint(cur, totalAp, safeCompanion, selectedBranch, selectedTier)) {
       playUiSfx('deny');
       return;
     }
     playUiSfx('select');
-    setAllocations((prev) => {
-      const next: SkillTreeAllocations = {
-        ...prev,
-        [safeCompanion]: prev[safeCompanion].map((branch, bIdx) =>
-          bIdx === selectedBranch
-            ? branch.map((val, tIdx) => (tIdx === selectedTier ? val + 1 : val))
-            : branch,
-        ),
-      };
-      return next;
-    });
+    const next: SkillTreeAllocations = {
+      ...cur,
+      [safeCompanion]: cur[safeCompanion].map((branch, bIdx) =>
+        bIdx === selectedBranch
+          ? branch.map((val, tIdx) => (tIdx === selectedTier ? val + 1 : val))
+          : branch,
+      ),
+    };
+    allocationsRef.current = next;
+    setAllocations(next);
+    scheduleSave(next);
   };
 
   const handleRemovePoint = () => {
-    if (!canRemove) {
+    const cur = allocationsRef.current;
+    if (!canRemoveSkillPoint(cur, safeCompanion, selectedBranch, selectedTier)) {
       playUiSfx('deny');
       return;
     }
     playUiSfx('back');
-    setAllocations((prev) => {
-      const next: SkillTreeAllocations = {
-        ...prev,
-        [safeCompanion]: prev[safeCompanion].map((branch, bIdx) =>
-          bIdx === selectedBranch
-            ? branch.map((val, tIdx) => (tIdx === selectedTier ? Math.max(0, val - 1) : val))
-            : branch,
-        ),
-      };
-      return next;
-    });
+    const next: SkillTreeAllocations = {
+      ...cur,
+      [safeCompanion]: cur[safeCompanion].map((branch, bIdx) =>
+        bIdx === selectedBranch
+          ? branch.map((val, tIdx) => (tIdx === selectedTier ? Math.max(0, val - 1) : val))
+          : branch,
+      ),
+    };
+    allocationsRef.current = next;
+    setAllocations(next);
+    scheduleSave(next);
   };
 
   const handleResetConfirm = () => {
     setResetConfirmOpen(false);
-    setAllocations(createEmptyAllocations());
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    pendingTreeRef.current = null;
+    const empty = createEmptyAllocations();
+    allocationsRef.current = empty;
+    setAllocations(empty);
+    void onSaveSkillTreeRef.current?.({});
     playUiSfx('back');
     showToast('찍은 AP를 모두 돌려받았어요.', 'success');
   };
@@ -231,10 +309,10 @@ export function UpgradeScreen({
         </div>
       </header>
 
-      {/* 체험판 안내 띠 */}
+      {/* 저장 안내 띠 */}
       <div className="rt-upgrade__trial-strip" role="status" data-testid="upgrade-trial-banner">
         <span className="rt-upgrade__trial-dot" aria-hidden="true" />
-        <span>체험판 · 전투 반영은 준비 중</span>
+        <span>저장됨 · 전투 반영은 다음 업데이트</span>
       </div>
 
       {/* 동료 탭 4종 */}
@@ -300,11 +378,12 @@ export function UpgradeScreen({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            {branches.map((_, bIdx) =>
+            {branches.map((branchNodes, bIdx) =>
               [0, 1, 2, 3].map((tIdx) => {
+                const nodeHere = branchNodes[tIdx]!;
                 const ptsHere = allocations[safeCompanion][bIdx]![tIdx] ?? 0;
                 const lit =
-                  ptsHere > 0 &&
+                  (ptsHere > 0 || isSkillNodeWip(nodeHere)) &&
                   getBranchPoints(allocations, safeCompanion, bIdx) >=
                     SKILL_TREE_GATES[tIdx + 1]!;
                 return (
@@ -355,21 +434,28 @@ export function UpgradeScreen({
               const rank = allocations[safeCompanion][bIdx]![tIdx] ?? 0;
               const open = getBranchPoints(allocations, safeCompanion, bIdx) >= SKILL_TREE_GATES[tIdx]!;
               const isSpecial = node.kind !== '패시브';
+              const isWip = isSkillNodeWip(node);
               const isSelected = bIdx === selectedBranch && tIdx === selectedTier;
               return (
                 <button
                   key={node.id}
                   type="button"
                   data-testid={`upgrade-node-${bIdx}-${tIdx}`}
+                  data-wip={isWip ? 'true' : 'false'}
                   data-sfx="none"
-                  aria-label={`${node.name} (${rank}/${node.maxRank})`}
+                  aria-label={
+                    isWip
+                      ? `${node.name} (준비 중)`
+                      : `${node.name} (${rank}/${node.maxRank})`
+                  }
                   aria-pressed={isSelected}
                   className={[
                     'rt-step',
                     'rt-upgrade-node',
                     isSpecial ? 'rt-holo rt-upgrade-node--key' : '',
+                    isWip ? 'rt-upgrade-node--wip' : '',
                     rank > 0 ? 'rt-upgrade-node--has' : '',
-                    open && rank === 0 ? 'rt-upgrade-node--avail' : '',
+                    open && !isWip && rank === 0 ? 'rt-upgrade-node--avail' : '',
                     !open ? 'rt-upgrade-node--locked' : '',
                     isSelected ? 'rt-upgrade-node--sel' : '',
                   ]
@@ -386,8 +472,12 @@ export function UpgradeScreen({
                   }}
                 >
                   <span className="rt-step rt-upgrade-node__in">
-                    <SkillPixelIcon icon={node.icon} color={open ? activeColor : '#7C86AD'} />
-                    {isSpecial ? (
+                    <SkillPixelIcon icon={node.icon} color={open && !isWip ? activeColor : '#7C86AD'} />
+                    {isWip ? (
+                      <span className="rt-upgrade-node__wip" data-testid={`upgrade-node-wip-${bIdx}-${tIdx}`}>
+                        준비 중
+                      </span>
+                    ) : isSpecial ? (
                       <span className="rt-arcade rt-upgrade-node__tag">
                         {node.kind === '강화' ? 'UPGRADE' : 'CORE'}
                       </span>
@@ -465,19 +555,33 @@ export function UpgradeScreen({
               <span>빼기</span>
               <span className="rt-arcade">AP +1</span>
             </button>
-            <button
-              type="button"
-              data-testid="upgrade-plus-btn"
-              data-sfx="none"
-              disabled={!canAdd}
-              className={`rt-step rt-press rt-upgrade__action rt-upgrade__action--plus${
-                canAdd ? '' : ' rt-upgrade__action--dis'
-              }`}
-              onClick={handleAddPoint}
-            >
-              <span>찍기</span>
-              <span className="rt-arcade">AP -1</span>
-            </button>
+            {isSelectedWip ? (
+              <button
+                type="button"
+                data-testid="upgrade-plus-btn"
+                data-wip="true"
+                data-sfx="none"
+                disabled
+                className="rt-step rt-upgrade__action rt-upgrade__action--wip"
+              >
+                <span>준비 중</span>
+                <span className="rt-arcade">NEXT UPDATE</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="upgrade-plus-btn"
+                data-sfx="none"
+                disabled={!canAdd}
+                className={`rt-step rt-press rt-upgrade__action rt-upgrade__action--plus${
+                  canAdd ? '' : ' rt-upgrade__action--dis'
+                }`}
+                onClick={handleAddPoint}
+              >
+                <span>찍기</span>
+                <span className="rt-arcade">AP -1</span>
+              </button>
+            )}
           </div>
         </div>
       </section>
