@@ -85,6 +85,23 @@ def main():
         lines.append('| ' + ' | '.join('—' if r[k] is None else str(r[k]) for k in keys) + ' |')
     out = os.path.join(ROOT, 'docs', '02_rules', 'balance_table.md')
     open(out, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
+
+    # 스테이지 본편이 읽는 값 (본편에 숫자를 직접 박지 않기 위한 단일 출처)
+    stage_values = {
+        'version': B['version'],
+        'generatedBy': 'tools/balance_sim.py — 직접 고치지 말 것',
+        'note': 'atk·dmgMul은 예상 성장치. 실제 AP 스킬트리가 붙으면 웹사이트가 dmgMul 등을 덮어쓴다.',
+        'crit': SK['crit'],
+        'stages': {
+            r['stage']: {
+                'atk': r['atk'], 'dmgMul': r['dmgMul'], 'party': r['party'],
+                'mobHp': r['mob'], 'eliteHp': r['elite'], 'bossHp': r['boss'], 'ultDamage': r['F'],
+                'lucidHp': r['lucid'], 'mobAtk': r['mobAtk'], 'eliteAtk': r['eliteAtk'], 'bossBigAtk': r['bossBig'],
+            } for r in rows
+        },
+    }
+    out2 = os.path.join(ROOT, 'data', 'balance_stages.json')
+    open(out2, 'w', encoding='utf-8', newline='\n').write(json.dumps(stage_values, ensure_ascii=False, indent=1) + '\n')
     for r in rows:
         if r['stage'] in ('1-1', '1-5', '2-1', '2-5', '4-1', '6-5', '7-5'):
             print(r)

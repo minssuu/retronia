@@ -1,7 +1,7 @@
 {
   "version": "0.1.0",
   "spec": "docs/02_rules/BALANCE.md",
-  "status": "추천안 (인선 승인 대기)",
+  "status": "확정 (2026-12-17 인선 승인)",
   "note": "모든 피해 = 동료 공격력(ATK) × 스킬 계수. 적 체력·공격력은 '그 스테이지에서 예상되는 플레이어 힘'에서 역산한다. 표는 tools/balance_sim.py 로 생성.",
 
   "structure": {

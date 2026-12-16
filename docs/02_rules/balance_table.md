@@ -1,6 +1,6 @@
 # 밸런스 표 (자동 생성 — 직접 고치지 말 것)
 
-생성: `python tools/balance_sim.py` · 원본 `data/balance.json` v0.1.0 · 상태: 추천안 (인선 승인 대기)
+생성: `python tools/balance_sim.py` · 원본 `data/balance.json` v0.1.0 · 상태: 확정 (2026-12-17 인선 승인)
 
 - 로그 1명 지속 화력 계수: 초당 ATK×4.66 (버프 가동률·치명 평균 포함, 기본 3연타 1.0초 가정)
 - 총 AP: 7-5 시작 시 46
