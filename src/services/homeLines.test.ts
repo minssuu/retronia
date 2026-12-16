@@ -138,8 +138,12 @@ describe('homeLines service', () => {
     expect(high.length).toBeGreaterThan(0);
     expect(high).not.toContain('{name}');
 
+    // Crack has its own tiers (0/30/60/100)
+    expect(pickHomeLine('crack', 0, null, () => 0)).toContain('루시드');
+    expect(pickHomeLine('crack', 100, null, () => 0)).toContain('유일본');
+
     // Companion without custom lines falls back cleanly
-    expect(pickHomeLine('crack', 0, null, () => 0)).toBe('크랙와 함께 다음 모험을 준비해 볼까요?');
+    expect(pickHomeLine('tilt', 0, null, () => 0)).toContain('다음 모험을 준비해 볼까요?');
   });
 
   it('builds WebP home illustration URL by companion and stage, returning null when art is absent', () => {
