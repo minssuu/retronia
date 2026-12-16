@@ -216,6 +216,40 @@ describe('SaveManager LWW conflict resolution & retry queue', () => {
     });
     expect(cleaned.homeIllust).toEqual({ log: 2, crack: 3 });
   });
+
+  it('normalizes settings.bgmVolume (missing -> 40, out-of-range clamped, invalid -> 40) while preserving sound flag', () => {
+    const legacyWithoutVolume = migrateSaveData({
+      version: 2,
+      settings: { fullscreen: false, sound: false },
+    });
+    expect(legacyWithoutVolume.settings.sound).toBe(false);
+    expect(legacyWithoutVolume.settings.fullscreen).toBe(false);
+    expect(legacyWithoutVolume.settings.bgmVolume).toBe(40);
+
+    const tooLow = migrateSaveData({
+      version: 2,
+      settings: { fullscreen: true, sound: true, bgmVolume: -25 },
+    });
+    expect(tooLow.settings.bgmVolume).toBe(0);
+
+    const tooHigh = migrateSaveData({
+      version: 2,
+      settings: { fullscreen: true, sound: true, bgmVolume: 180 },
+    });
+    expect(tooHigh.settings.bgmVolume).toBe(100);
+
+    const fractional = migrateSaveData({
+      version: 2,
+      settings: { fullscreen: true, sound: true, bgmVolume: 62.7 },
+    });
+    expect(fractional.settings.bgmVolume).toBe(63);
+
+    const invalidType = migrateSaveData({
+      version: 2,
+      settings: { fullscreen: true, sound: true, bgmVolume: Number.NaN },
+    });
+    expect(invalidType.settings.bgmVolume).toBe(40);
+  });
 });
 
 describe('SupabaseAuthService, SupabaseSaveBackend, and auto service selection (mock fetch)', () => {

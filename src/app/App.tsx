@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   CompanionId,
   CreateGame,
@@ -11,10 +11,13 @@ import {
   authService,
   canSelectHomeIllustration,
   createDefaultSaveData,
+  DEFAULT_BGM_VOLUME,
   DEFAULT_STAGE_ID,
   exitFullscreenIfActive,
+  getDefaultActiveZoneId,
   isStageUnlocked,
   normalizeAppearanceId,
+  normalizeBgmVolume,
   parseRecoveryFromHash,
   saveService,
   setFullscreenPreference,
@@ -29,6 +32,13 @@ import {
 } from '@/services';
 import { ToastProvider } from '@/ui/components';
 import {
+  BGM_CROSSFADE_MS,
+  BgmPlayer,
+  resolveBgmTrack,
+  type BgmTrackId,
+} from './audio';
+import {
+  GRID_CLOSE_MS,
   TransitionLayer,
   useTransitionNavigation,
   type RouteLocation,
@@ -160,6 +170,7 @@ export interface AppProps {
   isDev?: boolean;
   createGameFn?: CreateGame;
   disableTransitions?: boolean;
+  bgmPlayer?: BgmPlayer;
 }
 
 export function App({
@@ -168,6 +179,7 @@ export function App({
   isDev = import.meta.env.DEV,
   createGameFn,
   disableTransitions = false,
+  bgmPlayer: externalBgmPlayer,
 }: AppProps) {
   const [recoveryTokens, setRecoveryTokens] = useState<RecoveryTokens | null>(() =>
     typeof window === 'undefined' ? null : parseRecoveryFromHash(window.location.hash),
@@ -176,7 +188,25 @@ export function App({
   const [sessionRestored, setSessionRestored] = useState(false);
   const [saveData, setSaveData] = useState<SaveData | null>(() => saves.getCached());
   const [syncState, setSyncState] = useState<SaveSyncState>(() => saves.getSyncState());
+  const [activeFieldZoneId, setActiveFieldZoneId] = useState<string | null>(null);
+  const [bgmPreviewVolume, setBgmPreviewVolume] = useState<number | null>(null);
+  const [currentBgmTrack, setCurrentBgmTrack] = useState<BgmTrackId | null>(null);
   const clearedStages = saveData?.story.clearedStages ?? [];
+
+  const ownedBgmRef = useRef<BgmPlayer | null>(null);
+  if (!externalBgmPlayer && !ownedBgmRef.current) {
+    ownedBgmRef.current = new BgmPlayer();
+  }
+  const bgm = externalBgmPlayer ?? ownedBgmRef.current!;
+
+  useEffect(() => {
+    return () => {
+      if (ownedBgmRef.current) {
+        ownedBgmRef.current.destroy();
+        ownedBgmRef.current = null;
+      }
+    };
+  }, []);
 
   const transition = useTransitionNavigation({
     isDev,
@@ -266,6 +296,128 @@ export function App({
     },
     [session, saves],
   );
+
+  const handleToggleSound = useCallback(
+    async (enabled: boolean) => {
+      bgm.setSettings({ sound: enabled });
+      if (!session) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return {
+            ...base,
+            settings: { ...base.settings, sound: enabled },
+          };
+        });
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => ({
+        ...cur,
+        settings: { ...cur.settings, sound: enabled },
+      }));
+    },
+    [bgm, session, saves],
+  );
+
+  const handlePreviewBgmVolume = useCallback(
+    (rawVolume: number) => {
+      const volume = normalizeBgmVolume(rawVolume);
+      setBgmPreviewVolume(volume);
+      bgm.setSettings({ bgmVolume: volume });
+    },
+    [bgm],
+  );
+
+  const handleCommitBgmVolume = useCallback(
+    async (rawVolume: number) => {
+      const volume = normalizeBgmVolume(rawVolume);
+      setBgmPreviewVolume(null);
+      bgm.setSettings({ bgmVolume: volume });
+      if (!session) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          return {
+            ...base,
+            settings: { ...base.settings, bgmVolume: volume },
+          };
+        });
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => ({
+        ...cur,
+        settings: { ...cur.settings, bgmVolume: volume },
+      }));
+    },
+    [bgm, session, saves],
+  );
+
+  const handleBattlePauseMenuChange = useCallback(
+    (open: boolean) => {
+      bgm.setDucked(open);
+    },
+    [bgm],
+  );
+
+  const soundEnabled = saveData?.settings.sound ?? true;
+  const savedBgmVolume = saveData?.settings.bgmVolume ?? DEFAULT_BGM_VOLUME;
+  const effectiveBgmVolume = bgmPreviewVolume ?? savedBgmVolume;
+
+  useEffect(() => {
+    bgm.setSettings({ sound: soundEnabled, bgmVolume: effectiveBgmVolume });
+  }, [bgm, soundEnabled, effectiveBgmVolume]);
+
+  const featuredCompanion =
+    saveData?.party.featuredCompanion ?? saveData?.party.joined[0] ?? 'log';
+  const resolvedFieldZoneId = activeFieldZoneId ?? getDefaultActiveZoneId(clearedStages);
+  const gridActive = transition.active?.plan.kind === 'grid' ? transition.active : null;
+  const gridPhase = gridActive?.gridPhase ?? null;
+  const gridTargetRoute = gridActive?.to.route ?? null;
+  const gridTargetStageId = gridActive?.to.stageId ?? null;
+
+  useEffect(() => {
+    if (route !== '/field' && gridTargetRoute !== '/field') {
+      setActiveFieldZoneId(null);
+    }
+  }, [route, gridTargetRoute]);
+
+  useEffect(() => {
+    if (gridPhase === 'closing' && gridTargetRoute !== null) {
+      const destTrack = resolveBgmTrack({
+        route: gridTargetRoute,
+        featuredCompanion,
+        activeFieldZoneId: resolvedFieldZoneId,
+        stageId: gridTargetStageId,
+        previousTrack: bgm.getCurrentTrack(),
+      });
+      if (destTrack !== bgm.getCurrentTrack()) {
+        bgm.fadeOut(GRID_CLOSE_MS);
+        setCurrentBgmTrack(null);
+      }
+      return;
+    }
+
+    if (gridPhase === 'holding') {
+      return;
+    }
+
+    const targetTrack = resolveBgmTrack({
+      route,
+      featuredCompanion,
+      activeFieldZoneId: resolvedFieldZoneId,
+      stageId: routeStageId,
+      previousTrack: bgm.getCurrentTrack(),
+    });
+    bgm.playTrack(targetTrack, { crossfadeMs: BGM_CROSSFADE_MS });
+    setCurrentBgmTrack(targetTrack);
+  }, [
+    bgm,
+    route,
+    routeStageId,
+    featuredCompanion,
+    resolvedFieldZoneId,
+    gridPhase,
+    gridTargetRoute,
+    gridTargetStageId,
+  ]);
 
   const handleSelectAppearance = useCallback(
     async (rawAppearanceId: string) => {
@@ -447,6 +599,9 @@ export function App({
           onSelectHomeIllust={handleSelectHomeIllust}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
+          onToggleSound={handleToggleSound}
+          onPreviewBgmVolume={handlePreviewBgmVolume}
+          onCommitBgmVolume={handleCommitBgmVolume}
           onSignOut={handleSignOut}
           isDev={isDev}
         />
@@ -462,6 +617,9 @@ export function App({
           onSelectStage={handleSelectStage}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
+          onToggleSound={handleToggleSound}
+          onPreviewBgmVolume={handlePreviewBgmVolume}
+          onCommitBgmVolume={handleCommitBgmVolume}
           onSignOut={handleSignOut}
           isDev={isDev}
         />
@@ -475,8 +633,12 @@ export function App({
           saveData={saveData}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
+          onActiveZoneChange={setActiveFieldZoneId}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
+          onToggleSound={handleToggleSound}
+          onPreviewBgmVolume={handlePreviewBgmVolume}
+          onCommitBgmVolume={handleCommitBgmVolume}
           onSignOut={handleSignOut}
           isDev={isDev}
         />
@@ -491,6 +653,7 @@ export function App({
           onStageResult={handleStageResult}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
+          onPauseMenuChange={handleBattlePauseMenuChange}
           createGameFn={
             createGameFn ??
             (isNewEngine()
@@ -530,7 +693,7 @@ export function App({
 
   return (
     <ToastProvider>
-      <div className="rt-app-shell">
+      <div className="rt-app-shell" data-bgm-track={currentBgmTrack ?? 'none'}>
         {showSaveError && (
           <div className="rt-save-banner" role="status" data-testid="save-status-banner">
             <span className="rt-save-banner__text">

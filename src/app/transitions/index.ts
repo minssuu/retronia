@@ -2,6 +2,7 @@ export { ScreenReadyContext, useScreenReady, type ScreenReadyContextValue } from
 export {
   TransitionLayer,
   useTransitionNavigation,
+  type GridShutterPhase,
   type TransitionLayerProps,
   type TransitionNavigateOptions,
   type UseTransitionNavigationOptions,

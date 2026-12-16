@@ -1,0 +1,91 @@
+import type { CompanionId } from '@/shared/game-interface';
+import { DEFAULT_BGM_VOLUME, normalizeBgmVolume } from '@/services';
+import type { RoutePath } from '../router';
+
+export type BgmTrackId =
+  | 'home_log'
+  | 'home_crack'
+  | 'map_zone1'
+  | 'map_zone2'
+  | 'battle_zone1'
+  | 'battle_zone2';
+
+export const BGM_CROSSFADE_MS = 800;
+export const BGM_MAX_GAIN = 0.5;
+export const BGM_DUCK_FACTOR = 0.5;
+
+export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
+  home_log: 'home_log.mp3',
+  home_crack: 'home_crack.mp3',
+  map_zone1: 'map_zone1.mp3',
+  map_zone2: 'map_zone2.mp3',
+  battle_zone1: 'battle_zone1.mp3',
+  battle_zone2: 'battle_zone2.mp3',
+};
+
+export interface ResolveBgmTrackInput {
+  route: RoutePath;
+  featuredCompanion?: CompanionId | null;
+  activeFieldZoneId?: string | null;
+  stageId?: string | null;
+  previousTrack?: BgmTrackId | null;
+}
+
+export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
+  const rawBase = baseUrl ?? (import.meta.env?.BASE_URL || '/');
+  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+  return `${normalizedBase}assets/audio/bgm/${BGM_TRACK_FILES[trackId]}`;
+}
+
+/**
+ * 라우트 · 대표 동행 · 필드 구역 · 전투 스테이지 → BGM 트랙 매핑.
+ * - /login, /reset-password, /prologue: 무음(null)
+ * - /home: 크랙이면 home_crack, 그 외(로그 포함) home_log
+ * - /field: zone_2이면 map_zone2, 그 외(zone_1) map_zone1
+ * - /battle: stage_2_*이면 battle_zone2, 그 외(stage_1_*) battle_zone1
+ * - /story, /wardrobe 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
+ */
+export function resolveBgmTrack({
+  route,
+  featuredCompanion = null,
+  activeFieldZoneId = null,
+  stageId = null,
+  previousTrack = null,
+}: ResolveBgmTrackInput): BgmTrackId | null {
+  if (route === '/login' || route === '/reset-password' || route === '/prologue') {
+    return null;
+  }
+
+  if (route === '/home') {
+    return featuredCompanion === 'crack' ? 'home_crack' : 'home_log';
+  }
+
+  if (route === '/field') {
+    return activeFieldZoneId === 'zone_2' ? 'map_zone2' : 'map_zone1';
+  }
+
+  if (route === '/battle') {
+    return stageId && stageId.startsWith('stage_2_') ? 'battle_zone2' : 'battle_zone1';
+  }
+
+  // /story, /wardrobe, /dev/* 등 메뉴 화면: 직전 곡 유지
+  return previousTrack;
+}
+
+/**
+ * 실제 BGM 출력 음량 계산:
+ * - sound === false → 0
+ * - sound === true → (bgmVolume / 100)^2 × 0.5 (기본 40 → 0.08)
+ * - 전투 일시정지 메뉴(ducked === true) 시 추가 50% 감소
+ */
+export function computeBgmGain(
+  bgmVolume: number = DEFAULT_BGM_VOLUME,
+  soundEnabled = true,
+  ducked = false,
+): number {
+  if (!soundEnabled) return 0;
+  const clamped = normalizeBgmVolume(bgmVolume);
+  const normalized = clamped / 100;
+  const baseGain = normalized * normalized * BGM_MAX_GAIN;
+  return ducked ? baseGain * BGM_DUCK_FACTOR : baseGain;
+}

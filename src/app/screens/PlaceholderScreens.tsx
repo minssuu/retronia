@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   BottomSheet,
   Button,
@@ -11,6 +11,7 @@ import {
 } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import {
+  DEFAULT_BGM_VOLUME,
   TEST_OPEN_COMPANIONS,
   getAffectionUnlockStatus,
   getCompanionIllustStageCards,
@@ -22,6 +23,7 @@ import {
   getStageThumbnailUrl,
   isFullscreenSupported,
   isStageUnlocked,
+  normalizeBgmVolume,
   pickHomeLine,
   resolveSelectedHomeIllustStage,
   validateRealName,
@@ -37,6 +39,9 @@ interface SharedScreenProps {
   onNavigate: (route: RoutePath) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
+  onToggleSound?: (enabled: boolean) => void | Promise<void>;
+  onPreviewBgmVolume?: (volume: number) => void;
+  onCommitBgmVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   isDev?: boolean;
 }
@@ -53,6 +58,9 @@ function SettingsSheet({
   onClose,
   onUpdateRealName,
   onToggleFullscreen,
+  onToggleSound,
+  onPreviewBgmVolume,
+  onCommitBgmVolume,
   onRequestLogout,
 }: {
   open: boolean;
@@ -60,6 +68,9 @@ function SettingsSheet({
   onClose: () => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
+  onToggleSound?: (enabled: boolean) => void | Promise<void>;
+  onPreviewBgmVolume?: (volume: number) => void;
+  onCommitBgmVolume?: (volume: number) => void | Promise<void>;
   onRequestLogout: () => void;
 }) {
   const { showToast } = useToast();
@@ -67,6 +78,31 @@ function SettingsSheet({
   const [nameError, setNameError] = useState<string | null>(null);
   const canFullscreen = isFullscreenSupported();
   const fullscreenOn = saveData?.settings.fullscreen ?? true;
+  const soundOn = saveData?.settings.sound ?? true;
+  const savedVolume = normalizeBgmVolume(saveData?.settings.bgmVolume ?? DEFAULT_BGM_VOLUME);
+  const [volumeDraft, setVolumeDraft] = useState<number>(savedVolume);
+  const latestDraftRef = useRef<number>(savedVolume);
+  const lastCommittedRef = useRef<number>(savedVolume);
+
+  useEffect(() => {
+    setVolumeDraft(savedVolume);
+    latestDraftRef.current = savedVolume;
+    lastCommittedRef.current = savedVolume;
+  }, [savedVolume]);
+
+  const handleVolumeChange = (rawValue: number) => {
+    const next = normalizeBgmVolume(rawValue);
+    setVolumeDraft(next);
+    latestDraftRef.current = next;
+    onPreviewBgmVolume?.(next);
+  };
+
+  const handleVolumeCommit = () => {
+    const next = latestDraftRef.current;
+    if (next === lastCommittedRef.current) return;
+    lastCommittedRef.current = next;
+    void onCommitBgmVolume?.(next);
+  };
 
   const handleRealNameSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -113,6 +149,53 @@ function SettingsSheet({
           </div>
         </form>
 
+        <div className="rt-step rt-glass rt-setting-group" data-testid="settings-sound-group">
+          <div className="rt-setting-group__row">
+            <div>
+              <strong>사운드</strong>
+              <small>{soundOn ? '배경음악을 재생해요.' : '모든 사운드가 음소거되었어요.'}</small>
+            </div>
+            <Button
+              variant={soundOn ? 'primary' : 'default'}
+              data-testid="settings-sound-toggle"
+              onClick={() => void onToggleSound?.(!soundOn)}
+            >
+              {soundOn ? '켜짐' : '꺼짐'}
+            </Button>
+          </div>
+
+          <div
+            className={`rt-bgm-slider ${!soundOn ? 'rt-bgm-slider--muted' : ''}`.trim()}
+            style={{ '--rt-slider-pct': `${volumeDraft}%` } as CSSProperties}
+          >
+            <label htmlFor="settings-bgm-volume" className="rt-bgm-slider__label">
+              배경음악
+            </label>
+            <div className="rt-bgm-slider__control">
+              <input
+                id="settings-bgm-volume"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={volumeDraft}
+                aria-label="배경음악 음량"
+                data-testid="settings-bgm-slider"
+                className="rt-bgm-slider__input"
+                onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                onPointerUp={handleVolumeCommit}
+                onMouseUp={handleVolumeCommit}
+                onTouchEnd={handleVolumeCommit}
+                onKeyUp={handleVolumeCommit}
+                onBlur={handleVolumeCommit}
+              />
+              <span className="rt-arcade rt-bgm-slider__value" data-testid="settings-bgm-value">
+                {volumeDraft}
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div className="rt-setting-row">
           <div>
             <strong>전체화면 (안드로이드)</strong>
@@ -152,6 +235,9 @@ export function AppBottomNavigation({
   onNavigate,
   onUpdateRealName,
   onToggleFullscreen,
+  onToggleSound,
+  onPreviewBgmVolume,
+  onCommitBgmVolume,
   onSignOut,
   settingsOpen: controlledSettingsOpen,
   onSettingsOpenChange,
@@ -162,6 +248,9 @@ export function AppBottomNavigation({
   onNavigate: (route: RoutePath) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
+  onToggleSound?: (enabled: boolean) => void | Promise<void>;
+  onPreviewBgmVolume?: (volume: number) => void;
+  onCommitBgmVolume?: (volume: number) => void | Promise<void>;
   onSignOut: () => void;
   settingsOpen?: boolean;
   onSettingsOpenChange?: (open: boolean) => void;
@@ -213,7 +302,7 @@ export function AppBottomNavigation({
               setSettingsOpen(true);
             }}
           >
-            설정 (본명 변경 · 전체화면 · 로그아웃)
+            설정 (본명 · 사운드 · 전체화면 · 로그아웃)
           </Button>
           <Button
             variant="default"
@@ -267,6 +356,9 @@ export function AppBottomNavigation({
         onClose={() => setSettingsOpen(false)}
         onUpdateRealName={onUpdateRealName}
         onToggleFullscreen={onToggleFullscreen}
+        onToggleSound={onToggleSound}
+        onPreviewBgmVolume={onPreviewBgmVolume}
+        onCommitBgmVolume={onCommitBgmVolume}
         onRequestLogout={() => setLogoutConfirmOpen(true)}
       />
 
@@ -297,6 +389,9 @@ export function HomeScreen({
   onSelectHomeIllust,
   onUpdateRealName,
   onToggleFullscreen,
+  onToggleSound,
+  onPreviewBgmVolume,
+  onCommitBgmVolume,
   onSignOut,
   isDev,
 }: HomeScreenProps) {
@@ -694,6 +789,9 @@ export function HomeScreen({
         onNavigate={onNavigate}
         onUpdateRealName={onUpdateRealName}
         onToggleFullscreen={onToggleFullscreen}
+        onToggleSound={onToggleSound}
+        onPreviewBgmVolume={onPreviewBgmVolume}
+        onCommitBgmVolume={onCommitBgmVolume}
         onSignOut={onSignOut}
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
@@ -713,6 +811,9 @@ export function StoryMapScreen({
   onSelectStage,
   onUpdateRealName,
   onToggleFullscreen,
+  onToggleSound,
+  onPreviewBgmVolume,
+  onCommitBgmVolume,
   onSignOut,
   isDev,
 }: StoryMapScreenProps) {
@@ -808,6 +909,9 @@ export function StoryMapScreen({
         onNavigate={onNavigate}
         onUpdateRealName={onUpdateRealName}
         onToggleFullscreen={onToggleFullscreen}
+        onToggleSound={onToggleSound}
+        onPreviewBgmVolume={onPreviewBgmVolume}
+        onCommitBgmVolume={onCommitBgmVolume}
         onSignOut={onSignOut}
         isDev={isDev}
       />

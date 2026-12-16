@@ -56,6 +56,7 @@ export interface BattleScreenProps {
   ) => ApplyStageResultOutcome | void;
   onNavigate: (route: RoutePath) => void;
   onSelectStage?: (nextStageId: string) => void;
+  onPauseMenuChange?: (open: boolean) => void;
   createGameFn?: CreateGame;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
 }
@@ -108,6 +109,7 @@ export function BattleScreen({
   onStageResult,
   onNavigate,
   onSelectStage,
+  onPauseMenuChange,
   createGameFn = gameModule.createGame,
   drawAvatarPortraitFn,
 }: BattleScreenProps) {
@@ -387,6 +389,13 @@ export function BattleScreen({
     activeDialogue === null &&
     stageResult === null &&
     fatalError === null;
+
+  useEffect(() => {
+    onPauseMenuChange?.(showPauseOverlay);
+    return () => {
+      onPauseMenuChange?.(false);
+    };
+  }, [showPauseOverlay, onPauseMenuChange]);
   const padPaused =
     pauseReason !== null ||
     activeDialogue !== null ||
