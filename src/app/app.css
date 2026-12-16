@@ -2266,3 +2266,13 @@
   height: 100%;
   pointer-events: none;
 }
+
+/* 모바일 게임 화면: PC 브라우저에서도 기본 스크롤바가 폭을 차지하지 않게 숨김 (스크롤은 유지) */
+.rt-field__scroll,
+.rt-screen__scroll {
+  scrollbar-width: none;
+}
+.rt-field__scroll::-webkit-scrollbar,
+.rt-screen__scroll::-webkit-scrollbar {
+  display: none;
+}
