@@ -11,7 +11,9 @@ import {
 } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import {
+  TEST_OPEN_COMPANIONS,
   getAffectionUnlockStatus,
+  getCompanionIllustStageCards,
   getHomeIllustrationUrl,
   getNextAdventureStage,
   getPreviousStageId,
@@ -21,8 +23,10 @@ import {
   isFullscreenSupported,
   isStageUnlocked,
   pickHomeLine,
+  resolveSelectedHomeIllustStage,
   validateRealName,
   type AuthSession,
+  type HomeIllustStage,
   type SaveData,
 } from '@/services';
 import type { RoutePath } from '@/app/router';
@@ -40,6 +44,7 @@ interface SharedScreenProps {
 interface HomeScreenProps extends SharedScreenProps {
   onSelectStage: (stageId: string) => void;
   onSelectFeaturedCompanion: (companionId: CompanionId) => void | Promise<void>;
+  onSelectHomeIllust?: (companionId: CompanionId, stage: number) => void | Promise<void>;
 }
 
 function SettingsSheet({
@@ -289,6 +294,7 @@ export function HomeScreen({
   onNavigate,
   onSelectStage,
   onSelectFeaturedCompanion,
+  onSelectHomeIllust,
   onUpdateRealName,
   onToggleFullscreen,
   onSignOut,
@@ -301,12 +307,22 @@ export function HomeScreen({
 
   const [companion, setCompanion] = useState<CompanionId>(featuredCompanion);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [affectionSheetOpen, setAffectionSheetOpen] = useState(false);
   const [companionSheetOpen, setCompanionSheetOpen] = useState(false);
+  const [localHomeIllust, setLocalHomeIllust] = useState<Partial<Record<CompanionId, number>>>(
+    () => saveData?.homeIllust ?? {},
+  );
   const [missingIllust, setMissingIllust] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setCompanion(featuredCompanion);
   }, [featuredCompanion]);
+
+  useEffect(() => {
+    if (saveData?.homeIllust) {
+      setLocalHomeIllust(saveData.homeIllust);
+    }
+  }, [saveData?.homeIllust]);
 
   const affectionVal = saveData?.affection[companion] ?? 0;
   const affectionStatus = useMemo(() => getAffectionUnlockStatus(affectionVal), [affectionVal]);
@@ -332,8 +348,21 @@ export function HomeScreen({
 
   const companionColor = COMPANION_COLORS[companion];
   const companionName = COMPANION_NAMES[companion];
-  const illustUrl = getHomeIllustrationUrl(companion);
-  const isIllustMissing = Boolean(missingIllust[companion]);
+  const savedIllustStage = saveData?.homeIllust?.[companion] ?? localHomeIllust[companion];
+  const activeIllustStage = useMemo(
+    () => resolveSelectedHomeIllustStage(companion, affectionVal, savedIllustStage),
+    [companion, affectionVal, savedIllustStage],
+  );
+  const illustUrl = useMemo(
+    () => (activeIllustStage ? getHomeIllustrationUrl(companion, activeIllustStage) : null),
+    [companion, activeIllustStage],
+  );
+  const isIllustMissing = !illustUrl || Boolean(missingIllust[illustUrl]);
+
+  const illustStageCards = useMemo(
+    () => getCompanionIllustStageCards(companion, affectionVal, savedIllustStage),
+    [companion, affectionVal, savedIllustStage],
+  );
 
   const currency = saveData?.wallet.currency ?? 0;
   const nextStage = useMemo(
@@ -341,8 +370,10 @@ export function HomeScreen({
     [saveData?.story.clearedStages],
   );
 
-  const selectableCompanions: CompanionId[] =
-    joinedCompanions.length > 0 ? joinedCompanions : ['log'];
+  const selectableCompanions: CompanionId[] = useMemo(
+    () => Array.from(new Set<CompanionId>([...TEST_OPEN_COMPANIONS, ...joinedCompanions])),
+    [joinedCompanions],
+  );
 
   const handleChooseCompanion = async (nextId: CompanionId) => {
     if (!selectableCompanions.includes(nextId)) {
@@ -353,6 +384,16 @@ export function HomeScreen({
     setCompanionSheetOpen(false);
     await onSelectFeaturedCompanion(nextId);
     showToast(`${COMPANION_NAMES[nextId]}을(를) 대표 동료로 선택했어요.`, 'success');
+  };
+
+  const handleSelectIllustStage = async (stage: HomeIllustStage) => {
+    const targetCard = illustStageCards.find((card) => card.stage === stage);
+    if (!targetCard || !targetCard.selectable) {
+      return;
+    }
+    setLocalHomeIllust((prev) => ({ ...prev, [companion]: stage }));
+    await onSelectHomeIllust?.(companion, stage);
+    showToast(`${stage}단계 일러스트로 설정했어요`, 'success');
   };
 
   return (
@@ -368,14 +409,15 @@ export function HomeScreen({
         data-testid="home-illustration-tap"
         onClick={handleNextLine}
       >
-        {!isIllustMissing ? (
+        {!isIllustMissing && illustUrl ? (
           <img
-            key={companion}
+            key={illustUrl}
             src={illustUrl}
-            alt={`${companionName} 메인홈 일러스트`}
+            alt={`${companionName} ${activeIllustStage}단계 메인홈 일러스트`}
             className="rt-home__illust"
+            data-testid="home-illust-img"
             onError={() =>
-              setMissingIllust((prev) => (prev[companion] ? prev : { ...prev, [companion]: true }))
+              setMissingIllust((prev) => (prev[illustUrl] ? prev : { ...prev, [illustUrl]: true }))
             }
           />
         ) : (
@@ -444,7 +486,7 @@ export function HomeScreen({
         </div>
       </header>
 
-      {/* 오른쪽 세로 버튼 3개: 선물 · 스토리 · 동행 */}
+      {/* 오른쪽 세로 버튼 3개: 선물 · 호감도 · 동행 */}
       <aside className="rt-home__side-actions" aria-label="동료 상호작용">
         <button
           type="button"
@@ -459,10 +501,11 @@ export function HomeScreen({
           type="button"
           className="rt-step rt-glass rt-press rt-home__side-btn"
           style={{ '--rt-side-color': '#F2C14E' } as CSSProperties}
-          onClick={() => showToast('준비 중이에요')}
+          data-testid="home-affection-btn"
+          onClick={() => setAffectionSheetOpen(true)}
         >
           <img src={`${iconsBaseUrl}buff_charge.png`} alt="" className="rt-home__side-icon" />
-          <span>스토리</span>
+          <span>호감도</span>
         </button>
         <button
           type="button"
@@ -510,6 +553,103 @@ export function HomeScreen({
           </button>
         </div>
       </div>
+
+      <BottomSheet
+        open={affectionSheetOpen}
+        title={`${companionName} 호감도`}
+        onClose={() => setAffectionSheetOpen(false)}
+      >
+        {affectionSheetOpen && (
+          <div className="rt-card-stack" data-testid="home-affection-sheet">
+            <div
+              className="rt-step rt-glass rt-home__aff-card rt-aff-sheet__summary"
+              style={{ '--rt-home-companion': companionColor } as CSSProperties}
+            >
+              <div className="rt-home__aff-head">
+                <span className="rt-arcade rt-home__npc-tag">LV.{affectionStatus.currentStage}</span>
+                <strong className="rt-home__npc-name">{companionName}</strong>
+                <span className="rt-arcade rt-home__aff-num" data-testid="affection-sheet-value">
+                  ♥ {affectionStatus.value}/100
+                </span>
+              </div>
+              <div className="rt-home__aff-blocks" aria-hidden="true">
+                {Array.from({ length: 20 }, (_, i) => {
+                  const filled = i < affectionStatus.filledBlocks;
+                  const partial =
+                    i === affectionStatus.filledBlocks && affectionStatus.hasPartialBlock;
+                  return (
+                    <span
+                      key={`sheet-aff-${i}`}
+                      className={`rt-home__aff-block ${filled ? 'rt-home__aff-block--filled' : partial ? 'rt-home__aff-block--partial' : ''}`.trim()}
+                    />
+                  );
+                })}
+              </div>
+              <span className="rt-home__aff-next" data-testid="affection-sheet-status">
+                {affectionStatus.statusText}
+              </span>
+            </div>
+
+            <div className="rt-companion-grid">
+              {illustStageCards.map((card) => {
+                const stateLabel = !card.hasArt
+                  ? '준비 중'
+                  : !card.unlocked
+                    ? `♥ ${card.requiredAffection} 필요`
+                    : card.selected
+                      ? '메인홈 적용 중'
+                      : '터치하여 설정';
+                return (
+                  <button
+                    key={card.stage}
+                    type="button"
+                    disabled={!card.selectable}
+                    data-testid={`affection-stage-card-${card.stage}`}
+                    data-stage-state={
+                      !card.hasArt ? 'wip' : !card.unlocked ? 'locked' : card.selected ? 'active' : 'unlocked'
+                    }
+                    className={`rt-step rt-glass rt-press rt-companion-card rt-aff-stage-card ${
+                      card.selected ? 'rt-companion-card--active' : ''
+                    } ${!card.selectable ? 'rt-companion-card--locked' : ''}`.trim()}
+                    style={{ '--rt-chip-color': companionColor } as CSSProperties}
+                    onClick={() => void handleSelectIllustStage(card.stage)}
+                  >
+                    <span className="rt-step rt-aff-stage__thumb">
+                      {card.hasArt && card.url ? (
+                        <>
+                          <img
+                            src={card.url}
+                            alt={`${companionName} ${card.stage}단계 일러스트`}
+                            className={`rt-aff-stage__img ${!card.unlocked ? 'rt-aff-stage__img--locked' : ''}`.trim()}
+                          />
+                          {!card.unlocked && (
+                            <span className="rt-aff-stage__lock-veil" aria-hidden="true">
+                              <svg width="18" height="20" viewBox="0 0 16 18">
+                                <path
+                                  d="M5 7V5a3 3 0 0 1 6 0v2h2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h2zm2 0h2V5a1 1 0 0 0-2 0v2zm0 4v3h2v-3H7z"
+                                  fill="currentColor"
+                                />
+                              </svg>
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="rt-aff-stage__wip">준비 중</span>
+                      )}
+                    </span>
+                    <span className="rt-companion-card__head">
+                      <span className="rt-companion-card__dot" aria-hidden="true" />
+                      <strong>{card.stage}단계</strong>
+                      {card.selected && <span className="rt-arcade rt-companion-card__badge">ON</span>}
+                    </span>
+                    <span className="rt-companion-card__meta">{stateLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </BottomSheet>
 
       <BottomSheet
         open={companionSheetOpen}

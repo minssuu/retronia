@@ -40,6 +40,7 @@ export interface SaveData {
     featuredCompanion: CompanionId | null;
   };
   affection: Partial<Record<CompanionId, number>>;
+  homeIllust: Partial<Record<CompanionId, number>>;
   skills: {
     ap: number;
     equipped: Record<string, string[]>;
@@ -100,6 +101,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
       featuredCompanion: null,
     },
     affection: {},
+    homeIllust: {},
     skills: {
       ap: 0,
       equipped: {},
@@ -117,6 +119,19 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
 
 function uniqueStrings<T extends string>(items: T[]): T[] {
   return Array.from(new Set(items));
+}
+
+function normalizeHomeIllust(raw: unknown): Partial<Record<CompanionId, number>> {
+  if (!raw || typeof raw !== 'object') return {};
+  const allowed: readonly CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
+  const result: Partial<Record<CompanionId, number>> = {};
+  for (const id of allowed) {
+    const val = (raw as Record<string, unknown>)[id];
+    if (typeof val === 'number' && Number.isInteger(val) && val >= 1 && val <= 4) {
+      result[id] = val;
+    }
+  }
+  return result;
 }
 
 /**
@@ -165,6 +180,7 @@ export function migrateSaveData(raw: unknown): SaveData {
       featuredCompanion: obj.party?.featuredCompanion ?? null,
     },
     affection: obj.affection && typeof obj.affection === 'object' ? { ...obj.affection } : {},
+    homeIllust: normalizeHomeIllust(obj.homeIllust),
     skills: {
       ap: typeof obj.skills?.ap === 'number' && obj.skills.ap >= 0 ? Math.floor(obj.skills.ap) : 0,
       equipped:

@@ -9,6 +9,7 @@ import type {
 import {
   applyStageResultToSave,
   authService,
+  canSelectHomeIllustration,
   createDefaultSaveData,
   DEFAULT_STAGE_ID,
   exitFullscreenIfActive,
@@ -289,6 +290,34 @@ export function App({
     [session, saves],
   );
 
+  const handleSelectHomeIllust = useCallback(
+    async (companionId: CompanionId, stage: number) => {
+      if (!session) {
+        setSaveData((cur) => {
+          const base = cur ?? createDefaultSaveData();
+          if (!canSelectHomeIllustration(companionId, base.affection[companionId], stage)) {
+            return base;
+          }
+          return {
+            ...base,
+            homeIllust: { ...base.homeIllust, [companionId]: stage },
+          };
+        });
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => {
+        if (!canSelectHomeIllustration(companionId, cur.affection[companionId], stage)) {
+          return cur;
+        }
+        return {
+          ...cur,
+          homeIllust: { ...cur.homeIllust, [companionId]: stage },
+        };
+      });
+    },
+    [session, saves],
+  );
+
   const handleStageResult = useCallback(
     (result: StageResult, stageBaseRewards: StageRewardBase): ApplyStageResultOutcome | void => {
       if (!session) return;
@@ -408,6 +437,7 @@ export function App({
             onNavigate={navigate}
             onSelectStage={handleSelectStage}
             onSelectFeaturedCompanion={handleSelectFeaturedCompanion}
+            onSelectHomeIllust={handleSelectHomeIllust}
             onUpdateRealName={handleUpdateRealName}
             onToggleFullscreen={handleToggleFullscreen}
             onSignOut={handleSignOut}

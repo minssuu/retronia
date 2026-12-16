@@ -194,6 +194,28 @@ describe('SaveManager LWW conflict resolution & retry queue', () => {
     expect(manager.getSyncState().pendingCount).toBe(0);
     expect(stored?.profile.realName).toBe('별이');
   });
+
+  it('normalizes missing or invalid homeIllust fields in migrateSaveData while preserving schema v2', () => {
+    const legacy = migrateSaveData({
+      version: 2,
+      profile: { realName: '루시', prologueSeen: true },
+      affection: { log: 35 },
+    });
+    expect(legacy.version).toBe(2);
+    expect(legacy.homeIllust).toEqual({});
+
+    const cleaned = migrateSaveData({
+      version: 2,
+      homeIllust: {
+        log: 2,
+        crack: 3,
+        cache: 0,
+        tilt: 5,
+        unknown: 1,
+      },
+    });
+    expect(cleaned.homeIllust).toEqual({ log: 2, crack: 3 });
+  });
 });
 
 describe('SupabaseAuthService, SupabaseSaveBackend, and auto service selection (mock fetch)', () => {
