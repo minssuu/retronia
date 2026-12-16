@@ -540,14 +540,16 @@
   background: #060818;
 }
 
-/* 인선 확정 예외: 좌우 여백 0, 가로 전체, 높이=가로÷1.6, 위아래 1px #3DF2FF55 선만, 필터/장식 금지 */
+/* 인선 확정: 상단바 바로 아래부터 구 HP·SP 하단 근처까지 확대(약 +30%), 좌우 여백 0, 위아래 1px #3DF2FF55 선만, 필터/장식 금지 */
+/* 작은 폰(375x667)에서는 버튼·스틱 크기를 유지한 채 남은 높이만큼 자동 조절 */
 .rt-battle-stage {
   position: relative;
   z-index: 2;
-  flex: none;
+  flex: 100 1 0;
+  min-height: 170px;
+  max-height: min(365px, 82vw);
   width: 100%;
-  margin-top: 16px;
-  aspect-ratio: 1.6 / 1;
+  margin-top: 8px;
   overflow: hidden;
   background: #060818;
   box-shadow:
@@ -571,14 +573,54 @@
 .rt-battle-pad-zone {
   position: relative;
   z-index: 2;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   width: 100%;
   overflow: visible;
 }
 
 .rt-battle-pad-zone--safe-bottom .rt-pad {
-  padding-bottom: calc(var(--safe-bottom) + 12px);
+  padding-bottom: calc(var(--safe-bottom) + 10px);
+}
+
+/* 작은 폰(375×667 등 세로 700px 이하): 버튼·스틱 크기는 유지하고 바깥 여백만 줄여 겹침 방지 */
+@media (max-height: 700px) {
+  .rt-battle-topbar {
+    padding-top: calc(var(--safe-top) + 6px);
+  }
+
+  .rt-battle-stage {
+    margin-top: 6px;
+  }
+
+  .rt-gauge-strip {
+    padding-top: 6px;
+  }
+
+  .rt-gauge-card {
+    padding: 7px 10px;
+  }
+
+  .rt-pad {
+    padding: 4px 14px 2px;
+  }
+
+  .rt-pad__header {
+    margin-bottom: 4px;
+  }
+
+  .rt-pad__left {
+    padding-bottom: 14px;
+  }
+
+  .rt-pad__right {
+    gap: 20px;
+    padding-top: 4px;
+    padding-bottom: 16px;
+  }
+
+  .rt-minimap {
+    padding: 2px 14px calc(var(--safe-bottom) + 6px);
+  }
 }
 
 .rt-battle-dialogue-layer {
