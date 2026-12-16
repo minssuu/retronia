@@ -710,14 +710,15 @@
 }
 
 .rt-battle-dialogue-layer__standee {
+  /* 로그 픽셀 얼굴·어깨 (인선 시안: 대화창 왼쪽 위에 걸쳐 크게) */
   position: absolute;
-  left: 0;
-  bottom: calc(100% - 26px);
+  left: 10px;
+  bottom: calc(100% - 12px);
   width: 112px;
   height: auto;
   image-rendering: pixelated;
   pointer-events: none;
-  filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.35)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
   animation: rt-talk-standee 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
