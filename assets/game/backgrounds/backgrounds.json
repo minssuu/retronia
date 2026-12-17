@@ -118,5 +118,37 @@
     "groundLine": 559,
     "topColor": "#1b2229",
     "bottomColor": "#20262d"
+  },
+  "cache_observatory": {
+    "file": "cache_observatory.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_observatory_restored": {
+    "file": "cache_observatory_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_vault": {
+    "file": "cache_vault.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_vault_restored": {
+    "file": "cache_vault_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
   }
 }
