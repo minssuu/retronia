@@ -10,6 +10,7 @@ import {
 import type { ButtonId, CooldownButtonId, HintEvent, InputCommand } from '@/shared/game-interface';
 import { COMPANION_COLORS, TOKENS, type CompanionId } from '@/ui/tokens';
 import { computeStickFromPoint, isPointInsideRect } from './battlePadInput';
+import { createStickJump } from './stickJump';
 
 export type BattlePadActionId = CooldownButtonId;
 export type BattlePadButtonPhase = 'press' | 'release' | 'cancel';
@@ -41,6 +42,8 @@ export interface BattlePadProps {
   lockedButtons?: ButtonId[];
   /** 이 스테이지에 아예 없는 버튼 (그리지 않음) */
   hiddenButtons?: ButtonId[];
+  /** 스틱을 위로 올려 점프(모바일). 켜면 점프 버튼은 보통 hiddenButtons로 숨긴다 */
+  stickJump?: boolean;
   /** 활성 버프 남은 시간 */
   buff?: ActiveBuffState | null;
   /** 튜토리얼 안내 강조 대상 및 말풍선 문구 (ultimate 제외) */
@@ -161,6 +164,7 @@ export function BattlePad({
   disabledButtons = [],
   lockedButtons = [],
   hiddenButtons = [],
+  stickJump = false,
   buff = null,
   activeHint = null,
   paused = false,
@@ -216,7 +220,21 @@ export function BattlePad({
     setPressedMap(next);
   }, []);
 
+  // 스틱 위로 점프: 점프 버튼이 막혀 있는 단계(튜토리얼 등)에서는 보내지 않는다
+  const blockedRef = useRef(blockedSet);
+  blockedRef.current = blockedSet;
+  const emitButtonRef = useRef(emitButton);
+  emitButtonRef.current = emitButton;
+  const stickJumpRef = useRef(
+    createStickJump((phase) => {
+      if (phase === 'press' && blockedRef.current.has('jump')) return;
+      emitButtonRef.current('jump', phase);
+    }),
+  );
+  useEffect(() => () => stickJumpRef.current.reset(), []);
+
   const resetStick = useCallback(() => {
+    stickJumpRef.current.reset();
     activeStickPointerId.current = null;
     setKnobOffset({ x: 0, y: 0 });
     emitAxisIfChanged({ x: 0, y: 0 });
@@ -225,6 +243,7 @@ export function BattlePad({
   // 정지 시 포인터 상태 전체 초기화
   useEffect(() => {
     if (!paused) return;
+    stickJumpRef.current.reset();
     if (activeStickPointerId.current !== null) {
       activeStickPointerId.current = null;
       setKnobOffset({ x: 0, y: 0 });
@@ -266,6 +285,7 @@ export function BattlePad({
 
     setKnobOffset({ x: result.knobX, y: result.knobY });
     emitAxisIfChanged({ x: result.axisX, y: result.axisY });
+    if (stickJump) stickJumpRef.current.update(result.axisX, result.axisY);
   };
 
   useEffect(() => {

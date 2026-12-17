@@ -151,11 +151,12 @@ export const SKILL_TREES: Record<CompanionId, CompanionSkillTreeDef> = {
         },
         {
           id: 'log_tec_1',
-          name: '지휘 강화',
-          icon: 'flag',
+          // 버프(Q)는 틸트 효과라 로그 트리에서 빼고 대시 강화로 교체 (인선 2026-12-17)
+          name: '신속 돌파',
+          icon: 'double',
           maxRank: 3,
           kind: '패시브',
-          describe: (r) => [p('버프(Q) 지속 '), p(`+${(0.5 * r).toFixed(1)}초`, true)],
+          describe: (r) => [p('대시 재사용 대기 '), p(`−${(0.1 * r).toFixed(1)}초`, true)],
         },
         {
           id: 'log_tec_2',

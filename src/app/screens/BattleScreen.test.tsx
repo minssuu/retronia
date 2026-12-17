@@ -346,8 +346,9 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
 
     expect(screen.getByTestId('battle-dialogue-layer')).toBeInTheDocument();
 
-    const jumpBtn = document.querySelector('[data-action="jump"]') as HTMLElement;
-    fireEvent.pointerDown(jumpBtn, { pointerId: 1 });
+    // 점프 버튼은 없어졌으므로(스틱 위로 점프) 대시 버튼으로 입력 차단 확인
+    const dashBtn = document.querySelector('[data-action="dash"]') as HTMLElement;
+    fireEvent.pointerDown(dashBtn, { pointerId: 1 });
     expect(ctrl.input).not.toHaveBeenCalled();
 
     const script = getStoryScript('s11_first_bug');

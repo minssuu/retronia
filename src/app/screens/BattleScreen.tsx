@@ -610,7 +610,9 @@ export function BattleScreen({
           cooldowns={padCooldowns}
           disabledButtons={[...effectiveDisabledButtons]}
           lockedButtons={lockedButtons}
-          hiddenButtons={buffHidden ? ['buff'] : []}
+          // 점프는 스틱 위로(모바일)·Alt(PC). 점프 버튼은 없앰 (인선 2026-12-17)
+          hiddenButtons={buffHidden ? ['buff', 'jump'] : ['jump']}
+          stickJump
           buff={hud?.buff ?? null}
           activeHint={padActiveHint}
           paused={padPaused}

@@ -1594,7 +1594,7 @@ const camCtrl={active:false,curX:0,curZ:ZOOM,curD:0,fromX:0,toX:0,fromZ:ZOOM,toZ
 function emitState(){
  if(!started)return
  const isTut=tutPhase!=='done'
- send({kind:'state',hp:p.hp,hpMax:BAL.lucidHp,up:window.__retroUp&&{cdLog:__retroUp.cdLog,cdCrack:__retroUp.cdCrack,buff:__retroUp.buff},sp:p.sp,buff:p.buff,dash:p.cd,cd:[l.cd[0],l.cd[1],l.cd[4]],
+ send({kind:'state',hp:p.hp,hpMax:BAL.lucidHp,up:window.__retroUp&&{cdLog:__retroUp.cdLog,cdCrack:__retroUp.cdCrack,buff:__retroUp.buff,dashCut:__retroUp.dashCut},sp:p.sp,buff:p.buff,dash:p.cd,cd:[l.cd[0],l.cd[1],l.cd[4]],
   px:p.x,cam,W,world,enemies:enemies.filter(e=>e.hp).map(e=>e.x),bugs:bugs.map(b=>[b.x,b.done]),
   kills:enemies.filter(e=>!e.hp).length,near:!isTut&&!!canPurify()&&!p.fix,
   tutPhase,tutAllowed,tutHint})
@@ -1838,7 +1838,7 @@ Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTi
    강화·핵심 칸(atk_2·atk_4·tec_2·tec_4·def_2·def_4)은 아직 "준비 중"이라 여기서 다루지 않는다. */
 ;(()=>{
  const BASE=JSON.parse(JSON.stringify(BAL))
- const U=window.__retroUp={sp:1,inv:0,heal:0,buff:0,cdLog:1,cdCrack:1,zap:0,hpMax:BAL.lucidHp}
+ const U=window.__retroUp={dashCut:0,sp:1,inv:0,heal:0,buff:0,cdLog:1,cdCrack:1,zap:0,hpMax:BAL.lucidHp}
  const rank=(tree,c,id)=>{const v=+(tree&&tree[c]&&tree[c][c+'_'+id]);return Number.isFinite(v)?Math.max(0,Math.min(5,Math.floor(v))):0}
  const scale=(v,m)=>Array.isArray(v)?v.map(x=>x*m):v*m
  const set=(k,m)=>{if(k in BASE)BAL[k]=scale(BASE[k],m)}
@@ -1857,7 +1857,8 @@ Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTi
   U.sp=1+.05*(L('tec_3')+C('tec_3'))
   U.inv=.1*L('def_1')
   U.heal=L('def_3')+C('def_3')
-  U.buff=.5*L('tec_1')
+  U.buff=0 // 버프(Q)는 틸트 효과 — 로그 트리에서 제외
+  U.dashCut=.1*L('tec_1') // 신속 돌파: 대시 재사용 대기 −0.1초/점 (기본 1.2초)
   U.cdLog=1-.03*L('tec_0')
   U.cdCrack=1-.03*C('tec_0')
   U.zap=.4*C('def_1') // 정전기 반사: 피격 시 주변 적에게 ATK×40%/점
@@ -1895,7 +1896,7 @@ Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTi
  }
 
  // 재사용 대기·버프 지속: 값이 새로 채워진 순간을 잡아 배율을 건다
- let prevL=[0,0],prevG={A:0,S:0},prevBuff=0
+ let prevL=[0,0],prevG={A:0,S:0},prevBuff=0,prevDash=0
  const gunCd=()=>{try{return gun&&gun.cd}catch{return null}}
  // 한 번 늘린 값은 곧바로 기준으로 기록해 두 번 적용되지 않게 한다
  function catchRefill(){
@@ -1903,7 +1904,8 @@ Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTi
   const g=gunCd()
   if(g&&U.cdCrack!==1)for(const k of ['A','S'])if(g[k]>prevG[k]+.5)g[k]*=U.cdCrack
   if(U.buff&&p.buff>prevBuff+1)p.buff+=U.buff
-  prevL=[l.cd[0],l.cd[1]];if(g)prevG={A:g.A,S:g.S};prevBuff=p.buff
+  if(U.dashCut&&p.cd>prevDash+.5)p.cd=Math.max(.1,p.cd-U.dashCut)
+  prevL=[l.cd[0],l.cd[1]];if(g)prevG={A:g.A,S:g.S};prevBuff=p.buff;prevDash=p.cd
  }
  const baseStep=step
  step=function(dt){

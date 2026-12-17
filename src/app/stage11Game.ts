@@ -28,7 +28,7 @@ interface StateMessage {
   /** 루시드 최대 체력(강화 반영). 예전 빌드엔 없음 */
   hpMax?: number;
   /** 강화 배율: 재사용 대기(로그·크랙), 버프 추가 초 */
-  up?: { cdLog?: number; cdCrack?: number; buff?: number } | null;
+  up?: { cdLog?: number; cdCrack?: number; buff?: number; dashCut?: number } | null;
   sp: number;
   buff: number;
   dash: number;
@@ -147,7 +147,10 @@ export const createStage11Game: CreateGame = (container, options) => {
     tutAllowed = s.tutAllowed ?? 'all';
     const cooldowns: HudSnapshot['cooldowns'] = {
       jump: { remainingMs: 0, totalMs: 0 },
-      dash: { remainingMs: ms(s.dash), totalMs: COOL_TOTAL.dash },
+      dash: {
+        remainingMs: ms(s.dash),
+        totalMs: Math.round(COOL_TOTAL.dash - (s.up?.dashCut ?? 0) * 1000),
+      },
       attack: { remainingMs: 0, totalMs: 0 },
       skill1: { remainingMs: ms(s.cd[0]), totalMs: Math.round(COOL_TOTAL.skill1 * (s.up?.cdLog ?? 1)) },
       skill2: { remainingMs: ms(s.cd[1]), totalMs: Math.round(COOL_TOTAL.skill2 * (s.up?.cdLog ?? 1)) },
