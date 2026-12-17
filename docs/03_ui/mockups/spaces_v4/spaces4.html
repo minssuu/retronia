@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@300;500;700;900&family=Press+Start+2P&family=Nanum+Myeongjo:wght@400;700;800&family=Cinzel:wght@400;600;800&family=VT323&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c0d12;color:#ddd;font-family:'Noto Sans KR',sans-serif;padding:24px}
+h1{font-size:20px;margin-bottom:6px;color:#fff}
+.lead{font-size:13px;color:#9aa;margin-bottom:22px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{width:390px}
+.cap{margin-top:10px;font-size:12.5px;line-height:1.6;color:#aab}
+.cap b{color:#fff}
+.bgm{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:10px;background:#222634;color:#cfd3ff;font-size:11.5px}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #2a2d38,0 20px 50px #0008}
+.tab{position:absolute;left:0;right:0;bottom:0;height:76px;display:flex;justify-content:space-around;align-items:center;font-weight:700;font-size:15px;color:#8b90a6;background:rgba(10,12,22,.94);border-top:1px solid #ffffff14;z-index:9}
+.tab span{position:relative;padding-top:10px}
+.tab .on::before{content:'';position:absolute;top:-6px;left:50%;width:8px;height:8px;margin-left:-4px;background:var(--ac)}
+.tab .on{color:var(--ac)}
+@keyframes bl{50%{opacity:0}}
+
+/* ================= SHOP v3 : cyberpunk night stall ================= */
+.s3{--ac:#ff3fb4;background:
+ radial-gradient(220px 180px at 10% 90px,#ff3fb433,transparent 70%),
+ radial-gradient(220px 200px at 100% 260px,#2ee6ff2a,transparent 70%),
+ repeating-linear-gradient(0deg,#00000066 0 2px,transparent 2px 20px),
+ repeating-linear-gradient(90deg,#00000044 0 2px,transparent 2px 40px),
+ linear-gradient(#140a26,#0b0718 55%,#07050f)}
+.s3 .rain{position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 22px,#9fd8ff10 22px 23px);animation:rn .6s linear infinite;pointer-events:none}
+@keyframes rn{to{background-position:-8px 46px}}
+.s3 .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px);pointer-events:none;z-index:8}
+.s3 .top{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.s3 .tag{font:10px 'JetBrains Mono';color:#7fe8ff;letter-spacing:1px}
+.w3{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#0d0b22cc;border:2px solid #2ee6ff;font:700 16px 'JetBrains Mono';color:#ffe14d;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);box-shadow:inset 0 0 10px #2ee6ff55}
+.dia{width:13px;height:13px;background:#ffd23d;transform:rotate(45deg);box-shadow:0 0 6px #ffd23d}
+.chain{position:absolute;top:44px;width:2px;height:18px;background:repeating-linear-gradient(#6a6390 0 3px,transparent 3px 5px)}
+.neon{position:absolute;top:60px;left:44px;right:44px;height:74px;border:3px solid #ff3fb4;border-radius:12px;box-shadow:0 0 10px #ff3fb4,0 0 26px #ff3fb488,inset 0 0 12px #ff3fb466;text-align:center;padding-top:14px;background:#14051acc}
+.neon .t{font:18px 'Press Start 2P';color:#fff3fb;text-shadow:0 0 4px #ff3fb4,0 0 12px #ff3fb4,0 0 24px #ff3fb4;letter-spacing:1px}
+.neon .t i{font-style:normal;animation:fk 3s infinite}
+@keyframes fk{0%,61%,65%,100%{opacity:1}63%{opacity:.2}}
+.neon .s{margin-top:8px;font:9px 'Press Start 2P';color:#2ee6ff;text-shadow:0 0 6px #2ee6ff;letter-spacing:3px}
+.vsign{position:absolute;left:10px;top:150px;width:30px;padding:8px 0;border:2px solid #2ee6ff;box-shadow:0 0 8px #2ee6ff,inset 0 0 6px #2ee6ff66;text-align:center;font:900 15px/1.25 'Noto Sans KR';color:#e8fdff;text-shadow:0 0 6px #2ee6ff;background:#04131acc;z-index:4}
+.h24{position:absolute;right:12px;top:150px;padding:5px 7px;border:2px solid #ffe14d;color:#fff8c8;font:10px 'Press Start 2P';text-shadow:0 0 6px #ffcc00;box-shadow:0 0 8px #ffcc00;transform:rotate(6deg);z-index:4}
+.stk{position:absolute;font:8px 'Press Start 2P';padding:4px 6px;z-index:4}
+.holobot{position:absolute;top:176px;left:56px;width:96px;height:104px;z-index:3}
+.holobot svg{position:absolute;inset:0;filter:drop-shadow(0 0 6px #2ee6ff);opacity:.9;animation:hb 3s infinite}
+@keyframes hb{0%,90%,100%{transform:none;opacity:.9}92%{transform:translateX(3px) skewX(-6deg);opacity:.55}95%{transform:translateX(-2px)}}
+.holobot::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0b0718aa 0 1px,transparent 1px 3px);pointer-events:none}
+.cone{position:absolute;top:212px;left:62px;width:84px;height:92px;background:linear-gradient(transparent,#2ee6ff40);clip-path:polygon(0 0,100% 0,62% 100%,38% 100%);z-index:2}
+.proj{position:absolute;top:296px;left:88px;width:32px;height:8px;background:#2ee6ff;box-shadow:0 0 10px #2ee6ff;z-index:4}
+.bub3{position:absolute;top:182px;left:166px;right:16px;padding:10px 12px;background:#0d0b22e6;border:2px solid #ff3fb4;box-shadow:0 0 10px #ff3fb466;font:700 13px/1.5 'Noto Sans KR';color:#fff;z-index:4;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.bub3 small{display:block;font:9px 'JetBrains Mono';color:#ff8fd2;margin-bottom:3px}
+.bub3 .cur{display:inline-block;width:7px;height:13px;background:#ff3fb4;vertical-align:-2px;animation:bl 1s steps(1) infinite}
+.counter3{position:absolute;top:304px;left:0;right:0;height:46px;background:linear-gradient(#3a3460,#1b1838 30%,#110f24);border-top:3px solid #2ee6ff;box-shadow:0 -2px 14px #2ee6ff88;z-index:3}
+.ticker{position:absolute;left:14px;right:14px;top:10px;height:24px;background:#050308;border:1px solid #3a3460;overflow:hidden}
+.ticker div{white-space:nowrap;font:22px/24px 'VT323';color:#ffe14d;text-shadow:0 0 6px #ffb000;animation:tk 9s linear infinite}
+@keyframes tk{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+.counter3::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:3px;background:#ff3fb4;box-shadow:0 0 12px #ff3fb4}
+.peds{position:absolute;top:366px;left:14px;right:14px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:10px;z-index:3}
+.ped{position:relative;height:104px}
+.ped .beam{position:absolute;left:50%;bottom:24px;width:60px;height:72px;margin-left:-30px;background:linear-gradient(transparent,#2ee6ff30);clip-path:polygon(20% 0,80% 0,100% 100%,0 100%)}
+.ped .base{position:absolute;left:50%;bottom:16px;width:64px;height:12px;margin-left:-32px;background:#24204a;border-top:2px solid #2ee6ff;box-shadow:0 -2px 10px #2ee6ff;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.ped .it{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);animation:fl2 2s ease-in-out infinite alternate}
+@keyframes fl2{to{transform:translate(-50%,-6px)}}
+.ped .led{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);padding:0 7px;background:#050308;border:1px solid #3a3460;font:18px/18px 'VT323';color:#ffe14d;text-shadow:0 0 5px #ffb000;white-space:nowrap}
+.ped .led.off{color:#6a6390;text-shadow:none}
+.q{font:22px 'Press Start 2P';color:#b98cff;text-shadow:0 0 8px #b98cff,3px 0 #ff3fb488,-3px 0 #2ee6ff88;opacity:.75;animation:qg 2.4s infinite}
+@keyframes qg{0%,85%,100%{transform:none}88%{transform:translateX(3px) skewX(10deg)}}
+.ped.sel::before,.ped.sel::after{content:'';position:absolute;width:16px;height:16px;border:3px solid #ff3fb4;filter:drop-shadow(0 0 4px #ff3fb4)}
+.ped.sel::before{left:6px;top:0;border-right:0;border-bottom:0}
+.ped.sel::after{right:6px;top:0;border-left:0;border-bottom:0}
+.card3{position:absolute;left:14px;right:14px;top:604px;height:150px;padding:2px;background:linear-gradient(120deg,#2ee6ff,#b98cff 50%,#ff3fb4);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);z-index:4}
+.card3 .in{height:100%;background:linear-gradient(#171338f2,#0d0b22f2);clip-path:inherit;padding:14px 16px;position:relative}
+.card3 .nm{font:900 21px 'Noto Sans KR';color:#fff}
+.hot{position:absolute;left:96px;top:10px;padding:3px 6px;background:#ffe14d;color:#1b1030;font:8px 'Press Start 2P';transform:rotate(-8deg);box-shadow:2px 2px 0 #ff3fb4}
+.card3 .own{position:absolute;right:14px;top:14px;font:9px 'JetBrains Mono';color:#7dffb5;border:1px solid #7dffb5;padding:2px 6px}
+.chips3{display:flex;gap:6px;margin-top:8px}
+.chips3 span{padding:2px 8px;border:1px solid var(--c);color:var(--c);font:700 11px 'Noto Sans KR';box-shadow:inset 0 0 6px color-mix(in srgb,var(--c) 30%,transparent)}
+.card3 .bt{position:absolute;left:16px;right:16px;bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.price3{font:34px/1 'VT323';color:#ffe14d;text-shadow:0 0 8px #ffb000;display:flex;align-items:center;gap:8px}
+.buy3{padding:11px 30px;background:linear-gradient(90deg,#ff3fb4,#8a5cff);color:#fff;font:900 16px 'Noto Sans KR';clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:0 0 16px #ff3fb4}
+
+/* ================= WORLD A : ivory art book ================= */
+.wa{--ac:#b8892f;background:
+ radial-gradient(600px 400px at 30% 0,#fffaf0,transparent),
+ repeating-linear-gradient(0deg,#00000004 0 1px,transparent 1px 4px),#efe8da;color:#1d1a16}
+.wa .side{position:absolute;right:5px;top:110px;writing-mode:vertical-rl;font:400 9px 'Cinzel';letter-spacing:6px;color:#9a8c72}
+.wa .hd{position:absolute;top:30px;left:24px;right:24px}
+.wa .hd .k{font:400 10px 'Cinzel';letter-spacing:5px;color:#8a7a5c;display:flex;justify-content:space-between}
+.wa .hd .t{font:800 38px 'Cinzel';letter-spacing:3px;line-height:1;margin-top:10px}
+.wa .hd .ko{font:400 13px 'Nanum Myeongjo';letter-spacing:6px;margin-top:6px;color:#5a4f3e}
+.wa .rule{height:1px;background:#1d1a16;margin-top:12px;position:relative}
+.wa .rule::after{content:'';position:absolute;left:0;top:-2px;width:40px;height:5px;background:#b8892f}
+.cardA{position:absolute;overflow:hidden;border:1px solid #1d1a16;box-shadow:0 0 0 4px #efe8da,0 0 0 5px #1d1a1655}
+.cardA .lab{position:absolute;left:12px;bottom:10px;right:10px}
+.cardA .en{font:800 10px 'Cinzel';letter-spacing:3px}
+.cardA .ko{font:800 19px 'Nanum Myeongjo';color:#fff;text-shadow:0 1px 6px #000a}
+.cardA .go{position:absolute;right:10px;bottom:12px;font:600 10px 'Cinzel';color:#fff;border-bottom:1px solid currentColor}
+.cardA .ix{position:absolute;left:10px;top:8px;font:400 10px 'Cinzel';color:#fff;letter-spacing:2px;text-shadow:0 1px 3px #000}
+.cardA img{width:100%;height:100%;object-fit:cover}
+.cardA img.px{object-fit:contain;image-rendering:pixelated;height:84%;margin-top:6%}
+.cardA .sh{position:absolute;inset:0;background:linear-gradient(transparent 45%,#0b0a08d9)}
+.bnA{top:178px;left:24px;right:24px;height:74px;background:repeating-linear-gradient(-45deg,#d9cfbb 0 8px,#e6ddcb 8px 16px)}
+.bnA .lab{display:flex;align-items:center;left:16px;bottom:0;top:0}
+.bnA .ko{color:#1d1a16;text-shadow:none;font-size:21px}
+.bnA .en{color:#b8892f;margin-right:12px}
+.bnA .go{color:#1d1a16;bottom:28px}
+.bnA .ph2{position:absolute;right:62px;top:6px;font:700 9px 'Noto Sans KR';color:#8a7a5c;border:1px dashed #8a7a5c;padding:1px 5px}
+.gA{position:absolute;left:24px;right:24px;top:276px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.gA .cardA{position:relative;height:200px}
+.lockA{position:absolute;right:8px;top:8px;font:700 9px 'Noto Sans KR';color:#fff;border:1px solid #fff9;padding:2px 6px;background:#0006}
+.foA{position:absolute;left:24px;right:24px;top:722px;display:flex;justify-content:space-between;font:400 9px 'Cinzel';letter-spacing:3px;color:#8a7a5c;border-top:1px solid #1d1a1633;padding-top:8px}
+
+/* ================= WORLD B : cinematic black ================= */
+.wb{--ac:#e9e4d6;background:#050505;color:#eee}
+.wb .grain{position:absolute;inset:0;opacity:.18;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none;z-index:7}
+.wb .lb{position:absolute;left:0;right:0;height:22px;background:#000;z-index:6}
+.wb .hd{position:absolute;top:44px;left:0;right:0;text-align:center}
+.wb .hd .k{font:300 10px 'Noto Sans KR';letter-spacing:8px;color:#8d8a80}
+.wb .hd .t{font:500 44px 'Cormorant Garamond';letter-spacing:10px;margin-top:6px;color:#f3efe4}
+.wb .hd .ko{font:300 12px 'Noto Sans KR';letter-spacing:10px;color:#b3ad9d;margin-top:2px}
+.cardB{position:absolute;overflow:hidden;border:1px solid #ffffff55;box-shadow:0 0 0 4px #050505,0 0 0 5px #ffffff22}
+.cardB img{width:100%;height:100%;object-fit:cover;filter:saturate(.85)}
+.cardB img.px{object-fit:contain;image-rendering:pixelated;height:80%;margin-top:10%}
+.cardB .sh{position:absolute;inset:0;background:linear-gradient(transparent 40%,#000d)}
+.cardB .lab{position:absolute;left:12px;bottom:10px}
+.cardB .en{font:600 10px 'Cinzel';letter-spacing:4px}
+.cardB .ko{font:700 18px 'Nanum Myeongjo';color:#fff}
+.cardB .go{position:absolute;right:10px;bottom:13px;font:600 9px 'Cinzel';letter-spacing:2px;color:#ddd}
+.bnB{top:168px;left:20px;right:20px;height:72px;background:linear-gradient(90deg,#1a1a1a,#0c0c0c)}
+.bnB .lab{top:0;bottom:0;display:flex;align-items:center;gap:12px;left:16px}
+.bnB .ko{font-size:20px}
+.bnB .ph2{position:absolute;right:60px;top:6px;font:700 9px 'Noto Sans KR';color:#777;border:1px dashed #555;padding:1px 5px}
+.gB{position:absolute;left:20px;right:20px;top:262px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gB .cardB{position:relative;height:206px}
+.sub{position:absolute;left:0;right:0;top:716px;text-align:center;font:italic 500 15px 'Cormorant Garamond';color:#b3ad9d;letter-spacing:1px}
+
+/* shop colour variants */
+.s3.cA{background:radial-gradient(220px 180px at 10% 90px,#ff3fb433,transparent 70%),radial-gradient(240px 200px at 100% 260px,#2ee6ff33,transparent 70%),repeating-linear-gradient(0deg,#00000066 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,#00000044 0 2px,transparent 2px 40px),linear-gradient(#062a2e,#041a1f 55%,#020d10)}
+.s3.cB{background:radial-gradient(220px 180px at 10% 90px,#ff3fb440,transparent 70%),radial-gradient(240px 200px at 100% 260px,#2ee6ff22,transparent 70%),repeating-linear-gradient(0deg,#00000066 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,#00000044 0 2px,transparent 2px 40px),linear-gradient(#2e0a1c,#1e0614 55%,#100309)}
+.s3.cC{background:radial-gradient(220px 180px at 10% 90px,#ff3fb433,transparent 70%),radial-gradient(240px 200px at 100% 260px,#ffcc0022,transparent 70%),repeating-linear-gradient(0deg,#00000066 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,#00000044 0 2px,transparent 2px 40px),linear-gradient(#2a1a08,#1a1006 55%,#0d0803)}
+.s3.cD{background:radial-gradient(220px 180px at 10% 90px,#ff3fb433,transparent 70%),radial-gradient(240px 200px at 100% 260px,#9dff5a22,transparent 70%),repeating-linear-gradient(0deg,#00000066 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,#00000044 0 2px,transparent 2px 40px),linear-gradient(#0c2410,#07170a 55%,#030b05)}
+.mini{width:195px;height:422px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 2px #2a2d38;position:relative}
+.mini>.ph{transform:scale(.5);transform-origin:0 0;border-radius:0;box-shadow:none}
+.mcap{font-size:12px;color:#cfd3e0;margin-top:6px;text-align:center}
+.minirow{display:flex;gap:16px;flex-wrap:wrap}
+
+/* world B tweaks */
+.bgslot{position:absolute;left:0;right:0;top:22px;height:250px;background:repeating-linear-gradient(-45deg,#ffffff08 0 10px,transparent 10px 20px);border-bottom:1px dashed #ffffff22}
+.bgslot span{position:absolute;right:12px;top:118px;font:700 9px 'Noto Sans KR';color:#666;border:1px dashed #444;padding:1px 6px}
+.gB .cardB{height:196px !important}
+.forbid{position:absolute;left:20px;right:20px;top:690px;height:62px;padding:3px;background:repeating-linear-gradient(-45deg,#e0141e 0 10px,#0a0000 10px 20px);z-index:5;animation:fz 2.8s infinite}
+.forbid .in{height:100%;background:#120002;display:flex;align-items:center;gap:12px;padding:0 14px}
+.forbid .ic{width:30px;height:27px;background:#ff2230;clip-path:polygon(50% 0,100% 100%,0 100%);display:flex;align-items:flex-end;justify-content:center;font:900 16px 'Noto Sans KR';color:#120002;box-shadow:0 0 10px #ff2230}
+.forbid .t{font:900 17px 'Noto Sans KR';color:#ff3340;text-shadow:0 0 8px #ff000088;letter-spacing:2px}
+.forbid .t small{display:block;font:9px 'Press Start 2P';color:#ff7a80;letter-spacing:1px;margin-top:4px;text-shadow:none}
+.forbid .ar{margin-left:auto;font:12px 'Press Start 2P';color:#ff3340;animation:bl 1s steps(1) infinite}
+@keyframes fz{0%,88%,100%{transform:none;filter:none}90%{transform:translateX(3px);filter:hue-rotate(-10deg) brightness(1.4)}93%{transform:translateX(-2px)}}
+
+/* warning modal */
+.wm{position:absolute;inset:0;background:#000000d0;z-index:8}
+.wm .bx{position:absolute;left:26px;right:26px;top:230px;background:#0a0002;border:2px solid #ff2230;box-shadow:0 0 30px #ff000066,inset 0 0 30px #ff000022;padding:0 0 18px}
+.wm .hz{height:14px;background:repeating-linear-gradient(-45deg,#e0141e 0 8px,#0a0000 8px 16px)}
+.wm .wmh{margin:18px 0 6px;text-align:center;font:20px 'Press Start 2P';color:#ff3340;text-shadow:3px 0 #00e5ff66,-3px 0 #ff000099,0 0 12px #ff0000}
+.wm .wms{text-align:center;font:9px 'JetBrains Mono';color:#ff7a80;letter-spacing:2px}
+.wm p{margin:16px 20px 0;font:500 14px/1.7 'Noto Sans KR';color:#f1d6d8;text-align:center}
+.wm p b{color:#ff3340;font-weight:900}
+.wm .btns{display:flex;gap:10px;margin:20px 18px 0}
+.wm .btns div{flex:1;text-align:center;padding:12px 0;font:900 15px 'Noto Sans KR'}
+.wm .back{border:1px solid #777;color:#ccc}
+.wm .go{background:#d0101c;color:#fff;box-shadow:0 0 14px #ff000088}
+
+/* storyboard frames */
+.fr{position:relative;width:195px;height:422px;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 2px #2a2d38}
+.f1{background:linear-gradient(#000a,#000c),url(sp/log_1.jpg) center/cover}
+.f1 .g{position:absolute;left:0;right:0;height:var(--h);top:var(--t);background:#ff1a2a;mix-blend-mode:screen;opacity:.7;transform:translateX(var(--x))}
+.f2 .line{position:absolute;left:10%;right:10%;top:50%;height:3px;margin-top:-1px;background:#fff;box-shadow:0 0 18px #fff,0 0 40px #ff3340}
+.f2 .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:#fff;border-radius:50%;box-shadow:0 0 12px #fff}
+.sub2{position:absolute;left:0;right:0;top:46%;text-align:center;font:800 22px 'Nanum Myeongjo';color:#ff2a36;text-shadow:2px 0 #00e5ff55,-2px 0 #ff000099,0 0 14px #ff000099;letter-spacing:3px}
+.f4{background:radial-gradient(circle at 50% 50%,#fff 0 18%,#ffd6d8 30%,#ff3340 46%,#000 70%)}
+.f4 .sl{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0004 0 2px,transparent 2px 6px)}
+.fn{position:absolute;left:8px;top:8px;font:9px 'Press Start 2P';color:#888;z-index:3}
+.fl{font-size:11.5px;color:#aab;margin-top:6px;line-height:1.5;width:195px}
+
+/* NULL page */
+.np{--ac:#ff3340;background:#f2f2f0;color:#111}
+.np .grid{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000000d 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#0000000d 0 1px,transparent 1px 24px)}
+.np .hd{position:absolute;top:40px;left:24px;right:24px}
+.np .k{font:10px 'JetBrains Mono';color:#888;letter-spacing:2px}
+.np .t{font:800 58px 'JetBrains Mono';letter-spacing:6px;margin-top:8px;color:#111;text-shadow:3px 0 #ff334066,-3px 0 #00b8d466}
+.np .ko{font:500 14px 'Noto Sans KR';color:#444;margin-top:2px;letter-spacing:3px}
+.np .ph3{position:absolute;left:24px;right:24px;top:200px;height:280px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;font:700 12px 'Noto Sans KR';color:#999}
+.np .ln{position:absolute;left:24px;right:24px;height:12px;background:#111}
+.np .back{position:absolute;left:24px;top:14px;font:12px 'JetBrains Mono';color:#555}
+.np .tbd{position:absolute;left:24px;right:24px;top:600px;font:11px 'JetBrains Mono';color:#888}
+
+/* detail B */
+.detB{--ac:#e9e4d6;background:#050505}
+.detB .hero{position:absolute;top:0;left:0;right:0;height:520px;background:url(sp/log_2.jpg) center 18%/cover;filter:saturate(.85)}
+.detB .hero::after{content:'';position:absolute;inset:0;background:linear-gradient(#0008,transparent 25%,transparent 55%,#050505 97%)}
+.detB .bk{position:absolute;top:30px;left:16px;font:600 11px 'Cinzel';letter-spacing:2px;color:#eee;z-index:2}
+.detB .nm{position:absolute;left:22px;top:368px;z-index:2}
+.detB .nm .en{font:500 60px 'Cormorant Garamond';letter-spacing:12px;color:#f2cf6a;line-height:1}
+.detB .nm .ko{font:700 18px 'Nanum Myeongjo';color:#fff;margin-top:4px}
+.detB .nm .ko small{font:300 12px 'Noto Sans KR';color:#bbb;margin-left:8px}
+.detB .q{position:absolute;left:22px;right:22px;top:462px;font:italic 500 18px 'Cormorant Garamond';color:#e9e4d6}
+.detB .q span{font:700 14px 'Nanum Myeongjo';font-style:normal}
+.detB .chips{position:absolute;left:22px;right:22px;top:504px;display:flex;gap:6px}
+.detB .chips span{padding:4px 9px;border:1px solid #ffffff44;font-size:11px;color:#ddd}
+.detB .chips b{color:#f2cf6a}
+.detB .stabs{position:absolute;left:22px;right:22px;top:548px;display:flex;gap:18px;border-bottom:1px solid #ffffff22}
+.detB .stabs span{padding-bottom:8px;font:500 13px 'Noto Sans KR';color:#777}
+.detB .stabs .on{color:#fff;border-bottom:1px solid #f2cf6a}
+.detB .prof{position:absolute;left:22px;right:22px;top:594px;font:300 13px/1.7 'Noto Sans KR';color:#ddd}
+.detB .prof h4{font:600 10px 'Cinzel';letter-spacing:3px;color:#f2cf6a;margin:10px 0 4px}
+.detB .lb{position:absolute;left:0;right:0;height:22px;background:#000;z-index:6}
+</style></head><body><h1>레트로니아 · 시안 v4</h1>
+<h2 style="color:#fff;font-size:15px;margin:18px 0 10px">1. 상점 바탕색 후보 (간판·홀로그램·네온은 그대로)</h2><div class="minirow"><div><div class="mini"><div class="ph s3 ">
+ <div class="rain"></div>
+ <div class="top"><div class="tag">RETRONiA // GLITCH MART</div><div class="w3"><i class="dia"></i>100</div></div>
+ <div class="chain" style="left:80px"></div><div class="chain" style="right:80px"></div>
+ <div class="neon"><div class="t">GLITCH M<i>A</i>RT</div><div class="s">♥ 24H CYBER STORE ♥</div></div>
+ <div class="vsign">글<br>리<br>치<br>상<br>점</div>
+ <div class="h24">OPEN</div>
+ <div class="stk" style="left:50px;top:128px;background:#ff3fb4;color:#fff;transform:rotate(-10deg);box-shadow:0 0 8px #ff3fb4">♥ 1UP</div>
+ <div class="stk" style="right:22px;top:276px;background:#2ee6ff;color:#06121a;transform:rotate(7deg)">★LUCKY</div>
+ <div class="cone"></div>
+ <div class="holobot"><svg viewBox="0 0 28 30" shape-rendering="crispEdges" width="96" height="104">
+  <rect x="13" y="0" width="2" height="4" fill="#7ff4ff"/><rect x="12" y="0" width="4" height="2" fill="#ff3fb4"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+  <rect x="3" y="4" width="22" height="16" fill="#2ee6ff" fill-opacity=".55"/><rect x="3" y="4" width="22" height="1" fill="#bff9ff"/>
+  <rect x="5" y="6" width="18" height="11" fill="#04131a" fill-opacity=".85"/>
+  <rect x="8" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="9" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="10" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="17" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="18" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="19" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="12" y="13" width="4" height="1" fill="#ffe14d"/>
+  <rect x="1" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/><rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/>
+  <rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fill-opacity=".4"/><rect x="12" y="23" width="4" height="3" fill="#ffe14d"/>
+ </svg></div>
+ <div class="proj"></div>
+ <div class="bub3"><small>&gt; SHOPBOT_BYTE.exe</small>어서 와~ 오늘 회복팩 막 들어왔어! <span class="cur"></span></div>
+ <div class="counter3"><div class="ticker"><div>★ 회복팩 입고 완료 ★ WELCOME TO GLITCH MART ★ 오늘도 버그 조심! ★</div></div></div>
+ <div class="peds">
+  <div class="ped sel"><div class="beam"></div><div class="base"></div><div class="it"><svg width="40" height="52" viewBox="0 0 14 18" shape-rendering="crispEdges" style="filter:drop-shadow(0 0 6px #2fe08f)">
+     <rect x="4" y="0" width="6" height="2" fill="#ff3fb4"/><rect x="4" y="2" width="6" height="2" fill="#cfe9e0"/>
+     <rect x="2" y="4" width="10" height="13" fill="#bff5df"/><rect x="3" y="6" width="8" height="10" fill="#2fe08f"/><rect x="3" y="6" width="2" height="10" fill="#9dffd0"/>
+     <rect x="6" y="8" width="2" height="6" fill="#fff"/><rect x="4" y="10" width="6" height="2" fill="#fff"/></svg></div><div class="led">◆60</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.8s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.3s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.4s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.9s">?</div></div><div class="led off">SOON</div></div>
+ </div>
+ <div class="card3"><div class="in">
+  <div class="nm">회복팩</div><div class="hot">HOT!</div><div class="own">보유 1</div>
+  <div class="chips3"><span style="--c:#7dffb5">체력 30% 회복</span><span style="--c:#2ee6ff">쿨 10초</span><span style="--c:#ff8fd2">전투당 3개</span></div>
+  <div class="bt"><div class="price3"><i class="dia" style="width:16px;height:16px"></i>60</div><div class="buy3">구매 ♥</div></div>
+ </div></div>
+ <div class="scan"></div>
+ <div class="tab"><span>홈</span><span>세계관</span><span>필드</span><span class="on">상점</span><span>강화</span></div>
+</div></div><div class="mcap">지금 (보라·남색)</div></div><div><div class="mini"><div class="ph s3 cA">
+ <div class="rain"></div>
+ <div class="top"><div class="tag">RETRONiA // GLITCH MART</div><div class="w3"><i class="dia"></i>100</div></div>
+ <div class="chain" style="left:80px"></div><div class="chain" style="right:80px"></div>
+ <div class="neon"><div class="t">GLITCH M<i>A</i>RT</div><div class="s">♥ 24H CYBER STORE ♥</div></div>
+ <div class="vsign">글<br>리<br>치<br>상<br>점</div>
+ <div class="h24">OPEN</div>
+ <div class="stk" style="left:50px;top:128px;background:#ff3fb4;color:#fff;transform:rotate(-10deg);box-shadow:0 0 8px #ff3fb4">♥ 1UP</div>
+ <div class="stk" style="right:22px;top:276px;background:#2ee6ff;color:#06121a;transform:rotate(7deg)">★LUCKY</div>
+ <div class="cone"></div>
+ <div class="holobot"><svg viewBox="0 0 28 30" shape-rendering="crispEdges" width="96" height="104">
+  <rect x="13" y="0" width="2" height="4" fill="#7ff4ff"/><rect x="12" y="0" width="4" height="2" fill="#ff3fb4"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+  <rect x="3" y="4" width="22" height="16" fill="#2ee6ff" fill-opacity=".55"/><rect x="3" y="4" width="22" height="1" fill="#bff9ff"/>
+  <rect x="5" y="6" width="18" height="11" fill="#04131a" fill-opacity=".85"/>
+  <rect x="8" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="9" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="10" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="17" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="18" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="19" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="12" y="13" width="4" height="1" fill="#ffe14d"/>
+  <rect x="1" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/><rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/>
+  <rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fill-opacity=".4"/><rect x="12" y="23" width="4" height="3" fill="#ffe14d"/>
+ </svg></div>
+ <div class="proj"></div>
+ <div class="bub3"><small>&gt; SHOPBOT_BYTE.exe</small>어서 와~ 오늘 회복팩 막 들어왔어! <span class="cur"></span></div>
+ <div class="counter3"><div class="ticker"><div>★ 회복팩 입고 완료 ★ WELCOME TO GLITCH MART ★ 오늘도 버그 조심! ★</div></div></div>
+ <div class="peds">
+  <div class="ped sel"><div class="beam"></div><div class="base"></div><div class="it"><svg width="40" height="52" viewBox="0 0 14 18" shape-rendering="crispEdges" style="filter:drop-shadow(0 0 6px #2fe08f)">
+     <rect x="4" y="0" width="6" height="2" fill="#ff3fb4"/><rect x="4" y="2" width="6" height="2" fill="#cfe9e0"/>
+     <rect x="2" y="4" width="10" height="13" fill="#bff5df"/><rect x="3" y="6" width="8" height="10" fill="#2fe08f"/><rect x="3" y="6" width="2" height="10" fill="#9dffd0"/>
+     <rect x="6" y="8" width="2" height="6" fill="#fff"/><rect x="4" y="10" width="6" height="2" fill="#fff"/></svg></div><div class="led">◆60</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.8s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.3s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.4s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.9s">?</div></div><div class="led off">SOON</div></div>
+ </div>
+ <div class="card3"><div class="in">
+  <div class="nm">회복팩</div><div class="hot">HOT!</div><div class="own">보유 1</div>
+  <div class="chips3"><span style="--c:#7dffb5">체력 30% 회복</span><span style="--c:#2ee6ff">쿨 10초</span><span style="--c:#ff8fd2">전투당 3개</span></div>
+  <div class="bt"><div class="price3"><i class="dia" style="width:16px;height:16px"></i>60</div><div class="buy3">구매 ♥</div></div>
+ </div></div>
+ <div class="scan"></div>
+ <div class="tab"><span>홈</span><span>세계관</span><span>필드</span><span class="on">상점</span><span>강화</span></div>
+</div></div><div class="mcap">A 청록</div></div><div><div class="mini"><div class="ph s3 cB">
+ <div class="rain"></div>
+ <div class="top"><div class="tag">RETRONiA // GLITCH MART</div><div class="w3"><i class="dia"></i>100</div></div>
+ <div class="chain" style="left:80px"></div><div class="chain" style="right:80px"></div>
+ <div class="neon"><div class="t">GLITCH M<i>A</i>RT</div><div class="s">♥ 24H CYBER STORE ♥</div></div>
+ <div class="vsign">글<br>리<br>치<br>상<br>점</div>
+ <div class="h24">OPEN</div>
+ <div class="stk" style="left:50px;top:128px;background:#ff3fb4;color:#fff;transform:rotate(-10deg);box-shadow:0 0 8px #ff3fb4">♥ 1UP</div>
+ <div class="stk" style="right:22px;top:276px;background:#2ee6ff;color:#06121a;transform:rotate(7deg)">★LUCKY</div>
+ <div class="cone"></div>
+ <div class="holobot"><svg viewBox="0 0 28 30" shape-rendering="crispEdges" width="96" height="104">
+  <rect x="13" y="0" width="2" height="4" fill="#7ff4ff"/><rect x="12" y="0" width="4" height="2" fill="#ff3fb4"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+  <rect x="3" y="4" width="22" height="16" fill="#2ee6ff" fill-opacity=".55"/><rect x="3" y="4" width="22" height="1" fill="#bff9ff"/>
+  <rect x="5" y="6" width="18" height="11" fill="#04131a" fill-opacity=".85"/>
+  <rect x="8" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="9" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="10" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="17" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="18" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="19" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="12" y="13" width="4" height="1" fill="#ffe14d"/>
+  <rect x="1" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/><rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/>
+  <rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fill-opacity=".4"/><rect x="12" y="23" width="4" height="3" fill="#ffe14d"/>
+ </svg></div>
+ <div class="proj"></div>
+ <div class="bub3"><small>&gt; SHOPBOT_BYTE.exe</small>어서 와~ 오늘 회복팩 막 들어왔어! <span class="cur"></span></div>
+ <div class="counter3"><div class="ticker"><div>★ 회복팩 입고 완료 ★ WELCOME TO GLITCH MART ★ 오늘도 버그 조심! ★</div></div></div>
+ <div class="peds">
+  <div class="ped sel"><div class="beam"></div><div class="base"></div><div class="it"><svg width="40" height="52" viewBox="0 0 14 18" shape-rendering="crispEdges" style="filter:drop-shadow(0 0 6px #2fe08f)">
+     <rect x="4" y="0" width="6" height="2" fill="#ff3fb4"/><rect x="4" y="2" width="6" height="2" fill="#cfe9e0"/>
+     <rect x="2" y="4" width="10" height="13" fill="#bff5df"/><rect x="3" y="6" width="8" height="10" fill="#2fe08f"/><rect x="3" y="6" width="2" height="10" fill="#9dffd0"/>
+     <rect x="6" y="8" width="2" height="6" fill="#fff"/><rect x="4" y="10" width="6" height="2" fill="#fff"/></svg></div><div class="led">◆60</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.8s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.3s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.4s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.9s">?</div></div><div class="led off">SOON</div></div>
+ </div>
+ <div class="card3"><div class="in">
+  <div class="nm">회복팩</div><div class="hot">HOT!</div><div class="own">보유 1</div>
+  <div class="chips3"><span style="--c:#7dffb5">체력 30% 회복</span><span style="--c:#2ee6ff">쿨 10초</span><span style="--c:#ff8fd2">전투당 3개</span></div>
+  <div class="bt"><div class="price3"><i class="dia" style="width:16px;height:16px"></i>60</div><div class="buy3">구매 ♥</div></div>
+ </div></div>
+ <div class="scan"></div>
+ <div class="tab"><span>홈</span><span>세계관</span><span>필드</span><span class="on">상점</span><span>강화</span></div>
+</div></div><div class="mcap">B 와인 레드</div></div><div><div class="mini"><div class="ph s3 cC">
+ <div class="rain"></div>
+ <div class="top"><div class="tag">RETRONiA // GLITCH MART</div><div class="w3"><i class="dia"></i>100</div></div>
+ <div class="chain" style="left:80px"></div><div class="chain" style="right:80px"></div>
+ <div class="neon"><div class="t">GLITCH M<i>A</i>RT</div><div class="s">♥ 24H CYBER STORE ♥</div></div>
+ <div class="vsign">글<br>리<br>치<br>상<br>점</div>
+ <div class="h24">OPEN</div>
+ <div class="stk" style="left:50px;top:128px;background:#ff3fb4;color:#fff;transform:rotate(-10deg);box-shadow:0 0 8px #ff3fb4">♥ 1UP</div>
+ <div class="stk" style="right:22px;top:276px;background:#2ee6ff;color:#06121a;transform:rotate(7deg)">★LUCKY</div>
+ <div class="cone"></div>
+ <div class="holobot"><svg viewBox="0 0 28 30" shape-rendering="crispEdges" width="96" height="104">
+  <rect x="13" y="0" width="2" height="4" fill="#7ff4ff"/><rect x="12" y="0" width="4" height="2" fill="#ff3fb4"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+  <rect x="3" y="4" width="22" height="16" fill="#2ee6ff" fill-opacity=".55"/><rect x="3" y="4" width="22" height="1" fill="#bff9ff"/>
+  <rect x="5" y="6" width="18" height="11" fill="#04131a" fill-opacity=".85"/>
+  <rect x="8" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="9" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="10" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="17" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="18" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="19" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="12" y="13" width="4" height="1" fill="#ffe14d"/>
+  <rect x="1" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/><rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/>
+  <rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fill-opacity=".4"/><rect x="12" y="23" width="4" height="3" fill="#ffe14d"/>
+ </svg></div>
+ <div class="proj"></div>
+ <div class="bub3"><small>&gt; SHOPBOT_BYTE.exe</small>어서 와~ 오늘 회복팩 막 들어왔어! <span class="cur"></span></div>
+ <div class="counter3"><div class="ticker"><div>★ 회복팩 입고 완료 ★ WELCOME TO GLITCH MART ★ 오늘도 버그 조심! ★</div></div></div>
+ <div class="peds">
+  <div class="ped sel"><div class="beam"></div><div class="base"></div><div class="it"><svg width="40" height="52" viewBox="0 0 14 18" shape-rendering="crispEdges" style="filter:drop-shadow(0 0 6px #2fe08f)">
+     <rect x="4" y="0" width="6" height="2" fill="#ff3fb4"/><rect x="4" y="2" width="6" height="2" fill="#cfe9e0"/>
+     <rect x="2" y="4" width="10" height="13" fill="#bff5df"/><rect x="3" y="6" width="8" height="10" fill="#2fe08f"/><rect x="3" y="6" width="2" height="10" fill="#9dffd0"/>
+     <rect x="6" y="8" width="2" height="6" fill="#fff"/><rect x="4" y="10" width="6" height="2" fill="#fff"/></svg></div><div class="led">◆60</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.8s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.3s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.4s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.9s">?</div></div><div class="led off">SOON</div></div>
+ </div>
+ <div class="card3"><div class="in">
+  <div class="nm">회복팩</div><div class="hot">HOT!</div><div class="own">보유 1</div>
+  <div class="chips3"><span style="--c:#7dffb5">체력 30% 회복</span><span style="--c:#2ee6ff">쿨 10초</span><span style="--c:#ff8fd2">전투당 3개</span></div>
+  <div class="bt"><div class="price3"><i class="dia" style="width:16px;height:16px"></i>60</div><div class="buy3">구매 ♥</div></div>
+ </div></div>
+ <div class="scan"></div>
+ <div class="tab"><span>홈</span><span>세계관</span><span>필드</span><span class="on">상점</span><span>강화</span></div>
+</div></div><div class="mcap">C 호박 갈색</div></div><div><div class="mini"><div class="ph s3 cD">
+ <div class="rain"></div>
+ <div class="top"><div class="tag">RETRONiA // GLITCH MART</div><div class="w3"><i class="dia"></i>100</div></div>
+ <div class="chain" style="left:80px"></div><div class="chain" style="right:80px"></div>
+ <div class="neon"><div class="t">GLITCH M<i>A</i>RT</div><div class="s">♥ 24H CYBER STORE ♥</div></div>
+ <div class="vsign">글<br>리<br>치<br>상<br>점</div>
+ <div class="h24">OPEN</div>
+ <div class="stk" style="left:50px;top:128px;background:#ff3fb4;color:#fff;transform:rotate(-10deg);box-shadow:0 0 8px #ff3fb4">♥ 1UP</div>
+ <div class="stk" style="right:22px;top:276px;background:#2ee6ff;color:#06121a;transform:rotate(7deg)">★LUCKY</div>
+ <div class="cone"></div>
+ <div class="holobot"><svg viewBox="0 0 28 30" shape-rendering="crispEdges" width="96" height="104">
+  <rect x="13" y="0" width="2" height="4" fill="#7ff4ff"/><rect x="12" y="0" width="4" height="2" fill="#ff3fb4"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></rect>
+  <rect x="3" y="4" width="22" height="16" fill="#2ee6ff" fill-opacity=".55"/><rect x="3" y="4" width="22" height="1" fill="#bff9ff"/>
+  <rect x="5" y="6" width="18" height="11" fill="#04131a" fill-opacity=".85"/>
+  <rect x="8" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="9" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="10" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="17" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="18" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="19" y="10" width="1" height="1" fill="#ff8fd2"/>
+  <rect x="12" y="13" width="4" height="1" fill="#ffe14d"/>
+  <rect x="1" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/><rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity=".7"/>
+  <rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fill-opacity=".4"/><rect x="12" y="23" width="4" height="3" fill="#ffe14d"/>
+ </svg></div>
+ <div class="proj"></div>
+ <div class="bub3"><small>&gt; SHOPBOT_BYTE.exe</small>어서 와~ 오늘 회복팩 막 들어왔어! <span class="cur"></span></div>
+ <div class="counter3"><div class="ticker"><div>★ 회복팩 입고 완료 ★ WELCOME TO GLITCH MART ★ 오늘도 버그 조심! ★</div></div></div>
+ <div class="peds">
+  <div class="ped sel"><div class="beam"></div><div class="base"></div><div class="it"><svg width="40" height="52" viewBox="0 0 14 18" shape-rendering="crispEdges" style="filter:drop-shadow(0 0 6px #2fe08f)">
+     <rect x="4" y="0" width="6" height="2" fill="#ff3fb4"/><rect x="4" y="2" width="6" height="2" fill="#cfe9e0"/>
+     <rect x="2" y="4" width="10" height="13" fill="#bff5df"/><rect x="3" y="6" width="8" height="10" fill="#2fe08f"/><rect x="3" y="6" width="2" height="10" fill="#9dffd0"/>
+     <rect x="6" y="8" width="2" height="6" fill="#fff"/><rect x="4" y="10" width="6" height="2" fill="#fff"/></svg></div><div class="led">◆60</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.8s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.3s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:.4s">?</div></div><div class="led off">SOON</div></div>
+  <div class="ped"><div class="beam"></div><div class="base"></div><div class="it"><div class="q" style="animation-delay:1.9s">?</div></div><div class="led off">SOON</div></div>
+ </div>
+ <div class="card3"><div class="in">
+  <div class="nm">회복팩</div><div class="hot">HOT!</div><div class="own">보유 1</div>
+  <div class="chips3"><span style="--c:#7dffb5">체력 30% 회복</span><span style="--c:#2ee6ff">쿨 10초</span><span style="--c:#ff8fd2">전투당 3개</span></div>
+  <div class="bt"><div class="price3"><i class="dia" style="width:16px;height:16px"></i>60</div><div class="buy3">구매 ♥</div></div>
+ </div></div>
+ <div class="scan"></div>
+ <div class="tab"><span>홈</span><span>세계관</span><span>필드</span><span class="on">상점</span><span>강화</span></div>
+</div></div><div class="mcap">D 짙은 초록</div></div></div>
+<h2 style="color:#fff;font-size:15px;margin:28px 0 10px">2. 세계관 (B안) — 메인 · 경고창 · 인물 상세</h2>
+<div class="row"><div class="col"><div class="ph wb">
+ <div class="lb" style="top:0"></div>
+ <div class="bgslot"><span>배경 그림 자리(나중에)</span></div>
+ <div class="hd"><div class="k">THE WORLD OF</div><div class="t">RETRONiA</div><div class="ko">세계관</div></div>
+ <div class="cardB bnB"><div class="lab"><span class="en" style="color:#cfc7b0">THE WORLD</span><span class="ko">레트로니아</span></div><span class="ph2">배너 그림 자리</span><span class="go">READ ›</span></div>
+ <div class="gB">
+  <div class="cardB"><img src="sp/log_1.jpg" style="object-position:50% 20%"><div class="sh"></div><div class="lab"><div class="en" style="color:#f2cf6a">LOG</div><div class="ko">로그</div></div><span class="go">›</span></div>
+  <div class="cardB"><img src="sp/crack_1.jpg" style="object-position:50% 14%"><div class="sh"></div><div class="lab"><div class="en" style="color:#9cff5f">CRACK</div><div class="ko">크랙</div></div><span class="go">›</span></div>
+  <div class="cardB" style="background:radial-gradient(circle at 50% 60%,#16424a,#050505 75%)"><img class="px" src="sp/cache.png"><div class="sh"></div><div class="lab"><div class="en" style="color:#6ff5e6">CACHE</div><div class="ko">캐시</div></div><span class="go">›</span></div>
+  <div class="cardB" style="background:radial-gradient(circle at 50% 60%,#2a1648,#050505 75%)"><img class="px" src="sp/tilt.png" style="filter:brightness(0) drop-shadow(0 0 6px #b98cff)"><div class="sh"></div><span class="lockA">4구역에서 합류</span><div class="lab"><div class="en" style="color:#c9a8ff">? ? ?</div><div class="ko">???</div></div></div>
+ </div>
+ <div class="forbid"><div class="in"><div class="ic">!</div><div class="t">출입 금지 구역<small>RESTRICTED · 접근 주의</small></div><div class="ar">▶</div></div></div>
+ <div class="lb" style="bottom:76px"></div>
+ <div class="grain"></div>
+ <div class="tab"><span>홈</span><span class="on">세계관</span><span>필드</span><span>상점</span><span>강화</span></div>
+</div><div class="cap">메인: 문구를 빼고 <b>출입 금지 구역</b> 버튼(빨강·검정 경고 줄무늬)을 넣었어요. 위쪽 빗금 영역은 <b>배경 그림 자리</b>예요.</div></div><div class="col"><div class="ph wb">
+ <div class="lb" style="top:0"></div>
+ <div class="bgslot"><span>배경 그림 자리(나중에)</span></div>
+ <div class="hd"><div class="k">THE WORLD OF</div><div class="t">RETRONiA</div><div class="ko">세계관</div></div>
+ <div class="cardB bnB"><div class="lab"><span class="en" style="color:#cfc7b0">THE WORLD</span><span class="ko">레트로니아</span></div><span class="ph2">배너 그림 자리</span><span class="go">READ ›</span></div>
+ <div class="gB">
+  <div class="cardB"><img src="sp/log_1.jpg" style="object-position:50% 20%"><div class="sh"></div><div class="lab"><div class="en" style="color:#f2cf6a">LOG</div><div class="ko">로그</div></div><span class="go">›</span></div>
+  <div class="cardB"><img src="sp/crack_1.jpg" style="object-position:50% 14%"><div class="sh"></div><div class="lab"><div class="en" style="color:#9cff5f">CRACK</div><div class="ko">크랙</div></div><span class="go">›</span></div>
+  <div class="cardB" style="background:radial-gradient(circle at 50% 60%,#16424a,#050505 75%)"><img class="px" src="sp/cache.png"><div class="sh"></div><div class="lab"><div class="en" style="color:#6ff5e6">CACHE</div><div class="ko">캐시</div></div><span class="go">›</span></div>
+  <div class="cardB" style="background:radial-gradient(circle at 50% 60%,#2a1648,#050505 75%)"><img class="px" src="sp/tilt.png" style="filter:brightness(0) drop-shadow(0 0 6px #b98cff)"><div class="sh"></div><span class="lockA">4구역에서 합류</span><div class="lab"><div class="en" style="color:#c9a8ff">? ? ?</div><div class="ko">???</div></div></div>
+ </div>
+ <div class="forbid"><div class="in"><div class="ic">!</div><div class="t">출입 금지 구역<small>RESTRICTED · 접근 주의</small></div><div class="ar">▶</div></div></div>
+ <div class="lb" style="bottom:76px"></div>
+ <div class="grain"></div>
+ <div class="wm"><div class="bx"><div class="hz"></div><div class="wmh">WARNING</div><div class="wms">ACCESS RESTRICTED · NULL SECTOR</div><p>이 구역에는 <b>거대한 스포일러</b>가 있습니다.<br><b>엔딩을 보기 전</b>에는 열람을 금지합니다.</p><div class="btns"><div class="back">돌아가기</div><div class="go">들어가기</div></div><div class="hz" style="margin-top:18px"></div></div></div>
+ <div class="tab"><span>홈</span><span class="on">세계관</span><span>필드</span><span>상점</span><span>강화</span></div>
+</div><div class="cap">누르면 뜨는 <b>경고창</b>: 검정 바탕, 붉은 글리치 WARNING, 돌아가기 / 들어가기.</div></div><div class="col"><div class="ph detB"><div class="lb" style="top:0"></div><div class="hero"></div><div class="bk">‹ BACK</div>
+ <div class="nm"><div class="en">LOG</div><div class="ko">로그<small>겨울 성의 대공 · 1구역 수호</small></div></div>
+ <div class="q"><span>“깨어났나, 루시드.”</span></div>
+ <div class="chips"><span>역할 <b>근접 검사</b></span><span>색 <b>골드</b></span><span>합류 <b>1장</b></span></div>
+ <div class="stabs"><span class="on">프로필</span><span>전투</span><span>관계</span><span>기록 조각</span></div>
+ <div class="prof"><h4>PERSONALITY</h4>말수 적고 무뚝뚝한 북부의 대공. 하지만 한 번 맡은 사람은 끝까지 지킨다.<h4>TMI</h4>추위는 안 탄다면서 털코트는 절대 안 벗는다.</div>
+ <div class="grain"></div><div class="tab"><span>홈</span><span class="on" style="color:#e9e4d6">세계관</span><span>필드</span><span>상점</span><span>강화</span></div></div><div class="cap">인물 상세도 B 톤(검정·필름 질감·얇은 세리프)으로 맞췄어요. 구성은 1차 그대로예요.</div></div></div>
+<h2 style="color:#fff;font-size:15px;margin:28px 0 10px">3. 들어가기 → NULL 페이지 전환 흐름 (약 5~6초)</h2><div class="minirow"><div><div class="fr f1"><span class="fn">1</span><div class="g" style="--t:12%;--h:6px;--x:8px"></div><div class="g" style="--t:30%;--h:14px;--x:-10px"></div><div class="g" style="--t:47%;--h:4px;--x:14px"></div><div class="g" style="--t:58%;--h:22px;--x:-6px"></div><div class="g" style="--t:76%;--h:8px;--x:10px"></div><div class="g" style="--t:88%;--h:3px;--x:-14px"></div></div><div class="fl"><b>① 어두워지며 붉은 글리치</b><br>화면이 어두워지고 붉은 띠가 치지직. BGM 페이드아웃 시작.</div></div>
+<div><div class="fr f2"><span class="fn">2</span><div class="line"></div></div><div class="fl"><b>② 화면 꺼짐</b><br>옛날 TV처럼 가로선으로 접히며 꺼짐. BGM 완전 정지, 정적.</div></div>
+<div><div class="fr"><span class="fn">3</span><div class="sub2">돌아올 시간이야</div></div><div class="fl"><b>③ 컷씬 자막</b><br>검은 화면에 붉은 자막이 한 글자씩 지글거리며 떠요.</div></div>
+<div><div class="fr f4"><span class="fn">4</span><div class="sl"></div></div><div class="fl"><b>④ 치지직 + 빛 퍼짐</b><br>자막이 깨지면서 가운데서 하얀 빛이 화면 가득 퍼져요.</div></div>
+<div><div class="mini"><div class="ph np"><div class="grid"></div><div class="back">‹ EXIT</div>
+ <div class="hd"><div class="k">// SECTOR: BACKDOOR</div><div class="t">NULL</div><div class="ko">이도현</div></div>
+ <div class="ph3">인물 소개 내용 — 나중에 채울 자리</div>
+ <div class="ln" style="top:500px;width:60%"></div><div class="ln" style="top:520px;width:82%"></div><div class="ln" style="top:540px;width:44%"></div>
+ <div class="tbd">[ ■■■■■ ■■ ■■■■ ]</div>
+ <div class="tab"><span>홈</span><span class="on">세계관</span><span>필드</span><span>상점</span><span>강화</span></div></div></div><div class="fl"><b>⑤ NULL / 이도현 페이지</b><br>빛이 걷히면 도착. 내용은 나중에 채울 빈 틀이에요.</div></div></div>
+</body></html>
