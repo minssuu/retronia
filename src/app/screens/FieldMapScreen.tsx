@@ -317,6 +317,8 @@ export function FieldMapScreen({
   const selectedThumb = selectedNode ? getStageThumbnailUrl(selectedNode.background) : null;
   const selectedAffectionLog = selectedNode?.stage?.rewards.affection?.log ?? 0;
   const selectedAffectionCrack = selectedNode?.stage?.rewards.affection?.crack ?? 0;
+  const selectedAffectionCache = selectedNode?.stage?.rewards.affection?.cache ?? 0;
+  const selectedAffectionTilt = selectedNode?.stage?.rewards.affection?.tilt ?? 0;
 
   return (
     <main
@@ -689,6 +691,8 @@ export function FieldMapScreen({
                       <span>AP +{selectedNode.stage.rewards.ap}</span>
                       {selectedAffectionLog > 0 && <span>♥ 로그 +{selectedAffectionLog}</span>}
                       {selectedAffectionCrack > 0 && <span>♥ 크랙 +{selectedAffectionCrack}</span>}
+                      {selectedAffectionCache > 0 && <span>♥ 캐시 +{selectedAffectionCache}</span>}
+                      {selectedAffectionTilt > 0 && <span>♥ 틸트 +{selectedAffectionTilt}</span>}
                     </div>
                   </div>
 
@@ -722,8 +726,7 @@ export function FieldMapScreen({
                 >
                   <div className="rt-field-sheet__wip-title">전투 콘텐츠 준비 중</div>
                   <p className="rt-field-sheet__wip-copy">
-                    {resolved.map.title}의 전투 스테이지는 준비 중이에요. 업데이트 후 바로 출전할 수
-                    있어요.
+                    {selectedNode.title} 스테이지는 준비 중이에요. 업데이트 후 바로 출전할 수 있어요.
                   </p>
                 </div>
 

@@ -82,6 +82,16 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     expect(getNextStage('stage_3_3')).toBeNull();
     expect(isStageUnlocked('stage_2_1', clearedUpTo4)).toBe(false);
     expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5'])).toBe(true);
+
+    // 3구역 정식 해금 규칙: 2-5 클리어 시 3-1 해금(2-1만으로는 불가), 3-N은 3-(N-1) 클리어 시 해금
+    const clearedUpTo21 = [...clearedUpTo4, 'stage_1_5', 'stage_2_1'];
+    expect(isStageUnlocked('stage_3_1', clearedUpTo21)).toBe(false);
+    const clearedUpTo25 = [...clearedUpTo21, 'stage_2_2', 'stage_2_3', 'stage_2_4', 'stage_2_5'];
+    expect(isStageUnlocked('stage_3_1', clearedUpTo25)).toBe(true);
+    expect(isStageUnlocked('stage_3_2', clearedUpTo25)).toBe(false);
+    expect(isStageUnlocked('stage_3_2', [...clearedUpTo25, 'stage_3_1'])).toBe(true);
+    expect(isStageUnlocked('stage_3_3', [...clearedUpTo25, 'stage_3_1'])).toBe(false);
+    expect(isStageUnlocked('stage_3_3', [...clearedUpTo25, 'stage_3_1', 'stage_3_2'])).toBe(true);
   });
 
   it('resolves companions: stage_1_1 uses log, stage_1_2+ uses save party.joined', () => {

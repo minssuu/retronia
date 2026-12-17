@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ZONE1_STAGE_MAP,
   ZONE2_STAGE_MAP,
+  ZONE3_STAGE_MAP,
   buildSmoothSvgPath,
   getAllStageMaps,
   getDefaultActiveZoneId,
@@ -118,6 +119,65 @@ describe('stageMap service', () => {
     expect(byId.get('stage_2_5')?.playable).toBe(false);
   });
 
+  it('resolves Zone 3 locked before 2-5 clear, unlocks 3-1~3-3 sequentially after 2-5, and treats 3-4~3-5 as WIP', () => {
+    expect(getStageMapByZoneId('zone_3')).toBe(ZONE3_STAGE_MAP);
+    expect(ZONE3_STAGE_MAP?.base).toBeNull();
+    expect(ZONE3_STAGE_MAP?.nodes.map((n) => [n.stageId, n.title, n.background])).toEqual([
+      ['stage_3_1', '3-1 중앙 열람홀', 'cache_archive_hall'],
+      ['stage_3_2', '3-2 서가 회랑', 'cache_stacks'],
+      ['stage_3_3', '3-3 필사·스캔실', 'cache_scriptorium'],
+      ['stage_3_4', '3-4 관측 천문대', 'cache_observatory'],
+      ['stage_3_5', '3-5 금서고', 'cache_vault'],
+    ]);
+
+    const upTo21 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_2_1'];
+    const locked = resolveStageMap(upTo21, ZONE3_STAGE_MAP!);
+    expect(locked.zoneUnlocked).toBe(false);
+    expect(locked.lockedToast).toBe('2구역을 먼저 클리어해 주세요');
+    expect(locked.currentStageId).toBeNull();
+    expect(locked.focusStageId).toBe('stage_3_1');
+    expect(locked.nodes.every((n) => n.state === 'locked' && !n.isCurrent)).toBe(true);
+    expect(locked.paths.every((p) => p.state === 'locked')).toBe(true);
+
+    const clearedZone2 = [...upTo21, 'stage_2_2', 'stage_2_3', 'stage_2_4', 'stage_2_5'];
+    expect(getDefaultActiveZoneId(clearedZone2)).toBe('zone_3');
+    const unlocked = resolveStageMap(clearedZone2, ZONE3_STAGE_MAP!);
+    expect(unlocked.zoneUnlocked).toBe(true);
+    expect(unlocked.currentStageId).toBe('stage_3_1');
+    expect(unlocked.focusStageId).toBe('stage_3_1');
+
+    const byId = new Map(unlocked.nodes.map((n) => [n.stageId, n]));
+    expect(byId.get('stage_3_1')?.state).toBe('open');
+    expect(byId.get('stage_3_1')?.playable).toBe(true);
+    expect(byId.get('stage_3_2')?.state).toBe('locked');
+    expect(byId.get('stage_3_2')?.playable).toBe(true);
+    expect(byId.get('stage_3_3')?.state).toBe('locked');
+    expect(byId.get('stage_3_3')?.playable).toBe(true);
+    expect(byId.get('stage_3_4')?.state).toBe('locked');
+    expect(byId.get('stage_3_4')?.playable).toBe(false);
+    expect(byId.get('stage_3_5')?.state).toBe('locked');
+    expect(byId.get('stage_3_5')?.playable).toBe(false);
+
+    // 3-1~3-3 클리어 시 3-4가 현재 노드(준비 중, playable=false)로 열리고 3-3->3-4 길 점등
+    const after33 = resolveStageMap(
+      [...clearedZone2, 'stage_3_1', 'stage_3_2', 'stage_3_3'],
+      ZONE3_STAGE_MAP!,
+    );
+    expect(after33.clearedCount).toBe(3);
+    expect(after33.currentStageId).toBe('stage_3_4');
+    const afterById = new Map(after33.nodes.map((n) => [n.stageId, n]));
+    expect(afterById.get('stage_3_4')?.state).toBe('open');
+    expect(afterById.get('stage_3_4')?.playable).toBe(false);
+    expect(afterById.get('stage_3_5')?.state).toBe('locked');
+    expect(afterById.get('stage_3_5')?.playable).toBe(false);
+    expect(after33.paths.map((p) => `${p.from}->${p.to}:${p.state}`)).toEqual([
+      'stage_3_1->stage_3_2:cleared',
+      'stage_3_2->stage_3_3:cleared',
+      'stage_3_3->stage_3_4:active',
+      'stage_3_4->stage_3_5:locked',
+    ]);
+  });
+
   it('safely ignores legacy stage_1_6 and stage_1_7 ids in clearedStages', () => {
     const resolved = resolveStageMap([
       'stage_1_1',
@@ -157,6 +217,9 @@ describe('stageMap service', () => {
     expect(getStageMapImageUrl(ZONE1_STAGE_MAP.image, '/')).toBe('/assets/ui/map/zone1_map.png');
     expect(getStageMapImageUrl(ZONE2_STAGE_MAP!.image, '/retronia/')).toBe(
       '/retronia/assets/ui/map/zone2_map.png',
+    );
+    expect(getStageMapImageUrl(ZONE3_STAGE_MAP!.image, '/retronia/')).toBe(
+      '/retronia/assets/ui/map/zone3_map.png',
     );
   });
 });

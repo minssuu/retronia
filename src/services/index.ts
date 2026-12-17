@@ -55,6 +55,7 @@ export {
   resolveStageMap,
   ZONE1_STAGE_MAP,
   ZONE2_STAGE_MAP,
+  ZONE3_STAGE_MAP,
   type ResolvedStageMap,
   type ResolvedStageMapNode,
   type ResolvedStageMapPath,
