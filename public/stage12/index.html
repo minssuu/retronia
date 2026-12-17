@@ -1810,6 +1810,74 @@ setInterval(()=>{
 },100)
 const loaded=im=>im.complete?0:new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})})
 Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTimeout(r,20000))]).then(()=>send({kind:'ready'}))
+// Installed inside each web bridge to share its start flag and stage-specific send().
+;(()=>{
+ let effect=null
+ addEventListener('message',event=>{
+  const d=event.data
+  if(event.source!==parent||d?.source!=='retronia-host'||d.kind!=='heal')return
+  const stage=typeof arena==='undefined'?null:arena
+  const active=started&&!paused&&!review&&!ended&&stage?.started!==false&&
+   !p.fix&&stage?.restore==null&&!stage?.crack?.done
+  const max=BAL.lucidHp
+  const amount=Number.isFinite(d.ratio)&&d.ratio>0&&d.ratio<=1
+   ?Math.min(max-p.hp,Math.round(max*d.ratio)):0
+  const ok=active&&p.hp>0&&amount>0
+  if(ok){
+   p.hp+=amount
+   effect={player:p,start:t,amount}
+  }
+  send({kind:'healed',id:d.id,ok,hp:p.hp})
+  if(ok&&audio&&sfxMaster&&window.__retroSfxVolume>0){
+   if(audio.state==='suspended')audio.resume().catch(()=>{})
+   whoosh(410,1150,.31,.038)
+  }
+ })
+
+ // Draw in the same world transform as combat numbers, before the zoom crop.
+ const drawDamage=drawHits
+ drawHits=function(){
+  drawDamage()
+  if(!effect)return
+  const age=t-effect.start
+  if(effect.player!==p||age<0||age>=numberLife||ended||!p.hp){effect=null;return}
+  const x=round(p.x),y=round(ground(p.x)-p.h)
+  const h=typeof partyScale==='undefined'?96:96*partyScale
+  c.save()
+  if(age<.5){
+   const u=age/.5
+   c.globalAlpha=1-u*u
+   c.strokeStyle='#61ffa0';c.lineWidth=3
+   c.beginPath();c.ellipse(x,y-2,24+32*out(u),6+6*out(u),0,0,Math.PI*2);c.stroke()
+  }
+  for(let i=0;i<5;i++){
+   const u=unit((age-i*.035)/.46)
+   if(!u||u>=1)continue
+   const size=i%2?3:4
+   const cx=x+[-43,26,-25,43,-8][i],cy=round(y-h*(.09+.15*(i%3)+.55*u))
+   c.globalAlpha=Math.min(1,u*9,(1-u)*4)
+   for(const pad of [1,0]){
+    c.fillStyle=pad?'#094f35':i%2?'#afffbe':'#44ff8d'
+    c.fillRect(cx-2*size-pad,cy-pad,5*size+2*pad,size+2*pad)
+    c.fillRect(cx-pad,cy-2*size-pad,size+2*pad,5*size+2*pad)
+   }
+  }
+  // Use the combat bitmap glyphs without modifying the cached damage tiles.
+  const digits=String(effect.amount),leftX=x-9*digits.length-8
+  const topY=round(Math.max(camY+8,y-h-35-32*age))
+  c.globalAlpha=unit((numberLife-age)/.16)
+  for(const pad of [2,0]){
+   c.fillStyle=pad?'#062c20':'#74ff9c'
+   const dot=(dx,dy)=>c.fillRect(leftX+dx*2-pad,topY+dy*2-pad,2+2*pad,2+2*pad)
+   for(let i=0;i<7;i++){dot(i,5);dot(3,i+2)}
+   for(let i=0;i<digits.length;i++)numerals[digits[i]].forEach((bits,row)=>{
+    for(let col=0;col<7;col++)if(bits&(64>>col))dot(9+i*9+col,row)
+   })
+  }
+  c.restore()
+ }
+})()
+
 })()
 
 /* 강화(AP 스킬트리) 패시브 효과 — 웹 내보내기 전용 연결 코드. web_export.py / web_export_21.py 가 BRIDGE 안에 넣는다.
