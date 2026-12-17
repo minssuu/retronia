@@ -80,7 +80,7 @@ interface ActiveBattleDialogue {
 }
 
 /** 웨이브 방식 스테이지의 총 웨이브 수(상단 "WAVE n / N" 표시) */
-const WAVE_TOTALS: Record<string, number> = { stage_1_2: 3, stage_2_1: 5 };
+const WAVE_TOTALS: Record<string, number> = { stage_1_2: 3, stage_2_1: 5, stage_3_1: 3 };
 
 function resolveDrawAvatarPortrait(
   override?: DrawAvatarPortraitFn | null,

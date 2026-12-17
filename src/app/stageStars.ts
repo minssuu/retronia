@@ -20,6 +20,7 @@ export const STAGE_STAR_RULES: Record<string, StageStarRule> = {
   stage_1_2: { hpRatio: 0.3, timeSec: 180 },
   // 자동 플레이 36초(무피격)
   stage_2_1: { hpRatio: 0.4, timeSec: 150 },
+  stage_3_1: { hpRatio: 0.4, timeSec: 180 },
 };
 
 export function getStageStarRule(stageId: string): StageStarRule {

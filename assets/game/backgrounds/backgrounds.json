@@ -70,5 +70,21 @@
     "groundLine": 556,
     "topColor": "#3e596f",
     "bottomColor": "#516879"
+  },
+  "cache_archive_hall": {
+    "file": "cache_archive_hall.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_archive_hall_restored": {
+    "file": "cache_archive_hall_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#c9d4d6",
+    "bottomColor": "#2a2f33"
   }
 }

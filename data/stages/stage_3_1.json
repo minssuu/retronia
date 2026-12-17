@@ -1,0 +1,133 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage31 · 잡몹 4·5·6 웨이브 후 홀로그램 콘솔 앞 균열 정화 → 열람홀 복구, 1웨이브 뒤 캐시 합류)",
+  "spec": "레트로니아/_dispatch_codex_stage31.md",
+  "stageId": "stage_3_1",
+  "title": "3-1 중앙 열람홀",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "cache_archive_hall",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {
+    "w1": {
+      "gateX": 640,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 200,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 350,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 500,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 650,
+          "y": 416
+        }
+      ],
+      "onClear": []
+    },
+    "w2": {
+      "gateX": 640,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 200,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 350,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 500,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 650,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 800,
+          "y": 416
+        }
+      ],
+      "onClear": []
+    },
+    "w3": {
+      "gateX": 640,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 200,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 350,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 500,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 650,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 800,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 950,
+          "y": 416
+        }
+      ],
+      "onClear": []
+    }
+  },
+  "rewards": {
+    "currency": 40,
+    "ap": 1,
+    "affection": {
+      "cache": 5
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [
+    "cache"
+  ],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}
