@@ -50,7 +50,7 @@ main>canvas:first-of-type{display:none!important}
 const BAL={"atk":13.2,"dmgMul":1.3,"party":1.6,"mobHp":165,"eliteHp":462,"bossHp":null,"ultDamage":462,"lucidHp":132,"mobAtk":9,"mobTelegraphAtk":16,"eliteAtk":17,"bossBigAtk":37,"crit":{"rate":0.1,"mul":1.5},"buff":1.3,"log":[1,1,1.6],"air":1.6,"spin":[0.8,2.4],"slash":2.2,"shot":1,"jump":3,"chain":[1.2,3.4],"rail":4.2,"joint":[1,0.5,0.5,0.5,3.5],"cacheDrone":58};
 const dmg=k=>BAL.atk*BAL.dmgMul*k;
 const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),abs=Math.abs
-const images=['assets/c95016d26d.webp','assets/ab68247627.webp','assets/b34954b80d.webp','assets/8a061b7d66.webp','assets/946944ebb5.webp','assets/0e1187c955.webp'].map(src=>{let im=new Image;im.src=globalThis.actorData?.[src]||src;return im})
+const images=['assets/c95016d26d.webp','assets/ab68247627.webp','assets/b34954b80d.webp','assets/d2e77304ee.webp','assets/946944ebb5.webp','assets/0e1187c955.webp'].map(src=>{let im=new Image;im.src=globalThis.actorData?.[src]||src;return im})
 // Local pelvis anchors and ground lines, in source pixels
 const anchors=[
 [[166,304],[165,304],[153,262],[187,304],[142,607],[148,609],[146,611],[148,614],[119,917],[130,917],[132,922],[139,922],[154,1243],[145,1243],[127,1241],[126,1240]],
@@ -284,7 +284,7 @@ function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0,chain=false,drone=fals
  const visualBase=ultimate?base:round(base*10/(BAL.atk*BAL.dmgMul))
  const crit=!drone&&Math.random()<critRate,amount=drone?base:round(base*(p.buff>0?BAL.buff:1)*(crit?BAL.crit.mul:1))
  e.hp=Math.max(0,e.hp-amount);e.hit=.18;e.a=0;e.cd=.41;e.knock=d*power
- if(!e.hp){arena.kills++;onKill(e)}
+ if(!e.hp){arena.kills+=e.kind==='ink'?3:1;onKill(e)}
  if(!ultimate&&!drone)gain(sp+(e.hp?0:5))
  e.lane=t-(e.lastNumber??-1)<.65?(e.lane+1)%6:0;e.lastNumber=t;e.y=cubeFloor(e)
  hits.push({small:chain&&visualBase===12,target:e,amount,crit,lane:e.lane,time:t,x:e.x,y:e.y-38,dead:!e.hp})
@@ -415,7 +415,7 @@ function step(dt){
  if(p.buffer>0&&p.jumps<2){p.v=p.jumps?735:800;p.jumps++;p.buffer=0}
  if(p.buffer>0)p.buffer-=dt
  if(p.dash){p.x+=p.d*(1550-680*(.17-p.dash)/.17)*dt;p.dash=Math.max(0,p.dash-dt)}
- else if(p.kick>0){p.x+=p.d*320*dt;p.kick-=dt}else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt}
+ else if(p.kick>0){p.x+=p.d*320*dt;p.kick-=dt}else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt*(inInk()?.6:1)}
  p.x=clamp(p.x,left,right);p.run=!!d
  landArchive(dt)
  }
@@ -1423,7 +1423,7 @@ function lucidFrame(){return p.fix?fix(p.time):p.lock>0?13:p.hit>0?3:p.h?2:p.das
 function lucidY(f){return ground(p.x)-p.h-(f===4||f===6?5:0)}
 function game(){
  if(arena.restore!=null)return drawRestore()
- lighting();drawCues();drawCache()
+ lighting();paintInk();drawCues();drawCache()
  protoFX.effects(true);rave.back();gridD.back();drawCubes();voltBreaker.chargeBehind();drawCrack()
  waveArt(false);if(!l.a)drawLog()
  let y=ground(p.x);shadow(p.x,y,26*partyScale)
@@ -1469,7 +1469,10 @@ const sites=[[90,-1],[247,0],[522,4],[1170,-1],[1020,1],[1160,3],[105,2],[797,4]
 const cap=()=>6,guardAI=()=>false,progress=()=>arena.shards/10
 function initObjective(){Object.assign(arena,{shards:0,drops:[],spark:[],high:20})}
 function drop(x,deck){arena.drops.push({x,y:foeY({x,deck}),ttl:8})}
-function onKill(e){if(arena.phase==='fight'&&Math.random()<.45)drop(e.x,e.deck)}
+function onKill(e){if(arena.phase==='fight'&&Math.random()<.45){
+ const deck=e.kind==='page'?decks.map((d,i)=>i).filter(i=>e.x>=decks[i][0]&&e.x<=decks[i][1]&&foeY({x:e.x,deck:i})>=cubeFloor(e)-44).sort((a,b)=>foeY({x:e.x,deck:a})-foeY({x:e.x,deck:b}))[0]??-1:e.deck
+ drop(e.x,deck)
+}}
 function collect(){
  if(arena.shards>=10)return
  arena.shards++;arena.spark.push({x:p.x,y:feet()-47,start:t})
@@ -1549,10 +1552,19 @@ function progressArchive(dt){
  }
  if(arena.phase!=='fight')return
  updateObjective(dt)
+ if(!arena.inkSpawned&&(arena.scanners?t+1e-8>=30:arena.shards>=5)){
+  arena.inkSpawned=t
+  const x=p.x<640?1180:100
+  if(living().length>=cap()){
+   const out=living().sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp||abs(b.x-p.x)-abs(a.x-p.x))[0]
+   out.hp=0
+  }
+  enemies.push(asBug({x,deck:-1,d:Math.sign(p.x-x),walk:0,a:0,dead:0,cd:.35,hit:0,spawn:t,speed:113+7*(arena.cursor%4)},'ink'))
+ }
  if(progress()>=1){
   arena.phase='forming';arena.time=0;arena.spots=[]
   for(const e of living()){
-   arena.remains.push({x:e.x,y:foeY(e)})
+   arena.remains.push({x:e.x,y:cubeFloor(e)})
    e.hp=0;e.scatter=true
   }
   return
@@ -1561,7 +1573,7 @@ function progressArchive(dt){
  if(!arena.spots.length)reserve()
  else if((arena.warn+=dt)>=.45-1e-8){
   for(const [x,deck] of arena.spots)if(safeSpawn([x,deck])&&living().length<cap()){
-   enemies.push({x,deck,d:Math.sign(p.x-x)||1,walk:0,hp:BAL.mobHp,spawn:t,speed:113+7*(arena.cursor%4),a:0,hit:0,dead:0,cd:.35})
+   enemies.push(asBug({x,deck,d:Math.sign(p.x-x)||1,walk:0,hp:BAL.mobHp,spawn:t,speed:113+7*(arena.cursor%4),a:0,hit:0,dead:0,cd:.35},Math.random()<(arena.scanners?.25:.30)?'page':'book'))
   }
   arena.spots=[];reserve()
  }
@@ -1786,6 +1798,7 @@ function blockHit(){
  }
 }
 function boundEnemy(e){
+ if(e.kind==='page'){e.x=clamp(e.x,left,right);return}
  const [a,b]=decks[e.deck]||[left-26,right+26]
  e.x=clamp(e.x,a+26,b-26)
 }
@@ -1900,7 +1913,7 @@ function supportArt(){
 
 function resetArena(){
  Object.assign(l,{followH:0,followV:0,jumps:[]})
- arena={started:true,wave:1,kills:0,nextUlt:false,nextSkill:true,nextBasic:null,taps:0,repeatAt:0,pendingSkills:[],wait:0,age:0}
+ arena={pools:[],started:true,wave:1,kills:0,nextUlt:false,nextSkill:true,nextBasic:null,taps:0,repeatAt:0,pendingSkills:[],wait:0,age:0}
  gun={x:p.x-crackGap,d:1,travel:0,cd:{A:0,S:0,D:0,basic:0},h:0,v:0,land:0,hit:0,dash:0,jumps:[],runUntil:0,run:false,joint:null,action:null}
  protoFX.bolts.length=protoFX.spells.length=0
  p.floor=floorY;p.deck=-1
@@ -2759,7 +2772,7 @@ const rave=(()=>{
 function updateArena(dt){
  gridD.step();rave.tick();updateGun(dt);updateCache(dt)
  if(newUlt()&&ultimate.age<=1.3){progressArchive(dt);return}
- arena.age+=dt
+ arena.age+=dt;arena.pools=arena.pools.filter(o=>t-o.start<5-1e-8)
 
  for(const e of enemies){
   if(e.hp&&arena.rave?.targets.includes(e)){e.hit-=dt;continue}
@@ -2768,10 +2781,12 @@ function updateArena(dt){
   e.hit-=dt;e.cd-=dt
   if(e.knock){e.x=clamp(e.x+e.knock*dt,left,right);e.knock*=Math.exp(-10*dt)}
   boundEnemy(e);if(e.hit>0)continue
+  if(e.kind==='page'){flyPage(e,dt);continue}
+  if(e.kind==='ink'&&inkCast(e))continue
   const dx=p.x-e.x;e.walk+=dt; if(guardAI(e,dt))continue
   if(e.a){
    const before=e.a;e.a+=dt
-   if(before<.48&&e.a>=.48&&abs(dx)<104&&abs(feet()-cubeFloor(e))<68)hurt(e,BAL.mobTelegraphAtk)
+   if(before<.48&&e.a>=.48&&abs(dx)<104&&abs(feet()-cubeFloor(e))<68)hurt(e,e.kind==='ink'?BAL.eliteAtk:BAL.mobTelegraphAtk)
    if(e.a>.76){e.a=0;e.cd=.94}
   }else{
    e.d=Math.sign(dx)||e.d
@@ -2780,28 +2795,253 @@ function updateArena(dt){
     if(!blocked)e.x+=e.d*dt*e.speed
    }else if(e.cd<=0&&abs(feet()-cubeFloor(e))<68)e.a=.001
   }
-  if(abs(dx)<38&&e.hit<=0&&abs(feet()-cubeFloor(e))<62)hurt(e,BAL.mobAtk)
+  if(abs(dx)<38&&e.hit<=0&&abs(feet()-cubeFloor(e))<62)hurt(e,e.kind==='ink'?BAL.eliteAtk:BAL.mobAtk)
   boundEnemy(e)
  }
  if(p.hp)progressArchive(dt)
 }
-function beastFrame(e){return e.a?1:[0,1,2,1][Math.floor(e.walk*8)%4]}
-function cube(e,x,y,scale=1){
- const i=newUlt()&&ultimate.age<1.3?e.still:beastFrame(e)
- const u=unit(e.dead/.36),rush=e.a>.42?Math.sin((e.a-.42)*9):0
- c.save();c.translate(round(x+e.d*rush*25),round(y));c.scale(-e.d*scale,scale)
- c.globalAlpha=1-u
- shadow(0,gridD.lift(e),31)
- if(rave.lit(e))c.filter='brightness(0) invert(1) sepia(.25) hue-rotate(30deg)';else if(e.hit>.10)c.filter='brightness(2.2)'
- c.drawImage(images[3],i*724,0,724,724,-57,-97+round(Math.sin(e.walk*12)*2),114,114)
- c.filter='none'
- if(e.hit>.03||e.dead||Math.sin(e.walk*5.1)>.97)for(let j=0;j<5;j++)box(-44+round(Math.sin(t*52+j)*22),-75+j*12,22+j*6,2,j%2?'#ff004fb8':'#35fff0af')
- c.restore()
- if(!review&&e.hp){
-  box(x-29,y-99,58,6,'#180f24');box(x-28,y-98,56*e.hp/BAL.mobHp,4,'#ff3063')
-  if(e.a&&e.a<.48)label('!',x,y-114)
+const bugArt={
+  "page": {
+    "anchor": "center",
+    "scale": 0.14223180134782343,
+    "frames": [
+      {
+        "x": 4,
+        "y": 4,
+        "w": 401,
+        "h": 364,
+        "ax": 165,
+        "ay": 197,
+        "srcX": 157,
+        "srcY": 95
+      },
+      {
+        "x": 624,
+        "y": 4,
+        "w": 456,
+        "h": 350,
+        "ax": 190,
+        "ay": 164,
+        "srcX": 798,
+        "srcY": 112
+      },
+      {
+        "x": 1244,
+        "y": 4,
+        "w": 532,
+        "h": 342,
+        "ax": 188,
+        "ay": 205,
+        "srcX": 1461,
+        "srcY": 95
+      },
+      {
+        "x": 1864,
+        "y": 4,
+        "w": 348,
+        "h": 382,
+        "ax": 182,
+        "ay": 162,
+        "srcX": 2193,
+        "srcY": 103
+      }
+    ]
+  },
+  "book": {
+    "anchor": "feet",
+    "scale": 0.25990148439060107,
+    "frames": [
+      {
+        "x": 4,
+        "y": 554,
+        "w": 399,
+        "h": 332,
+        "ax": 192,
+        "ay": 330,
+        "srcX": 148,
+        "srcY": 584
+      },
+      {
+        "x": 624,
+        "y": 554,
+        "w": 410,
+        "h": 347,
+        "ax": 186,
+        "ay": 348,
+        "srcX": 815,
+        "srcY": 564
+      },
+      {
+        "x": 1244,
+        "y": 554,
+        "w": 572,
+        "h": 316,
+        "ax": 241,
+        "ay": 316,
+        "srcX": 1432,
+        "srcY": 577
+      },
+      {
+        "x": 1864,
+        "y": 554,
+        "w": 449,
+        "h": 318,
+        "ax": 235,
+        "ay": 316,
+        "srcX": 2146,
+        "srcY": 613
+      }
+    ]
+  },
+  "ink": {
+    "anchor": "feet",
+    "scale": 0.25428475290082386,
+    "frames": [
+      {
+        "x": 4,
+        "y": 1104,
+        "w": 428,
+        "h": 509,
+        "ax": 215,
+        "ay": 486,
+        "srcX": 127,
+        "srcY": 980
+      },
+      {
+        "x": 624,
+        "y": 1104,
+        "w": 523,
+        "h": 518,
+        "ax": 269,
+        "ay": 489,
+        "srcX": 756,
+        "srcY": 970
+      },
+      {
+        "x": 1244,
+        "y": 1104,
+        "w": 582,
+        "h": 496,
+        "ax": 333,
+        "ay": 492,
+        "srcX": 1403,
+        "srcY": 975
+      },
+      {
+        "x": 1864,
+        "y": 1104,
+        "w": 533,
+        "h": 440,
+        "ax": 284,
+        "ay": 432,
+        "srcX": 2106,
+        "srcY": 1055
+      }
+    ]
+  }
+}
+function asBug(e,kind){
+ e.kind=kind;e.maxHp=e.hp=kind==='page'?Math.round(BAL.mobHp*.6):kind==='ink'?BAL.eliteHp:BAL.mobHp
+ if(kind==='page'){e.floorY=foeY(e);e.next=t+3}
+ if(kind==='ink'){e.speed*=.6;e.next=t+4}
+ return e
+}
+function scanTarget(e){
+ if(!arena.scanners||Math.hypot(p.x-e.x,feet()-cubeFloor(e))<=150)return
+ return arena.scanners.filter(s=>s.hp&&s.progress<1).sort((a,b)=>abs(a.x-e.x)-abs(b.x-e.x))[0]
+}
+function flyPage(e,dt){
+ e.walk+=dt
+ const y=feet(),scanner=scanTarget(e)
+ if(e.rush){
+  const q=e.rush,step=Math.min(q.left,520*dt)
+  e.x+=q.dx*step;e.floorY+=q.dy*step;q.left-=step
+  if(!q.hit&&Math.hypot(e.x-p.x,e.floorY-y)<49){hurt(e,BAL.mobAtk);q.hit=true}
+  if(q.left<=1e-7){
+   const s=q.scanner
+   if(s&&s.hp&&s.progress<1){
+    s.hp=Math.max(0,s.hp-1.5*BAL.mobAtk);s.hit=t
+    if(!s.hp)s.down=10+dt
+   }
+   e.rush=null;e.returning=true
+  }
+  return
+ }
+ if(e.returning){
+  const dy=e.home-e.floorY
+  e.floorY+=clamp(dy,-520*dt,520*dt)
+  if(abs(dy)<=520*dt)e.returning=false
+  return
+ }
+ e.d=Math.sign((scanner?.x??p.x)-e.x)||e.d
+ if(t+1e-8>=e.next){
+  e.warning=true
+  if(t+1e-8>=e.next+.5){
+   const dx=(scanner?.x??p.x)-e.x,dy=(scanner?floorY:y)-e.floorY,len=Math.hypot(dx,dy)||1
+   e.home=e.floorY;e.rush={scanner,dx:dx/len,dy:dy/len,left:len}
+   e.warning=false;e.next=Math.max(e.next+3,t+1)
+  }
+  return
+ }
+ const dy=Math.max(78,y-200)-e.floorY,dx=(scanner?.x??p.x)-e.x
+ const vx=abs(dx)>88?dx:0,k=Math.min(1,70*dt/(Math.hypot(vx,dy)||1))
+ e.x+=vx*k;e.floorY+=dy*k
+}
+function inkCast(e){
+ if(t+1e-8<e.next)return false
+ if(!e.warning){e.warning=true;e.a=0;e.d=Math.sign(p.x-e.x)||e.d}
+ if(t+1e-8>=e.next+.8){
+  const x=clamp(e.x+e.d*160,left,right),y=cubeFloor(e)
+  arena.pools.push({x,y,start:t})
+  e.warning=false;e.next=t+3.2
+ }
+ return true
+}
+function inInk(){
+ return !p.climb&&arena.pools.some(o=>t-o.start<5-1e-8&&abs(o.x-p.x)<=64&&abs(o.y-feet())<=12)
+}
+function paintInk(){
+ for(const o of arena.pools){
+  const a=t-o.start
+  c.save();c.translate(o.x,o.y-3);c.globalAlpha=unit((5-a)*4)
+  c.scale(.4+.6*out(unit(a/.16)),1)
+  for(let i=0;i<9;i++){
+   c.fillStyle=i%2?'#321742':'#110e26';c.beginPath()
+   c.ellipse(i*12-48,Math.sin(i*8+a*3)*2,16,7+i%4,0,0,7);c.fill()
+   box(i*12-51,-5+Math.cos(i*4+a*3)*3,7,2,'#cd689a')
+  }
+  c.restore()
  }
 }
+function beastFrame(e){
+ return !e.hp&&e.dead>0?3:e.a||e.warning||e.rush?2:Math.floor(e.walk*6)%2
+}
+function cube(e,x,y,scale=1){
+ const kind=e.kind||'book',page=kind==='page',art=bugArt[kind]
+ const i=newUlt()&&ultimate.age<1.3?(e.still??0):beastFrame(e)
+ const f=art.frames[i],k=art.scale
+ const bob=i<2?Math.sin(e.walk*(page?5:12))*(page?5:2):0
+ const rush=e.a>.42?Math.sin((e.a-.42)*9)*25:0
+ c.save();c.translate(round(x+e.d*rush),round(y));c.scale(-e.d*scale,scale)
+ c.globalAlpha=1-unit(e.dead/.36)
+ if(!page)shadow(0,gridD.lift(e),kind==='ink'?45:31)
+ c.translate(0,(page?-44:0)+bob)
+ if(i===2)c.rotate(-.13)
+ if(rave.lit(e)||e.hit>.10)c.filter='brightness(0) invert(1)'
+ c.drawImage(images[3],f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
+ c.filter='none'
+ if(e.hit>.03||e.dead||Math.sin(e.walk*5.1)>.97){
+  const z=page?.6:kind==='ink'?1.5:1
+  for(let j=0;j<5;j++)box((-44+round(Math.sin(t*52+j)*22))*z,((page?-31:-75)+j*12)*z,(22+j*6)*z,2,j%2?'#ff004fb8':'#35fff0af')
+ }
+ c.restore()
+ if(!review&&e.hp){
+  const top=y-(page?82:kind==='ink'?143:99)
+  box(x-29,top,58,6,'#180f24');box(x-28,top+1,56*e.hp/(e.maxHp||BAL.mobHp),4,'#ff3063')
+  if(e.warning||e.a&&e.a<.48)label('!',x,top-10)
+ }
+}
+
 function drawCubes(){for(const e of enemies)if(e.dead<.36&&!e.scatter)cube(e,e.x+overload.jitter(e)+gridD.jitter(e)+rave.jitter(e),cubeFloor(e)-gridD.lift(e))}
 
 
