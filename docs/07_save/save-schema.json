@@ -83,6 +83,11 @@
           "type": "array",
           "items": { "type": "string" },
           "uniqueItems": true
+        },
+        "stars": {
+          "type": "object",
+          "description": "스테이지별 최고 별점(0~3). 별 3개 첫 달성 시 보너스 AP +1",
+          "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 }
         }
       }
     },

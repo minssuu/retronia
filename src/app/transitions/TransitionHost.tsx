@@ -118,7 +118,8 @@ function getInitialLocation(isDev: boolean): RouteLocation {
 }
 
 function locationKey(loc: RouteLocation): string {
-  return loc.stageId ? `${loc.route}?stage=${loc.stageId}` : loc.route;
+  const base = loc.stageId ? `${loc.route}?stage=${loc.stageId}` : loc.route;
+  return loc.nonce ? `${base}#${loc.nonce}` : base;
 }
 
 function setRgbOffset(
@@ -594,7 +595,15 @@ export function useTransitionNavigation({
       const resolved = normalizeRoute(`#${nextRoute}`, isDev);
       const resolvedStageId = resolved === '/battle' ? (options?.stageId ?? null) : null;
       const source: NavigationSource = options?.source ?? 'navigate';
-      startTransition({ route: resolved, stageId: resolvedStageId }, source);
+      startTransition(
+        {
+          route: resolved,
+          stageId: resolvedStageId,
+          // 재도전: 같은 전투를 로딩 셔터를 거쳐 새로 띄운다
+          ...(source === 'retry' ? { nonce: Date.now() } : {}),
+        },
+        source,
+      );
     },
     [isDev, startTransition],
   );

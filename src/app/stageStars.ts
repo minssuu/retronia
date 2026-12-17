@@ -1,0 +1,59 @@
+/**
+ * 스테이지 별점 (2026-12-17 인선 확정)
+ * ★1 클리어 · ★2 남은 체력 기준 이상 · ★3 기준 시간 안에 클리어.
+ * 조건은 서로 독립이다(체력만 못 채워도 시간 별은 받는다). 적당히만 해도 별 3개가 나오게 넉넉히 잡는다.
+ * 시간은 일시정지·대화·튜토리얼 연출을 뺀 실제 전투 시간.
+ */
+export interface StageStarRule {
+  /** 남은 체력 비율 기준 (0~1) */
+  hpRatio: number;
+  /** 기준 시간(초) */
+  timeSec: number;
+}
+
+const DEFAULT_RULE: StageStarRule = { hpRatio: 0.4, timeSec: 180 };
+
+/** 스테이지별 기준. 자동 플레이 기록의 약 3~4배 + 이동 요소를 반영한 임시값(플레이 기록 보고 조정). */
+export const STAGE_STAR_RULES: Record<string, StageStarRule> = {
+  stage_1_1: { hpRatio: 0.4, timeSec: 180 },
+  // 위아래로 흩어진 적 + 사다리 이동, 자동 플레이도 체력 37%로 끝남
+  stage_1_2: { hpRatio: 0.3, timeSec: 180 },
+  // 자동 플레이 36초(무피격)
+  stage_2_1: { hpRatio: 0.4, timeSec: 150 },
+};
+
+export function getStageStarRule(stageId: string): StageStarRule {
+  return STAGE_STAR_RULES[stageId] ?? DEFAULT_RULE;
+}
+
+export interface StageStarResult {
+  stars: 0 | 1 | 2 | 3;
+  cleared: boolean;
+  hpOk: boolean;
+  timeOk: boolean;
+  hpRatio: number;
+  activeMs: number;
+  rule: StageStarRule;
+}
+
+export function computeStageStars(
+  stageId: string,
+  cleared: boolean,
+  hpRatio: number,
+  activeMs: number,
+): StageStarResult {
+  const rule = getStageStarRule(stageId);
+  const ratio = Math.max(0, Math.min(1, Number.isFinite(hpRatio) ? hpRatio : 0));
+  const hpOk = cleared && ratio + 1e-9 >= rule.hpRatio;
+  const timeOk = cleared && activeMs <= rule.timeSec * 1000;
+  const stars = (cleared ? 1 + (hpOk ? 1 : 0) + (timeOk ? 1 : 0) : 0) as 0 | 1 | 2 | 3;
+  return { stars, cleared, hpOk, timeOk, hpRatio: ratio, activeMs, rule };
+}
+
+/** 1:48 형식 */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}

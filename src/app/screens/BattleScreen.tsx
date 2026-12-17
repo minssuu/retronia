@@ -36,7 +36,6 @@ import {
   BattlePad,
   BattleTopBar,
   useKeyboardControls,
-  BottomSheet,
   Button,
   CyberBackground,
   DialogBox,
@@ -46,6 +45,8 @@ import {
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 import { useScreenReady } from '@/app/transitions';
+import { computeStageStars, type StageStarResult } from '@/app/stageStars';
+import { StageResultModal } from './StageResultModal';
 import {
   calculateTotalAp,
   deserializeSkillTree,
@@ -64,6 +65,8 @@ export interface BattleScreenProps {
   ) => ApplyStageResultOutcome | void;
   onNavigate: (route: RoutePath) => void;
   onSelectStage?: (nextStageId: string) => void;
+  /** 재도전: 로딩 셔터를 거쳐 같은 스테이지를 새로 띄운다(없으면 화면 안에서 바로 재시작) */
+  onRetryStage?: (stageId: string) => void;
   onPauseMenuChange?: (open: boolean) => void;
   createGameFn?: CreateGame;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
@@ -121,6 +124,7 @@ export function BattleScreen({
   onStageResult,
   onNavigate,
   onSelectStage,
+  onRetryStage,
   onPauseMenuChange,
   createGameFn = gameModule.createGame,
   drawAvatarPortraitFn,
@@ -167,6 +171,10 @@ export function BattleScreen({
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
   const [resultSummary, setResultSummary] = useState<ApplyStageResultOutcome | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
+  const [starResult, setStarResult] = useState<StageStarResult | null>(null);
+  const hudRef = useRef<HudSnapshot | null>(null);
+  /** 실제 전투 시간(일시정지·대화·결과창 제외) */
+  const activeMsRef = useRef(0);
 
   useEffect(() => {
     const hostEl = canvasHostRef.current;
@@ -174,7 +182,10 @@ export function BattleScreen({
 
     setStageResult(null);
     setResultSummary(null);
+    setStarResult(null);
     setHud(null);
+    hudRef.current = null;
+    activeMsRef.current = 0;
     setActiveHint(null);
     setActiveDialogue(null);
     setPauseReason(null);
@@ -190,7 +201,7 @@ export function BattleScreen({
         ? [...baseSeen, '__cleared_stage_1_1']
         : baseSeen;
     const companions = resolveStageCompanions(stageDef.stageId, latestSave?.party.joined ?? []);
-    const totalAp = calculateTotalAp(latestSave?.story.clearedStages ?? []);
+    const totalAp = calculateTotalAp(latestSave?.story.clearedStages ?? [], latestSave?.story.stars);
     const normalizedTree = serializeSkillTree(
       deserializeSkillTree(latestSave?.skills.tree, totalAp).allocations,
     );
@@ -241,6 +252,7 @@ export function BattleScreen({
         setPauseReason(null);
       }),
       game.on('hud', (snapshot) => {
+        hudRef.current = snapshot;
         setHud(snapshot);
       }),
       game.on('hint', (hint) => {
@@ -270,11 +282,21 @@ export function BattleScreen({
           return;
         }
         processedResultIdsRef.current.add(result.resultId);
-        const outcome = onStageResultRef.current?.(result, stageDef.rewards) ?? null;
+        const lastHud = hudRef.current;
+        const hpRatio = lastHud ? lastHud.lucid.hp / Math.max(1, lastHud.lucid.hpMax) : 1;
+        const star = computeStageStars(
+          stageDef.stageId,
+          result.outcome === 'clear',
+          result.outcome === 'clear' ? hpRatio : 0,
+          activeMsRef.current,
+        );
+        const scored: StageResult = { ...result, stars: star.stars };
+        const outcome = onStageResultRef.current?.(scored, stageDef.rewards) ?? null;
         setPauseReason(null);
         setActiveDialogue(null);
         setActiveHint(null);
-        setStageResult(result);
+        setStarResult(star);
+        setStageResult(scored);
         setResultSummary(outcome);
       }),
       game.on('error', (err) => {
@@ -342,6 +364,24 @@ export function BattleScreen({
     game.start();
   }, [shutterOpen]);
 
+  // 별점용 전투 시간: 일시정지·대화(튜토리얼 연출 포함)·결과창 동안은 세지 않는다
+  const clockRunning =
+    pauseReason === null && activeDialogue === null && stageResult === null && fatalError === null;
+  useEffect(() => {
+    if (!clockRunning) return;
+    let last = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      if (startedRef.current) activeMsRef.current += Math.min(1000, now - last);
+      last = now;
+    };
+    const id = window.setInterval(tick, 200);
+    return () => {
+      tick();
+      window.clearInterval(id);
+    };
+  }, [clockRunning, sessionKey]);
+
   const activeDialogueRef = useRef<ActiveBattleDialogue | null>(activeDialogue);
   activeDialogueRef.current = activeDialogue;
 
@@ -407,7 +447,12 @@ export function BattleScreen({
   };
 
   const handleRetry = () => {
+    if (onRetryStage) {
+      onRetryStage(stageDef.stageId);
+      return;
+    }
     setStageResult(null);
+    setStarResult(null);
     setResultSummary(null);
     setHud(null);
     setActiveHint(null);
@@ -488,12 +533,6 @@ export function BattleScreen({
   // PC 테스트용 키보드 조작 (화살표·Alt·Ctrl·A/S/D·F)
   useKeyboardControls(handlePadInput, !padPaused && !isTutorialDialogue);
 
-  const resultTitle =
-    stageResult?.outcome === 'clear'
-      ? 'STAGE CLEAR'
-      : stageResult?.outcome === 'fail'
-        ? '전투 실패'
-        : '전투 종료';
 
   const displayedCurrency = resultSummary
     ? resultSummary.appliedRewards.currency
@@ -668,82 +707,32 @@ export function BattleScreen({
         </div>
       )}
 
-      <BottomSheet
-        open={stageResult !== null}
-        title={resultTitle}
-        hideCloseButton
-        onClose={() => {
-          // 결과 시트는 버튼으로만 닫음
-        }}
-      >
-        {stageResult && (
-          <div className="rt-card-stack">
-            {isRepeatClear && (
-              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--rt-text-muted)' }}>
-                이미 클리어한 스테이지예요. 처치 재화만 지급됩니다.
-              </p>
-            )}
-
-            <div className="rt-result-stats rt-mono">
-              <div className="rt-metric-box">
-                <span>스테이지</span>
-                {stageDef.shortLabel}
-              </div>
-              <div className="rt-metric-box">
-                <span>소요 시간</span>
-                {(stageResult.elapsedMs / 1000).toFixed(1)}s
-              </div>
-              {stageResult.outcome === 'clear' && (
-                <>
-                  <div className="rt-metric-box">
-                    <span>획득 화폐</span>
-                    +{displayedCurrency}
-                  </div>
-                  <div className="rt-metric-box">
-                    <span>획득 AP</span>
-                    +{displayedAp}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {canGoNextStage && nextStage ? (
-              <>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  sfx="none"
-                  onClick={() => handleNextStage(nextStage.stageId)}
-                >
-                  다음 스테이지 ({nextStage.shortLabel})
-                </Button>
-                <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/home')}>
-                  메인홈으로
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                sfx="none"
-                onClick={() => onNavigate('/home')}
-              >
-                메인홈으로
-              </Button>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <Button variant="default" fullWidth onClick={handleRetry}>
-                재도전
-              </Button>
-              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/story')}>
-                스토리 맵
-              </Button>
-            </div>
-          </div>
-        )}
-      </BottomSheet>
+      {stageResult && starResult && (
+        <StageResultModal
+          key={stageResult.resultId}
+          outcome={stageResult.outcome === 'clear' ? 'clear' : 'fail'}
+          stageLabel={`ZONE ${String(stageDef.chapter).padStart(2, '0')} · ${stageDef.title}`}
+          star={starResult}
+          currency={displayedCurrency}
+          ap={displayedAp}
+          affection={
+            resultSummary
+              ? resultSummary.appliedRewards.affection
+              : (stageResult.rewards?.affection ?? {})
+          }
+          bonusAp={resultSummary?.bonusAp ?? 0}
+          isRepeatClear={isRepeatClear}
+          progressLabel={waveLabel}
+          nextLabel={canGoNextStage && nextStage ? nextStage.shortLabel : null}
+          onNext={
+            canGoNextStage && nextStage ? () => handleNextStage(nextStage.stageId) : undefined
+          }
+          onRetry={handleRetry}
+          onField={() => onNavigate('/field')}
+          onHome={() => onNavigate('/home')}
+          onUpgrade={() => onNavigate('/upgrade')}
+        />
+      )}
     </main>
   );
 }

@@ -8,11 +8,13 @@ import {
 import type { RoutePath } from '../router';
 
 export type TransitionKind = 'none' | 'scan' | 'grid' | 'boot' | 'fade';
-export type NavigationSource = 'navigate' | 'hashchange' | 'login' | 'session-restore';
+export type NavigationSource = 'navigate' | 'hashchange' | 'login' | 'session-restore' | 'retry';
 
 export interface RouteLocation {
   route: RoutePath;
   stageId: string | null;
+  /** 같은 위치 재진입(재도전) 시 화면을 새로 띄우기 위한 구분값 */
+  nonce?: number;
 }
 
 export interface TransitionPlan {
@@ -150,7 +152,12 @@ export function resolveTransitionPlan({
   if (isExcludedRoute(to.route) || isExcludedRoute(from.route)) {
     return noTransition;
   }
-  if (from.route === to.route && from.stageId === to.stageId && source !== 'session-restore') {
+  if (
+    from.route === to.route &&
+    from.stageId === to.stageId &&
+    source !== 'session-restore' &&
+    source !== 'retry'
+  ) {
     return noTransition;
   }
 

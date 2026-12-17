@@ -400,9 +400,13 @@ export const SKILL_TREES: Record<CompanionId, CompanionSkillTreeDef> = {
  * - 구역 보스 스테이지(각 구역 5번): 3 AP
  * - 과거 1-6/1-7 같은 구버전 ID는 무시한다.
  */
-export function calculateTotalAp(clearedStages: readonly string[]): number {
+export function calculateTotalAp(
+  clearedStages: readonly string[],
+  stars?: Readonly<Record<string, number>>,
+): number {
   const unique = new Set(clearedStages);
-  let total = 0;
+  // 별 3개 첫 달성 보너스: 스테이지당 AP +1
+  let total = stars ? Object.values(stars).filter((v) => v >= 3).length : 0;
   for (const id of unique) {
     const match = /^stage_(\d+)_(\d+)$/.exec(id);
     if (!match) continue;

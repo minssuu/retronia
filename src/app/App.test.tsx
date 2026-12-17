@@ -144,16 +144,21 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
+      expect(screen.getByTestId('stage-result')).toHaveTextContent('CLEAR!');
     });
 
     // 4) Go to Home -> verify ◆ 60 currency & saved AP 1
-    fireEvent.click(screen.getByRole('button', { name: '메인홈으로' }));
+    fireEvent.click(screen.getByRole('button', { name: '필드로' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: '홈' }));
     await waitFor(() => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
     expect(screen.getByTestId('home-currency')).toHaveTextContent('◆ 60');
-    expect(saves.getCached()?.skills.ap).toBe(1);
+    // 1-1 기본 AP 1 + 별 3개 첫 달성 보너스 1
+    expect(saves.getCached()?.skills.ap).toBe(2);
 
     // 5) Settings: change realName to "별이"
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }));
@@ -176,7 +181,8 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
     expect(screen.getByTestId('home-currency')).toHaveTextContent('◆ 60');
-    expect(savesAfterReload.getCached()?.skills.ap).toBe(1);
+    expect(savesAfterReload.getCached()?.skills.ap).toBe(2);
+    expect(savesAfterReload.getCached()?.story.stars?.stage_1_1).toBe(3);
     expect(savesAfterReload.getCached()?.profile.realName).toBe('별이');
     expect(savesAfterReload.getCached()?.story.clearedStages).toContain('stage_1_1');
   });
@@ -737,9 +743,13 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       });
     });
     await waitFor(() => {
-      expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
+      expect(screen.getByTestId('stage-result')).toHaveTextContent('CLEAR!');
     });
-    await user.click(screen.getByRole('button', { name: '메인홈으로' }));
+    await user.click(screen.getByRole('button', { name: '필드로' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: '홈' }));
     await waitFor(() => {
       expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     });
@@ -749,9 +759,9 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/01');
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('02/02');
     await user.click(screen.getByTestId('upgrade-plus-btn'));
-    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('00/01');
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/02');
     // 홈으로 이동(언마운트 플러시) 후 다시 강화로 돌아오면 메모리 세이브에 유지됨
     await user.click(screen.getByRole('button', { name: '홈' }));
     await waitFor(() => {
@@ -761,7 +771,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('00/01');
+    expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/02');
     expect(screen.getByTestId('upgrade-detail-rank')).toHaveTextContent('1/5');
     await user.click(screen.getByRole('button', { name: '홈' }));
     await waitFor(() => {

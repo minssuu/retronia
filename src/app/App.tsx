@@ -690,7 +690,7 @@ export function App({
             ...base,
             skills: {
               ...base.skills,
-              ap: calculateTotalAp(base.story.clearedStages),
+              ap: calculateTotalAp(base.story.clearedStages, base.story.stars),
               tree,
             },
           };
@@ -702,7 +702,7 @@ export function App({
         ...cur,
         skills: {
           ...cur.skills,
-          ap: calculateTotalAp(cur.story.clearedStages),
+          ap: calculateTotalAp(cur.story.clearedStages, cur.story.stars),
           tree,
         },
       }));
@@ -760,6 +760,14 @@ export function App({
       navigate('/battle', { stageId: nextStageId });
     },
     [isGuest, saves, saveData, navigate],
+  );
+
+  // 재도전: 같은 스테이지를 로딩 셔터를 거쳐 새로 시작
+  const handleRetryStage = useCallback(
+    (retryStageId: string) => {
+      navigate('/battle', { stageId: retryStageId, source: 'retry' });
+    },
+    [navigate],
   );
 
   const requestedBattleStageId = routeStageId ?? DEFAULT_STAGE_ID;
@@ -903,6 +911,7 @@ export function App({
           onStageResult={handleStageResult}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
+          onRetryStage={handleRetryStage}
           onPauseMenuChange={handleBattlePauseMenuChange}
           deferGameMount={
             !createGameFn &&

@@ -428,7 +428,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     act(() => {
       first.emit('result', clearResult);
     });
-    expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-result')).toHaveTextContent('CLEAR!');
     expect(screen.getByText('+120')).toBeInTheDocument();
 
     act(() => {
@@ -438,7 +438,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
         rewards: { currency: 999, ap: 99, affection: {}, itemIds: [] },
       });
     });
-    expect(screen.getByText('STAGE CLEAR')).toBeInTheDocument();
+    expect(screen.getByTestId('stage-result')).toHaveTextContent('CLEAR!');
     expect(screen.queryByText('+999')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '재도전' }));
@@ -493,7 +493,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       expect.objectContaining({ currency: 55, ap: 1 }),
     );
     // 1-5 클리어 후 다음 스테이지(2-1) 버튼이 노출됨
-    expect(screen.getByRole('button', { name: /다음 스테이지 \(2-1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /다음 ▶ 2-1/ })).toBeInTheDocument();
   });
 
   it('displays WAVE n / 5 in BattleTopBar for stage_2_1 and hides next-stage button after clearing 2-1', () => {
@@ -544,7 +544,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       expect.objectContaining({ currency: 30, ap: 1 }),
     );
     // 2-1 is currently the last playable stage -> no "다음 스테이지" button
-    expect(screen.queryByRole('button', { name: /다음 스테이지/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /다음 ▶/ })).not.toBeInTheDocument();
   });
 
   it('shows "다음 스테이지" button after clearing stage 1-2 and transitions to stage 1-3', () => {
@@ -584,7 +584,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       });
     });
 
-    const nextBtn = screen.getByRole('button', { name: '다음 스테이지 (1-3)' });
+    const nextBtn = screen.getByRole('button', { name: '다음 ▶ 1-3' });
     expect(nextBtn).toBeInTheDocument();
     fireEvent.click(nextBtn);
     expect(onSelectStage).toHaveBeenCalledWith('stage_1_3');

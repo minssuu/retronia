@@ -170,6 +170,8 @@ export interface StageResult {
   seenEventIds: string[];
   /** clear 로 새로 합류한 동료. */
   joinedCompanions: CompanionId[];
+  /** 별점(0~3). 웹앱 전투 화면이 체력·전투 시간으로 계산해 넣는다. */
+  stars?: 0 | 1 | 2 | 3;
 }
 
 export interface GameEventMap {

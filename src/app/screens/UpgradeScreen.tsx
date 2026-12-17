@@ -108,8 +108,8 @@ export function UpgradeScreen({
   const { showToast } = useToast();
   const joinedCompanions = useMemo(() => saveData?.party.joined ?? [], [saveData]);
   const totalAp = useMemo(
-    () => calculateTotalAp(saveData?.story.clearedStages ?? []),
-    [saveData?.story.clearedStages],
+    () => calculateTotalAp(saveData?.story.clearedStages ?? [], saveData?.story.stars),
+    [saveData?.story.clearedStages, saveData?.story.stars],
   );
 
   const [allocations, setAllocations] = useState<SkillTreeAllocations>(

@@ -52,6 +52,8 @@ export interface SaveData {
     seenEventIds: string[];
     appliedResultIds: string[];
     endings: string[];
+    /** 스테이지별 최고 별점(0~3). 별 3개 첫 달성 시 보너스 AP +1 */
+    stars?: Record<string, number>;
   };
   party: {
     joined: CompanionId[];
@@ -92,6 +94,32 @@ export interface ApplyStageResultOutcome {
   applied: boolean;
   isFirstClear: boolean;
   appliedRewards: AppliedRewardsSummary;
+  /** 이번 결과 반영 후 최고 별점 */
+  bestStars?: number;
+  /** 별 3개 첫 달성 보너스 AP (0 또는 1) */
+  bonusAp?: number;
+}
+
+/** 별 3개 첫 달성 보너스 AP */
+export const STAR3_BONUS_AP = 1;
+
+function normalizeStars(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(0, Math.min(3, Math.floor(v)));
+  }
+  return out;
+}
+
+function mergeStars(save: SaveData, result: StageResult) {
+  const prevStars = save.story.stars ?? {};
+  const prev = prevStars[result.stageId] ?? 0;
+  const got = result.outcome === 'clear' && typeof result.stars === 'number' ? result.stars : 0;
+  const best = Math.max(prev, got);
+  const bonusAp = prev < 3 && best >= 3 ? STAR3_BONUS_AP : 0;
+  const stars = best !== prev ? { ...prevStars, [result.stageId]: best } : save.story.stars;
+  return { best, bonusAp, stars };
 }
 
 export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveData {
@@ -196,6 +224,7 @@ export function migrateSaveData(raw: unknown): SaveData {
         ? uniqueStrings(obj.story.appliedResultIds).slice(-MAX_APPLIED_RESULT_IDS)
         : [],
       endings: Array.isArray(obj.story?.endings) ? uniqueStrings(obj.story.endings) : [],
+      ...(obj.story?.stars ? { stars: normalizeStars(obj.story.stars) } : {}),
     },
     party: {
       joined: Array.isArray(obj.party?.joined) ? uniqueStrings(obj.party.joined) : [],
@@ -277,6 +306,8 @@ export function applyStageResultToSave(
 
   const alreadyCleared = save.story.clearedStages.includes(result.stageId);
   const rawRewards = result.rewards;
+  const starMerge = mergeStars(save, result);
+  const starStory = starMerge.stars ? { stars: starMerge.stars } : {};
 
   if (alreadyCleared) {
     // 재클리어: 기본 스테이지 보상(재화·AP·호감도·아이템) 제외, 처치 재화만 반영
@@ -288,8 +319,13 @@ export function applyStageResultToSave(
         ...save,
         story: {
           ...save.story,
+          ...starStory,
           seenEventIds: nextSeenEventIds,
           appliedResultIds: nextAppliedResultIds,
+        },
+        skills: {
+          ...save.skills,
+          ap: save.skills.ap + starMerge.bonusAp,
         },
         wallet: {
           ...save.wallet,
@@ -305,6 +341,8 @@ export function applyStageResultToSave(
         affection: {},
         itemIds: [],
       },
+      bestStars: starMerge.best,
+      bonusAp: starMerge.bonusAp,
     };
   }
 
@@ -337,6 +375,7 @@ export function applyStageResultToSave(
       ...save,
       story: {
         ...save.story,
+        ...starStory,
         clearedStages: uniqueStrings([...save.story.clearedStages, result.stageId]),
         seenEventIds: nextSeenEventIds,
         appliedResultIds: nextAppliedResultIds,
@@ -348,7 +387,7 @@ export function applyStageResultToSave(
       affection: nextAffection,
       skills: {
         ...save.skills,
-        ap: save.skills.ap + gainAp,
+        ap: save.skills.ap + gainAp + starMerge.bonusAp,
       },
       wallet: {
         ...save.wallet,
@@ -365,6 +404,8 @@ export function applyStageResultToSave(
       affection: gainAffection,
       itemIds: gainItems,
     },
+    bestStars: starMerge.best,
+    bonusAp: starMerge.bonusAp,
   };
 }
 
