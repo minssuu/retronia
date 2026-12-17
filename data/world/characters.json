@@ -1,0 +1,134 @@
+{
+  "worldIntro": {
+    "kicker": "THE WORLD OF",
+    "title": "RETRONiA",
+    "subtitle": "세계관",
+    "bannerEn": "THE WORLD",
+    "bannerKo": "레트로니아",
+    "bannerAction": "READ ›",
+    "detailTitle": "레트로니아 소개",
+    "detailBody": "준비 중"
+  },
+  "characters": [
+    {
+      "id": "log",
+      "nameEn": "LOG",
+      "nameKo": "로그",
+      "color": "#f2cf6a",
+      "joinZone": 1,
+      "cardArt": {
+        "kind": "illust",
+        "path": "assets/ui/home/log_1.webp",
+        "objectPosition": "50% 20%"
+      },
+      "heroArt": {
+        "kind": "illust",
+        "path": "assets/ui/home/log_2.webp",
+        "objectPosition": "50% 18%"
+      },
+      "intro": "겨울 성의 대공 · 1구역 수호",
+      "quote": "깨어났나, 루시드.",
+      "role": "근접 검사",
+      "colorLabel": "골드",
+      "joinChapter": "1장",
+      "personality": "말수 적고 무뚝뚝한 북부의 대공. 하지만 한 번 맡은 사람은 끝까지 지킨다.",
+      "tmi": [
+        "추위는 안 탄다면서 털코트는 절대 안 벗는다",
+        "칭찬은 \"나쁘지 않군\"이 최대치"
+      ],
+      "combat": "금빛 대검으로 회전베기·검기",
+      "relations": "크랙: \"시끄러운 녀석. …실력은 인정한다.\""
+    },
+    {
+      "id": "crack",
+      "nameEn": "CRACK",
+      "nameKo": "크랙",
+      "color": "#9cff5f",
+      "joinZone": 2,
+      "cardArt": {
+        "kind": "illust",
+        "path": "assets/ui/home/crack_1.webp",
+        "objectPosition": "50% 14%"
+      },
+      "heroArt": {
+        "kind": "illust",
+        "path": "assets/ui/home/crack_2.webp",
+        "objectPosition": "50% 14%"
+      },
+      "intro": "네온 도시의 백신 부대 에이스 · 2구역 수호",
+      "quote": "버그? 쏘면 되잖아!",
+      "role": "원거리 사수",
+      "colorLabel": "그린",
+      "joinChapter": "2장",
+      "personality": "시원시원한 직진형. 정의감 하나로 앞장서는 분위기 메이커.",
+      "tmi": [
+        "총에 이름을 붙여 부른다",
+        "단 걸 좋아한다"
+      ],
+      "combat": "쌍권총 연사와 폭발탄",
+      "relations": "로그: \"형님은 너무 진지하다니까~\""
+    },
+    {
+      "id": "cache",
+      "nameEn": "CACHE",
+      "nameKo": "캐시",
+      "color": "#6ff5e6",
+      "joinZone": 3,
+      "cardArt": {
+        "kind": "dot",
+        "path": "assets/ui/dots/cache.png",
+        "glowColor": "#6ff5e6",
+        "bgGradient": "radial-gradient(circle at 50% 60%, #16424a, #050505 75%)"
+      },
+      "heroArt": {
+        "kind": "dot",
+        "path": "assets/ui/dots/cache.png",
+        "glowColor": "#6ff5e6",
+        "bgGradient": "radial-gradient(circle at 50% 54%, #16424a, #050505 74%)"
+      },
+      "intro": "아카이브의 디버거 · 3구역 수호",
+      "quote": "다친 데는 없어? 기록부터 확인할게.",
+      "role": "서포터 (배리어·드론)",
+      "colorLabel": "시안",
+      "joinChapter": "3장",
+      "personality": "다정하고 포근한 돌봄형. 모르는 게 없는 아카이브의 관리자.",
+      "tmi": [
+        "책갈피를 모은다",
+        "드론에게 말을 건다"
+      ],
+      "combat": "배리어로 막고 드론으로 지원",
+      "relations": "루시드: \"곁에 있으면 기록이 따뜻해져.\""
+    },
+    {
+      "id": "tilt",
+      "nameEn": "TILT",
+      "nameKo": "틸트",
+      "color": "#c9a8ff",
+      "joinZone": 4,
+      "cardArt": {
+        "kind": "dot",
+        "path": "assets/ui/dots/tilt.png",
+        "glowColor": "#b98cff",
+        "bgGradient": "radial-gradient(circle at 50% 60%, #2a1648, #050505 75%)"
+      },
+      "heroArt": {
+        "kind": "dot",
+        "path": "assets/ui/dots/tilt.png",
+        "glowColor": "#b98cff",
+        "bgGradient": "radial-gradient(circle at 50% 54%, #2a1648, #050505 74%)"
+      },
+      "intro": "오락실 1UP 사장 · 4구역 수호",
+      "quote": "…단골 자리, 비워 뒀어.",
+      "role": "버퍼",
+      "colorLabel": "퍼플",
+      "joinChapter": "4장",
+      "personality": "무뚝뚝하고 낯가리는 막내. 표현은 서툴러도 속정이 깊다.",
+      "tmi": [
+        "렌치 하나로 뭐든 고친다",
+        "하이스코어 1위는 늘 본인"
+      ],
+      "combat": "버튼 한 번에 랜덤 버프",
+      "relations": "캐시: \"…캐시 말은 듣는 편.\""
+    }
+  ]
+}

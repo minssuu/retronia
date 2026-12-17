@@ -118,23 +118,25 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: null })).toBe('battle_zone1');
   });
 
-  it('keeps previousTrack on /story and /shop, and silences /login, /reset-password, /prologue', () => {
-    expect(resolveBgmTrack({ route: '/story', previousTrack: 'home_log' })).toBe('home_log');
+  it('keeps previousTrack on /world (when world.mp3 not ready) and /shop, and silences /login, /reset-password, /prologue', () => {
+    expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log' })).toBe('home_log');
+    expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log', worldTrackAvailable: true })).toBe('world');
     expect(resolveBgmTrack({ route: '/shop', previousTrack: 'home_crack' })).toBe('home_crack');
-    expect(resolveBgmTrack({ route: '/story', previousTrack: null })).toBeNull();
+    expect(resolveBgmTrack({ route: '/world', previousTrack: null })).toBeNull();
 
     expect(resolveBgmTrack({ route: '/login', previousTrack: 'home_log' })).toBeNull();
     expect(resolveBgmTrack({ route: '/reset-password', previousTrack: 'home_log' })).toBeNull();
     expect(resolveBgmTrack({ route: '/prologue', previousTrack: 'home_log' })).toBeNull();
   });
 
-  it('builds expected public MP3 URLs for all 6 tracks', () => {
+  it('builds expected public MP3 URLs for all 7 tracks including world slot', () => {
     expect(getBgmTrackUrl('home_log', '/')).toBe('/assets/audio/bgm/home_log.mp3');
     expect(getBgmTrackUrl('home_crack', '/')).toBe('/assets/audio/bgm/home_crack.mp3');
     expect(getBgmTrackUrl('map_zone1', '/')).toBe('/assets/audio/bgm/map_zone1.mp3');
     expect(getBgmTrackUrl('map_zone2', '/')).toBe('/assets/audio/bgm/map_zone2.mp3');
     expect(getBgmTrackUrl('battle_zone1', '/')).toBe('/assets/audio/bgm/battle_zone1.mp3');
     expect(getBgmTrackUrl('battle_zone2', '/')).toBe('/assets/audio/bgm/battle_zone2.mp3');
+    expect(getBgmTrackUrl('world', '/')).toBe('/assets/audio/bgm/world.mp3');
   });
 });
 
@@ -298,18 +300,18 @@ describe('App BGM & Settings integration', () => {
     const homeAudio = created[0]!;
     homeAudio.currentTime = 10;
 
-    // Home -> Story (① scan): home_log MUST stay running with zero restart!
+    // Home -> World (① scan): home_log MUST stay running with zero restart!
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    fireEvent.click(within(nav).getByRole('button', { name: '스토리' }));
+    fireEvent.click(within(nav).getByRole('button', { name: '세계관' }));
     act(() => {
       vi.advanceTimersByTime(600);
     });
-    expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    expect(screen.getByLabelText('세계관 화면')).toBeInTheDocument();
     expect(bgm.getCurrentTrack()).toBe('home_log');
     expect(created).toHaveLength(1);
     expect(homeAudio.currentTime).toBe(10);
 
-    // Story -> Home (① scan): still same audio instance!
+    // World -> Home (① scan): still same audio instance!
     fireEvent.click(
       within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
         name: '홈',

@@ -8,7 +8,8 @@ export type BgmTrackId =
   | 'map_zone1'
   | 'map_zone2'
   | 'battle_zone1'
-  | 'battle_zone2';
+  | 'battle_zone2'
+  | 'world';
 
 export const BGM_CROSSFADE_MS = 800;
 export const BGM_MAX_GAIN = 0.5;
@@ -21,6 +22,21 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   map_zone2: 'map_zone2.mp3',
   battle_zone1: 'battle_zone1.mp3',
   battle_zone2: 'battle_zone2.mp3',
+  world: 'world.mp3',
+};
+
+/**
+ * 실제 배포된 음원 파일 유무.
+ * world.mp3는 추후 음원이 추가되면 true로 켜면 자동으로 /world 전용 곡으로 재생된다.
+ */
+export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
+  home_log: true,
+  home_crack: true,
+  map_zone1: true,
+  map_zone2: true,
+  battle_zone1: true,
+  battle_zone2: true,
+  world: false,
 };
 
 export interface ResolveBgmTrackInput {
@@ -29,6 +45,7 @@ export interface ResolveBgmTrackInput {
   activeFieldZoneId?: string | null;
   stageId?: string | null;
   previousTrack?: BgmTrackId | null;
+  worldTrackAvailable?: boolean;
 }
 
 export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
@@ -43,7 +60,8 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
  * - /home: 크랙이면 home_crack, 그 외(로그 포함) home_log
  * - /field: zone_2이면 map_zone2, 그 외(zone_1) map_zone1
  * - /battle: stage_2_*이면 battle_zone2, 그 외(stage_1_*) battle_zone1
- * - /story, /shop 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
+ * - /world: world 음원이 준비되면 'world', 아직 없으면 직전 곡 유지(previousTrack)
+ * - /shop, /upgrade 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
  */
 export function resolveBgmTrack({
   route,
@@ -51,6 +69,7 @@ export function resolveBgmTrack({
   activeFieldZoneId = null,
   stageId = null,
   previousTrack = null,
+  worldTrackAvailable = BGM_TRACK_AVAILABLE.world,
 }: ResolveBgmTrackInput): BgmTrackId | null {
   if (route === '/login' || route === '/reset-password' || route === '/prologue') {
     return null;
@@ -68,7 +87,11 @@ export function resolveBgmTrack({
     return stageId && stageId.startsWith('stage_2_') ? 'battle_zone2' : 'battle_zone1';
   }
 
-  // /story, /shop, /upgrade, /dev/* 등 메뉴 화면: 직전 곡 유지
+  if (route === '/world') {
+    return worldTrackAvailable ? 'world' : previousTrack;
+  }
+
+  // /shop, /upgrade, /dev/* 등 메뉴 화면: 직전 곡 유지
   return previousTrack;
 }
 

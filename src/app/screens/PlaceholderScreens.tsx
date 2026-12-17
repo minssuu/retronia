@@ -3,7 +3,6 @@ import {
   BottomSheet,
   Button,
   ConfirmModal,
-  CyberBackground,
   DialogBox,
   TabBar,
   type TabBarItem,
@@ -18,12 +17,7 @@ import {
   getCompanionIllustStageCards,
   getHomeIllustrationUrl,
   getNextAdventureStage,
-  getPreviousStageId,
-  getStageById,
-  getStagesByChapter,
-  getStageThumbnailUrl,
   isFullscreenSupported,
-  isStageUnlocked,
   normalizeBgmVolume,
   normalizeSfxVolume,
   pickHomeLine,
@@ -360,7 +354,7 @@ export function AppBottomNavigation({
   onSettingsOpenChange,
   isDev = import.meta.env.DEV,
 }: {
-  activeId: 'home' | 'story' | 'field' | 'shop' | 'upgrade';
+  activeId: 'home' | 'world' | 'field' | 'shop' | 'upgrade';
   isGuest?: boolean;
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
@@ -384,7 +378,7 @@ export function AppBottomNavigation({
 
   const items: TabBarItem[] = [
     { id: 'home', label: '홈' },
-    { id: 'story', label: '스토리' },
+    { id: 'world', label: '세계관' },
     { id: 'field', label: '필드' },
     { id: 'shop', label: '상점' },
     { id: 'upgrade', label: '강화' },
@@ -398,7 +392,7 @@ export function AppBottomNavigation({
     if (id === activeId) return;
     const routeMap: Record<string, RoutePath> = {
       home: '/home',
-      story: '/story',
+      world: '/world',
       field: '/field',
       shop: '/shop',
       upgrade: '/upgrade',
@@ -882,132 +876,6 @@ export function HomeScreen({
         isGuest={isGuest}
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
-        isDev={isDev}
-      />
-    </main>
-  );
-}
-
-interface StoryMapScreenProps extends SharedScreenProps {
-  onSelectStage: (stageId: string) => void;
-}
-
-export function StoryMapScreen({
-  isGuest = false,
-  saveData,
-  onNavigate,
-  onSelectStage,
-  onUpdateRealName,
-  onToggleFullscreen,
-  onToggleSound,
-  onPreviewBgmVolume,
-  onCommitBgmVolume,
-  onPreviewSfxVolume,
-  onCommitSfxVolume,
-  onSignOut,
-  isDev,
-}: StoryMapScreenProps) {
-  const { showToast } = useToast();
-  const stages = getStagesByChapter(1);
-  const clearedList = saveData?.story.clearedStages ?? [];
-  const clearedSet = new Set(clearedList);
-  const clearedInChapter1 = stages.filter((stage) => clearedSet.has(stage.stageId)).length;
-
-  return (
-    <main className="rt-screen" aria-label="스토리 맵 화면">
-      <CyberBackground />
-      <header className="rt-screen__topbar">
-        <span className="rt-step rt-badge rt-arcade">ZONE 01 · LOG</span>
-        <span
-          className="rt-step rt-badge rt-badge--muted rt-arcade"
-          data-testid="story-progress-badge"
-        >
-          CLEAR {clearedInChapter1}/{stages.length}
-        </span>
-      </header>
-
-      <div className="rt-screen__scroll">
-        <div className="rt-stage-list" role="list" aria-label="1구역 스테이지 목록">
-          {stages.map((stage) => {
-            const isUnlocked = isStageUnlocked(stage.stageId, clearedList);
-            const isCleared = clearedSet.has(stage.stageId);
-            const thumbUrl = getStageThumbnailUrl(stage.background);
-            const prevStageId = getPreviousStageId(stage.stageId);
-            const prevStage = prevStageId ? getStageById(prevStageId) : null;
-            const state = isCleared ? 'cleared' : isUnlocked ? 'open' : 'locked';
-
-            return (
-              <button
-                key={stage.stageId}
-                type="button"
-                role="listitem"
-                className={`rt-step rt-glass rt-press rt-stage-card rt-stage-card--${state}`}
-                data-stage-id={stage.stageId}
-                data-stage-state={state}
-                data-sfx="none"
-                aria-disabled={!isUnlocked}
-                onClick={() => {
-                  if (isUnlocked) {
-                    onSelectStage(stage.stageId);
-                  } else {
-                    playUiSfx('deny');
-                    const reqLabel = prevStage ? prevStage.shortLabel : '1-1';
-                    showToast(`${reqLabel} 스테이지를 먼저 클리어해야 열려요.`);
-                  }
-                }}
-              >
-                <div className="rt-step rt-stage-card__thumb">
-                  {thumbUrl && (
-                    <img
-                      src={thumbUrl}
-                      alt={stage.title}
-                      className="rt-stage-card__img"
-                      loading="lazy"
-                    />
-                  )}
-                  <span className="rt-arcade rt-stage-card__code">{stage.shortLabel}</span>
-                  {!isUnlocked && (
-                    <span className="rt-stage-card__lock-veil" aria-hidden="true">
-                      🔒
-                    </span>
-                  )}
-                </div>
-
-                <div className="rt-stage-card__body">
-                  <div className="rt-stage-card__head">
-                    <strong className="rt-stage-card__title">{stage.title}</strong>
-                    <span
-                      className={`rt-step rt-stage-card__status rt-stage-card__status--${state}`}
-                      aria-label={isCleared ? '클리어' : isUnlocked ? '진입 가능' : '잠김'}
-                    >
-                      {isCleared ? '✓' : isUnlocked ? '출격' : '🔒'}
-                    </span>
-                  </div>
-                  <p className="rt-stage-card__meta rt-arcade">
-                    {isUnlocked
-                      ? `COIN +${stage.rewards.currency} · AP +${stage.rewards.ap}`
-                      : `${prevStage ? prevStage.shortLabel : '1-1'} CLEAR REQUIRED`}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <AppBottomNavigation
-        activeId="story"
-        isGuest={isGuest}
-        saveData={saveData}
-        onNavigate={onNavigate}
-        onUpdateRealName={onUpdateRealName}
-        onToggleFullscreen={onToggleFullscreen}
-        onToggleSound={onToggleSound}
-        onPreviewBgmVolume={onPreviewBgmVolume}
-        onCommitBgmVolume={onCommitBgmVolume}
-        onPreviewSfxVolume={onPreviewSfxVolume}
-        onCommitSfxVolume={onCommitSfxVolume}
-        onSignOut={onSignOut}
         isDev={isDev}
       />
     </main>

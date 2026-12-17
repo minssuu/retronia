@@ -47,7 +47,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
   it('maps menu routes to ① scan with forward/reverse direction based on tab order & hashchange', () => {
     const fwd = resolveTransitionPlan({
       from: { route: '/home', stageId: null },
-      to: { route: '/story', stageId: null },
+      to: { route: '/world', stageId: null },
       source: 'navigate',
       reducedMotion: false,
     });
@@ -55,7 +55,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
     expect(fwd.scanDir).toBe(1);
 
     const fwd2 = resolveTransitionPlan({
-      from: { route: '/story', stageId: null },
+      from: { route: '/world', stageId: null },
       to: { route: '/shop', stageId: null },
       source: 'navigate',
       reducedMotion: false,
@@ -74,7 +74,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
 
     const revBack = resolveTransitionPlan({
       from: { route: '/home', stageId: null },
-      to: { route: '/story', stageId: null },
+      to: { route: '/world', stageId: null },
       source: 'hashchange',
       reducedMotion: false,
     });
@@ -108,7 +108,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
     expect(toFieldZone2.gridSubtitle).toBe('크랙의 구역');
 
     const toBattle12 = resolveTransitionPlan({
-      from: { route: '/story', stageId: null },
+      from: { route: '/world', stageId: null },
       to: { route: '/battle', stageId: 'stage_1_2' },
       source: 'navigate',
       reducedMotion: false,
@@ -131,16 +131,16 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
   });
 
   it('maps leaving /battle to titleless ② grid shutter with 300ms min hold', () => {
-    const battleToStory = resolveTransitionPlan({
+    const battleToWorld = resolveTransitionPlan({
       from: { route: '/battle', stageId: 'stage_1_1' },
-      to: { route: '/story', stageId: null },
+      to: { route: '/world', stageId: null },
       source: 'navigate',
       reducedMotion: false,
     });
-    expect(battleToStory.kind).toBe('grid');
-    expect(battleToStory.showGridTitle).toBe(false);
-    expect(battleToStory.minHoldMs).toBe(GRID_MIN_HOLD_UNTITLED_MS);
-    expect(battleToStory.waitForReady).toBe(false);
+    expect(battleToWorld.kind).toBe('grid');
+    expect(battleToWorld.showGridTitle).toBe(false);
+    expect(battleToWorld.minHoldMs).toBe(GRID_MIN_HOLD_UNTITLED_MS);
+    expect(battleToWorld.waitForReady).toBe(false);
 
     const battleToField = resolveTransitionPlan({
       from: { route: '/battle', stageId: 'stage_1_1' },
@@ -186,7 +186,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
   it('replaces animations with fade under prefers-reduced-motion and skips excluded routes', () => {
     const reducedScan = resolveTransitionPlan({
       from: { route: '/home', stageId: null },
-      to: { route: '/story', stageId: null },
+      to: { route: '/world', stageId: null },
       source: 'navigate',
       reducedMotion: true,
     });
@@ -194,7 +194,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
     expect(reducedScan.waitForReady).toBe(false);
 
     const reducedBattle = resolveTransitionPlan({
-      from: { route: '/story', stageId: null },
+      from: { route: '/world', stageId: null },
       to: { route: '/battle', stageId: 'stage_1_1' },
       source: 'navigate',
       reducedMotion: true,
@@ -235,8 +235,8 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     vi.useRealTimers();
   });
 
-  it('defers BattleScreen game.start() until grid shutter finishes opening, and never mounts story & battle together', () => {
-    window.location.hash = '#/story';
+  it('defers BattleScreen game.start() until grid shutter finishes opening, and never mounts home & battle together', () => {
+    window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
 
     let startCount = 0;
@@ -268,26 +268,25 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     };
 
     render(<App service={auth} saves={saves} isDev={true} createGameFn={mockCreateGame} />);
-    expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
 
-    // Click stage 1-1 card -> starts ② grid shutter
-    const cards = screen.getAllByRole('listitem');
-    fireEvent.click(cards[0]!);
+    // Click 모험 계속 -> starts ② grid shutter
+    fireEvent.click(screen.getByTestId('home-adventure-btn'));
 
     expect(screen.getByTestId('transition-overlay')).toHaveAttribute('data-transition-kind', 'grid');
     // Before 420ms close completes: BattleScreen must NOT mount yet
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
     expect(screen.queryByLabelText('전투 화면')).not.toBeInTheDocument();
     expect(startCount).toBe(0);
 
-    // After 420ms close: StoryMapScreen unmounts and BattleScreen mounts behind opaque shutter
+    // After 420ms close: HomeScreen unmounts and BattleScreen mounts behind opaque shutter
     act(() => {
       vi.advanceTimersByTime(160);
     });
-    expect(screen.queryByLabelText('스토리 맵 화면')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('메인홈 화면')).not.toBeInTheDocument();
     expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
     expect(startCount).toBe(0);
 
@@ -378,7 +377,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
               return <div key={key} data-testid={`screen-${loc.route}`}>{loc.route}</div>;
             }}
           />
-          <button type="button" onClick={() => nav.navigate('/story')}>go-story</button>
+          <button type="button" onClick={() => nav.navigate('/world')}>go-world</button>
           <button type="button" onClick={() => nav.navigate('/shop')}>go-shop</button>
           <button type="button" onClick={() => nav.navigate('/home')}>go-home</button>
         </div>
@@ -388,8 +387,8 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     render(<Harness />);
     expect(visited).toEqual(['/home']);
 
-    // Start first scan transition: /home -> /story (480ms)
-    fireEvent.click(screen.getByText('go-story'));
+    // Start first scan transition: /home -> /world (480ms)
+    fireEvent.click(screen.getByText('go-world'));
     const overlay = screen.getByTestId('transition-overlay');
     expect(overlay).toHaveAttribute('data-transition-kind', 'scan');
 
@@ -399,7 +398,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     expect(clickEvent.defaultPrevented).toBe(true);
 
     // Rapid programmatic navigations while transitioning: /shop then /home
-    // Only the last 1 (/home) should execute after /story finishes!
+    // Only the last 1 (/home) should execute after /world finishes!
     fireEvent.click(screen.getByText('go-shop'));
     fireEvent.click(screen.getByText('go-home'));
 
@@ -415,7 +414,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
       vi.advanceTimersByTime(SCAN_DURATION_MS + 40);
     });
     expect(screen.queryByTestId('transition-overlay')).not.toBeInTheDocument();
-    expect(visited).toEqual(['/home', '/story', '/home']);
+    expect(visited).toEqual(['/home', '/world', '/home']);
     expect(visited).not.toContain('/shop');
   });
 
@@ -427,7 +426,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
 
     render(<App service={auth} saves={saves} isDev={true} />);
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    fireEvent.click(within(nav).getByRole('button', { name: '스토리' }));
+    fireEvent.click(within(nav).getByRole('button', { name: '세계관' }));
 
     expect(screen.getByTestId('transition-overlay')).toHaveAttribute('data-transition-kind', 'fade');
 
@@ -435,7 +434,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
       vi.advanceTimersByTime(FADE_DURATION_MS + 60);
     });
     expect(screen.queryByTestId('transition-overlay')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    expect(screen.getByLabelText('세계관 화면')).toBeInTheDocument();
   });
 
   it('shows slow-loading message after 8s and force-opens shutter after 15s if ready never arrives', () => {
@@ -483,7 +482,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     expect(drawnTexts).toContain('연결이 느려요…');
 
     // 2) Verify 15s safety timeout force-opens shutter even if ready never arrives
-    window.location.hash = '#/story';
+    window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
     let startCount = 0;
     let emitLateReady: (() => void) | null = null;
@@ -514,8 +513,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     };
 
     render(<App service={auth} saves={saves} isDev={true} createGameFn={silentCreateGame} />);
-    const cards = screen.getAllByRole('listitem');
-    fireEvent.click(cards[0]!);
+    fireEvent.click(screen.getByTestId('home-adventure-btn'));
 
     // At 10s (still < 15s), shutter must remain closed
     act(() => {

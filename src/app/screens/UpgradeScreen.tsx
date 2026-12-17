@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CompanionId } from '@/shared/game-interface';
 import type { AuthSession, SaveData } from '@/services';
-import { ConfirmModal, CyberBackground, useToast } from '@/ui/components';
+import { ConfirmModal, useToast } from '@/ui/components';
 import { playUiSfx } from '@/app/audio';
 import type { RoutePath } from '@/app/router';
 import {
   calculateTotalAp,
   canAddSkillPoint,
   canRemoveSkillPoint,
-  COMPANION_TREE_ORDER,
   createEmptyAllocations,
   deserializeSkillTree,
   getBranchPoints,
@@ -30,6 +29,24 @@ import {
 import { AppBottomNavigation } from './PlaceholderScreens';
 
 export const SKILL_TREE_SAVE_DEBOUNCE_MS = 600;
+const PATCH_OK_DURATION_MS = 900;
+
+/** 튜닝 랩 카트리지 표시 순서 (1구역 로그 -> 2구역 크랙 -> 3구역 캐시 -> 4구역 틸트) */
+const LAB_CARTRIDGE_ORDER: readonly CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
+
+const COMPANION_JOIN_ZONE: Record<CompanionId, number> = {
+  log: 1,
+  crack: 2,
+  cache: 3,
+  tilt: 4,
+};
+
+const LAB_CARTRIDGE_COLORS: Record<CompanionId, string> = {
+  log: '#f2cf6a',
+  crack: '#8cff4f',
+  cache: '#5ff2e0',
+  tilt: '#b98cff',
+};
 
 export interface UpgradeScreenProps {
   session: AuthSession | null;
@@ -48,10 +65,11 @@ export interface UpgradeScreenProps {
   isDev?: boolean;
 }
 
-const TREE_WIDTH = 362;
-const TREE_HEIGHT = 446;
-const colX = (branch: number) => (TREE_WIDTH * (branch * 2 + 1)) / 6;
-const rowY = (tier: number) => 62 + tier * 84;
+function resolveDotAsset(companion: CompanionId): string {
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}assets/ui/dots/${companion}.png`;
+}
 
 function SkillPixelIcon({ icon, color }: { icon: SkillIconId; color: string }) {
   const bitmap = SKILL_TREE_ICONS[icon] ?? SKILL_TREE_ICONS.star;
@@ -63,7 +81,7 @@ function SkillPixelIcon({ icon, color }: { icon: SkillIconId; color: string }) {
   });
   return (
     <svg
-      className="rt-upgrade-node__icon"
+      className="rt-lab-node__icon"
       viewBox="0 0 8 8"
       shapeRendering="crispEdges"
       fill={color}
@@ -80,11 +98,7 @@ function EffectParts({ parts }: { parts: readonly SkillEffectPart[] }) {
   return (
     <>
       {parts.map((part, idx) =>
-        part.highlight ? (
-          <em key={idx}>{part.text}</em>
-        ) : (
-          <span key={idx}>{part.text}</span>
-        ),
+        part.highlight ? <em key={idx}>{part.text}</em> : <span key={idx}>{part.text}</span>,
       )}
     </>
   );
@@ -121,6 +135,10 @@ export function UpgradeScreen({
   onSaveSkillTreeRef.current = onSaveSkillTree;
   const pendingTreeRef = useRef<SavedSkillTree | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const patchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [patchFxKey, setPatchFxKey] = useState(0);
+  const [patchOkVisible, setPatchOkVisible] = useState(false);
 
   const flushPendingSave = useCallback(() => {
     if (saveTimerRef.current !== null) {
@@ -134,26 +152,31 @@ export function UpgradeScreen({
     }
   }, []);
 
-  const scheduleSave = useCallback(
-    (nextAlloc: SkillTreeAllocations) => {
-      pendingTreeRef.current = serializeSkillTree(nextAlloc);
-      if (saveTimerRef.current !== null) {
-        clearTimeout(saveTimerRef.current);
+  const scheduleSave = useCallback((nextAlloc: SkillTreeAllocations) => {
+    pendingTreeRef.current = serializeSkillTree(nextAlloc);
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      const pending = pendingTreeRef.current;
+      if (pending !== null) {
+        pendingTreeRef.current = null;
+        void onSaveSkillTreeRef.current?.(pending);
       }
-      saveTimerRef.current = setTimeout(() => {
-        saveTimerRef.current = null;
-        const pending = pendingTreeRef.current;
-        if (pending !== null) {
-          pendingTreeRef.current = null;
-          void onSaveSkillTreeRef.current?.(pending);
-        }
-      }, SKILL_TREE_SAVE_DEBOUNCE_MS);
-    },
-    [],
-  );
+    }, SKILL_TREE_SAVE_DEBOUNCE_MS);
+  }, []);
 
   // 화면을 떠날 때 아직 전송되지 않은 디바운스 저장을 즉시 반영
-  useEffect(() => () => flushPendingSave(), [flushPendingSave]);
+  useEffect(() => {
+    return () => {
+      flushPendingSave();
+      if (patchTimerRef.current !== null) {
+        clearTimeout(patchTimerRef.current);
+        patchTimerRef.current = null;
+      }
+    };
+  }, [flushPendingSave]);
 
   const savedTreeKey = useMemo(
     () => JSON.stringify(saveData?.skills.tree ?? {}),
@@ -190,8 +213,9 @@ export function UpgradeScreen({
     ? activeCompanion
     : 'log';
   const activeTree = SKILL_TREES[safeCompanion];
-  const activeColor = activeTree.color;
+  const activeColor = LAB_CARTRIDGE_COLORS[safeCompanion] ?? activeTree.color;
   const branches = activeTree.branches!;
+  const dotUrl = resolveDotAsset(safeCompanion);
 
   const spentAp = getTotalSpentAp(allocations);
   const remainingAp = Math.max(0, totalAp - spentAp);
@@ -216,6 +240,18 @@ export function UpgradeScreen({
     selectedBranch,
     selectedTier,
   );
+
+  const triggerPatchSuccessFx = useCallback(() => {
+    setPatchFxKey((prev) => prev + 1);
+    setPatchOkVisible(true);
+    if (patchTimerRef.current !== null) {
+      clearTimeout(patchTimerRef.current);
+    }
+    patchTimerRef.current = setTimeout(() => {
+      patchTimerRef.current = null;
+      setPatchOkVisible(false);
+    }, PATCH_OK_DURATION_MS);
+  }, []);
 
   const handleSelectCompanion = (id: CompanionId) => {
     if (!isCompanionTreeUnlocked(id, joinedCompanions)) {
@@ -248,6 +284,7 @@ export function UpgradeScreen({
     allocationsRef.current = next;
     setAllocations(next);
     scheduleSave(next);
+    triggerPatchSuccessFx();
   };
 
   const handleRemovePoint = () => {
@@ -287,304 +324,353 @@ export function UpgradeScreen({
 
   return (
     <main
-      className="rt-screen rt-upgrade"
+      className="rt-screen rt-lab"
       aria-label="강화 화면"
+      data-testid="upgrade-tuning-lab"
       style={{ '--rt-upgrade-color': activeColor } as CSSProperties}
     >
-      <CyberBackground />
+      {/* 회로기판 배선 SVG */}
+      <svg className="rt-lab__pcb" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="#1a6b44" strokeWidth="2">
+          <path d="M0 120h60l20 20v80" />
+          <path d="M390 300h-40l-20-20v-60" />
+          <path d="M20 844v-80l30-30h60" />
+          <path d="M390 640h-50l-20 20v80" />
+          <path d="M200 0v40l-20 20h-60" />
+        </g>
+        <g fill="#1a6b44">
+          <circle cx="80" cy="220" r="4" />
+          <circle cx="330" cy="220" r="4" />
+          <circle cx="110" cy="734" r="4" />
+          <circle cx="320" cy="740" r="4" />
+        </g>
+      </svg>
 
-      {/* 상단 바 */}
-      <header className="rt-upgrade__top">
-        <div className="rt-upgrade__title">
-          <small className="rt-arcade">RETRONiA // SKILL TREE</small>
-          <h1>AP 스킬트리</h1>
+      {/* 패치 성공 시 스캔 빛 + PATCH OK */}
+      {patchOkVisible && (
+        <div
+          key={patchFxKey}
+          className="rt-lab__patch-fx"
+          role="status"
+          aria-live="polite"
+          data-testid="upgrade-patch-ok"
+        >
+          <div className="rt-lab__patch-beam" aria-hidden="true" />
+          <div className="rt-lab__patch-badge">PATCH OK</div>
         </div>
-        <div className="rt-step rt-holo rt-upgrade__apbox" data-testid="upgrade-ap-box">
-          <div className="rt-step rt-glass rt-upgrade__apbox-inner">
-            <span className="rt-arcade rt-upgrade__ap-label">AP</span>
-            <strong className="rt-arcade rt-upgrade__ap-num" data-testid="upgrade-ap-value">
-              {String(remainingAp).padStart(2, '0')}/{String(totalAp).padStart(2, '0')}
-            </strong>
-          </div>
+      )}
+
+      {/* 상단 헤더 */}
+      <header className="rt-lab__top">
+        <div className="rt-lab__title">
+          <div className="rt-lab__kicker">RETRONiA // TUNING LAB</div>
+          <h1>튜닝 랩</h1>
+        </div>
+        <div className="rt-lab__seg" data-testid="upgrade-ap-box">
+          <small>AP</small>
+          <strong data-testid="upgrade-ap-value">
+            {String(remainingAp).padStart(2, '0')}/{String(totalAp).padStart(2, '0')}
+          </strong>
         </div>
       </header>
 
-      {/* 저장 안내 띠 */}
-      <div className="rt-upgrade__trial-strip" role="status" data-testid="upgrade-trial-banner">
-        <span className="rt-upgrade__trial-dot" aria-hidden="true" />
+      {/* 저장 안내 한 줄 */}
+      <div className="rt-lab__status" role="status" data-testid="upgrade-trial-banner">
+        <span className="rt-lab__status-dot" aria-hidden="true" />
         <span>저장됨 · 전투에 반영돼요 (강화·핵심 칸은 준비 중)</span>
       </div>
 
-      {/* 동료 탭 4종 */}
-      <div className="rt-upgrade__tabs" role="tablist" aria-label="동료 선택">
-        {COMPANION_TREE_ORDER.map((id) => {
-          const def = SKILL_TREES[id];
-          const unlocked = isCompanionTreeUnlocked(id, joinedCompanions);
-          const selected = id === safeCompanion;
-          const compPts = getCompanionPoints(allocations, id);
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              data-testid={`upgrade-tab-${id}`}
-              data-locked={unlocked ? 'false' : 'true'}
-              data-sfx="none"
-              className={`rt-step rt-upgrade-tab${selected ? ' rt-holo rt-upgrade-tab--sel' : ''}${
-                unlocked ? '' : ' rt-upgrade-tab--locked'
-              }`}
-              style={{ '--rt-upgrade-color': def.color } as CSSProperties}
-              onClick={() => handleSelectCompanion(id)}
-            >
-              <span className="rt-step rt-glass rt-upgrade-tab__inner">
-                <span className="rt-upgrade-tab__name" style={{ color: def.color }}>
-                  {def.name}
-                  {!unlocked && ' 🔒'}
-                </span>
-                <span className="rt-arcade rt-upgrade-tab__pts">
-                  {unlocked ? `${compPts} AP` : '합류 전'}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* 본문: 모듈 3칸 */}
+      <div className="rt-lab__modules">
+        {/* MODULE 01 · 대상 선택 */}
+        <section className="rt-lab-mod rt-lab-mod--01" aria-label="MODULE 01 대상 선택">
+          <div className="rt-lab-mod__label">MODULE 01 · 대상 선택</div>
 
-      {/* 요약 바 + 무료 초기화 */}
-      <div className="rt-step rt-glass rt-upgrade__summary">
-        <div className="rt-upgrade__who" data-testid="upgrade-summary">
-          <strong>{activeTree.name}</strong> · 공격 {getBranchPoints(allocations, safeCompanion, 0)} ·
-          기술 {getBranchPoints(allocations, safeCompanion, 1)} · 수호{' '}
-          {getBranchPoints(allocations, safeCompanion, 2)}
-        </div>
-        <button
-          type="button"
-          className="rt-step rt-arcade rt-press rt-upgrade__reset"
-          data-testid="upgrade-reset-btn"
-          disabled={spentAp === 0}
-          onClick={() => setResetConfirmOpen(true)}
-        >
-          초기화 FREE
-        </button>
-      </div>
-
-      {/* 스크롤 가능한 트리 영역 (9점 줄이 설명창·탭바에 가려지지 않음) */}
-      <div className="rt-upgrade__tree-scroll" data-testid="upgrade-tree-scroll">
-        <div className="rt-upgrade__tree-canvas">
-          <svg
-            className="rt-upgrade__lines"
-            viewBox={`0 0 ${TREE_WIDTH} ${TREE_HEIGHT}`}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {branches.map((branchNodes, bIdx) =>
-              [0, 1, 2, 3].map((tIdx) => {
-                const nodeHere = branchNodes[tIdx]!;
-                const ptsHere = allocations[safeCompanion][bIdx]![tIdx] ?? 0;
-                const lit =
-                  (ptsHere > 0 || isSkillNodeWip(nodeHere)) &&
-                  getBranchPoints(allocations, safeCompanion, bIdx) >=
-                    SKILL_TREE_GATES[tIdx + 1]!;
-                return (
-                  <line
-                    key={`${bIdx}-${tIdx}`}
-                    x1={colX(bIdx)}
-                    y1={rowY(tIdx) + 30}
-                    x2={colX(bIdx)}
-                    y2={rowY(tIdx + 1) - 34}
-                    stroke={lit ? activeColor : '#3DF2FF33'}
-                    strokeWidth={lit ? 3 : 2}
-                    strokeDasharray={lit ? undefined : '4 4'}
-                    style={lit ? { filter: `drop-shadow(0 0 4px ${activeColor})` } : undefined}
-                  />
-                );
-              }),
-            )}
-          </svg>
-
-          {SKILL_TREE_BRANCHES.map((branchName, bIdx) => (
-            <div
-              key={branchName}
-              className="rt-upgrade__colhead"
-              style={{ left: `${bIdx * 33.333}%` }}
-            >
-              <div className="rt-upgrade__col-name" style={{ color: activeColor }}>
-                {branchName}
-              </div>
-              <div className="rt-arcade rt-upgrade__col-pts">
-                {getBranchPoints(allocations, safeCompanion, bIdx)}/{SKILL_TREE_BRANCH_MAX}
-              </div>
-            </div>
-          ))}
-
-          {SKILL_TREE_GATES.map((gate, tIdx) => (
-            <div
-              key={gate}
-              className="rt-arcade rt-upgrade__gate"
-              style={{ top: `${rowY(tIdx) - 4}px` }}
-              aria-hidden="true"
-            >
-              {gate}
-            </div>
-          ))}
-
-          {branches.map((branchNodes, bIdx) =>
-            branchNodes.map((node, tIdx) => {
-              const rank = allocations[safeCompanion][bIdx]![tIdx] ?? 0;
-              const open = getBranchPoints(allocations, safeCompanion, bIdx) >= SKILL_TREE_GATES[tIdx]!;
-              const isSpecial = node.kind !== '패시브';
-              const isWip = isSkillNodeWip(node);
-              const isSelected = bIdx === selectedBranch && tIdx === selectedTier;
+          <div className="rt-lab-cart" role="tablist" aria-label="동료 선택">
+            {LAB_CARTRIDGE_ORDER.map((id) => {
+              const def = SKILL_TREES[id];
+              const unlocked = isCompanionTreeUnlocked(id, joinedCompanions);
+              const selected = id === safeCompanion;
+              const compPts = getCompanionPoints(allocations, id);
+              const cartColor = LAB_CARTRIDGE_COLORS[id];
               return (
                 <button
-                  key={node.id}
+                  key={id}
                   type="button"
-                  data-testid={`upgrade-node-${bIdx}-${tIdx}`}
-                  data-wip={isWip ? 'true' : 'false'}
+                  role="tab"
+                  aria-selected={selected}
+                  data-testid={`upgrade-tab-${id}`}
+                  data-locked={unlocked ? 'false' : 'true'}
                   data-sfx="none"
-                  aria-label={
-                    isWip
-                      ? `${node.name} (준비 중)`
-                      : `${node.name} (${rank}/${node.maxRank})`
-                  }
-                  aria-pressed={isSelected}
-                  className={[
-                    'rt-step',
-                    'rt-upgrade-node',
-                    isSpecial ? 'rt-holo rt-upgrade-node--key' : '',
-                    isWip ? 'rt-upgrade-node--wip' : '',
-                    rank > 0 ? 'rt-upgrade-node--has' : '',
-                    open && !isWip && rank === 0 ? 'rt-upgrade-node--avail' : '',
-                    !open ? 'rt-upgrade-node--locked' : '',
-                    isSelected ? 'rt-upgrade-node--sel' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  style={{
-                    left: `${(colX(bIdx) / TREE_WIDTH) * 100}%`,
-                    top: `${rowY(tIdx)}px`,
-                  }}
-                  onClick={() => {
-                    playUiSfx('tap');
-                    setSelectedBranch(bIdx);
-                    setSelectedTier(tIdx);
-                  }}
+                  className={`rt-lab-cart__item ${selected ? 'is-on' : ''} ${
+                    unlocked ? '' : 'is-locked'
+                  }`.trim()}
+                  style={{ '--c': cartColor } as CSSProperties}
+                  onClick={() => handleSelectCompanion(id)}
                 >
-                  <span className="rt-step rt-upgrade-node__in">
-                    <SkillPixelIcon icon={node.icon} color={open && !isWip ? activeColor : '#7C86AD'} />
-                    {isWip ? (
-                      <span className="rt-upgrade-node__wip" data-testid={`upgrade-node-wip-${bIdx}-${tIdx}`}>
-                        준비 중
-                      </span>
-                    ) : isSpecial ? (
-                      <span className="rt-arcade rt-upgrade-node__tag">
-                        {node.kind === '강화' ? 'UPGRADE' : 'CORE'}
-                      </span>
-                    ) : (
-                      <span className="rt-upgrade-node__pips" aria-hidden="true">
-                        {Array.from({ length: node.maxRank }, (_, i) => (
-                          <i key={i} className={i < rank ? 'on' : undefined} />
-                        ))}
-                      </span>
-                    )}
-                  </span>
+                  <span className="rt-lab-cart__name">{unlocked ? def.name : '🔒'}</span>
+                  <small>{unlocked ? `${compPts} AP` : `${COMPANION_JOIN_ZONE[id]}구역`}</small>
                 </button>
               );
-            }),
-          )}
-        </div>
-      </div>
-
-      {/* 하단 노드 설명창 (탭바 바로 위, 트리와 겹치지 않음) */}
-      <section className="rt-step rt-holo rt-upgrade__detail-wrap" aria-label="선택한 스킬 정보">
-        <div className="rt-step rt-glass rt-upgrade__detail" data-testid="upgrade-detail-panel">
-          <div className="rt-upgrade__detail-hd">
-            <strong style={{ color: activeColor }}>{selectedNode.name}</strong>
-            <span className="rt-arcade rt-upgrade__detail-kind">{selectedNode.kind}</span>
-            <span className="rt-arcade rt-upgrade__detail-rank" data-testid="upgrade-detail-rank">
-              {selectedRank}/{selectedNode.maxRank}
-            </span>
+            })}
           </div>
 
-          <div className="rt-upgrade__detail-eff">
-            {selectedNode.kind === '패시브' ? (
-              <>
-                <div>
-                  지금:{' '}
-                  {selectedRank > 0 ? (
-                    <EffectParts parts={selectedNode.describe(selectedRank)} />
-                  ) : (
-                    '아직 안 찍음'
-                  )}
-                </div>
-                <div>
+          <div className="rt-lab-m01__body">
+            <div className="rt-lab-bay" data-testid="upgrade-holo-bay">
+              <div className="rt-lab-bay__beam" aria-hidden="true" />
+              <div className="rt-lab-bay__ring" aria-hidden="true" />
+              <div className="rt-lab-holo">
+                <img
+                  className="rt-lab-holo__ghost"
+                  src={dotUrl}
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  className="rt-lab-holo__base"
+                  src={dotUrl}
+                  alt={`${activeTree.name} 홀로그램 도트`}
+                />
+                <div
+                  className="rt-lab-holo__lines"
+                  aria-hidden="true"
+                  style={
+                    {
+                      WebkitMaskImage: `url("${dotUrl}")`,
+                      maskImage: `url("${dotUrl}")`,
+                    } as CSSProperties
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="rt-lab-stats">
+              <div
+                className="rt-lab-stats__name"
+                style={{ color: activeColor }}
+                data-testid="upgrade-summary"
+              >
+                {activeTree.name} · LV.SCAN
+              </div>
+              {SKILL_TREE_BRANCHES.map((branchName, bIdx) => {
+                const pts = getBranchPoints(allocations, safeCompanion, bIdx);
+                const filled = Math.min(6, pts);
+                return (
+                  <div key={branchName} className="rt-lab-stats__row">
+                    <span>{branchName}</span>
+                    <div className="rt-lab-bar" aria-hidden="true">
+                      {Array.from({ length: 6 }, (_, segIdx) => (
+                        <i key={segIdx} className={segIdx < filled ? 'is-f' : undefined} />
+                      ))}
+                    </div>
+                    <strong className="rt-lab-stats__val">{pts}</strong>
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                className="rt-lab-stats__reset"
+                data-testid="upgrade-reset-btn"
+                disabled={spentAp === 0}
+                onClick={() => setResetConfirmOpen(true)}
+              >
+                ⟲ 초기화 FREE
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* MODULE 02 · 스킬 회로 */}
+        <section className="rt-lab-mod rt-lab-mod--02" aria-label="MODULE 02 스킬 회로">
+          <div className="rt-lab-mod__label">MODULE 02 · 스킬 회로</div>
+
+          <div className="rt-lab-mx__heads">
+            {SKILL_TREE_BRANCHES.map((branchName, bIdx) => (
+              <div key={branchName} className="rt-lab-mx__hd" style={{ color: activeColor }}>
+                <span>{branchName}</span>
+                <small>
+                  {getBranchPoints(allocations, safeCompanion, bIdx)}/{SKILL_TREE_BRANCH_MAX}
+                </small>
+              </div>
+            ))}
+          </div>
+
+          <div className="rt-lab-mx__scroll" data-testid="upgrade-tree-scroll">
+            <div className="rt-lab-mx__grid">
+              {SKILL_TREE_GATES.map((gate, tIdx) =>
+                branches.map((branchNodes, bIdx) => {
+                  const node = branchNodes[tIdx]!;
+                  const rank = allocations[safeCompanion][bIdx]![tIdx] ?? 0;
+                  const open = getBranchPoints(allocations, safeCompanion, bIdx) >= gate;
+                  const isWip = isSkillNodeWip(node);
+                  const isSelected = bIdx === selectedBranch && tIdx === selectedTier;
+                  const iconColor = isSelected
+                    ? '#7dffb5'
+                    : rank > 0
+                      ? activeColor
+                      : open && !isWip
+                        ? '#4dff9a'
+                        : '#2f6d4f';
+
+                  return (
+                    <button
+                      key={node.id}
+                      type="button"
+                      data-testid={`upgrade-node-${bIdx}-${tIdx}`}
+                      data-wip={isWip ? 'true' : 'false'}
+                      data-l={`Lv${gate}`}
+                      data-sfx="none"
+                      aria-label={
+                        isWip
+                          ? `${node.name} (준비 중)`
+                          : `${node.name} (${rank}/${node.maxRank})`
+                      }
+                      aria-pressed={isSelected}
+                      className={[
+                        'rt-lab-node',
+                        rank > 0 ? 'is-got' : '',
+                        isSelected ? 'is-sel' : '',
+                        !open ? 'is-lk' : '',
+                        isWip ? 'is-wip' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => {
+                        playUiSfx('tap');
+                        setSelectedBranch(bIdx);
+                        setSelectedTier(tIdx);
+                      }}
+                    >
+                      <SkillPixelIcon icon={node.icon} color={iconColor} />
+                      {isWip ? (
+                        <span
+                          className="rt-lab-node__wip"
+                          data-testid={`upgrade-node-wip-${bIdx}-${tIdx}`}
+                        >
+                          준비 중
+                        </span>
+                      ) : (
+                        <span className="rt-lab-node__pips" aria-hidden="true">
+                          {Array.from({ length: node.maxRank }, (_, i) => (
+                            <i key={i} className={i < rank ? 'on' : undefined} />
+                          ))}
+                        </span>
+                      )}
+                      <span className="rt-lab-node__lv" aria-hidden="true">
+                        Lv{gate}
+                      </span>
+                    </button>
+                  );
+                }),
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* MODULE 03 · 패치 */}
+        <section
+          className="rt-lab-mod rt-lab-mod--03"
+          aria-label="선택한 스킬 정보"
+          data-testid="upgrade-detail-panel"
+        >
+          <div className="rt-lab-mod__label">MODULE 03 · 패치</div>
+
+          <div className="rt-lab-term">
+            <div className="rt-lab-term__ttl">
+              <strong>{selectedNode.name}</strong>
+              <small style={{ background: activeColor }}>{selectedNode.kind}</small>
+              <span className="rt-lab-term__rank" data-testid="upgrade-detail-rank">
+                {selectedRank}/{selectedNode.maxRank}
+              </span>
+            </div>
+
+            <div className="rt-lab-term__lines">
+              {selectedNode.kind === '패시브' ? (
+                <div className="rt-lab-term__line">
+                  <span className="rt-lab-term__p">&gt;</span>{' '}
                   {selectedRank < selectedNode.maxRank ? (
                     <>
                       다음: <EffectParts parts={selectedNode.describe(selectedRank + 1)} />
+                      {selectedRank > 0 && (
+                        <span className="rt-lab-term__dim">
+                          {' '}
+                          (지금 <EffectParts parts={selectedNode.describe(selectedRank)} />)
+                        </span>
+                      )}
                     </>
                   ) : (
-                    <span style={{ color: activeColor }}>최대</span>
+                    <>
+                      지금: <EffectParts parts={selectedNode.describe(selectedRank)} />{' '}
+                      <span style={{ color: activeColor }}>MAX</span>
+                    </>
                   )}
                 </div>
-              </>
-            ) : (
-              <div>
-                <EffectParts parts={selectedNode.describe(1)} />
+              ) : (
+                <div className="rt-lab-term__line">
+                  <span className="rt-lab-term__p">&gt;</span>{' '}
+                  <EffectParts parts={selectedNode.describe(1)} />
+                </div>
+              )}
+
+              <div
+                className={`rt-lab-term__line ${
+                  isSelectedOpen ? '' : 'rt-lab-term__line--bad'
+                }`.trim()}
+              >
+                <span className="rt-lab-term__p">&gt;</span> 조건:{' '}
+                {selectedTier === 0
+                  ? '처음부터 찍을 수 있음 ✓'
+                  : `${SKILL_TREE_BRANCHES[selectedBranch]} ${selectedGate}점 이상 ${
+                      isSelectedOpen ? '✓' : `(지금 ${selectedBranchPts}점)`
+                    }`}{' '}
+                <span className="rt-lab-cursor" aria-hidden="true" />
               </div>
-            )}
-          </div>
+            </div>
 
-          <div className={`rt-upgrade__detail-req${isSelectedOpen ? '' : ' rt-upgrade__detail-req--bad'}`}>
-            {selectedTier === 0
-              ? '처음부터 찍을 수 있음'
-              : `${SKILL_TREE_BRANCHES[selectedBranch]} 가지에 ${selectedGate}점 이상 필요 (지금 ${selectedBranchPts}점)`}
-          </div>
-
-          <div className="rt-upgrade__detail-btns">
-            <button
-              type="button"
-              data-testid="upgrade-minus-btn"
-              data-sfx="none"
-              disabled={!canRemove}
-              className={`rt-step rt-press rt-upgrade__action rt-upgrade__action--minus${
-                canRemove ? '' : ' rt-upgrade__action--dis'
-              }`}
-              onClick={handleRemovePoint}
-            >
-              <span>빼기</span>
-              <span className="rt-arcade">AP +1</span>
-            </button>
-            {isSelectedWip ? (
+            <div className="rt-lab-tb">
               <button
                 type="button"
-                data-testid="upgrade-plus-btn"
-                data-wip="true"
+                data-testid="upgrade-minus-btn"
                 data-sfx="none"
-                disabled
-                className="rt-step rt-upgrade__action rt-upgrade__action--wip"
+                disabled={!canRemove}
+                className={`rt-lab-tb__btn rt-lab-tb__btn--minus ${
+                  canRemove ? '' : 'is-dis'
+                }`.trim()}
+                onClick={handleRemovePoint}
               >
-                <span>준비 중</span>
-                <span className="rt-arcade">NEXT UPDATE</span>
+                <span>빼기</span>
+                <small>AP +1</small>
               </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="upgrade-plus-btn"
-                data-sfx="none"
-                disabled={!canAdd}
-                className={`rt-step rt-press rt-upgrade__action rt-upgrade__action--plus${
-                  canAdd ? '' : ' rt-upgrade__action--dis'
-                }`}
-                onClick={handleAddPoint}
-              >
-                <span>찍기</span>
-                <span className="rt-arcade">AP -1</span>
-              </button>
-            )}
+
+              {isSelectedWip ? (
+                <button
+                  type="button"
+                  data-testid="upgrade-plus-btn"
+                  data-wip="true"
+                  data-sfx="none"
+                  disabled
+                  className="rt-lab-tb__btn rt-lab-tb__btn--wip"
+                >
+                  <span>준비 중</span>
+                  <small>NEXT UPDATE</small>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="upgrade-plus-btn"
+                  data-sfx="none"
+                  disabled={!canAdd}
+                  className={`rt-lab-tb__btn rt-lab-tb__btn--go ${canAdd ? '' : 'is-dis'}`.trim()}
+                  onClick={handleAddPoint}
+                >
+                  <span>찍기</span>
+                  <small>AP −1</small>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <AppBottomNavigation
         activeId="upgrade"

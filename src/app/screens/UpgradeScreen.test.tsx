@@ -243,4 +243,41 @@ describe('UpgradeScreen (AP 스킬트리)', () => {
     // 강화 칸(log_atk_2) 제외, 3티어(log_atk_3)부터 깎이고 1티어에서 1점 더 깎여 합계 4
     expect(cleaned).toEqual({ log: { log_atk_0: 3, log_atk_1: 1 } });
   });
+
+  it('튜닝 랩 모듈 3칸·잠긴 카트리지 구역 표기·홀로그램 도트·찍기 성공 PATCH OK를 렌더한다', () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider>
+        <UpgradeScreen
+          session={null}
+          saveData={createProgressSave()}
+          onSaveSkillTree={vi.fn()}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByTestId('upgrade-tuning-lab')).toHaveTextContent('RETRONiA // TUNING LAB');
+    expect(screen.getByTestId('upgrade-tuning-lab')).toHaveTextContent('튜닝 랩');
+    expect(screen.getByText('MODULE 01 · 대상 선택')).toBeInTheDocument();
+    expect(screen.getByText('MODULE 02 · 스킬 회로')).toBeInTheDocument();
+    expect(screen.getByText('MODULE 03 · 패치')).toBeInTheDocument();
+    expect(screen.getByTestId('upgrade-holo-bay')).toBeInTheDocument();
+    expect(screen.getByTestId('upgrade-tab-cache')).toHaveTextContent('🔒');
+    expect(screen.getByTestId('upgrade-tab-cache')).toHaveTextContent('3구역');
+    expect(screen.getByTestId('upgrade-tab-tilt')).toHaveTextContent('🔒');
+    expect(screen.getByTestId('upgrade-tab-tilt')).toHaveTextContent('4구역');
+
+    // 찍기 성공 -> PATCH OK 잠깐 표시 후 자동 소멸
+    fireEvent.click(screen.getByTestId('upgrade-plus-btn'));
+    expect(screen.getByTestId('upgrade-patch-ok')).toHaveTextContent('PATCH OK');
+
+    act(() => {
+      vi.advanceTimersByTime(950);
+    });
+    expect(screen.queryByTestId('upgrade-patch-ok')).not.toBeInTheDocument();
+  });
 });
