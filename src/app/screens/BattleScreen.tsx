@@ -5,6 +5,8 @@ import * as gameModule from '@/game';
 import {
   DEFAULT_AVATAR_LOADOUT,
   DEFAULT_STAGE_ID,
+  HEAL_PACK_COOLDOWN_MS,
+  HEAL_PACK_MAX_PER_BATTLE,
   formatStoryLineText,
   getNextStage,
   getSpeakerMeta,
@@ -13,6 +15,7 @@ import {
   getStageById,
   getStoryScript,
   isStageUnlocked,
+  normalizeInventoryCount,
   resolveStageCompanions,
   type ApplyStageResultOutcome,
   type SaveData,
@@ -63,6 +66,8 @@ export interface BattleScreenProps {
     result: StageResult,
     stageBaseRewards: StageRewardBase,
   ) => ApplyStageResultOutcome | void;
+  /** 전투 중 회복팩 사용 성공(ok:true) 시 보유 -1 및 세이브 반영 */
+  onConsumeHealPack?: () => void | Promise<void>;
   onNavigate: (route: RoutePath) => void;
   onSelectStage?: (nextStageId: string) => void;
   /** 재도전: 로딩 셔터를 거쳐 같은 스테이지를 새로 띄운다(없으면 화면 안에서 바로 재시작) */
@@ -71,6 +76,8 @@ export interface BattleScreenProps {
   createGameFn?: CreateGame;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
   deferGameMount?: boolean;
+  /** 회복팩 버튼 표시 여부 강제 지정(테스트용). 생략 시 본편 iframe 스테이지에서만 표시 */
+  healEnabled?: boolean;
 }
 
 interface ActiveBattleDialogue {
@@ -127,6 +134,7 @@ export function BattleScreen({
   stageId = DEFAULT_STAGE_ID,
   saveData = null,
   onStageResult,
+  onConsumeHealPack,
   onNavigate,
   onSelectStage,
   onRetryStage,
@@ -134,12 +142,15 @@ export function BattleScreen({
   createGameFn = gameModule.createGame,
   drawAvatarPortraitFn,
   deferGameMount = false,
+  healEnabled,
 }: BattleScreenProps) {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<GameInstance | null>(null);
   const processedResultIdsRef = useRef<Set<string>>(new Set());
   const onStageResultRef = useRef(onStageResult);
   onStageResultRef.current = onStageResult;
+  const onConsumeHealPackRef = useRef(onConsumeHealPack);
+  onConsumeHealPackRef.current = onConsumeHealPack;
   const saveDataRef = useRef(saveData);
   saveDataRef.current = saveData;
 
@@ -158,7 +169,10 @@ export function BattleScreen({
   const resolvedStageId = stageDef.stageId;
   const nextStage = useMemo(() => getNextStage(resolvedStageId), [resolvedStageId]);
 
-  const avatar = saveData?.wardrobe ?? DEFAULT_AVATAR_LOADOUT;
+  // 옷장 삭제(2026-12-18): 루시드는 기본 외형 고정
+  const avatar = DEFAULT_AVATAR_LOADOUT;
+  const [gameSupportsHeal, setGameSupportsHeal] = useState(false);
+  const supportsHeal = healEnabled ?? gameSupportsHeal;
   const stageCompanions = useMemo(
     () => resolveStageCompanions(resolvedStageId, saveData?.party.joined ?? []),
     [resolvedStageId, saveData?.party.joined],
@@ -177,6 +191,13 @@ export function BattleScreen({
   const [resultSummary, setResultSummary] = useState<ApplyStageResultOutcome | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [starResult, setStarResult] = useState<StageStarResult | null>(null);
+  const [usedHealCount, setUsedHealCount] = useState(0);
+  const [healCooldownMs, setHealCooldownMs] = useState(0);
+  const [healPending, setHealPending] = useState(false);
+  const healPendingRef = useRef(false);
+  healPendingRef.current = healPending;
+  const healCooldownMsRef = useRef(0);
+  healCooldownMsRef.current = healCooldownMs;
   const hudRef = useRef<HudSnapshot | null>(null);
   /** 실제 전투 시간(일시정지·대화·결과창 제외) */
   const activeMsRef = useRef(0);
@@ -195,6 +216,11 @@ export function BattleScreen({
     setActiveDialogue(null);
     setPauseReason(null);
     setFatalError(null);
+    setUsedHealCount(0);
+    setHealCooldownMs(0);
+    setHealPending(false);
+    healPendingRef.current = false;
+    healCooldownMsRef.current = 0;
     pendingStartRef.current = false;
     startedRef.current = false;
 
@@ -214,7 +240,7 @@ export function BattleScreen({
     const options: GameStartOptions = {
       stageId: stageDef.stageId,
       companions,
-      avatar: latestSave?.wardrobe ?? DEFAULT_AVATAR_LOADOUT,
+      avatar: DEFAULT_AVATAR_LOADOUT,
       seenEventIds,
       data: {
         testValues: testValuesData,
@@ -227,6 +253,7 @@ export function BattleScreen({
 
     const game = createGameFn(hostEl, options);
     gameRef.current = game;
+    setGameSupportsHeal(typeof game.useItem === 'function');
 
     const syncResize = () => {
       const rect = hostEl.getBoundingClientRect();
@@ -303,6 +330,16 @@ export function BattleScreen({
         setStarResult(star);
         setStageResult(scored);
         setResultSummary(outcome);
+      }),
+      game.on('itemUsed', ({ item, ok }) => {
+        if (item !== 'healPack') return;
+        healPendingRef.current = false;
+        setHealPending(false);
+        if (!ok) return;
+        setUsedHealCount((prev) => prev + 1);
+        healCooldownMsRef.current = HEAL_PACK_COOLDOWN_MS;
+        setHealCooldownMs(HEAL_PACK_COOLDOWN_MS);
+        void onConsumeHealPackRef.current?.();
       }),
       game.on('error', (err) => {
         if (err.fatal) {
@@ -409,6 +446,14 @@ export function BattleScreen({
   );
   const isTutorialCtrlLockDialogue = activeDialogue?.requestId === 'tut_2';
 
+  const ownedHealPacks = normalizeInventoryCount(saveData?.inventory?.healPack);
+  const availableHealUses = Math.min(
+    ownedHealPacks,
+    Math.max(0, HEAL_PACK_MAX_PER_BATTLE - usedHealCount),
+  );
+  const availableHealUsesRef = useRef(availableHealUses);
+  availableHealUsesRef.current = availableHealUses;
+
   // 버프(Q)는 틸트의 전투 참여 효과라 틸트 합류(4장) 전 스테이지에는 버튼이 없다 (인선 2026-12-17)
   const buffHidden = stageDef.chapter < 4;
   const handlePadInput = useCallback(
@@ -424,6 +469,23 @@ export function BattleScreen({
     },
     [isTutorialDialogue, handleDialogueNext, buffHidden],
   );
+
+  const handleUseHealPack = useCallback(() => {
+    if (
+      !supportsHeal ||
+      isTutorialDialogue ||
+      healPendingRef.current ||
+      availableHealUsesRef.current <= 0 ||
+      healCooldownMsRef.current > 0
+    ) {
+      return;
+    }
+    const game = gameRef.current;
+    if (!game?.useItem) return;
+    healPendingRef.current = true;
+    setHealPending(true);
+    game.useItem('healPack');
+  }, [supportsHeal, isTutorialDialogue]);
 
   // 튜토리얼 대화 중 PC Ctrl 키로 대화 넘기기 (일반 대화의 Enter 역할 대체)
   useEffect(() => {
@@ -464,6 +526,11 @@ export function BattleScreen({
     setActiveDialogue(null);
     setPauseReason(null);
     setFatalError(null);
+    setUsedHealCount(0);
+    setHealCooldownMs(0);
+    setHealPending(false);
+    healPendingRef.current = false;
+    healCooldownMsRef.current = 0;
     pendingStartRef.current = false;
     startedRef.current = false;
     setSessionKey((prev) => prev + 1);
@@ -528,6 +595,20 @@ export function BattleScreen({
     (activeDialogue !== null && !isTutorialDialogue) ||
     stageResult !== null ||
     fatalError !== null;
+
+  // 회복팩 10초 쿨타임 카운트다운 (일시정지·대화·결과창 중에는 멈춤)
+  useEffect(() => {
+    if (healCooldownMs <= 0 || padPaused) return;
+    const id = window.setInterval(() => {
+      setHealCooldownMs((prev) => {
+        const next = Math.max(0, prev - 100);
+        healCooldownMsRef.current = next;
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [healCooldownMs > 0, padPaused]);
+
   const effectiveDisabledButtons = useMemo(() => {
     if (isTutorialDialogue) {
       return ['jump', 'dash', 'skill1', 'skill2', 'skill3', 'buff', 'ultimate'] as const;
@@ -669,6 +750,17 @@ export function BattleScreen({
           activeHint={padActiveHint}
           paused={padPaused}
           stickDisabled={stickDisabled}
+          healPack={
+            supportsHeal
+              ? {
+                  availableUses: availableHealUses,
+                  cooldownRemainingMs: healCooldownMs,
+                  cooldownTotalMs: HEAL_PACK_COOLDOWN_MS,
+                  pending: healPending || isTutorialDialogue,
+                }
+              : null
+          }
+          onHeal={handleUseHealPack}
           onInput={handlePadInput}
         />
       </section>

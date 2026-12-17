@@ -43,7 +43,7 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
  * - /home: 크랙이면 home_crack, 그 외(로그 포함) home_log
  * - /field: zone_2이면 map_zone2, 그 외(zone_1) map_zone1
  * - /battle: stage_2_*이면 battle_zone2, 그 외(stage_1_*) battle_zone1
- * - /story, /wardrobe 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
+ * - /story, /shop 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
  */
 export function resolveBgmTrack({
   route,
@@ -68,7 +68,7 @@ export function resolveBgmTrack({
     return stageId && stageId.startsWith('stage_2_') ? 'battle_zone2' : 'battle_zone1';
   }
 
-  // /story, /wardrobe, /dev/* 등 메뉴 화면: 직전 곡 유지
+  // /story, /shop, /upgrade, /dev/* 등 메뉴 화면: 직전 곡 유지
   return previousTrack;
 }
 

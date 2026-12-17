@@ -60,12 +60,12 @@ export const GRID_OPEN_MS = 520;
 export const SLOW_LOADING_MS = 8000;
 export const FORCE_OPEN_MS = 15000;
 
-/** 탭 순서 (홈 < 스토리 < 필드 < 옷장 < 강화) — 앞쪽으로 이동 시 ① 역방향 */
+/** 탭 순서 (홈 < 스토리 < 필드 < 상점 < 강화) — 앞쪽으로 이동 시 ① 역방향 */
 export const TAB_ORDER: Partial<Record<RoutePath, number>> = {
   '/home': 0,
   '/story': 1,
   '/field': 2,
-  '/wardrobe': 3,
+  '/shop': 3,
   '/upgrade': 4,
 };
 

@@ -11,9 +11,21 @@ import type { ButtonId, CooldownButtonId, HintEvent, InputCommand } from '@/shar
 import { COMPANION_COLORS, TOKENS, type CompanionId } from '@/ui/tokens';
 import { computeStickFromPoint, isPointInsideRect } from './battlePadInput';
 import { createStickJump } from './stickJump';
+import { HealPackIcon } from './HealPackIcon';
 
 export type BattlePadActionId = CooldownButtonId;
 export type BattlePadButtonPhase = 'press' | 'release' | 'cancel';
+
+export interface BattleHealPackState {
+  /** 이번 판 남은 사용 가능 수: min(보유, 3 - 이번 판 사용 수) */
+  availableUses: number;
+  /** 10초 쿨타임 남은 시간(ms). 0이면 사용 가능 */
+  cooldownRemainingMs: number;
+  /** 총 쿨타임(ms, 기본 10000) */
+  cooldownTotalMs: number;
+  /** iframe 응답 대기 중 */
+  pending?: boolean;
+}
 
 export interface StickAxis {
   x: number;
@@ -52,6 +64,10 @@ export interface BattlePadProps {
   paused?: boolean;
   /** 스틱만 비활성화(튜토리얼 버튼 지정 단계·대화 중) */
   stickDisabled?: boolean;
+  /** 전투 회복팩 버튼 상태. null/undefined이면 버튼을 숨긴다(프로토타입 엔진 등). */
+  healPack?: BattleHealPackState | null;
+  /** 회복팩 버튼 누름 콜백 */
+  onHeal?: () => void;
   /** GAME_INTERFACE InputCommand 직접 전달 콜백 */
   onInput?: (command: InputCommand) => void;
   onStickChange?: (axis: StickAxis) => void;
@@ -169,6 +185,8 @@ export function BattlePad({
   activeHint = null,
   paused = false,
   stickDisabled = false,
+  healPack = null,
+  onHeal,
   onInput,
   onStickChange,
   onAction,
@@ -363,6 +381,25 @@ export function BattlePad({
   const showPadHint = Boolean(activeHint && activeHint.show && activeHint.target !== 'ultimate');
   const stickHinted = showPadHint && activeHint?.target === 'stick';
   const buffActive = Boolean(buff && buff.remainingMs > 0);
+  const showHealBtn = Boolean(healPack);
+  const healCdMs = healPack ? Math.max(0, healPack.cooldownRemainingMs) : 0;
+  const healCdTotal = healPack ? Math.max(1, healPack.cooldownTotalMs) : 10_000;
+  const healCooling = healCdMs > 0;
+  const healAvailable = healPack ? Math.max(0, Math.floor(healPack.availableUses)) : 0;
+  const healDisabled =
+    paused ||
+    healAvailable <= 0 ||
+    healCooling ||
+    Boolean(healPack?.pending);
+  const healCdText =
+    healCdMs >= 10_000 ? String(Math.floor(healCdMs / 1000)) : (healCdMs / 1000).toFixed(1);
+  const healCdPct = healCooling ? Math.min(100, Math.max(0, (healCdMs / healCdTotal) * 100)) : 0;
+
+  const handleHealDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (healDisabled) return;
+    event.preventDefault();
+    onHeal?.();
+  };
 
   return (
     <div
@@ -391,6 +428,60 @@ export function BattlePad({
 
       <div className="rt-pad__controls">
         <div className="rt-pad__left">
+          {showHealBtn && healPack && (
+            <button
+              type="button"
+              className={[
+                'rt-pad-btn',
+                'rt-press',
+                'rt-pad-btn--heal',
+                healDisabled ? 'rt-pad-btn--disabled' : '',
+                healCooling ? 'rt-pad-btn--heal-cooling' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={
+                {
+                  '--rt-btn-color': '#3DFF9A',
+                  '--rt-heal-cd-pct': `${healCdPct}%`,
+                } as CSSProperties
+              }
+              aria-label={`회복팩 (남은 사용 ${healAvailable}회)`}
+              aria-disabled={healDisabled || undefined}
+              disabled={healDisabled}
+              data-action="heal"
+              data-testid="battle-heal-btn"
+              data-sfx="none"
+              onPointerDown={handleHealDown}
+            >
+              <span className="rt-step rt-pad-btn__ring rt-pad-heal__ring" aria-hidden="true">
+                <span className="rt-step rt-pad-btn__face">
+                  <HealPackIcon size={24} className="rt-pad-heal__icon" />
+                </span>
+              </span>
+
+              <span
+                className="rt-step rt-arcade rt-pad-heal__count"
+                data-testid="battle-heal-count"
+                aria-hidden="true"
+              >
+                {healAvailable}
+              </span>
+
+              {healCooling && (
+                <span
+                  className="rt-step rt-arcade rt-pad-btn__cd-mask"
+                  data-testid="battle-heal-cooldown"
+                  aria-label={`회복팩 쿨타임 ${(healCdMs / 1000).toFixed(1)}초`}
+                >
+                  {healCdText}
+                </span>
+              )}
+
+              <small className="rt-pad-btn__label">회복</small>
+            </button>
+          )}
+
           <div
             ref={stickRef}
             className={`rt-pad__stick ${stickHinted ? 'rt-pad-hint-target' : ''} ${stickDisabled ? 'rt-pad__stick--disabled' : ''}`.trim()}

@@ -213,7 +213,12 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(screen.getByLabelText('새 비밀번호 설정 화면')).toBeInTheDocument();
   });
 
-  it('renders confirmed 5-item TabBar (홈·스토리·필드·옷장·강화) and navigates to /upgrade and /field', async () => {
+  it('redirects /wardrobe to /shop', () => {
+    expect(normalizeRoute('#/wardrobe', false)).toBe('/shop');
+    expect(normalizeRoute('#/wardrobe', true)).toBe('/shop');
+  });
+
+  it('renders confirmed 5-item TabBar (홈·스토리·필드·상점·강화) and navigates to /shop, /upgrade and /field', async () => {
     const user = userEvent.setup();
     window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
@@ -234,12 +239,24 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     render(<App service={auth} saves={saves} isDev={true} createGameFn={noopGame} disableTransitions />);
 
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    for (const label of ['홈', '스토리', '필드', '옷장', '강화']) {
+    for (const label of ['홈', '스토리', '필드', '상점', '강화']) {
       expect(nav).toHaveTextContent(label);
     }
+    expect(nav).not.toHaveTextContent('옷장');
+
+    // Clicking 상점 tab navigates to /shop screen
+    await user.click(within(nav).getByRole('button', { name: '상점' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('상점 화면')).toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe('#/shop');
 
     // Clicking 강화 tab navigates to /upgrade AP skill tree screen
-    await user.click(within(nav).getByRole('button', { name: '강화' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
+        name: '강화',
+      }),
+    );
     await waitFor(() => {
       expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
     });
@@ -898,5 +915,46 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
     });
     expect(capturedSkillsData).toEqual({ tree: { log: { log_atk_0: 2 } } });
+  });
+
+  it('buys heal packs on /shop, persists across reload, and redirects /wardrobe to /shop', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    const signed = await auth.signUp('shopper@retronia.local', 'pass1234');
+    if (!signed.ok) throw new Error('signup failed');
+    await saves.mutateAndSave(signed.data.user.id, (cur) => ({
+      ...cur,
+      profile: { realName: '상인', prologueSeen: true },
+      wallet: { currency: 100 },
+      inventory: { healPack: 0 },
+    }));
+
+    // /wardrobe 접근 시 /shop으로 리디렉트
+    window.location.hash = '#/wardrobe';
+    const first = render(<App service={auth} saves={saves} isDev={false} disableTransitions />);
+    await waitFor(() => {
+      expect(screen.getByLabelText('상점 화면')).toBeInTheDocument();
+      expect(screen.getByTestId('shop-currency')).toHaveTextContent('◆ 100');
+    });
+    expect(window.location.hash).toBe('#/shop');
+
+    // 1회 구매: 100 -> 40코인, 보유 0 -> 1, 버튼 '코인 부족' 비활성화
+    await user.click(screen.getByTestId('shop-buy-healpack'));
+    await waitFor(() => {
+      expect(screen.getByTestId('shop-currency')).toHaveTextContent('◆ 40');
+      expect(screen.getByTestId('shop-healpack-owned')).toHaveTextContent('보유 1개');
+      expect(screen.getByTestId('shop-buy-healpack')).toBeDisabled();
+      expect(screen.getByTestId('shop-buy-healpack')).toHaveTextContent('코인 부족');
+    });
+    first.unmount();
+
+    // 새로고침 후에도 코인 40 · 회복팩 1개 유지
+    const freshSaves = new SaveManager(backend);
+    window.location.hash = '#/shop';
+    render(<App service={auth} saves={freshSaves} isDev={false} disableTransitions />);
+    await waitFor(() => {
+      expect(screen.getByTestId('shop-currency')).toHaveTextContent('◆ 40');
+      expect(screen.getByTestId('shop-healpack-owned')).toHaveTextContent('보유 1개');
+    });
   });
 });

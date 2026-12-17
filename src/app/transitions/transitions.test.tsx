@@ -56,7 +56,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
 
     const fwd2 = resolveTransitionPlan({
       from: { route: '/story', stageId: null },
-      to: { route: '/wardrobe', stageId: null },
+      to: { route: '/shop', stageId: null },
       source: 'navigate',
       reducedMotion: false,
     });
@@ -64,7 +64,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
     expect(fwd2.scanDir).toBe(1);
 
     const revTab = resolveTransitionPlan({
-      from: { route: '/wardrobe', stageId: null },
+      from: { route: '/shop', stageId: null },
       to: { route: '/home', stageId: null },
       source: 'navigate',
       reducedMotion: false,
@@ -379,7 +379,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
             }}
           />
           <button type="button" onClick={() => nav.navigate('/story')}>go-story</button>
-          <button type="button" onClick={() => nav.navigate('/wardrobe')}>go-wardrobe</button>
+          <button type="button" onClick={() => nav.navigate('/shop')}>go-shop</button>
           <button type="button" onClick={() => nav.navigate('/home')}>go-home</button>
         </div>
       );
@@ -398,12 +398,12 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     overlay.dispatchEvent(clickEvent);
     expect(clickEvent.defaultPrevented).toBe(true);
 
-    // Rapid programmatic navigations while transitioning: /wardrobe then /home
+    // Rapid programmatic navigations while transitioning: /shop then /home
     // Only the last 1 (/home) should execute after /story finishes!
-    fireEvent.click(screen.getByText('go-wardrobe'));
+    fireEvent.click(screen.getByText('go-shop'));
     fireEvent.click(screen.getByText('go-home'));
 
-    // Finish first scan transition (480ms) -> should immediately start queued /home transition (skipping /wardrobe!)
+    // Finish first scan transition (480ms) -> should immediately start queued /home transition (skipping /shop!)
     act(() => {
       vi.advanceTimersByTime(SCAN_DURATION_MS + 40);
     });
@@ -416,7 +416,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     });
     expect(screen.queryByTestId('transition-overlay')).not.toBeInTheDocument();
     expect(visited).toEqual(['/home', '/story', '/home']);
-    expect(visited).not.toContain('/wardrobe');
+    expect(visited).not.toContain('/shop');
   });
 
   it('uses 240ms fade when prefers-reduced-motion: reduce is active', () => {

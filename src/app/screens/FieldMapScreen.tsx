@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DEFAULT_APPEARANCE_ID,
   getAllStageMaps,
   getAppearanceStandingUrl,
   getDefaultActiveZoneId,
   getStageMapImageUrl,
   getStageThumbnailUrl,
   isZoneUnlocked,
-  normalizeAppearanceId,
   resolveStageMap,
   ZONE1_STAGE_MAP,
   type AuthSession,
@@ -147,8 +147,8 @@ export function FieldMapScreen({
 
   const [imgW, imgH] = resolved.map.imageSize;
   const mapImageUrl = getStageMapImageUrl(resolved.map.image);
-  const appearanceId = normalizeAppearanceId(saveData?.wardrobe.appearanceId);
-  const lucidStandingUrl = getAppearanceStandingUrl(appearanceId);
+  // 옷장 삭제(2026-12-18): 루시드는 기본 외형 고정
+  const lucidStandingUrl = getAppearanceStandingUrl(DEFAULT_APPEARANCE_ID);
 
   const notifyMapReady = useCallback(
     (imgEl: HTMLImageElement | null, url: string) => {

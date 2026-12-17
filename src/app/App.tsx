@@ -9,7 +9,9 @@ import type {
 import {
   applyStageResultToSave,
   authService,
+  buyHealPackInSave,
   canSelectHomeIllustration,
+  consumeHealPackInSave,
   createDefaultSaveData,
   DEFAULT_BGM_VOLUME,
   DEFAULT_SFX_VOLUME,
@@ -17,7 +19,6 @@ import {
   exitFullscreenIfActive,
   getDefaultActiveZoneId,
   isStageUnlocked,
-  normalizeAppearanceId,
   normalizeBgmVolume,
   normalizeSfxVolume,
   parseRecoveryFromHash,
@@ -58,7 +59,7 @@ import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen, StoryMapScreen } from './screens/PlaceholderScreens';
 import { FieldMapScreen } from './screens/FieldMapScreen';
-import { WardrobeScreen } from './screens/WardrobeScreen';
+import { ShopScreen } from './screens/ShopScreen';
 import { UpgradeScreen } from './screens/UpgradeScreen';
 import { BattleScreen } from './screens/BattleScreen';
 import { createPrototypeGame } from './prototypeGame';
@@ -554,7 +555,7 @@ export function App({
       }
 
       const clickable = target.closest<HTMLElement>(
-        '.rt-press, .rt-auth-tab, .rt-wardrobe__dot, .rt-dialog',
+        '.rt-press, .rt-auth-tab, .rt-dialog',
       );
       if (!clickable) return;
       if (
@@ -616,23 +617,35 @@ export function App({
     gridTargetStageId,
   ]);
 
-  const handleSelectAppearance = useCallback(
-    async (rawAppearanceId: string) => {
-      const appearanceId = normalizeAppearanceId(rawAppearanceId);
-      if (!session) {
-        setSaveData((cur) => ({
-          ...(cur ?? createDefaultSaveData()),
-          wardrobe: { appearanceId },
-        }));
-        return;
-      }
-      await saves.mutateAndSave(session.user.id, (cur) => ({
-        ...cur,
-        wardrobe: { appearanceId },
-      }));
-    },
-    [session, saves],
-  );
+  const handleBuyHealPack = useCallback(async (): Promise<boolean> => {
+    if (isGuest || !session) {
+      const current = saveDataRef.current ?? createDefaultSaveData();
+      const outcome = buyHealPackInSave(current);
+      if (!outcome.ok) return false;
+      saveDataRef.current = outcome.save;
+      setSaveData(outcome.save);
+      return true;
+    }
+    let purchased = false;
+    await saves.mutateAndSave(session.user.id, (cur) => {
+      const outcome = buyHealPackInSave(cur);
+      purchased = outcome.ok;
+      return outcome.save;
+    });
+    return purchased;
+  }, [isGuest, session, saves]);
+
+  const handleConsumeHealPack = useCallback(async () => {
+    if (isGuest || !session) {
+      const current = saveDataRef.current ?? createDefaultSaveData();
+      const outcome = consumeHealPackInSave(current);
+      if (!outcome.ok) return;
+      saveDataRef.current = outcome.save;
+      setSaveData(outcome.save);
+      return;
+    }
+    await saves.mutateAndSave(session.user.id, (cur) => consumeHealPackInSave(cur).save);
+  }, [isGuest, session, saves]);
 
   const handleSelectFeaturedCompanion = useCallback(
     async (companionId: CompanionId) => {
@@ -910,6 +923,7 @@ export function App({
           stageId={locBattleStageId}
           saveData={saveData}
           onStageResult={handleStageResult}
+          onConsumeHealPack={handleConsumeHealPack}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
           onRetryStage={handleRetryStage}
@@ -943,13 +957,24 @@ export function App({
         />
       );
     }
-    if (loc.route === '/wardrobe') {
+    if (loc.route === '/shop') {
       return (
-        <WardrobeScreen
+        <ShopScreen
           key={key}
+          session={session}
+          isGuest={isGuest}
           saveData={saveData}
-          onSelectAppearance={handleSelectAppearance}
+          onBuyHealPack={handleBuyHealPack}
           onNavigate={navigate}
+          onUpdateRealName={handleUpdateRealName}
+          onToggleFullscreen={handleToggleFullscreen}
+          onToggleSound={handleToggleSound}
+          onPreviewBgmVolume={handlePreviewBgmVolume}
+          onCommitBgmVolume={handleCommitBgmVolume}
+          onPreviewSfxVolume={handlePreviewSfxVolume}
+          onCommitSfxVolume={handleCommitSfxVolume}
+          onSignOut={handleSignOut}
+          isDev={isDev}
         />
       );
     }

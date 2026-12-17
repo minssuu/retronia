@@ -483,7 +483,7 @@ export const SFX_PRESETS: Record<SfxId, SfxDefinition> = {
     id: 'nav',
     category: 'ui',
     title: '하단 탭 전환',
-    situation: '홈·스토리·필드·옷장·메뉴 탭 이동 · tap보다 한 단계 존재감',
+    situation: '홈·스토리·필드·상점·강화 탭 이동 · tap보다 한 단계 존재감',
     durationLabel: '≤ 120ms',
     bounds: { maxMs: 120 },
     variants: {

@@ -21,6 +21,83 @@ export function normalizeSfxVolume(raw: unknown): number {
   return Math.max(0, Math.min(100, Math.round(raw)));
 }
 
+export const HEAL_PACK_ITEM_ID = 'healPack' as const;
+export const HEAL_PACK_PRICE = 60;
+export const HEAL_PACK_RATIO = 0.3;
+export const HEAL_PACK_MAX_PER_BATTLE = 3;
+export const HEAL_PACK_COOLDOWN_MS = 10_000;
+
+export type SaveInventory = Record<string, number> & {
+  healPack: number;
+};
+
+export function normalizeInventoryCount(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) {
+    return 0;
+  }
+  return Math.floor(raw);
+}
+
+export function normalizeInventory(raw: unknown): SaveInventory {
+  const result: SaveInventory = { healPack: 0 };
+  if (!raw || typeof raw !== 'object') return result;
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (key === HEAL_PACK_ITEM_ID) {
+      result.healPack = normalizeInventoryCount(val);
+    } else if (typeof val === 'number' && Number.isFinite(val)) {
+      result[key] = Math.max(0, Math.floor(val));
+    }
+  }
+  return result;
+}
+
+export function buyHealPackInSave(
+  save: SaveData,
+  nowIso = new Date().toISOString(),
+): { save: SaveData; ok: boolean } {
+  const currency = Math.max(0, Math.floor(save.wallet.currency));
+  if (currency < HEAL_PACK_PRICE) {
+    return { save, ok: false };
+  }
+  const currentOwned = normalizeInventoryCount(save.inventory?.healPack);
+  return {
+    ok: true,
+    save: {
+      ...save,
+      wallet: {
+        ...save.wallet,
+        currency: currency - HEAL_PACK_PRICE,
+      },
+      inventory: {
+        ...normalizeInventory(save.inventory),
+        healPack: currentOwned + 1,
+      },
+      updatedAt: nowIso,
+    },
+  };
+}
+
+export function consumeHealPackInSave(
+  save: SaveData,
+  nowIso = new Date().toISOString(),
+): { save: SaveData; ok: boolean } {
+  const currentOwned = normalizeInventoryCount(save.inventory?.healPack);
+  if (currentOwned <= 0) {
+    return { save, ok: false };
+  }
+  return {
+    ok: true,
+    save: {
+      ...save,
+      inventory: {
+        ...normalizeInventory(save.inventory),
+        healPack: currentOwned - 1,
+      },
+      updatedAt: nowIso,
+    },
+  };
+}
+
 export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
   appearanceId: DEFAULT_APPEARANCE_ID,
 };
@@ -69,7 +146,8 @@ export interface SaveData {
   wallet: {
     currency: number;
   };
-  inventory: Record<string, number>;
+  inventory: SaveInventory;
+  /** 사용 안 함(2026-12-18 옷장 삭제). 이전 세이브 호환 및 되돌리기 대비로 기본값·기존값만 보존 */
   wardrobe: AvatarLoadout;
   homes: Record<string, { furniture: HomeFurniturePlacement[] }>;
   updatedAt: string;
@@ -158,7 +236,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
     wallet: {
       currency: 0,
     },
-    inventory: {},
+    inventory: { healPack: 0 },
     wardrobe: { ...DEFAULT_AVATAR_LOADOUT },
     homes: {},
     updatedAt: nowIso,
@@ -246,7 +324,7 @@ export function migrateSaveData(raw: unknown): SaveData {
           ? Math.floor(obj.wallet.currency)
           : 0,
     },
-    inventory: obj.inventory && typeof obj.inventory === 'object' ? { ...obj.inventory } : {},
+    inventory: normalizeInventory(obj.inventory),
     wardrobe: { appearanceId },
     homes: obj.homes && typeof obj.homes === 'object' ? { ...obj.homes } : {},
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : base.updatedAt,
@@ -362,7 +440,7 @@ export function applyStageResultToSave(
     }
   }
 
-  const nextInventory: Record<string, number> = { ...save.inventory };
+  const nextInventory: SaveInventory = normalizeInventory(save.inventory);
   for (const itemId of gainItems) {
     nextInventory[itemId] = (nextInventory[itemId] ?? 0) + 1;
   }

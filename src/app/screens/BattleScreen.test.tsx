@@ -608,4 +608,135 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     expect(controllers[1]!.options.stageId).toBe('stage_1_3');
     expect(screen.getByTestId('battle-canvas-host').querySelectorAll('canvas')).toHaveLength(1);
   });
+
+  it('hides heal pack button when engine lacks useItem and manages heal uses, cooldown, and ok:true/false responses when supported', () => {
+    vi.useFakeTimers();
+    try {
+      // 1) 프로토타입 엔진(useItem 없음)에서는 회복팩 버튼 숨김
+      const { createGameMock: protoFactory } = createMockGameFactory();
+      const first = render(
+        <BattleScreen
+          stageId="stage_1_3"
+          saveData={{ ...createDefaultSaveData(), inventory: { healPack: 5 } }}
+          onNavigate={vi.fn()}
+          createGameFn={protoFactory}
+        />,
+      );
+      expect(screen.queryByTestId('battle-heal-btn')).not.toBeInTheDocument();
+      first.unmount();
+
+      // 2) 본편 어댑터(useItem 지원): 보유 5개여도 이번 판 최대 3회 표시, ok:true일 때만 차감+10초 쿨타임
+      const useItemSpy = vi.fn();
+      let emitItemUsed: ((ev: { item: 'healPack'; ok: boolean }) => void) | null = null;
+      const healAwareFactory: CreateGame = (host) => {
+        const canvas = document.createElement('canvas');
+        host.appendChild(canvas);
+        const listeners = new Map<GameEventName, Set<(e: unknown) => void>>();
+        emitItemUsed = (ev) => {
+          for (const fn of listeners.get('itemUsed') ?? []) fn(ev);
+        };
+        return {
+          start: () => {},
+          pause: () => {},
+          resume: () => {},
+          resize: () => {},
+          input: () => {},
+          dialogueDone: () => {},
+          useItem: useItemSpy,
+          destroy: () => canvas.remove(),
+          on(name, handler) {
+            const set = listeners.get(name) ?? new Set();
+            set.add(handler as (e: unknown) => void);
+            listeners.set(name, set);
+            return () => set.delete(handler as (e: unknown) => void);
+          },
+        };
+      };
+
+      const onConsumeHealPack = vi.fn();
+      let owned = 5;
+      const makeSave = () => ({ ...createDefaultSaveData(), inventory: { healPack: owned } });
+
+      const { rerender } = render(
+        <BattleScreen
+          stageId="stage_1_1"
+          saveData={makeSave()}
+          onConsumeHealPack={() => {
+            owned -= 1;
+            onConsumeHealPack();
+          }}
+          onNavigate={vi.fn()}
+          createGameFn={healAwareFactory}
+        />,
+      );
+
+      const healBtn = screen.getByTestId('battle-heal-btn');
+      expect(healBtn).not.toBeDisabled();
+      expect(screen.getByTestId('battle-heal-count')).toHaveTextContent('3');
+
+      // 실패 응답(ok: false) -> 개수·쿨타임 변동 없음
+      fireEvent.pointerDown(healBtn, { pointerId: 1 });
+      expect(useItemSpy).toHaveBeenCalledWith('healPack');
+      act(() => {
+        emitItemUsed?.({ item: 'healPack', ok: false });
+      });
+      expect(onConsumeHealPack).not.toHaveBeenCalled();
+      expect(screen.getByTestId('battle-heal-count')).toHaveTextContent('3');
+      expect(screen.queryByTestId('battle-heal-cooldown')).not.toBeInTheDocument();
+
+      // 성공 응답(ok: true) -> 보유 차감 콜백 + 남은 사용 2 + 10초 쿨타임 시작
+      fireEvent.pointerDown(healBtn, { pointerId: 2 });
+      act(() => {
+        emitItemUsed?.({ item: 'healPack', ok: true });
+      });
+      rerender(
+        <BattleScreen
+          stageId="stage_1_1"
+          saveData={makeSave()}
+          onConsumeHealPack={() => {
+            owned -= 1;
+            onConsumeHealPack();
+          }}
+          onNavigate={vi.fn()}
+          createGameFn={healAwareFactory}
+        />,
+      );
+      expect(onConsumeHealPack).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('battle-heal-count')).toHaveTextContent('2');
+      expect(screen.getByTestId('battle-heal-cooldown')).toHaveTextContent('10');
+      expect(screen.getByTestId('battle-heal-btn')).toBeDisabled();
+
+      // 10초 경과 -> 쿨타임 종료, 다시 사용 가능
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(screen.queryByTestId('battle-heal-cooldown')).not.toBeInTheDocument();
+      expect(screen.getByTestId('battle-heal-btn')).not.toBeDisabled();
+
+      // 2회 더 사용(총 3회 한도) -> 보유 2개 남아도 이번 판 0으로 비활성화
+      for (let i = 0; i < 2; i++) {
+        fireEvent.pointerDown(screen.getByTestId('battle-heal-btn'), { pointerId: 10 + i });
+        act(() => {
+          emitItemUsed?.({ item: 'healPack', ok: true });
+        });
+        act(() => {
+          vi.advanceTimersByTime(10_000);
+        });
+      }
+      rerender(
+        <BattleScreen
+          stageId="stage_1_1"
+          saveData={makeSave()}
+          onConsumeHealPack={onConsumeHealPack}
+          onNavigate={vi.fn()}
+          createGameFn={healAwareFactory}
+        />,
+      );
+      expect(owned).toBe(2);
+      expect(screen.getByTestId('battle-heal-count')).toHaveTextContent('0');
+      expect(screen.getByTestId('battle-heal-btn')).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

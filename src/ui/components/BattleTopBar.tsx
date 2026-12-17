@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AvatarLoadout, StatusEffect } from '@/shared/game-interface';
-import { getAppearanceFaceUrl } from '@/services';
+import { DEFAULT_APPEARANCE_ID, getAppearanceFaceUrl } from '@/services';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 
 export type DrawAvatarPortraitFn = (
@@ -82,7 +82,8 @@ export function BattleTopBar({
   const portraitCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const hasPortraitDrawer = typeof drawAvatarPortraitFn === 'function';
   const [customFaceLoaded, setCustomFaceLoaded] = useState(false);
-  const faceUrl = getAppearanceFaceUrl(avatar.appearanceId);
+  // 옷장 삭제(2026-12-18): 루시드 초상화는 기본 외형 고정
+  const faceUrl = getAppearanceFaceUrl(DEFAULT_APPEARANCE_ID);
 
   useEffect(() => {
     setCustomFaceLoaded(false);

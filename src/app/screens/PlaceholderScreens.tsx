@@ -360,7 +360,7 @@ export function AppBottomNavigation({
   onSettingsOpenChange,
   isDev = import.meta.env.DEV,
 }: {
-  activeId: 'home' | 'story' | 'field' | 'wardrobe' | 'upgrade';
+  activeId: 'home' | 'story' | 'field' | 'shop' | 'upgrade';
   isGuest?: boolean;
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
@@ -386,7 +386,7 @@ export function AppBottomNavigation({
     { id: 'home', label: '홈' },
     { id: 'story', label: '스토리' },
     { id: 'field', label: '필드' },
-    { id: 'wardrobe', label: '옷장' },
+    { id: 'shop', label: '상점' },
     { id: 'upgrade', label: '강화' },
   ];
 
@@ -400,7 +400,7 @@ export function AppBottomNavigation({
       home: '/home',
       story: '/story',
       field: '/field',
-      wardrobe: '/wardrobe',
+      shop: '/shop',
       upgrade: '/upgrade',
     };
     const next = routeMap[id];

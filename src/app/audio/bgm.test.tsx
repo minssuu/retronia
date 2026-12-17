@@ -118,9 +118,9 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: null })).toBe('battle_zone1');
   });
 
-  it('keeps previousTrack on /story and /wardrobe, and silences /login, /reset-password, /prologue', () => {
+  it('keeps previousTrack on /story and /shop, and silences /login, /reset-password, /prologue', () => {
     expect(resolveBgmTrack({ route: '/story', previousTrack: 'home_log' })).toBe('home_log');
-    expect(resolveBgmTrack({ route: '/wardrobe', previousTrack: 'home_crack' })).toBe('home_crack');
+    expect(resolveBgmTrack({ route: '/shop', previousTrack: 'home_crack' })).toBe('home_crack');
     expect(resolveBgmTrack({ route: '/story', previousTrack: null })).toBeNull();
 
     expect(resolveBgmTrack({ route: '/login', previousTrack: 'home_log' })).toBeNull();

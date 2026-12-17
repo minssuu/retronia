@@ -1,4 +1,5 @@
 import { createSfxVolumeSync } from "@/app/stageSfxVolume";
+import { createStageHealBridge, type HealedMessage } from "@/app/stageHealBridge";
 import { extractUpgradeTreeFromBundle } from "@/app/upgrade/skillTree";
 import type {
   CreateGame,
@@ -233,6 +234,7 @@ export const createArchiveStageGame =
 
     // 사이트 효과음 볼륨·음소거를 전투 안 스킬 시전음에 맞춘다
     const syncSfxVolume = createSfxVolumeSync(post);
+    const heal = createStageHealBridge(post, (ev) => emit("itemUsed", ev));
 
     const stage = options.data.stage as
       | {
@@ -341,6 +343,8 @@ export const createArchiveStageGame =
       } else if (d.kind === "state" && state !== "finished") {
         syncSfxVolume();
         hud(d as Stage31StateMessage);
+      } else if (d.kind === "healed") {
+        heal.handleMessage(d as HealedMessage);
       } else if (d.kind === "end") {
         finish(d as Stage31EndMessage);
       }
@@ -382,11 +386,16 @@ export const createArchiveStageGame =
           return;
         post({ kind: "button", button: command.button, phase: command.phase });
       },
+      useItem(item) {
+        if (state !== "running" || item !== "healPack") return;
+        heal.requestHeal();
+      },
       dialogueDone() {
         /* 3-1 본편에는 대화가 없다 */
       },
       destroy() {
         state = "destroyed";
+        heal.destroy();
         if (joinTimer) clearTimeout(joinTimer);
         window.removeEventListener("message", onMessage);
         handlers.clear();

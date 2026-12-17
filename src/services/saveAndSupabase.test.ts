@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StageResult } from '@/shared/game-interface';
 import {
   applyStageResultToSave,
+  buyHealPackInSave,
+  consumeHealPackInSave,
   createAppServices,
   createDefaultSaveData,
   DEFAULT_APPEARANCE_ID,
@@ -413,5 +415,52 @@ describe('SaveData v2 wardrobe migration', () => {
       wardrobe: { appearanceId: 'lucid_04' },
     });
     expect(validId.wardrobe).toEqual({ appearanceId: 'lucid_04' });
+  });
+
+  it('migrates inventory.healPack to non-negative integer (default 0) and handles buy/consume without clashing with stage results', () => {
+    // 누락·음수·소수·비숫자 -> 0 이상 정수
+    expect(migrateSaveData({ version: 2 }).inventory.healPack).toBe(0);
+    expect(migrateSaveData({ version: 2, inventory: { healPack: -5 } }).inventory.healPack).toBe(0);
+    expect(migrateSaveData({ version: 2, inventory: { healPack: 2.9 } }).inventory.healPack).toBe(2);
+    expect(migrateSaveData({ version: 2, inventory: { healPack: 'bad' } }).inventory.healPack).toBe(0);
+
+    // 구매: 60코인 미만 실패, 60코인 이상 성공 (-60코인, +1보유)
+    const poor = { ...createDefaultSaveData(), wallet: { currency: 59 } };
+    const failBuy = buyHealPackInSave(poor);
+    expect(failBuy.ok).toBe(false);
+    expect(failBuy.save.wallet.currency).toBe(59);
+    expect(failBuy.save.inventory.healPack).toBe(0);
+
+    const rich = { ...createDefaultSaveData(), wallet: { currency: 130 } };
+    const bought1 = buyHealPackInSave(rich);
+    expect(bought1.ok).toBe(true);
+    expect(bought1.save.wallet.currency).toBe(70);
+    expect(bought1.save.inventory.healPack).toBe(1);
+
+    const bought2 = buyHealPackInSave(bought1.save);
+    expect(bought2.ok).toBe(true);
+    expect(bought2.save.wallet.currency).toBe(10);
+    expect(bought2.save.inventory.healPack).toBe(2);
+
+    // 소비 후 스테이지 결과 반영 시 회복팩 개수가 그대로 유지됨
+    const consumed = consumeHealPackInSave(bought2.save);
+    expect(consumed.ok).toBe(true);
+    expect(consumed.save.inventory.healPack).toBe(1);
+
+    const afterClear = applyStageResultToSave(
+      consumed.save,
+      {
+        resultId: 'res_heal_conflict_1',
+        stageId: 'stage_1_1',
+        outcome: 'clear',
+        elapsedMs: 12_000,
+        rewards: { currency: 40, ap: 1, affection: { log: 5 }, itemIds: [] },
+        seenEventIds: [],
+        joinedCompanions: ['log'],
+      },
+      { currency: 30, ap: 1, affection: { log: 5 }, itemIds: [] },
+    );
+    expect(afterClear.save.inventory.healPack).toBe(1);
+    expect(afterClear.save.wallet.currency).toBe(50);
   });
 });

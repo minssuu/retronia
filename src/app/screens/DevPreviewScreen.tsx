@@ -28,7 +28,7 @@ const PREVIEW_TABS: TabBarItem[] = [
   { id: 'home', label: '홈', icon: <span>⌂</span> },
   { id: 'story', label: '스토리', icon: <span>▤</span> },
   { id: 'field', label: '필드', icon: <span>✦</span> },
-  { id: 'wardrobe', label: '옷장', icon: <span>◈</span> },
+  { id: 'shop', label: '상점', icon: <span>◈</span> },
   { id: 'upgrade', label: '강화', icon: <span>▲</span> },
 ];
 

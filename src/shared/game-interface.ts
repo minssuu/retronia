@@ -84,6 +84,8 @@ export interface GameInstance {
   input(command: InputCommand): void;
   /** 대화가 끝났음을 알림. 'dialogue' 이벤트의 requestId 를 그대로 돌려준다. */
   dialogueDone(requestId: string): void;
+  /** 소비 아이템 사용 요청 (본편 iframe 어댑터만 구현. 프로토타입 엔진은 생략하여 버튼 숨김). */
+  useItem?(item: 'healPack'): void;
   /** 리스너·타이머·캔버스 정리. 호출 후 인스턴스는 재사용하지 않는다. */
   destroy(): void;
   on<K extends GameEventName>(name: K, handler: (event: GameEventMap[K]) => void): () => void;
@@ -182,6 +184,7 @@ export interface GameEventMap {
   hint: HintEvent;
   dialogue: DialogueRequest; // 게임은 스스로 'dialogue' 사유로 정지하고 dialogueDone 을 기다린다
   result: StageResult; // 스테이지당 정확히 1회
+  itemUsed: { item: 'healPack'; ok: boolean }; // 회복팩 사용 응답(1초 미응답 시 ok:false)
   error: { code: string; message: string; fatal: boolean };
 }
 

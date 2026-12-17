@@ -1,4 +1,5 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
+import { createStageHealBridge, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
   ButtonId,
@@ -134,6 +135,7 @@ export const createStage11Game: CreateGame = (container, options) => {
 
   // 사이트 효과음 볼륨·음소거를 전투 안 스킬 시전음에 맞춘다
   const syncSfxVolume = createSfxVolumeSync(post);
+  const heal = createStageHealBridge(post, (ev) => emit('itemUsed', ev));
 
   const stage = options.data.stage as
     | { rewards?: GameEventMap['result']['rewards']; joinedCompanions?: GameEventMap['result']['joinedCompanions'] }
@@ -247,6 +249,8 @@ export const createStage11Game: CreateGame = (container, options) => {
       hud(d as StateMessage);
     } else if (d.kind === 'dialogue' && d.requestId && d.scriptId && state !== 'finished') {
       emit('dialogue', { requestId: d.requestId, scriptId: d.scriptId });
+    } else if (d.kind === 'healed') {
+      heal.handleMessage(d as HealedMessage);
     } else if (d.kind === 'end') {
       finish(d as EndMessage);
     }
@@ -292,12 +296,17 @@ export const createStage11Game: CreateGame = (container, options) => {
       if (command.button === 'ultimate' && command.phase === 'press' && sp < SP_MAX) return;
       post({ kind: 'button', button: command.button, phase: command.phase });
     },
+    useItem(item) {
+      if (state !== 'running' || item !== 'healPack' || tutAllowed !== 'all') return;
+      heal.requestHeal();
+    },
     dialogueDone(requestId) {
       if (state === 'destroyed') return;
       post({ kind: 'dialogueDone', requestId });
     },
     destroy() {
       state = 'destroyed';
+      heal.destroy();
       window.removeEventListener('message', onMessage);
       handlers.clear();
       iframe.remove();

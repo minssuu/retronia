@@ -9,7 +9,7 @@ export const APP_ROUTES = [
   '/story',
   '/field',
   '/battle',
-  '/wardrobe',
+  '/shop',
   '/upgrade',
 ] as const;
 
@@ -28,6 +28,10 @@ export function normalizeRoute(rawHash: string, isDev = import.meta.env.DEV): Ro
 
   const cleaned = rawHash.replace(/^#/, '').split('?')[0]?.trim() || '/login';
   const normalized = cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
+
+  if (normalized === '/wardrobe') {
+    return '/shop';
+  }
 
   if (normalized === '/dev/preview' || normalized === '/dev/battle-hud') {
     return isDev ? normalized : '/login';

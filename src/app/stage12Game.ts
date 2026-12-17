@@ -1,4 +1,5 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
+import { createStageHealBridge, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
   CreateGame,
@@ -138,6 +139,7 @@ export const createStage12Game: CreateGame = (container, options) => {
     }
   };
   const syncSfxVolume = createSfxVolumeSync(post);
+  const heal = createStageHealBridge(post, (ev) => emit('itemUsed', ev));
 
   const stage = options.data.stage as
     | {
@@ -210,6 +212,8 @@ export const createStage12Game: CreateGame = (container, options) => {
     } else if (d.kind === 'state' && state !== 'finished') {
       syncSfxVolume();
       hud(d as Stage12StateMessage);
+    } else if (d.kind === 'healed') {
+      heal.handleMessage(d as HealedMessage);
     } else if (d.kind === 'end') {
       finish(d as Stage12EndMessage);
     }
@@ -247,11 +251,16 @@ export const createStage12Game: CreateGame = (container, options) => {
       if (command.button === 'ultimate' && command.phase === 'press' && sp < SP_MAX) return;
       post({ kind: 'button', button: command.button, phase: command.phase });
     },
+    useItem(item) {
+      if (state !== 'running' || item !== 'healPack') return;
+      heal.requestHeal();
+    },
     dialogueDone() {
       /* 1-2 본편에는 대화가 없다 */
     },
     destroy() {
       state = 'destroyed';
+      heal.destroy();
       window.removeEventListener('message', onMessage);
       handlers.clear();
       iframe.remove();
