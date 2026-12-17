@@ -86,5 +86,37 @@
     "groundLine": 559,
     "topColor": "#c9d4d6",
     "bottomColor": "#2a2f33"
+  },
+  "cache_stacks": {
+    "file": "cache_stacks.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_stacks_restored": {
+    "file": "cache_stacks_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_scriptorium": {
+    "file": "cache_scriptorium.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_scriptorium_restored": {
+    "file": "cache_scriptorium_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
   }
 }

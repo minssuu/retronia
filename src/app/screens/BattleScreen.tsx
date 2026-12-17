@@ -81,6 +81,11 @@ interface ActiveBattleDialogue {
 
 /** 웨이브 방식 스테이지의 총 웨이브 수(상단 "WAVE n / N" 표시) */
 const WAVE_TOTALS: Record<string, number> = { stage_1_2: 3, stage_2_1: 5, stage_3_1: 3 };
+/** 웨이브가 아닌 스테이지의 진행 표시 (3-2 수집, 3-3 스캔) */
+const PROGRESS_LABELS: Record<string, (p: number) => string> = {
+  stage_3_2: (p) => `DATA ${Math.round(p * 10)} / 10`,
+  stage_3_3: (p) => `SCAN ${Math.floor(p * 100)}%`,
+};
 
 function resolveDrawAvatarPortrait(
   override?: DrawAvatarPortraitFn | null,
@@ -488,8 +493,12 @@ export function BattleScreen({
   const hasMinimap = Boolean(minimap && minimap.length > 0);
   const resolvedPortraitDrawer = resolveDrawAvatarPortrait(drawAvatarPortraitFn);
   const waveTotal = WAVE_TOTALS[resolvedStageId] ?? 0;
-  const waveLabel =
-    waveTotal > 0 && hud && hud.stageProgress > 0
+  const progressLabel = PROGRESS_LABELS[resolvedStageId];
+  const waveLabel = progressLabel
+    ? hud
+      ? progressLabel(hud.stageProgress)
+      : null
+    : waveTotal > 0 && hud && hud.stageProgress > 0
       ? `WAVE ${Math.max(1, Math.min(waveTotal, Math.round(hud.stageProgress * waveTotal)))} / ${waveTotal}`
       : null;
 

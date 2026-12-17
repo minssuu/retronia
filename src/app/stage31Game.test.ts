@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameStartOptions } from '@/shared/game-interface';
-import { CACHE_JOIN_TEXT, createStage31Game, mapStage31StateToHud } from './stage31Game';
+import { CACHE_JOIN_TEXT, createStage31Game, createStage32Game, mapStage31StateToHud } from './stage31Game';
 
 const options = {
   stageId: 'stage_3_1',
@@ -63,6 +63,15 @@ describe('stage31Game', () => {
     expect(hud.disabledButtons).toEqual([]);
     expect(hud.cooldowns.skill3).toEqual({ remainingMs: 2000, totalMs: 8000 });
     expect(hud.minimap?.markers).toEqual([{ x: 640, kind: 'gate', cleared: false }]);
+  });
+
+  it('uses progress (0~1) instead of waves for 3-2·3-3', () => {
+    const hud = mapStage31StateToHud({ ...sampleState, progress: 0.4 }, 132, true);
+    expect(hud.stageProgress).toBeCloseTo(0.4);
+    const host = document.createElement('div');
+    const game = createStage32Game(host, { ...options, stageId: 'stage_3_2' });
+    expect(host.querySelector('iframe')!.src).toContain('stage32/index.html');
+    game.destroy();
   });
 
   it('loads stage31, announces Cache once, shows purify hint, and reports clear with Cache joined', () => {

@@ -129,7 +129,7 @@ export function getNextStage(stageId: string): StageDefinition | null {
  */
 // 자동 테스트(vitest)에서는 원래 해금 규칙을 검사하도록 비워 둔다.
 export const TEST_OPEN_STAGES: readonly string[] =
-  import.meta.env.MODE === 'test' ? [] : ['stage_1_2', 'stage_2_1', 'stage_3_1'];
+  import.meta.env.MODE === 'test' ? [] : ['stage_1_2', 'stage_2_1', 'stage_3_1', 'stage_3_2', 'stage_3_3'];
 
 export function isStageUnlocked(stageId: string, clearedStages: readonly string[]): boolean {
   const stage = getStageById(stageId);

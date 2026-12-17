@@ -1,0 +1,79 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage33 · 지키기형: 스캐너 2대 스캔 완료 → 균열 정화 → 복구)",
+  "spec": "레트로니아/_dispatch_codex_stage32_33.md",
+  "stageId": "stage_3_3",
+  "title": "3-3 필사·스캔실",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "cache_scriptorium",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {
+    "w1": {
+      "gateX": 640,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 200,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 350,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 500,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 650,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 800,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 950,
+          "y": 416
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1100,
+          "y": 416
+        }
+      ],
+      "onClear": []
+    }
+  },
+  "rewards": {
+    "currency": 45,
+    "ap": 1,
+    "affection": {
+      "cache": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}
