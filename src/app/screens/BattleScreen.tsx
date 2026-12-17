@@ -76,6 +76,9 @@ interface ActiveBattleDialogue {
   lineIndex: number;
 }
 
+/** 웨이브 방식 스테이지의 총 웨이브 수(상단 "WAVE n / N" 표시) */
+const WAVE_TOTALS: Record<string, number> = { stage_1_2: 3, stage_2_1: 5 };
+
 function resolveDrawAvatarPortrait(
   override?: DrawAvatarPortraitFn | null,
 ): DrawAvatarPortraitFn | null {
@@ -439,9 +442,10 @@ export function BattleScreen({
   const minimap = hud?.minimap ?? null;
   const hasMinimap = Boolean(minimap && minimap.length > 0);
   const resolvedPortraitDrawer = resolveDrawAvatarPortrait(drawAvatarPortraitFn);
+  const waveTotal = WAVE_TOTALS[resolvedStageId] ?? 0;
   const waveLabel =
-    resolvedStageId === 'stage_2_1' && hud && hud.stageProgress > 0
-      ? `WAVE ${Math.max(1, Math.min(5, Math.round(hud.stageProgress * 5)))} / 5`
+    waveTotal > 0 && hud && hud.stageProgress > 0
+      ? `WAVE ${Math.max(1, Math.min(waveTotal, Math.round(hud.stageProgress * waveTotal)))} / ${waveTotal}`
       : null;
 
   const dialogueLine = activeDialogue

@@ -63,6 +63,7 @@ import { UpgradeScreen } from './screens/UpgradeScreen';
 import { BattleScreen } from './screens/BattleScreen';
 import { createPrototypeGame } from './prototypeGame';
 import { createStage11Game } from './stage11Game';
+import { createStage12Game } from './stage12Game';
 import { createStage21Game } from './stage21Game';
 
 /** 임시(2026-12-14): 전투 화면(4번 영역)은 이전 프로토타입 게임. 새 게임 모듈은 localStorage 'retronia.engine'='v2' 일 때만. */
@@ -917,9 +918,11 @@ export function App({
               ? undefined
               : locBattleStageId === 'stage_1_1'
                 ? createStage11Game
-                : locBattleStageId === 'stage_2_1'
-                  ? createStage21Game
-                  : createPrototypeGame)
+                : locBattleStageId === 'stage_1_2'
+                  ? createStage12Game
+                  : locBattleStageId === 'stage_2_1'
+                    ? createStage21Game
+                    : createPrototypeGame)
           }
         />
       );

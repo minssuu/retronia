@@ -1,6 +1,6 @@
 {
   "version": "0.2.0",
-  "status": "테스트 전용 (배경 확인용 임시 배치, 대사·적 종류 없음)",
+  "status": "본편 연결 (public/stage12 · 잡몹 3·4·5 웨이브 후 중앙 2층 균열 정화)",
   "spec": "docs/04_stages/log_zone.md",
   "stageId": "stage_1_2",
   "title": "1-2 눈 절벽",
