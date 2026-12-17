@@ -278,7 +278,7 @@ function SettingsSheet({
             <strong>전체화면 (안드로이드)</strong>
             <small>
               {canFullscreen
-                ? '로그인할 때 자동으로 전체화면에 들어가요.'
+                ? '켜면 바로 전체화면이 되고, 다음 로그인 때도 자동으로 들어가요.'
                 : '이 기기는 전체화면 API를 지원하지 않아 PWA로 대체돼요.'}
             </small>
           </div>

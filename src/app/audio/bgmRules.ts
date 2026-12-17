@@ -9,6 +9,9 @@ export type BgmTrackId =
   | 'map_zone2'
   | 'battle_zone1'
   | 'battle_zone2'
+  | 'map_zone3'
+  | 'battle_zone4'
+  | 'login'
   | 'world';
 
 export const BGM_CROSSFADE_MS = 800;
@@ -22,6 +25,9 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   map_zone2: 'map_zone2.mp3',
   battle_zone1: 'battle_zone1.mp3',
   battle_zone2: 'battle_zone2.mp3',
+  map_zone3: 'map_zone3.mp3',
+  battle_zone4: 'battle_zone4.mp3',
+  login: 'login.mp3',
   world: 'world.mp3',
 };
 
@@ -36,6 +42,9 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   map_zone2: true,
   battle_zone1: true,
   battle_zone2: true,
+  map_zone3: true,
+  battle_zone4: true,
+  login: true,
   world: false,
 };
 
@@ -56,10 +65,10 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
 
 /**
  * 라우트 · 대표 동행 · 필드 구역 · 전투 스테이지 → BGM 트랙 매핑.
- * - /login, /reset-password, /prologue: 무음(null)
+ * - /login: login 곡 / /reset-password, /prologue: 무음(null)
  * - /home: 크랙이면 home_crack, 그 외(로그 포함) home_log
- * - /field: zone_2이면 map_zone2, 그 외(zone_1) map_zone1
- * - /battle: stage_2_*이면 battle_zone2, 그 외(stage_1_*) battle_zone1
+ * - /field: zone_2 → map_zone2, zone_3 → map_zone3, 그 외(zone_1) map_zone1
+ * - /battle: stage_2_* → battle_zone2, stage_4_* → battle_zone4, 그 외 battle_zone1
  * - /world: world 음원이 준비되면 'world', 아직 없으면 직전 곡 유지(previousTrack)
  * - /shop, /upgrade 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
  */
@@ -71,7 +80,11 @@ export function resolveBgmTrack({
   previousTrack = null,
   worldTrackAvailable = BGM_TRACK_AVAILABLE.world,
 }: ResolveBgmTrackInput): BgmTrackId | null {
-  if (route === '/login' || route === '/reset-password' || route === '/prologue') {
+  if (route === '/login') {
+    return 'login';
+  }
+
+  if (route === '/reset-password' || route === '/prologue') {
     return null;
   }
 
@@ -80,11 +93,15 @@ export function resolveBgmTrack({
   }
 
   if (route === '/field') {
-    return activeFieldZoneId === 'zone_2' ? 'map_zone2' : 'map_zone1';
+    if (activeFieldZoneId === 'zone_2') return 'map_zone2';
+    if (activeFieldZoneId === 'zone_3') return 'map_zone3';
+    return 'map_zone1';
   }
 
   if (route === '/battle') {
-    return stageId && stageId.startsWith('stage_2_') ? 'battle_zone2' : 'battle_zone1';
+    if (stageId?.startsWith('stage_2_')) return 'battle_zone2';
+    if (stageId?.startsWith('stage_4_')) return 'battle_zone4';
+    return 'battle_zone1';
   }
 
   if (route === '/world') {

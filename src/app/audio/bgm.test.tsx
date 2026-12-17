@@ -108,6 +108,7 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_1' })).toBe('map_zone1');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_2' })).toBe('map_zone2');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: null })).toBe('map_zone1');
+    expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_3' })).toBe('map_zone3');
   });
 
   it('maps /battle by stage zone prefix (stage_1_* -> battle_zone1, stage_2_* -> battle_zone2)', () => {
@@ -116,6 +117,8 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_2_1' })).toBe('battle_zone2');
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_2_4' })).toBe('battle_zone2');
     expect(resolveBgmTrack({ route: '/battle', stageId: null })).toBe('battle_zone1');
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_4_1' })).toBe('battle_zone4');
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_1' })).toBe('battle_zone1');
   });
 
   it('keeps previousTrack on /world (when world.mp3 not ready) and /shop, and silences /login, /reset-password, /prologue', () => {
@@ -124,7 +127,7 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/shop', previousTrack: 'home_crack' })).toBe('home_crack');
     expect(resolveBgmTrack({ route: '/world', previousTrack: null })).toBeNull();
 
-    expect(resolveBgmTrack({ route: '/login', previousTrack: 'home_log' })).toBeNull();
+    expect(resolveBgmTrack({ route: '/login', previousTrack: 'home_log' })).toBe('login');
     expect(resolveBgmTrack({ route: '/reset-password', previousTrack: 'home_log' })).toBeNull();
     expect(resolveBgmTrack({ route: '/prologue', previousTrack: 'home_log' })).toBeNull();
   });

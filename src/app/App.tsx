@@ -24,6 +24,7 @@ import {
   parseRecoveryFromHash,
   saveService,
   setFullscreenPreference,
+  tryEnterFullscreen,
   type ApplyStageResultOutcome,
   type AuthService,
   type AuthSession,
@@ -369,6 +370,9 @@ export function App({
     async (enabled: boolean) => {
       setFullscreenPreference(enabled);
       sfx.play('toggle', { toggleState: enabled ? 'on' : 'off' });
+      // 버튼을 누른 그 순간(사용자 동작) 바로 전체화면을 켜고 끈다
+      if (enabled) void tryEnterFullscreen();
+      else void exitFullscreenIfActive();
       if (isGuest) {
         setSaveData((cur) => {
           const base = cur ?? createDefaultSaveData();
