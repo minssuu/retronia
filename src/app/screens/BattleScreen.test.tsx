@@ -397,7 +397,9 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     expect(screen.getByText('3.2')).toBeInTheDocument();
     expect(screen.getByTestId('gauge-companion-chip')).toHaveTextContent('크랙');
     expect(screen.getByTestId('battle-currency-gained')).toHaveTextContent('18');
-    expect(screen.getByTestId('buff-remaining-badge')).toHaveTextContent('5.4s');
+    // 1~3장에는 버프 버튼이 없다(틸트 합류 전). 버프 남은 시간 배지는 BattlePad 단위 테스트에서 확인
+    expect(document.querySelector('[data-action="buff"]')).toBeNull();
+    expect(screen.queryByTestId('buff-remaining-badge')).toBeNull();
 
     const dashBtn = document.querySelector('[data-action="dash"]') as HTMLElement;
     expect(dashBtn).toBeDisabled();

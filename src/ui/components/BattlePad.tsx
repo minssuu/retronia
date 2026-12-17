@@ -39,6 +39,8 @@ export interface BattlePadProps {
   disabledButtons?: ButtonId[];
   /** 스테이지 진행상 아직 열리지 않은 버튼 (자물쇠 표시, 누름 차단) */
   lockedButtons?: ButtonId[];
+  /** 이 스테이지에 아예 없는 버튼 (그리지 않음) */
+  hiddenButtons?: ButtonId[];
   /** 활성 버프 남은 시간 */
   buff?: ActiveBuffState | null;
   /** 튜토리얼 안내 강조 대상 및 말풍선 문구 (ultimate 제외) */
@@ -158,6 +160,7 @@ export function BattlePad({
   cooldowns = {},
   disabledButtons = [],
   lockedButtons = [],
+  hiddenButtons = [],
   buff = null,
   activeHint = null,
   paused = false,
@@ -393,7 +396,9 @@ export function BattlePad({
         </div>
 
         <div className="rt-pad__right" role="group" aria-label="전투 액션 버튼">
-          {BUTTON_ROWS.map((row, rowIndex) => (
+          {BUTTON_ROWS.map((fullRow, rowIndex) => {
+            const row = fullRow.filter((id) => !hiddenButtons.includes(id));
+            return (
             <div
               key={`pad-row-${rowIndex}`}
               className={`rt-pad__row rt-pad__row--${rowIndex + 1}`}
@@ -495,7 +500,8 @@ export function BattlePad({
                 );
               })}
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

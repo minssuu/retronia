@@ -361,8 +361,11 @@ export function BattleScreen({
   );
   const isTutorialCtrlLockDialogue = activeDialogue?.requestId === 'tut_2';
 
+  // 버프(Q)는 틸트의 전투 참여 효과라 틸트 합류(4장) 전 스테이지에는 버튼이 없다 (인선 2026-12-17)
+  const buffHidden = stageDef.chapter < 4;
   const handlePadInput = useCallback(
     (command: InputCommand) => {
+      if (buffHidden && command.kind === 'button' && command.button === 'buff') return;
       if (isTutorialDialogue) {
         if (command.kind === 'button' && command.button === 'attack' && command.phase === 'press') {
           handleDialogueNext();
@@ -371,7 +374,7 @@ export function BattleScreen({
       }
       gameRef.current?.input(command);
     },
-    [isTutorialDialogue, handleDialogueNext],
+    [isTutorialDialogue, handleDialogueNext, buffHidden],
   );
 
   // 튜토리얼 대화 중 PC Ctrl 키로 대화 넘기기 (일반 대화의 Enter 역할 대체)
@@ -607,6 +610,7 @@ export function BattleScreen({
           cooldowns={padCooldowns}
           disabledButtons={[...effectiveDisabledButtons]}
           lockedButtons={lockedButtons}
+          hiddenButtons={buffHidden ? ['buff'] : []}
           buff={hud?.buff ?? null}
           activeHint={padActiveHint}
           paused={padPaused}

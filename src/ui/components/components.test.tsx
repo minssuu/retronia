@@ -202,3 +202,15 @@ describe('ConfirmModal', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('BattlePad hiddenButtons', () => {
+  it('숨긴 버튼은 그리지 않고, 보이는 버프 버튼에는 남은 시간 배지가 뜬다', () => {
+    const { unmount } = render(<BattlePad hiddenButtons={['buff']} />);
+    expect(document.querySelector('[data-action="buff"]')).toBeNull();
+    expect(document.querySelector('[data-action="jump"]')).not.toBeNull();
+    unmount();
+    render(<BattlePad buff={{ remainingMs: 5400, totalMs: 8000 }} />);
+    expect(document.querySelector('[data-action="buff"]')).not.toBeNull();
+    expect(screen.getByTestId('buff-remaining-badge')).toHaveTextContent('5.4s');
+  });
+});
