@@ -89,9 +89,9 @@ function createMockAudioContext() {
   };
 }
 
-describe('SFX_PRESETS (13종 × A/B/C 파라미터 및 길이 기준)', () => {
-  it('defines all 13 required SFX IDs with 3 candidates (A/B/C) each and no fade sound', () => {
-    expect(SFX_IDS).toHaveLength(13);
+describe('SFX_PRESETS (19종 × A/B/C 파라미터 및 길이 기준)', () => {
+  it('defines all 19 required SFX IDs with 3 candidates (A/B/C) each and no fade sound', () => {
+    expect(SFX_IDS).toHaveLength(19);
     expect(Object.keys(SFX_PRESETS)).toEqual(SFX_IDS);
 
     for (const id of SFX_IDS) {
@@ -210,6 +210,12 @@ describe('SELECTED_SFX & event mapping & Stage 2 playback rules', () => {
       tr_shutter_open: 'C',
       tr_boot: 'C',
       reward: 'A',
+      world_card: 'A',
+      warn_open: 'A',
+      glitch_burst: 'A',
+      crt_off: 'A',
+      subtitle_tick: 'A',
+      light_bloom: 'A',
     });
 
     let clock = 0;

@@ -57,7 +57,8 @@ import {
 import { LoginScreen } from './screens/LoginScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PrologueScreen } from './screens/PrologueScreen';
-import { HomeScreen, StoryMapScreen } from './screens/PlaceholderScreens';
+import { HomeScreen } from './screens/PlaceholderScreens';
+import { WorldScreen, type RestrictedBgmMode } from './screens/WorldScreen';
 import { FieldMapScreen } from './screens/FieldMapScreen';
 import { ShopScreen } from './screens/ShopScreen';
 import { UpgradeScreen } from './screens/UpgradeScreen';
@@ -214,6 +215,8 @@ export function App({
   const [bgmPreviewVolume, setBgmPreviewVolume] = useState<number | null>(null);
   const [sfxPreviewVolume, setSfxPreviewVolume] = useState<number | null>(null);
   const [currentBgmTrack, setCurrentBgmTrack] = useState<BgmTrackId | null>(null);
+  const [worldBgmSuppressed, setWorldBgmSuppressed] = useState(false);
+  const preRestrictedBgmRef = useRef<BgmTrackId | null>(null);
   const clearedStages = saveData?.story.clearedStages ?? [];
 
   const ownedBgmRef = useRef<BgmPlayer | null>(null);
@@ -484,6 +487,35 @@ export function App({
     [bgm],
   );
 
+  const handleRestrictedBgmChange = useCallback(
+    (mode: RestrictedBgmMode) => {
+      if (mode === 'fadeout') {
+        const playing = bgm.getCurrentTrack();
+        if (playing) {
+          preRestrictedBgmRef.current = playing;
+        }
+        setWorldBgmSuppressed(true);
+        bgm.fadeOut(BGM_CROSSFADE_MS);
+        setCurrentBgmTrack(null);
+        return;
+      }
+      if (mode === 'silent') {
+        setWorldBgmSuppressed(true);
+        bgm.fadeOut(0);
+        setCurrentBgmTrack(null);
+        return;
+      }
+      setWorldBgmSuppressed(false);
+      const restoreTrack = preRestrictedBgmRef.current;
+      preRestrictedBgmRef.current = null;
+      if (restoreTrack) {
+        bgm.playTrack(restoreTrack, { crossfadeMs: BGM_CROSSFADE_MS });
+        setCurrentBgmTrack(restoreTrack);
+      }
+    },
+    [bgm],
+  );
+
   const soundEnabled = saveData?.settings.sound ?? true;
   const savedBgmVolume = saveData?.settings.bgmVolume ?? DEFAULT_BGM_VOLUME;
   const savedSfxVolume = saveData?.settings.sfxVolume ?? DEFAULT_SFX_VOLUME;
@@ -575,9 +607,17 @@ export function App({
     if (route !== '/field' && gridTargetRoute !== '/field') {
       setActiveFieldZoneId(null);
     }
+    if (route !== '/world') {
+      setWorldBgmSuppressed(false);
+      preRestrictedBgmRef.current = null;
+    }
   }, [route, gridTargetRoute]);
 
   useEffect(() => {
+    if (route === '/world' && worldBgmSuppressed) {
+      return;
+    }
+
     if (gridPhase === 'closing' && gridTargetRoute !== null) {
       const destTrack = resolveBgmTrack({
         route: gridTargetRoute,
@@ -615,6 +655,7 @@ export function App({
     gridPhase,
     gridTargetRoute,
     gridTargetStageId,
+    worldBgmSuppressed,
   ]);
 
   const handleBuyHealPack = useCallback(async (): Promise<boolean> => {
@@ -792,7 +833,7 @@ export function App({
     if (requestedBattleStageId === DEFAULT_STAGE_ID) return;
     if (!sessionRestored && saveData === null) return;
     if (!isRequestedBattleUnlocked) {
-      navigate('/story');
+      navigate('/field');
     }
   }, [
     route,
@@ -872,15 +913,15 @@ export function App({
         />
       );
     }
-    if (loc.route === '/story') {
+    if (loc.route === '/world') {
       return (
-        <StoryMapScreen
+        <WorldScreen
           key={key}
           session={session}
           isGuest={isGuest}
           saveData={saveData}
           onNavigate={navigate}
-          onSelectStage={handleSelectStage}
+          onRestrictedBgmChange={handleRestrictedBgmChange}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
           onToggleSound={handleToggleSound}

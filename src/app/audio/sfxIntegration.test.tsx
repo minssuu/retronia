@@ -223,20 +223,20 @@ describe('App UI SFX Stage 2 integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(played.map((r) => `${r.id}:${r.variant}`)).toEqual(['back:B']);
 
-    // 5) Field -> Story (① scan): tr_scan(C), no nav overlap
+    // 5) Field -> World (① scan): tr_scan(C), no nav overlap
     played.length = 0;
     const navField = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    fireEvent.click(within(navField).getByRole('button', { name: '스토리' }));
+    fireEvent.click(within(navField).getByRole('button', { name: '세계관' }));
     act(() => {
       vi.advanceTimersByTime(SCAN_DURATION_MS + 60);
     });
-    expect(screen.getByLabelText('스토리 맵 화면')).toBeInTheDocument();
+    expect(screen.getByLabelText('세계관 화면')).toBeInTheDocument();
     expect(played.map((r) => `${r.id}:${r.variant}`)).toEqual(['tr_scan:C']);
 
-    // 6) Story -> Upgrade (① scan): tr_scan(C), navigates to /upgrade
+    // 6) World -> Upgrade (① scan): tr_scan(C), navigates to /upgrade
     played.length = 0;
-    const navStory = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    fireEvent.click(within(navStory).getByRole('button', { name: '강화' }));
+    const navWorld = screen.getByRole('navigation', { name: '하단 내비게이션' });
+    fireEvent.click(within(navWorld).getByRole('button', { name: '강화' }));
     act(() => {
       vi.advanceTimersByTime(SCAN_DURATION_MS + 60);
     });

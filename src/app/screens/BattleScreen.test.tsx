@@ -329,10 +329,10 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     expect(ctrl.resume).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog', { name: '일시정지' })).not.toBeInTheDocument();
 
-    // Pause -> 나가기 navigates to /story
+    // Pause -> 나가기 navigates to /field
     fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
     fireEvent.click(screen.getByRole('button', { name: '나가기' }));
-    expect(onNavigate).toHaveBeenCalledWith('/story');
+    expect(onNavigate).toHaveBeenCalledWith('/field');
   });
 
   it('plays battle dialogue from stage_1_1.json, blocks pad input, and calls dialogueDone', () => {

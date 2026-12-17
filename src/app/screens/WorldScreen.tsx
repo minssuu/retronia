@@ -1,0 +1,826 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import worldCharactersData from '@data/world/characters.json';
+import worldNullData from '@data/world/null.json';
+import type { CompanionId } from '@/shared/game-interface';
+import { TEST_OPEN_COMPANIONS, type AuthSession, type SaveData } from '@/services';
+import { useToast } from '@/ui/components';
+import { playUiSfx } from '@/app/audio';
+import { getReducedMotionPreferred } from '@/app/transitions';
+import type { RoutePath } from '@/app/router';
+import { AppBottomNavigation } from './PlaceholderScreens';
+
+export type RestrictedBgmMode = 'normal' | 'fadeout' | 'silent' | 'restore';
+
+export type RestrictedTransitionPhase =
+  | 'glitch'
+  | 'crt'
+  | 'black'
+  | 'subtitle'
+  | 'break'
+  | 'bloom'
+  | 'reveal'
+  | 'reduced-fadein'
+  | 'reduced-subtitle'
+  | 'reduced-reveal';
+
+export interface WorldArtSpec {
+  kind: 'illust' | 'dot';
+  path: string;
+  objectPosition?: string;
+  glowColor?: string;
+  bgGradient?: string;
+}
+
+export interface WorldCharacterEntry {
+  id: CompanionId;
+  nameEn: string;
+  nameKo: string;
+  color: string;
+  joinZone: number;
+  cardArt: WorldArtSpec;
+  heroArt: WorldArtSpec;
+  intro: string;
+  quote: string;
+  role: string;
+  colorLabel: string;
+  joinChapter: string;
+  personality: string;
+  tmi: readonly string[];
+  combat: string;
+  relations: string;
+}
+
+interface WorldDataFile {
+  worldIntro: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    bannerEn: string;
+    bannerKo: string;
+    bannerAction: string;
+    detailTitle: string;
+    detailBody: string;
+  };
+  characters: readonly WorldCharacterEntry[];
+}
+
+interface NullDataFile {
+  sectorLabel: string;
+  codename: string;
+  realName: string;
+  transitionSubtitle: string;
+  placeholderText: string;
+  redactedCaption: string;
+  summary: string;
+  entries: readonly { heading: string; body: string }[];
+}
+
+const WORLD_DATA = worldCharactersData as unknown as WorldDataFile;
+const NULL_DATA = worldNullData as unknown as NullDataFile;
+
+type WorldView = 'main' | 'world-intro' | 'character' | 'null';
+type CharacterDetailTab = 'profile' | 'combat' | 'relations' | 'fragments';
+
+const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
+  { id: 'profile', label: '프로필' },
+  { id: 'combat', label: '전투' },
+  { id: 'relations', label: '관계' },
+  { id: 'fragments', label: '기록 조각' },
+];
+
+export const RESTRICTED_TRANSITION_MS = {
+  glitchEnd: 800,
+  crtEnd: 1200,
+  blackEnd: 1600,
+  subtitleEnd: 3400,
+  breakEnd: 4200,
+  bloomEnd: 5000,
+  total: 5600,
+  reducedSubtitleStart: 500,
+  reducedRevealStart: 2200,
+  reducedTotal: 2800,
+} as const;
+
+const GLITCH_BARS: ReadonlyArray<{ top: string; height: string; shift: string; delay: string }> = [
+  { top: '10%', height: '6px', shift: '10px', delay: '0ms' },
+  { top: '26%', height: '14px', shift: '-12px', delay: '45ms' },
+  { top: '44%', height: '5px', shift: '16px', delay: '90ms' },
+  { top: '57%', height: '24px', shift: '-8px', delay: '130ms' },
+  { top: '74%', height: '9px', shift: '12px', delay: '170ms' },
+  { top: '87%', height: '4px', shift: '-14px', delay: '210ms' },
+];
+
+export interface WorldScreenProps {
+  session: AuthSession | null;
+  isGuest?: boolean;
+  saveData: SaveData | null;
+  onNavigate: (route: RoutePath) => void;
+  onRestrictedBgmChange?: (mode: RestrictedBgmMode) => void;
+  onUpdateRealName: (realName: string) => void | Promise<void>;
+  onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
+  onToggleSound?: (enabled: boolean) => void | Promise<void>;
+  onPreviewBgmVolume?: (volume: number) => void;
+  onCommitBgmVolume?: (volume: number) => void | Promise<void>;
+  onPreviewSfxVolume?: (volume: number) => void;
+  onCommitSfxVolume?: (volume: number) => void | Promise<void>;
+  onSignOut: () => void;
+  isDev?: boolean;
+  /** 테스트·디버그용: TEST_OPEN_COMPANIONS 오버라이드 */
+  testOpenCompanions?: readonly CompanionId[];
+}
+
+export function getUnlockedWorldCompanions(
+  joined: readonly CompanionId[] | undefined,
+  testOpen: readonly CompanionId[] = TEST_OPEN_COMPANIONS,
+): Set<CompanionId> {
+  return new Set<CompanionId>(['log', ...testOpen, ...(joined ?? [])]);
+}
+
+function resolvePublicAsset(relativePath: string): string {
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}${relativePath.replace(/^\/+/, '')}`;
+}
+
+export function WorldScreen({
+  isGuest = false,
+  saveData,
+  onNavigate,
+  onRestrictedBgmChange,
+  onUpdateRealName,
+  onToggleFullscreen,
+  onToggleSound,
+  onPreviewBgmVolume,
+  onCommitBgmVolume,
+  onPreviewSfxVolume,
+  onCommitSfxVolume,
+  onSignOut,
+  isDev = import.meta.env.DEV,
+  testOpenCompanions = TEST_OPEN_COMPANIONS,
+}: WorldScreenProps) {
+  const { showToast } = useToast();
+  const [view, setView] = useState<WorldView>('main');
+  const [selectedCharId, setSelectedCharId] = useState<CompanionId>('log');
+  const [detailTab, setDetailTab] = useState<CharacterDetailTab>('profile');
+  const [warnOpen, setWarnOpen] = useState(false);
+  const [transitionPhase, setTransitionPhase] = useState<RestrictedTransitionPhase | null>(null);
+  const [subtitleChars, setSubtitleChars] = useState(0);
+
+  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const onRestrictedBgmChangeRef = useRef(onRestrictedBgmChange);
+  onRestrictedBgmChangeRef.current = onRestrictedBgmChange;
+
+  const clearTransitionTimers = useCallback(() => {
+    for (const timer of timersRef.current) {
+      clearTimeout(timer);
+    }
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearTransitionTimers();
+    };
+  }, [clearTransitionTimers]);
+
+  // 연출 중 키보드 입력 차단 (건너뛰기 불가)
+  useEffect(() => {
+    if (!transitionPhase) return;
+    const blockKey = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('keydown', blockKey, true);
+    return () => window.removeEventListener('keydown', blockKey, true);
+  }, [transitionPhase]);
+
+  const unlockedSet = useMemo(
+    () => getUnlockedWorldCompanions(saveData?.party.joined, testOpenCompanions),
+    [saveData?.party.joined, testOpenCompanions],
+  );
+
+  const selectedCharacter = useMemo(
+    () => WORLD_DATA.characters.find((c) => c.id === selectedCharId) ?? WORLD_DATA.characters[0]!,
+    [selectedCharId],
+  );
+
+  const subtitleGraphemes = useMemo(
+    () => Array.from(NULL_DATA.transitionSubtitle),
+    [],
+  );
+
+  const worldBgCssVar = `url("${resolvePublicAsset('assets/ui/world/bg.webp')}")`;
+  const worldBannerCssVar = `url("${resolvePublicAsset('assets/ui/world/banner.webp')}")`;
+
+  const handleOpenBanner = () => {
+    if (transitionPhase) return;
+    playUiSfx('world_card');
+    setView('world-intro');
+  };
+
+  const handleSelectCharacter = (entry: WorldCharacterEntry) => {
+    if (transitionPhase) return;
+    if (!unlockedSet.has(entry.id)) {
+      playUiSfx('deny');
+      showToast('아직 만나지 못한 동료예요');
+      return;
+    }
+    playUiSfx('world_card');
+    setSelectedCharId(entry.id);
+    setDetailTab('profile');
+    setView('character');
+  };
+
+  const handleOpenWarning = () => {
+    if (transitionPhase) return;
+    playUiSfx('warn_open');
+    setWarnOpen(true);
+  };
+
+  const handleCancelWarning = () => {
+    if (transitionPhase) return;
+    playUiSfx('back');
+    setWarnOpen(false);
+  };
+
+  const handleEnterRestricted = () => {
+    if (transitionPhase) return;
+    clearTransitionTimers();
+    setWarnOpen(false);
+    setSubtitleChars(0);
+
+    const reducedMotion = getReducedMotionPreferred();
+    const pushTimer = (fn: () => void, ms: number) => {
+      timersRef.current.push(setTimeout(fn, ms));
+    };
+
+    if (reducedMotion) {
+      setTransitionPhase('reduced-fadein');
+      onRestrictedBgmChangeRef.current?.('fadeout');
+
+      pushTimer(() => {
+        setTransitionPhase('reduced-subtitle');
+        setSubtitleChars(subtitleGraphemes.length);
+        onRestrictedBgmChangeRef.current?.('silent');
+      }, RESTRICTED_TRANSITION_MS.reducedSubtitleStart);
+
+      pushTimer(() => {
+        setView('null');
+        setTransitionPhase('reduced-reveal');
+      }, RESTRICTED_TRANSITION_MS.reducedRevealStart);
+
+      pushTimer(() => {
+        setTransitionPhase(null);
+      }, RESTRICTED_TRANSITION_MS.reducedTotal);
+      return;
+    }
+
+    // 0 ~ 0.8s: 화면 어두워짐 + 붉은 가로 글리치 + BGM 0.8초 페이드아웃
+    setTransitionPhase('glitch');
+    onRestrictedBgmChangeRef.current?.('fadeout');
+    playUiSfx('glitch_burst');
+
+    // 0.8 ~ 1.2s: CRT 가로선 → 점 소멸 + 정적 진입
+    pushTimer(() => {
+      setTransitionPhase('crt');
+      onRestrictedBgmChangeRef.current?.('silent');
+      playUiSfx('crt_off');
+    }, RESTRICTED_TRANSITION_MS.glitchEnd);
+
+    // 1.2 ~ 1.6s: 완전히 검은 정적
+    pushTimer(() => {
+      setTransitionPhase('black');
+    }, RESTRICTED_TRANSITION_MS.crtEnd);
+
+    // 1.6 ~ 3.4s: 붉은 명조 자막 한 글자씩 지글거리며 등장
+    pushTimer(() => {
+      setTransitionPhase('subtitle');
+      setSubtitleChars(1);
+      if (subtitleGraphemes[0]?.trim()) {
+        playUiSfx('subtitle_tick');
+      }
+    }, RESTRICTED_TRANSITION_MS.blackEnd);
+
+    const stepMs = 180;
+    for (let i = 1; i < subtitleGraphemes.length; i++) {
+      const nextCount = i + 1;
+      const char = subtitleGraphemes[i] ?? '';
+      pushTimer(() => {
+        setSubtitleChars(nextCount);
+        if (char.trim()) {
+          playUiSfx('subtitle_tick');
+        }
+      }, RESTRICTED_TRANSITION_MS.blackEnd + i * stepMs);
+    }
+
+    // 3.4 ~ 4.2s: 자막 글리치 깨짐
+    pushTimer(() => {
+      setTransitionPhase('break');
+      playUiSfx('glitch_burst');
+    }, RESTRICTED_TRANSITION_MS.subtitleEnd);
+
+    // 4.2 ~ 5.0s: 가운데서 하얀 빛 확산 (빨강 -> 흰색)
+    pushTimer(() => {
+      setTransitionPhase('bloom');
+      playUiSfx('light_bloom');
+    }, RESTRICTED_TRANSITION_MS.breakEnd);
+
+    // 5.0 ~ 5.6s: 빛이 걷히며 NULL 페이지 등장
+    pushTimer(() => {
+      setView('null');
+      setTransitionPhase('reveal');
+    }, RESTRICTED_TRANSITION_MS.bloomEnd);
+
+    // 5.6s: 전환 완료
+    pushTimer(() => {
+      setTransitionPhase(null);
+    }, RESTRICTED_TRANSITION_MS.total);
+  };
+
+  const handleExitNull = () => {
+    if (transitionPhase) return;
+    playUiSfx('back');
+    setView('main');
+    onRestrictedBgmChangeRef.current?.('restore');
+  };
+
+  const handleBackToMain = () => {
+    if (transitionPhase) return;
+    playUiSfx('back');
+    setView('main');
+  };
+
+  const visibleSubtitle = subtitleGraphemes.slice(0, subtitleChars).join('');
+  const isNullView = view === 'null';
+
+  return (
+    <main
+      className={`rt-screen rt-world ${isNullView ? 'rt-world--null' : 'rt-world--cinema'}`}
+      aria-label="세계관 화면"
+      data-testid="world-screen"
+      data-world-view={view}
+      style={
+        {
+          '--rt-world-bg-img': worldBgCssVar,
+          '--rt-world-banner-img': worldBannerCssVar,
+        } as CSSProperties
+      }
+    >
+      {/* ───── 1. 세계관 메인 (B안 · 영화 타이틀 톤) ───── */}
+      {view === 'main' && (
+        <div className="rt-world__stage" data-testid="world-main">
+          <div className="rt-world__letterbox rt-world__letterbox--top" aria-hidden="true" />
+          <div className="rt-world__bgslot" aria-hidden="true" data-testid="world-bgslot" />
+
+          <div className="rt-world__scroll">
+            <header className="rt-world__header">
+              <div className="rt-world__kicker">{WORLD_DATA.worldIntro.kicker}</div>
+              <h1 className="rt-world__title">{WORLD_DATA.worldIntro.title}</h1>
+              <div className="rt-world__subtitle">{WORLD_DATA.worldIntro.subtitle}</div>
+            </header>
+
+            <button
+              type="button"
+              className="rt-world-card rt-world-banner"
+              data-testid="world-intro-banner"
+              data-sfx="none"
+              onClick={handleOpenBanner}
+            >
+              <span className="rt-world-banner__bg" aria-hidden="true" />
+              <span className="rt-world-card__lab rt-world-banner__lab">
+                <span className="rt-world-card__en" style={{ color: '#cfc7b0' }}>
+                  {WORLD_DATA.worldIntro.bannerEn}
+                </span>
+                <span className="rt-world-card__ko">{WORLD_DATA.worldIntro.bannerKo}</span>
+              </span>
+              <span className="rt-world-card__go" aria-hidden="true">
+                {WORLD_DATA.worldIntro.bannerAction}
+              </span>
+            </button>
+
+            <section className="rt-world__grid" aria-label="동료 목록">
+              {WORLD_DATA.characters.map((entry) => {
+                const unlocked = unlockedSet.has(entry.id);
+                const artSrc = resolvePublicAsset(entry.cardArt.path);
+                const isDot = entry.cardArt.kind === 'dot';
+                const glowColor = entry.cardArt.glowColor ?? entry.color;
+
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className={`rt-world-card rt-world-char ${unlocked ? '' : 'rt-world-char--locked'}`.trim()}
+                    data-testid={`world-card-${entry.id}`}
+                    data-locked={unlocked ? 'false' : 'true'}
+                    data-sfx="none"
+                    style={
+                      isDot && entry.cardArt.bgGradient
+                        ? { background: entry.cardArt.bgGradient }
+                        : undefined
+                    }
+                    onClick={() => handleSelectCharacter(entry)}
+                  >
+                    <img
+                      src={artSrc}
+                      alt={unlocked ? `${entry.nameKo} 카드` : '잠긴 동료 실루엣'}
+                      className={`rt-world-card__img ${isDot ? 'rt-world-card__img--px' : ''}`.trim()}
+                      style={{
+                        ...(entry.cardArt.objectPosition
+                          ? { objectPosition: entry.cardArt.objectPosition }
+                          : undefined),
+                        ...(!unlocked
+                          ? { filter: `brightness(0) drop-shadow(0 0 6px ${glowColor})` }
+                          : undefined),
+                      }}
+                    />
+                    <span className="rt-world-card__shade" aria-hidden="true" />
+                    {!unlocked && (
+                      <span
+                        className="rt-world-card__lock"
+                        data-testid={`world-card-lock-${entry.id}`}
+                      >
+                        {entry.joinZone}구역에서 합류
+                      </span>
+                    )}
+                    <span className="rt-world-card__lab">
+                      <span className="rt-world-card__en" style={{ color: entry.color }}>
+                        {unlocked ? entry.nameEn : '? ? ?'}
+                      </span>
+                      <span className="rt-world-card__ko">{unlocked ? entry.nameKo : '???'}</span>
+                    </span>
+                    {unlocked && (
+                      <span className="rt-world-card__go" aria-hidden="true">
+                        ›
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </section>
+
+            <button
+              type="button"
+              className="rt-world-forbid"
+              data-testid="world-restricted-btn"
+              data-sfx="none"
+              onClick={handleOpenWarning}
+            >
+              <span className="rt-world-forbid__in">
+                <span className="rt-world-forbid__ic" aria-hidden="true">
+                  !
+                </span>
+                <span className="rt-world-forbid__text">
+                  출입 금지 구역
+                  <small>RESTRICTED · 접근 주의</small>
+                </span>
+                <span className="rt-world-forbid__arrow" aria-hidden="true">
+                  ▶
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div className="rt-world__letterbox rt-world__letterbox--bottom" aria-hidden="true" />
+          <div className="rt-world__grain" aria-hidden="true" />
+        </div>
+      )}
+
+      {/* ───── 2. 레트로니아 소개 (빈 틀) ───── */}
+      {view === 'world-intro' && (
+        <div className="rt-world__stage rt-world-intro" data-testid="world-intro-detail">
+          <div className="rt-world__letterbox rt-world__letterbox--top" aria-hidden="true" />
+          <button
+            type="button"
+            className="rt-world-detail__back"
+            data-testid="world-intro-back"
+            data-sfx="none"
+            onClick={handleBackToMain}
+          >
+            ‹ BACK
+          </button>
+
+          <div className="rt-world-intro__body">
+            <div className="rt-world__kicker">{WORLD_DATA.worldIntro.bannerEn}</div>
+            <h1 className="rt-world-intro__title">{WORLD_DATA.worldIntro.detailTitle}</h1>
+            <div className="rt-world-intro__box">{WORLD_DATA.worldIntro.detailBody}</div>
+          </div>
+
+          <div className="rt-world__letterbox rt-world__letterbox--bottom" aria-hidden="true" />
+          <div className="rt-world__grain" aria-hidden="true" />
+        </div>
+      )}
+
+      {/* ───── 3. 인물 상세 (detB 톤) ───── */}
+      {view === 'character' && (
+        <div
+          className="rt-world__stage rt-world-detail"
+          data-testid={`world-detail-${selectedCharacter.id}`}
+          style={{ '--rt-world-char-color': selectedCharacter.color } as CSSProperties}
+        >
+          <div className="rt-world__letterbox rt-world__letterbox--top" aria-hidden="true" />
+          <button
+            type="button"
+            className="rt-world-detail__back"
+            data-testid="world-detail-back"
+            data-sfx="none"
+            onClick={handleBackToMain}
+          >
+            ‹ BACK
+          </button>
+
+          <div className="rt-world-detail__scroll">
+            <div
+              className={`rt-world-detail__hero ${
+                selectedCharacter.heroArt.kind === 'dot' ? 'rt-world-detail__hero--dot' : ''
+              }`.trim()}
+              style={
+                selectedCharacter.heroArt.kind === 'dot' && selectedCharacter.heroArt.bgGradient
+                  ? { background: selectedCharacter.heroArt.bgGradient }
+                  : undefined
+              }
+            >
+              <img
+                src={resolvePublicAsset(selectedCharacter.heroArt.path)}
+                alt={`${selectedCharacter.nameKo} 상세 이미지`}
+                className={
+                  selectedCharacter.heroArt.kind === 'dot'
+                    ? 'rt-world-detail__hero-dot'
+                    : 'rt-world-detail__hero-img'
+                }
+                style={
+                  selectedCharacter.heroArt.kind === 'illust' &&
+                  selectedCharacter.heroArt.objectPosition
+                    ? { objectPosition: selectedCharacter.heroArt.objectPosition }
+                    : selectedCharacter.heroArt.kind === 'dot'
+                      ? {
+                          filter: `drop-shadow(0 0 18px ${selectedCharacter.heroArt.glowColor ?? selectedCharacter.color})`,
+                        }
+                      : undefined
+                }
+              />
+              <div className="rt-world-detail__hero-fade" aria-hidden="true" />
+
+              <div className="rt-world-detail__name">
+                <div
+                  className={`rt-world-detail__en ${
+                    selectedCharacter.nameEn.length >= 5 ? 'rt-world-detail__en--compact' : ''
+                  }`.trim()}
+                >
+                  {selectedCharacter.nameEn}
+                </div>
+                <div className="rt-world-detail__ko">
+                  {selectedCharacter.nameKo}
+                  <small>{selectedCharacter.intro}</small>
+                </div>
+              </div>
+            </div>
+
+            <div className="rt-world-detail__content">
+              <div className="rt-world-detail__quote">
+                <span>“{selectedCharacter.quote}”</span>
+              </div>
+
+              <div className="rt-world-detail__chips">
+                <span>
+                  역할 <b>{selectedCharacter.role}</b>
+                </span>
+                <span>
+                  색 <b>{selectedCharacter.colorLabel}</b>
+                </span>
+                <span>
+                  합류 <b>{selectedCharacter.joinChapter}</b>
+                </span>
+              </div>
+
+              <div className="rt-world-detail__stabs" role="tablist" aria-label="인물 정보 탭">
+                {DETAIL_TABS.map((tab) => {
+                  const active = detailTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      data-testid={`world-detail-tab-${tab.id}`}
+                      className={`rt-world-detail__stab ${active ? 'is-on' : ''}`.trim()}
+                      onClick={() => setDetailTab(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rt-world-detail__panel" data-testid="world-detail-panel">
+                {detailTab === 'profile' && (
+                  <>
+                    <h4>PERSONALITY</h4>
+                    <p>{selectedCharacter.personality}</p>
+                    <h4>TMI</h4>
+                    <p>{selectedCharacter.tmi.join(' / ')}</p>
+                  </>
+                )}
+                {detailTab === 'combat' && (
+                  <>
+                    <h4>COMBAT STYLE</h4>
+                    <p>{selectedCharacter.combat}</p>
+                  </>
+                )}
+                {detailTab === 'relations' && (
+                  <>
+                    <h4>RELATIONS</h4>
+                    <p>{selectedCharacter.relations}</p>
+                  </>
+                )}
+                {detailTab === 'fragments' && (
+                  <>
+                    <h4>MEMORY FRAGMENTS</h4>
+                    <div
+                      className="rt-world-detail__wip"
+                      data-testid="world-detail-fragments-wip"
+                    >
+                      호감도로 열리는 이야기 — 준비 중
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="rt-world__grain" aria-hidden="true" />
+        </div>
+      )}
+
+      {/* ───── 4. NULL 페이지 (빈 틀) ───── */}
+      {view === 'null' && (
+        <div className="rt-world__stage rt-world-null" data-testid="world-null-page">
+          <div className="rt-world-null__grid" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="rt-world-null__exit"
+            data-testid="world-null-exit"
+            data-sfx="none"
+            onClick={handleExitNull}
+          >
+            ‹ EXIT
+          </button>
+
+          <div className="rt-world-null__hd">
+            <div className="rt-world-null__k">{NULL_DATA.sectorLabel}</div>
+            <h1 className="rt-world-null__t">{NULL_DATA.codename}</h1>
+            <div className="rt-world-null__ko">{NULL_DATA.realName}</div>
+          </div>
+
+          <div className="rt-world-null__ph" data-testid="world-null-placeholder">
+            {NULL_DATA.summary || NULL_DATA.placeholderText}
+          </div>
+
+          <div className="rt-world-null__redact" aria-hidden="true">
+            <span style={{ width: '60%' }} />
+            <span style={{ width: '82%' }} />
+            <span style={{ width: '44%' }} />
+          </div>
+
+          <div className="rt-world-null__tbd">{NULL_DATA.redactedCaption}</div>
+        </div>
+      )}
+
+      {/* ───── 경고창 (wm) ───── */}
+      {warnOpen && (
+        <div
+          className="rt-world-warn"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rt-world-warn-heading"
+          data-testid="world-warn-modal"
+        >
+          <div className="rt-world-warn__box">
+            <div className="rt-world-warn__hz" aria-hidden="true" />
+            <h2 id="rt-world-warn-heading" className="rt-world-warn__title">
+              WARNING
+            </h2>
+            <div className="rt-world-warn__sub">ACCESS RESTRICTED · NULL SECTOR</div>
+            <p className="rt-world-warn__body">
+              이 구역에는 <b>거대한 스포일러</b>가 있습니다.
+              <br />
+              <b>엔딩을 보기 전</b>에는 열람을 금지합니다.
+            </p>
+            <div className="rt-world-warn__btns">
+              <button
+                type="button"
+                className="rt-world-warn__btn rt-world-warn__btn--back"
+                data-testid="world-warn-back"
+                data-sfx="none"
+                onClick={handleCancelWarning}
+              >
+                돌아가기
+              </button>
+              <button
+                type="button"
+                className="rt-world-warn__btn rt-world-warn__btn--go"
+                data-testid="world-warn-enter"
+                data-sfx="none"
+                onClick={handleEnterRestricted}
+              >
+                들어가기
+              </button>
+            </div>
+            <div className="rt-world-warn__hz rt-world-warn__hz--bottom" aria-hidden="true" />
+          </div>
+        </div>
+      )}
+
+      {/* ───── 출입 금지 구역 5.6초 전환 연출 오버레이 ───── */}
+      {transitionPhase && (
+        <div
+          className={`rt-null-tx rt-null-tx--${transitionPhase}`}
+          role="presentation"
+          aria-live="assertive"
+          data-testid="world-restricted-transition"
+          data-phase={transitionPhase}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          {transitionPhase === 'glitch' && (
+            <div className="rt-null-tx__glitch" aria-hidden="true">
+              {GLITCH_BARS.map((bar, idx) => (
+                <div
+                  key={idx}
+                  className="rt-null-tx__gbar"
+                  style={
+                    {
+                      '--t': bar.top,
+                      '--h': bar.height,
+                      '--x': bar.shift,
+                      animationDelay: bar.delay,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {transitionPhase === 'crt' && (
+            <div className="rt-null-tx__crt" aria-hidden="true">
+              <div className="rt-null-tx__crt-line" />
+              <div className="rt-null-tx__crt-dot" />
+            </div>
+          )}
+
+          {(transitionPhase === 'subtitle' ||
+            transitionPhase === 'break' ||
+            transitionPhase === 'reduced-subtitle') && (
+            <div
+              className={`rt-null-tx__subtitle ${
+                transitionPhase === 'break'
+                  ? 'rt-null-tx__subtitle--break'
+                  : transitionPhase === 'reduced-subtitle'
+                    ? 'rt-null-tx__subtitle--steady'
+                    : ''
+              }`.trim()}
+              data-testid="world-restricted-subtitle"
+            >
+              {visibleSubtitle}
+            </div>
+          )}
+
+          {transitionPhase === 'bloom' && (
+            <div className="rt-null-tx__bloom" aria-hidden="true">
+              <div className="rt-null-tx__bloom-scan" />
+            </div>
+          )}
+
+          {transitionPhase === 'reveal' && (
+            <div className="rt-null-tx__reveal" aria-hidden="true" />
+          )}
+
+          {(transitionPhase === 'reduced-fadein' || transitionPhase === 'reduced-reveal') && (
+            <div
+              className={`rt-null-tx__reduced-veil rt-null-tx__reduced-veil--${transitionPhase}`}
+              aria-hidden="true"
+            />
+          )}
+        </div>
+      )}
+
+      <AppBottomNavigation
+        activeId="world"
+        isGuest={isGuest}
+        saveData={saveData}
+        onNavigate={onNavigate}
+        onUpdateRealName={onUpdateRealName}
+        onToggleFullscreen={onToggleFullscreen}
+        onToggleSound={onToggleSound}
+        onPreviewBgmVolume={onPreviewBgmVolume}
+        onCommitBgmVolume={onCommitBgmVolume}
+        onPreviewSfxVolume={onPreviewSfxVolume}
+        onCommitSfxVolume={onCommitSfxVolume}
+        onSignOut={onSignOut}
+        isDev={isDev}
+      />
+    </main>
+  );
+}

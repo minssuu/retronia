@@ -780,7 +780,7 @@ export function BattleScreen({
               <Button variant="primary" size="lg" fullWidth sfx="back" onClick={handleResumeClick}>
                 계속하기
               </Button>
-              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/story')}>
+              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/field')}>
                 나가기
               </Button>
             </div>
@@ -800,7 +800,7 @@ export function BattleScreen({
               <Button variant="primary" fullWidth onClick={handleRetry}>
                 다시 시도
               </Button>
-              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/story')}>
+              <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/field')}>
                 나가기
               </Button>
             </div>

@@ -6,7 +6,7 @@ export const APP_ROUTES = [
   '/reset-password',
   '/prologue',
   '/home',
-  '/story',
+  '/world',
   '/field',
   '/battle',
   '/shop',
@@ -31,6 +31,10 @@ export function normalizeRoute(rawHash: string, isDev = import.meta.env.DEV): Ro
 
   if (normalized === '/wardrobe') {
     return '/shop';
+  }
+
+  if (normalized === '/story') {
+    return '/world';
   }
 
   if (normalized === '/dev/preview' || normalized === '/dev/battle-hud') {
