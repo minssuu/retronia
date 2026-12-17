@@ -89,9 +89,9 @@ function createMockAudioContext() {
   };
 }
 
-describe('SFX_PRESETS (19종 × A/B/C 파라미터 및 길이 기준)', () => {
-  it('defines all 19 required SFX IDs with 3 candidates (A/B/C) each and no fade sound', () => {
-    expect(SFX_IDS).toHaveLength(19);
+describe('SFX_PRESETS (25종 × A/B/C 파라미터 및 길이 기준)', () => {
+  it('defines all 25 required SFX IDs with 3 candidates (A/B/C) each and no fade sound', () => {
+    expect(SFX_IDS).toHaveLength(25);
     expect(Object.keys(SFX_PRESETS)).toEqual(SFX_IDS);
 
     for (const id of SFX_IDS) {
@@ -216,6 +216,12 @@ describe('SELECTED_SFX & event mapping & Stage 2 playback rules', () => {
       crt_off: 'A',
       subtitle_tick: 'A',
       light_bloom: 'A',
+      siren_loop: 'A',
+      tape_rip: 'A',
+      siren_rise: 'A',
+      power_down: 'A',
+      low_hum: 'A',
+      glitch_shatter: 'A',
     });
 
     let clock = 0;
@@ -305,6 +311,12 @@ describe('SELECTED_SFX & event mapping & Stage 2 playback rules', () => {
     clock += 500;
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     expect(synth.play('tap')).toBe(false);
+
+    // 5) stop(id) cleanly stops active loop voice without throwing
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    clock += 500;
+    expect(synth.play('siren_loop')).toBe(true);
+    expect(() => synth.stop('siren_loop', 120)).not.toThrow();
 
     synth.destroy();
   });

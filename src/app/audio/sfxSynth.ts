@@ -100,7 +100,8 @@ export class SfxSynth {
   private now: () => number;
 
   private lastPlayedAt = new Map<SfxId, number>();
-  private activeVoiceEnds: number[] = [];
+  private activeVoiceEnds: Array<{ id: SfxId; endMs: number }> = [];
+  private activeVoiceGains = new Map<SfxId, Array<{ gainNode: GainNode; endAtCtxTime: number }>>();
   private listenersBound = false;
   private playListeners = new Set<(record: SfxPlayRecord) => void>();
 
@@ -227,6 +228,7 @@ export class SfxSynth {
     layer: SfxToneLayer,
     baseTime: number,
     masterGain: number,
+    voiceMaster?: GainNode,
   ): void {
     const t0 = baseTime + layer.startMs / 1000;
     const durSec = Math.max(0.008, layer.durationMs / 1000);
@@ -264,7 +266,7 @@ export class SfxSynth {
     } else {
       osc.connect(gainNode);
     }
-    gainNode.connect(ctx.destination);
+    gainNode.connect(voiceMaster ?? ctx.destination);
 
     osc.start(t0);
     osc.stop(t0 + durSec + 0.005);
@@ -275,6 +277,7 @@ export class SfxSynth {
     layer: SfxNoiseLayer,
     baseTime: number,
     masterGain: number,
+    voiceMaster?: GainNode,
   ): void {
     const buffer = this.getNoiseBuffer(ctx);
     if (!buffer) return;
@@ -296,7 +299,7 @@ export class SfxSynth {
 
     src.connect(filter);
     filter.connect(gainNode);
-    gainNode.connect(ctx.destination);
+    gainNode.connect(voiceMaster ?? ctx.destination);
 
     src.start(t0);
     src.stop(t0 + durSec + 0.005);
@@ -304,15 +307,28 @@ export class SfxSynth {
 
   private scheduleLayers(
     ctx: AudioContext,
+    id: SfxId,
     layers: readonly SfxLayerSpec[],
     masterGain: number,
+    durationMs: number,
   ): void {
     const baseTime = ctx.currentTime + 0.004;
+    const voiceMaster = ctx.createGain();
+    voiceMaster.gain.setValueAtTime(1, baseTime);
+    voiceMaster.connect(ctx.destination);
+
+    const endAtCtxTime = baseTime + durationMs / 1000 + 0.05;
+    const existing = (this.activeVoiceGains.get(id) ?? []).filter(
+      (entry) => entry.endAtCtxTime > ctx.currentTime,
+    );
+    existing.push({ gainNode: voiceMaster, endAtCtxTime });
+    this.activeVoiceGains.set(id, existing);
+
     for (const layer of layers) {
       if (layer.kind === 'tone') {
-        this.scheduleTone(ctx, layer, baseTime, masterGain);
+        this.scheduleTone(ctx, layer, baseTime, masterGain, voiceMaster);
       } else {
-        this.scheduleNoise(ctx, layer, baseTime, masterGain);
+        this.scheduleNoise(ctx, layer, baseTime, masterGain, voiceMaster);
       }
     }
   }
@@ -344,7 +360,7 @@ export class SfxSynth {
     }
 
     // 동시 재생 최대 4개 제한
-    this.activeVoiceEnds = this.activeVoiceEnds.filter((endMs) => endMs > nowMs);
+    this.activeVoiceEnds = this.activeVoiceEnds.filter((entry) => entry.endMs > nowMs);
     if (this.maxConcurrent > 0 && this.activeVoiceEnds.length >= this.maxConcurrent) {
       return false;
     }
@@ -360,9 +376,9 @@ export class SfxSynth {
     const durationMs = getVariantDurationMs(preset, toggleState);
 
     try {
-      this.scheduleLayers(ctx, layers, masterGain);
+      this.scheduleLayers(ctx, id, layers, masterGain, durationMs);
       this.lastPlayedAt.set(id, nowMs);
-      this.activeVoiceEnds.push(nowMs + Math.max(16, durationMs));
+      this.activeVoiceEnds.push({ id, endMs: nowMs + Math.max(16, durationMs) });
       const record: SfxPlayRecord = { id, variant, toggleState, timeMs: nowMs };
       for (const listener of this.playListeners) {
         listener(record);
@@ -370,6 +386,32 @@ export class SfxSynth {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * 특정 효과음(예: siren_loop, low_hum)의 재생 중인 보이스를 부드럽게 페이드아웃해 멈춘다.
+   */
+  stop(id: SfxId, fadeMs = 120): void {
+    this.activeVoiceEnds = this.activeVoiceEnds.filter((entry) => entry.id !== id);
+    const entries = this.activeVoiceGains.get(id);
+    if (!entries || entries.length === 0) return;
+    this.activeVoiceGains.delete(id);
+
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const fadeSec = Math.max(0.015, fadeMs / 1000);
+    for (const { gainNode } of entries) {
+      try {
+        if (typeof gainNode.gain.cancelScheduledValues === 'function') {
+          gainNode.gain.cancelScheduledValues(now);
+        }
+        gainNode.gain.setValueAtTime(1, now);
+        gainNode.gain.linearRampToValueAtTime(0, now + fadeSec);
+      } catch {
+        // ignore mock AudioParam limitations
+      }
     }
   }
 
@@ -426,6 +468,7 @@ export class SfxSynth {
     this.playListeners.clear();
     this.lastPlayedAt.clear();
     this.activeVoiceEnds = [];
+    this.activeVoiceGains.clear();
     this.noiseBuffer = null;
     if (this.ctx && typeof this.ctx.close === 'function') {
       try {
@@ -452,6 +495,10 @@ export function setActiveUiSfxSynth(synth: SfxSynth): void {
 
 export function playUiSfx(id: SfxId, options?: SfxPlayOptions): boolean {
   return activeUiSfxSynth.play(id, options);
+}
+
+export function stopUiSfx(id: SfxId, fadeMs = 120): void {
+  activeUiSfxSynth.stop(id, fadeMs);
 }
 
 /**

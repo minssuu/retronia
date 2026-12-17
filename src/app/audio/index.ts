@@ -48,6 +48,7 @@ export {
   playUiSfx,
   setActiveUiSfxSynth,
   sharedSfxSynth,
+  stopUiSfx,
   type SfxPlayOptions,
   type SfxPlayRecord,
   type SfxSynthOptions,

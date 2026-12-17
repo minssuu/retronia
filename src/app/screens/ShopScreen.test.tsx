@@ -94,4 +94,29 @@ describe('ShopScreen (상점 · 회복팩 구매)', () => {
     expect(nav).not.toHaveTextContent('옷장');
     expect(screen.getByRole('button', { name: '상점' })).toHaveAttribute('aria-current', 'page');
   });
+
+  it('데이터 기반으로 홀로그램 받침대 6칸(회복팩 1칸 + SOON 5칸)과 상점 봇을 렌더한다', () => {
+    render(
+      <ToastProvider>
+        <ShopScreen
+          session={null}
+          saveData={makeSave(100, 1)}
+          onBuyHealPack={vi.fn()}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    const pedestals = screen.getByTestId('shop-pedestals');
+    expect(pedestals.querySelectorAll('button')).toHaveLength(6);
+    expect(screen.getByTestId('shop-pedestal-healPack')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('shop-holobot')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-bot-bubble')).toHaveTextContent('SHOPBOT_BYTE.exe');
+
+    fireEvent.click(screen.getByTestId('shop-pedestal-soon-1'));
+    expect(screen.getByText('준비 중인 상품이에요')).toBeInTheDocument();
+  });
 });
