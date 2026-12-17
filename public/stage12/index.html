@@ -87,21 +87,15 @@ function landCliffs(dt){
  }
 }
 // Follow the recorded trajectory, including the instant of platform touchdown.
-function followJump(){
+function followJump(dt){
  const trail=l.feetTrail
- let target=feet()
- if(p.climb){
-  const g=p.climb.grip,top=decks[g.deck][2],bottom=baseY(g.x)
-  const goal=feet()<(top+bottom)/2?top:bottom
-  if(!l.transfer||l.transfer.goal!==goal)l.transfer={from:trail.at(-1)?.[1]??feet(),goal,t}
-  const u=unit((t-l.transfer.t)/.32)
-  target=l.transfer.from+(goal-l.transfer.from)*smooth(u)-45*Math.sin(Math.PI*u)
- }else l.transfer=null
- trail.push([t,target])
+ const r=p.climb
+ trail.push([t,feet(),r&&{grip:r.grip,sign:r.sign,up:r.up,exit:r.exit}])
  while(trail.length>1&&trail[1][0]<=t-.055)trail.shift()
  const [[at,y],next]=trail
  const delayed=next?y+(next[1]-y)*unit((t-.055-at)/(next[0]-at)):y
  l.followH=p.floor-delayed
+ followGrip(trail[0],dt)
 }
 function safeSpawn([x,deck]){
  const y=foeY({x,deck})
@@ -156,27 +150,28 @@ const grips=[
  {name:'right-ladder',x:1145,deck:3,end:428}
 ]
 function nearGrip(){
- return grips.find(g=>abs(g.x-p.x)<=25&&feet()>=decks[g.deck][2]-6&&feet()<=g.end+80)
+ return grips.find(g=>abs(g.x-p.x)<=36&&feet()>=decks[g.deck][2]-6&&feet()<=g.end+80)
 }
 function climbState(){return p.climb?'on':nearGrip()?'near':'none'}
 function leaveGrip(jump,d){
  const y=feet()
- p.climb=null;p.gripLock=true;p.deck=-1;p.floor=baseY(p.x)
- p.h=Math.max(0,p.floor-y);p.v=jump?800:0;p.jumps=1
+ p.regrab={g:p.climb.grip,until:t+.25};p.climb=null;p.deck=-1;p.floor=baseY(p.x)
+ p.h=Math.max(0,p.floor-y);p.v=jump===2?460:jump?800:0;p.jumps=1
  if(jump){p.d=d||p.d;p.kick=.14}
 }
 function traverse(dt,d){
  const vertical=+down('ArrowDown')-down('ArrowUp')
- if(!vertical)p.gripLock=false
+ const stick=p.stick
  const g=p.climb?.grip||nearGrip()
  if(!p.climb){
-  if(!p.gripLock&&vertical&&g&&!p.dash&&
-   (vertical>0?feet()<Math.min(baseY(g.x),g.end+76)-2:feet()>decks[g.deck][2]+2)){
+  if(vertical&&g&&!(p.regrab?.g===g&&t+1e-8<p.regrab.until)&&
+   (vertical>0?(p.deck===g.deck||p.jumps>0&&feet()<Math.min(baseY(g.x),g.end+76)-2):p.deck!==g.deck)){
    const y=feet()
-   p.climb={grip:g,from:p.x,start:y,age:0,distance:0,sign:vertical}
+   p.dash=p.kick=0;p.cancelStick=stick?.y<=-.5
+   p.climb={side:0,grip:g,from:p.x,start:y,age:0,distance:0,sign:vertical}
    p.deck=-1;p.floor=baseY(g.x);p.h=p.floor-y;p.v=p.jumps=p.buffer=p.drop=0;p.run=false
   }else{
-   p.drop=vertical===1&&p.deck>=0&&!g?(p.drop||0)+dt:0
+   p.drop=vertical===1&&(!stick||stick.y>=.8)&&p.deck>=0&&!g?(p.drop||0)+dt:0
    if(p.drop>=.2-1e-8){
     const y=feet()+1
     p.deck=-1;p.floor=baseY(p.x);p.h=p.floor-y;p.v=0;p.jumps=1;p.drop=0
@@ -185,32 +180,33 @@ function traverse(dt,d){
   }
  }
  const r=p.climb,top=decks[g.deck][2],bottom=Math.min(baseY(g.x),g.end+76)
- if(d||p.buffer>0){leaveGrip(p.buffer>0,d);p.buffer=0;return false}
+ // Vertical intent always wins while climbing. Only uninterrupted lateral input releases.
+ const side=!vertical&&d&&(!stick||abs(stick.x)>=.6&&abs(stick.x)>abs(stick.y))?d:0
+ if(side!==r.direction){r.direction=side;r.side=0}
+ r.side=side?r.side+dt:0
+ if(!r.exit&&(p.buffer>0||r.side>=.12-1e-8)){
+  leaveGrip(p.buffer>0?1:stick?2:0,d);p.buffer=0;return false
+ }
+ p.buffer=0
  r.age+=dt
  let y=feet()
- if(r.age<.15){
-  const u=smooth(r.age/.15)
+ if(r.age<.1-1e-8){
+  const u=smooth(r.age/.1)
   p.x=r.from+(g.x-r.from)*u;y=r.start+(clamp(r.start+r.sign*16,top+3,bottom-3)-r.start)*u
  }else if(r.exit){
   const u=unit((r.age-r.exit)/.16)
   y=r.up?top+16*(1-smooth(u))-6*Math.sin(Math.PI*u):bottom-12*(1-smooth(u))
   if(u>=1){
-   p.climb=null;p.gripLock=true;p.land=.09
-   if(r.up){p.deck=g.deck;p.floor=top;p.h=0;return true}
+   p.regrab={g:p.climb.grip,until:t+.25};p.climb=null;p.land=.09
+   if(r.up){p.noJump=t+.2;p.deck=g.deck;p.floor=top;p.h=0;return true}
    p.deck=-1;p.floor=baseY(p.x);p.h=p.floor-bottom;p.jumps=p.h?1:0;return true
   }
  }else{
-  p.x=g.x;y+=vertical*165*dt;r.distance+=abs(vertical)*165*dt
+  p.x=g.x;y+=vertical*165*dt;r.motion=vertical;r.distance+=vertical*165*dt
   if(vertical<0&&y<=top+16||vertical>0&&y>=bottom-12){r.exit=r.age;r.up=vertical<0}
  }
  p.h=p.floor-y
  return true
-}
-function climbPose(){
- const r=p.climb
- if(r.exit)return r.age-r.exit<.09?2:11
- if(r.age<.15)return 12
- return [13,14,15,14][Math.floor(r.distance/15)%4]
 }
 
 let critRate=BAL.crit.rate;const hearts=()=>Math.ceil(p.hp/BAL.lucidHp*6),gain=n=>p.sp=Math.min(100,p.sp+n)
@@ -288,6 +284,7 @@ function press(k){
  if(k==='KeyR')return start()
  if(k==='Escape'||k==='KeyP')return pause(!paused)
  if(paused||ended||review||!p.hp)return
+ if((k.startsWith('Alt')||k==='Space')&&t<p.noJump)return
  if(p.climb&&!/^(Arrow|Alt|Space)/.test(k))return
  keys.add(k)
  if(p.fix&&!Object.hasOwn(logSkills,k)){keys.delete(k);return}
@@ -503,7 +500,7 @@ function assist(dt){
  l.cd=l.cd.map(v=>Math.max(0,v-dt))
  let home=clamp(p.x-p.d*76,left,right)
  const shelf=decks[p.climb?.grip.deck??p.deck]
- if(shelf&&(!p.climb||l.transfer?.goal===shelf[2])){
+ if(shelf&&!p.climb){
   const [a,b]=shelf
   if(home<a+18||home>b-18)home=clamp(p.x+p.d*76,a+18,b-18)
  }
@@ -513,6 +510,7 @@ function assist(dt){
  else if(!p.fix&&!p.climb&&down('ControlLeft','ControlRight','KeyZ')&&!canPurify())order(2)
  }
  if(!l.a){
+ if(l.climber)return
  const dx=home-l.x,travel=clamp(dx,-465*dt,465*dt)
  l.run=abs(travel)>.01;l.walk+=abs(travel)/28;l.d=l.run?Math.sign(dx):p.d;l.x+=travel;return
  }
@@ -663,7 +661,50 @@ function drawSkillPose(i,x,y,d,echo=0){
  }
  c.restore()
 }
+const climbSheets={"log_ladder":{"file":"assets/e23eddf5bf.webp","scale":0.266129,"frames":[{"x":116,"y":32,"w":197,"h":365,"footX":98,"footY":365},{"x":535,"y":28,"w":195,"h":369,"footX":98,"footY":369},{"x":947,"y":32,"w":221,"h":365,"footX":110,"footY":365},{"x":116,"y":444,"w":183,"h":372,"footX":92,"footY":372},{"x":524,"y":450,"w":209,"h":366,"footX":104,"footY":366},{"x":952,"y":447,"w":183,"h":355,"footX":92,"footY":355},{"x":108,"y":887,"w":219,"h":346,"footX":110,"footY":346},{"x":505,"y":857,"w":243,"h":369,"footX":122,"footY":369},{"x":920,"y":949,"w":255,"h":256,"footX":128,"footY":256}]},"lucid_ladder":{"file":"assets/7ef3396aea.webp","scale":0.253197,"frames":[{"x":119,"y":19,"w":204,"h":380,"footX":102,"footY":380},{"x":520,"y":36,"w":204,"h":363,"footX":102,"footY":363},{"x":928,"y":15,"w":196,"h":377,"footX":98,"footY":377},{"x":122,"y":430,"w":198,"h":391,"footX":99,"footY":391,"flipX":true},{"x":520,"y":445,"w":205,"h":368,"footX":102,"footY":368,"flipX":true},{"x":926,"y":443,"w":198,"h":358,"footX":99,"footY":358},{"x":99,"y":886,"w":243,"h":349,"footX":122,"footY":349},{"x":504,"y":847,"w":234,"h":386,"footX":117,"footY":386},{"x":894,"y":964,"w":262,"h":267,"footX":131,"footY":267}]},"lucid_rope":{"file":"assets/314525fc05.webp","scale":0.252551,"frames":[{"x":146,"y":16,"w":142,"h":392,"footX":71,"footY":392},{"x":553,"y":11,"w":146,"h":388,"footX":73,"footY":388},{"x":953,"y":34,"w":167,"h":340,"footX":84,"footY":340},{"x":126,"y":434,"w":171,"h":374,"footX":86,"footY":374},{"x":523,"y":444,"w":179,"h":340,"footX":90,"footY":340},{"x":963,"y":432,"w":158,"h":368,"footX":79,"footY":368},{"x":130,"y":857,"w":171,"h":371,"footX":86,"footY":371},{"x":543,"y":841,"w":165,"h":381,"footX":82,"footY":381},{"x":947,"y":940,"w":203,"h":282,"footX":102,"footY":282}]},"log_rope":{"file":"assets/12cceac6e2.webp","scale":0.259162,"frames":[{"x":155,"y":33,"w":152,"h":362,"footX":76,"footY":362},{"x":536,"y":30,"w":161,"h":346,"footX":80,"footY":346},{"x":941,"y":37,"w":169,"h":326,"footX":84,"footY":326},{"x":141,"y":444,"w":164,"h":347,"footX":82,"footY":347},{"x":534,"y":442,"w":164,"h":322,"footX":82,"footY":322},{"x":943,"y":441,"w":170,"h":355,"footX":85,"footY":355},{"x":136,"y":846,"w":163,"h":355,"footX":82,"footY":355},{"x":548,"y":840,"w":171,"h":382,"footX":86,"footY":382},{"x":925,"y":940,"w":191,"h":282,"footX":96,"footY":282}]}}
+for(const sheet of Object.values(climbSheets)){
+ sheet.img=new Image();sheet.img.src=sheet.file
+}
+function climbFrame(r){
+ if(r.exit)return r.up?(r.age-r.exit<.09?6:7):8
+ if(r.age<.1)return 0
+ return r.motion?1+((Math.floor(r.distance/18)%4+4)%4):5
+}
+function drawClimber(who,r,x,y,ctx=c){
+ const sheet=climbSheets[who+'_'+r.grip.name.split('-')[1]]
+ const f=sheet.frames[climbFrame(r)],k=sheet.scale
+ if(f.flipX){ctx.save();ctx.translate(2*x,0);ctx.scale(-1,1)}
+ ctx.drawImage(sheet.img,f.x,f.y,f.w,f.h,round(x-f.footX*k),round(y-f.footY*k),round(f.w*k),round(f.h*k))
+ if(f.flipX)ctx.restore()
+}
+// Log joins the same line below Lucid, then finishes the last stretch.
+function followGrip(sample,dt){
+ const r=sample[2]
+ let a=l.climber
+ if(r&&!l.a){
+  if(!a||a.grip!==r.grip)a=l.climber={grip:r.grip,from:l.x,age:0,distance:0,y:sample[1],sign:r.sign}
+  const bottom=Math.min(baseY(a.grip.x),a.grip.end+76)
+  const target=Math.min(bottom,sample[1]+83*smooth(unit(a.age/.28)))
+  a.motion=Math.sign(target-a.y)
+  a.distance+=target-a.y;a.y=target
+  a.up=r.up;a.depart=!!r.exit
+ }else if(a){
+  if(l.a||!a.depart){l.climber=null;return}
+  const goal=a.up?decks[a.grip.deck][2]:Math.min(baseY(a.grip.x),a.grip.end+76)
+  const dy=clamp(goal-a.y,-320*dt,320*dt)
+  a.y+=dy;a.distance+=dy;a.motion=Math.sign(dy)
+  if(abs(goal-a.y)<12)a.exit??=a.age
+  if(a.exit&&a.age-a.exit>=.16){l.climber=null;return}
+ }
+ if(a){
+  a.age+=dt
+  l.x=a.from+(a.grip.x-a.from)*smooth(unit(a.age/.18))
+  l.followH=p.floor-a.y
+ }
+}
+
 function drawLog(){
+ if(l.climber&&!l.a)return drawClimber('log',l.climber,l.x,l.climber.y)
  const y=ground(l.x)-(l.a?l.h:l.followH),back=l.a>l.back,age=l.a-l.m
  shadow(l.x,ground(l.x),30)
  if(l.a&&l.air){fallingV3()}
@@ -1583,7 +1624,7 @@ function waveArt(front){
 }
 
 
-function lucidFrame(){return p.climb?climbPose():p.fix?fix(p.time):p.lock>0?13:p.hit>0?3:p.h?2:p.dash?6:p.land>0?11:p.run?run(t):idle(t)}
+function lucidFrame(){return p.fix?fix(p.time):p.lock>0?13:p.hit>0?3:p.h?2:p.dash?6:p.land>0?11:p.run?run(t):idle(t)}
 function beastFrame(e){if(newUlt()&&ultimate.age<1.3&&e.still!==undefined)return e.still;return e.dead?Math.min(15,12+Math.floor(e.dead*7)):e.hit>0?12:e.a?paw(e.a):e.run?run(t):Math.floor(t*1.6)%2}
 function beastX(e){
  let progress=unit((e.a-.6)/(.98-.6))
@@ -1592,10 +1633,11 @@ function beastX(e){
 function lucidY(f){return ground(p.x)-p.h-(f===4||f===6?5:0)}
 const masks=new Map()
 function mask(k,f,d){
- const key=[k,f,d].join()
+ const hanging=k===0&&p.climb
+ const key=hanging?p.climb.grip.name+climbFrame(p.climb):[k,f,d].join()
  if(!masks.has(key)){
  let b=document.createElement('canvas');b.width=b.height=160
- let ctx=b.getContext('2d',{willReadFrequently:true});actor(k,f,80,140,d,.68,ctx)
+ let ctx=b.getContext('2d',{willReadFrequently:true});if(hanging)drawClimber('lucid',p.climb,80,140,ctx);else actor(k,f,80,140,d,.68,ctx)
  // Otsu separation excludes faint glow without relying on alpha=255.
  const pixels=ctx.getImageData(0,0,160,160).data,hist=new Uint32Array(256)
  let sum=0,count=0,below=0,score=-1,cut=0
@@ -1638,7 +1680,7 @@ function game(){
  windArt()
  let f=lucidFrame()
  c.globalAlpha=p.inv>0&&Math.floor(t*10)%2?.52:1
- litActor(0,f,p.x,lucidY(f),p.d);c.globalAlpha=1
+ if(p.climb)drawClimber('lucid',p.climb,p.x,feet());else litActor(0,f,p.x,lucidY(f),p.d);c.globalAlpha=1
  if(l.a)drawLog()
  waveArt(true);for(const e of eruptions){if(!e.fin)landV3(e,true)}globalCut(true);sparks()
 
@@ -1705,7 +1747,9 @@ finish=function(win){
  if(!was)send({kind:'end',win,kills:arena.kills,wave:arena.wave,hpLeft:p.hp})
 }
 function setAxis(x,y){
- const z=y>=.8?1:y<=-.6?-1:0
+ p.stick={x:+x||0,y:+y||0}
+ if(!(y<=-.5))p.cancelStick=false
+ const z=y>=.5?1:y<=-.5?-1:0
  if(z!==vertical){
   keys.delete('ArrowDown');keys.delete('ArrowUp');vertical=z
   if(z)press(z>0?'ArrowDown':'ArrowUp')
@@ -1717,12 +1761,12 @@ function setAxis(x,y){
 addEventListener('message',e=>{
  const d=e.data;if(!d||d.source!=='retronia-host')return
  if(d.kind==='start'){started=true;pause(false)}
- else if(d.kind==='pause'){pause(true);axis=vertical=0}
+ else if(d.kind==='pause'){pause(true);axis=vertical=0;p.stick=null;p.cancelStick=false}
  else if(d.kind==='resume'){pause(false)}
  else if(d.kind==='axis'&&!paused)setAxis(d.x,d.y)
  else if(d.kind==='sfxVolume'){const v=+d.value;window.__retroSfxVolume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):1}
  else if(d.kind==='button'){const k=KEY[d.button];if(!k)return
-  if(k==='AltLeft'&&vertical<0&&climbState()!=='none'&&d.phase==='press')return
+  if(k==='AltLeft'&&vertical<0&&(p.cancelStick||climbState()!=='none')&&d.phase==='press')return
   if(d.phase==='press')press(k);else keys.delete(k)}
 })
 /* 확대 카메라: 원본 1280x660 캔버스(cv)는 그대로 렌더링해 pixelPass·필살기 컷인을 보존하고,
