@@ -107,9 +107,19 @@ export function getStageById(stageId: string | null | undefined): StageDefinitio
 }
 
 export function getPreviousStageId(stageId: string): string | null {
-  const index = ALL_STAGES.findIndex((stage) => stage.stageId === stageId);
-  if (index <= 0) return null;
-  return ALL_STAGES[index - 1]?.stageId ?? null;
+  const { chapter, stageNumber } = parseStageCoordinates(stageId);
+  if (
+    !Number.isFinite(chapter) ||
+    !Number.isFinite(stageNumber) ||
+    chapter === Number.MAX_SAFE_INTEGER ||
+    stageNumber === Number.MAX_SAFE_INTEGER
+  ) {
+    return null;
+  }
+  if (chapter === 1 && stageNumber === 1) return null;
+  if (stageNumber > 1) return `stage_${chapter}_${stageNumber - 1}`;
+  if (chapter > 1) return `stage_${chapter - 1}_5`;
+  return null;
 }
 
 export function getNextStage(stageId: string): StageDefinition | null {

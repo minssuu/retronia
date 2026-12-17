@@ -165,4 +165,100 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
     fireEvent.click(screen.getByTestId('field-node-stage_1_1'));
     expect(screen.getByTestId('field-stage-sheet')).toBeInTheDocument();
   });
+
+  it('2구역에서 ▶로 3구역으로 이동하고 3-1 출전 시트(캐시 호감도)와 3-4 준비 중 시트를 표시하며 reduced-motion 시 즉시 전환한다', async () => {
+    const onSelectStage = vi.fn();
+    const saveZone3 = {
+      ...createDefaultSaveData('2026-12-18T00:00:00.000Z'),
+      profile: { realName: '루시', prologueSeen: true },
+      story: {
+        clearedStages: [
+          'stage_1_1',
+          'stage_1_2',
+          'stage_1_3',
+          'stage_1_4',
+          'stage_1_5',
+          'stage_2_1',
+          'stage_2_2',
+          'stage_2_3',
+          'stage_2_4',
+          'stage_2_5',
+          'stage_3_1',
+          'stage_3_2',
+          'stage_3_3',
+        ],
+        seenEventIds: [],
+        appliedResultIds: [],
+        endings: [],
+      },
+      party: { joined: ['log' as const, 'crack' as const, 'cache' as const], featuredCompanion: 'log' as const },
+    };
+
+    // prefers-reduced-motion: reduce 시 ZONE LINK 오버레이 없이 즉시 전환
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      render(
+        <ToastProvider>
+          <FieldMapScreen
+            session={null}
+            saveData={saveZone3}
+            onNavigate={vi.fn()}
+            onSelectStage={onSelectStage}
+            onUpdateRealName={vi.fn()}
+            onToggleFullscreen={vi.fn()}
+            onSignOut={vi.fn()}
+            animateZoneSwitch={true}
+          />
+        </ToastProvider>,
+      );
+
+      // 2-5 클리어 상태이므로 3구역이 기본 활성 구역
+      expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('3구역 · 캐시의 아카이브');
+      expect(screen.getByTestId('field-clear-count')).toHaveTextContent('3/5');
+      expect(screen.getByTestId('field-zone-next')).toBeDisabled();
+
+      // ◀ 클릭으로 2구역 이동 -> ▶ 클릭으로 3구역 복귀 (reduced-motion이므로 스캔 오버레이 없이 즉시 전환)
+      fireEvent.click(screen.getByTestId('field-zone-prev'));
+      expect(screen.queryAllByTestId('field-zone-fx')).toHaveLength(0);
+      expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('2구역 · 크랙의 구역');
+
+      fireEvent.click(screen.getByTestId('field-zone-next'));
+      expect(screen.queryAllByTestId('field-zone-fx')).toHaveLength(0);
+      expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('3구역 · 캐시의 아카이브');
+
+      // 3-1 노드 탭 -> 하단 시트(배경 미리보기·캐시 호감도·출전 버튼 활성)
+      fireEvent.click(screen.getByTestId('field-node-stage_3_1'));
+      const sheet31 = screen.getByRole('dialog', { name: '3-1 중앙 열람홀' });
+      expect(sheet31).toHaveTextContent('♥ 캐시 +5');
+      expect(sheet31.querySelector('img')?.getAttribute('src')).toMatch(
+        /assets\/game\/backgrounds\/cache_archive_hall\.jpg$/,
+      );
+      expect(screen.getByTestId('field-deploy-btn')).not.toBeDisabled();
+      fireEvent.click(screen.getByTestId('field-deploy-btn'));
+      expect(onSelectStage).toHaveBeenCalledWith('stage_3_1');
+
+      // 3-4 노드 탭 -> 준비 중 시트 + 출전 비활성
+      fireEvent.click(screen.getByTestId('field-node-stage_3_4'));
+      const sheet34 = screen.getByRole('dialog', { name: '3-4 관측 천문대' });
+      expect(sheet34).toHaveTextContent('준비 중');
+      expect(screen.getByTestId('field-stage-wip')).toBeInTheDocument();
+      expect(sheet34.querySelector('img')?.getAttribute('src')).toMatch(
+        /assets\/game\/backgrounds\/cache_observatory\.jpg$/,
+      );
+      expect(screen.getByTestId('field-deploy-btn')).toBeDisabled();
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
+  });
 });

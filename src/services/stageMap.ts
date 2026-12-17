@@ -134,6 +134,9 @@ export const ZONE1_STAGE_MAP: StageMapDefinition =
 export const ZONE2_STAGE_MAP: StageMapDefinition | null =
   ALL_STAGE_MAPS.find((m) => m.zoneId === 'zone_2') ?? null;
 
+export const ZONE3_STAGE_MAP: StageMapDefinition | null =
+  ALL_STAGE_MAPS.find((m) => m.zoneId === 'zone_3') ?? null;
+
 export function getAllStageMaps(): readonly StageMapDefinition[] {
   return ALL_STAGE_MAPS;
 }
