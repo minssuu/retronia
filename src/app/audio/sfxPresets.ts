@@ -33,7 +33,8 @@ export type SfxId =
   | 'flicker_tick'
   | 'glass_shatter'
   | 'name_hit'
-  | 'light_swell';
+  | 'light_swell'
+  | 'glitch_swap';
 
 export type SfxVariant = 'A' | 'B' | 'C';
 export type SfxToggleState = 'on' | 'off';
@@ -144,6 +145,7 @@ export const SELECTED_SFX: Record<SfxId, SfxVariant> = {
   glass_shatter: 'A',
   name_hit: 'A',
   light_swell: 'A',
+  glitch_swap: 'A',
 };
 
 export const SFX_IDS: readonly SfxId[] = [
@@ -182,6 +184,7 @@ export const SFX_IDS: readonly SfxId[] = [
   'glass_shatter',
   'name_hit',
   'light_swell',
+  'glitch_swap',
 ];
 
 export function computeLayersDurationMs(layers: readonly SfxLayerSpec[]): number {
@@ -4667,6 +4670,107 @@ export const SFX_PRESETS: Record<SfxId, SfxDefinition> = {
             gain: 0.12,
             attackMs: 40,
             releaseMs: 360,
+          },
+        ],
+      },
+    },
+  },
+  glitch_swap: {
+    id: 'glitch_swap',
+    category: 'transition',
+    title: '배경 글리치 전환 (치직)',
+    situation: '17초 컷씬 11.2초 부근 · NULL 배경 그림이 치직! 하고 전환될 때',
+    durationLabel: '≤ 380ms',
+    bounds: { maxMs: 380 },
+    variants: {
+      A: {
+        variant: 'A',
+        name: '시그널 치직 스냅',
+        summary: '짧은 대역 스태틱 2연타 + 고주파 톱니 스파이크(340ms)',
+        layers: [
+          {
+            kind: 'noise',
+            startMs: 0,
+            durationMs: 140,
+            gain: 0.22,
+            attackMs: 3,
+            releaseMs: 90,
+            filter: { type: 'bandpass', freqStart: 3200, freqEnd: 1100, q: 1.6 },
+          },
+          {
+            kind: 'tone',
+            startMs: 20,
+            durationMs: 110,
+            wave: 'sawtooth',
+            freqStart: 620,
+            freqEnd: 140,
+            detune: 24,
+            gain: 0.13,
+            attackMs: 3,
+            releaseMs: 80,
+            filter: { type: 'bandpass', freqStart: 1400, q: 2.0 },
+          },
+          {
+            kind: 'noise',
+            startMs: 150,
+            durationMs: 185,
+            gain: 0.25,
+            attackMs: 3,
+            releaseMs: 130,
+            filter: { type: 'highpass', freqStart: 1800, freqEnd: 3400 },
+          },
+        ],
+      },
+      B: {
+        variant: 'B',
+        name: '디지털 리치 컷',
+        summary: '단속적 노이즈 버스트 + 저역 펄스(320ms)',
+        layers: [
+          {
+            kind: 'noise',
+            startMs: 0,
+            durationMs: 160,
+            gain: 0.2,
+            attackMs: 4,
+            releaseMs: 110,
+            filter: { type: 'bandpass', freqStart: 2400, freqEnd: 900, q: 1.4 },
+          },
+          {
+            kind: 'noise',
+            startMs: 170,
+            durationMs: 150,
+            gain: 0.23,
+            attackMs: 3,
+            releaseMs: 105,
+            filter: { type: 'bandpass', freqStart: 3600, freqEnd: 1600, q: 1.8 },
+          },
+        ],
+      },
+      C: {
+        variant: 'C',
+        name: 'VHS 헤드 스위칭',
+        summary: '짧은 정전기 스윕 + 톱니 드롭(350ms)',
+        layers: [
+          {
+            kind: 'noise',
+            startMs: 0,
+            durationMs: 280,
+            gain: 0.19,
+            attackMs: 5,
+            releaseMs: 190,
+            filter: { type: 'bandpass', freqStart: 2800, freqEnd: 820, q: 1.5 },
+          },
+          {
+            kind: 'tone',
+            startMs: 60,
+            durationMs: 210,
+            wave: 'sawtooth',
+            freqStart: 340,
+            freqEnd: 88,
+            gain: 0.11,
+            attackMs: 4,
+            releaseMs: 150,
+            filter: { type: 'lowpass', freqStart: 960 },
           },
         ],
       },

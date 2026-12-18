@@ -4,6 +4,7 @@ import { createDefaultSaveData } from '@/services';
 import { ToastProvider } from '@/ui/components';
 import { normalizeRoute } from '@/app/router';
 import {
+  CUTSCENE_BG_MS,
   CUTSCENE_REDUCED_TOTAL_MS,
   CUTSCENE_TOTAL_MS,
   WARNING_CHOREOGRAPHY_MS,
@@ -261,7 +262,7 @@ describe('WorldScreen (세계관 메인 · 잠금 · 경고창 부드러운 등/
     );
     expect(bgmModes).toEqual(['start-restricted', 'duck-restricted']);
 
-    // 8.4s -> black-silence (NULL mounted underneath, World main completely unmounted!)
+    // 8.4s -> black-silence (NULL mounted underneath, World main completely unmounted, cutscene bg not yet shown)
     advanceTo(getCutsceneStage('black-silence').startMs);
     expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
       'data-phase',
@@ -269,10 +270,20 @@ describe('WorldScreen (세계관 메인 · 잠금 · 경고창 부드러운 등/
     );
     expect(screen.queryByTestId('world-main')).not.toBeInTheDocument();
     expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
+    expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
 
-    // 8.8s -> "돌아올 시간이야" char-by-char
+    // 8.6s -> cut_null_stand fades up from black
+    advanceTo(CUTSCENE_BG_MS.standStart);
+    expect(screen.getByTestId('world-cutscene-bg')).toHaveAttribute('data-bg-mode', 'stand');
+    expect(screen.getByTestId('world-cutscene-bg-stand')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/world/cut_null_stand.webp'),
+    );
+
+    // 8.8s -> "돌아올 시간이야" char-by-char (with cut_null_stand behind)
     advanceTo(getCutsceneStage('sub-return').startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('돌');
+    expect(screen.getByTestId('world-cutscene-bg-stand')).toBeInTheDocument();
     advanceTo(getCutsceneStage('sub-return').startMs + 1400);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('돌아올 시간이야');
 
@@ -282,24 +293,42 @@ describe('WorldScreen (세계관 메인 · 잠금 · 경고창 부드러운 등/
       'data-phase',
       'sub-return-glitch',
     );
+    expect(screen.getByTestId('world-cutscene-bg-stand')).toBeInTheDocument();
 
-    // 11.2s -> "루시드" fluorescent flicker
+    // 11.2s -> glitch swap ("치직!") into cut_null_reach + "루시드" fluorescent flicker
     advanceTo(getCutsceneStage('sub-lucid-flicker').startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('루시드');
+    expect(screen.getByTestId('world-cutscene-bg')).toHaveAttribute('data-bg-mode', 'reach');
+    expect(screen.getByTestId('world-cutscene-bg-reach')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/world/cut_null_reach.webp'),
+    );
+    expect(screen.getByTestId('world-cutscene-bg-swap')).toBeInTheDocument();
+    expect(screen.queryByTestId('world-cutscene-bg-stand')).not.toBeInTheDocument();
 
-    // 13.4s -> "루시드" glass shatter
+    // After 0.35s glitch swap settles, cut_null_reach stays locked in
+    advanceTo(CUTSCENE_BG_MS.reachStart + CUTSCENE_BG_MS.glitchSwapDuration);
+    expect(screen.queryByTestId('world-cutscene-bg-swap')).not.toBeInTheDocument();
+    expect(screen.getByTestId('world-cutscene-bg-reach')).toBeInTheDocument();
+
+    // 13.4s -> "루시드" + cut_null_reach shatter together into glass shards
     advanceTo(getCutsceneStage('sub-lucid-shatter').startMs);
     expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
       'data-phase',
       'sub-lucid-shatter',
     );
+    expect(screen.getByTestId('world-cutscene-bg')).toHaveAttribute('data-bg-mode', 'shatter');
+    expect(screen.getByTestId('world-cutscene-bg-shatter')).toBeInTheDocument();
+    expect(screen.queryByTestId('world-cutscene-bg-reach')).not.toBeInTheDocument();
 
-    // 13.9s -> user realName "홍길동" char-by-char + BGM restored to 100%
+    // 13.9s -> background completely removed after shatter + user realName "홍길동" char-by-char + BGM restored to 100%
     advanceTo(getCutsceneStage('sub-realname').startMs);
+    expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
     expect(bgmModes).toEqual(['start-restricted', 'duck-restricted', 'unduck-restricted']);
     expect(screen.getByTestId('world-restricted-realname')).toHaveTextContent('홍');
     advanceTo(getCutsceneStage('sub-realname').startMs + 800);
     expect(screen.getByTestId('world-restricted-realname')).toHaveTextContent('홍길동');
+    expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
 
     // 15.0s -> light-bloom
     advanceTo(getCutsceneStage('light-bloom').startMs);
@@ -415,14 +444,27 @@ describe('WorldScreen (세계관 메인 · 잠금 · 경고창 부드러운 등/
       }
     };
 
+    expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
+
     advanceTo(getReducedCutsceneStage('reduced-return').startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('돌아올 시간이야');
+    expect(screen.getByTestId('world-cutscene-bg')).toHaveAttribute('data-bg-mode', 'stand');
+    expect(screen.getByTestId('world-cutscene-bg-stand')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/world/cut_null_stand.webp'),
+    );
 
     advanceTo(getReducedCutsceneStage('reduced-lucid').startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('루시드');
+    expect(screen.getByTestId('world-cutscene-bg')).toHaveAttribute('data-bg-mode', 'reach');
+    expect(screen.getByTestId('world-cutscene-bg-reach')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/world/cut_null_reach.webp'),
+    );
 
     advanceTo(getReducedCutsceneStage('reduced-realname').startMs);
     expect(screen.getByTestId('world-restricted-realname')).toHaveTextContent('홍길동');
+    expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
 
     advanceTo(CUTSCENE_REDUCED_TOTAL_MS);
     expect(screen.queryByTestId('world-restricted-transition')).not.toBeInTheDocument();
