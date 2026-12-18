@@ -55,6 +55,8 @@ export interface ResolvedStageMapNode {
 
 export interface ResolvedStageMapPath extends StageMapPathSpec {
   d: string;
+  /** 기준 SVG 좌표계(1152×2048)로 정규화된 경로 d — 1512×2688 등 다른 해상도 맵에서도 선 두께·점선·흐름 속도를 동일하게 유지한다 */
+  dNormalized: string;
   state: StagePathVisualState;
 }
 
@@ -134,8 +136,30 @@ export const ZONE1_STAGE_MAP: StageMapDefinition =
 export const ZONE2_STAGE_MAP: StageMapDefinition | null =
   ALL_STAGE_MAPS.find((m) => m.zoneId === 'zone_2') ?? null;
 
+export const MAP_SVG_REF_SIZE: readonly [number, number] = [1152, 2048];
+
+export function normalizeMapPoint(
+  point: readonly [number, number],
+  imageSize: readonly [number, number],
+): [number, number] {
+  const [imgW, imgH] = imageSize;
+  const [refW, refH] = MAP_SVG_REF_SIZE;
+  if (imgW === refW && imgH === refH) {
+    return [point[0], point[1]];
+  }
+  const safeW = imgW > 0 ? imgW : refW;
+  const safeH = imgH > 0 ? imgH : refH;
+  return [
+    Number(((point[0] * refW) / safeW).toFixed(1)),
+    Number(((point[1] * refH) / safeH).toFixed(1)),
+  ];
+}
+
 export const ZONE3_STAGE_MAP: StageMapDefinition | null =
   ALL_STAGE_MAPS.find((m) => m.zoneId === 'zone_3') ?? null;
+
+export const ZONE4_STAGE_MAP: StageMapDefinition | null =
+  ALL_STAGE_MAPS.find((m) => m.zoneId === 'zone_4') ?? null;
 
 export function getAllStageMaps(): readonly StageMapDefinition[] {
   return ALL_STAGE_MAPS;
@@ -292,9 +316,12 @@ export function resolveStageMap(
       }
     }
 
+    const normalizedPts = allPts.map((pt) => normalizeMapPoint(pt, mapData.imageSize));
+
     return {
       ...pathSpec,
       d: buildSmoothSvgPath(allPts),
+      dNormalized: buildSmoothSvgPath(normalizedPts),
       state,
     };
   });

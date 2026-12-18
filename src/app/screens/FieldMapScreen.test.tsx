@@ -223,10 +223,20 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
         </ToastProvider>,
       );
 
-      // 2-5 클리어 상태이므로 3구역이 기본 활성 구역
+      // 2-5 클리어 상태이므로 3구역이 기본 활성 구역이며, ▶로 4구역 이동 가능
       expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('3구역 · 캐시의 아카이브');
       expect(screen.getByTestId('field-clear-count')).toHaveTextContent('3/5');
+      expect(screen.getByTestId('field-zone-next')).not.toBeDisabled();
+
+      // ▶ 클릭으로 4구역 이동 확인 (마지막 구역이므로 ▶ 비활성)
+      fireEvent.click(screen.getByTestId('field-zone-next'));
+      expect(screen.queryAllByTestId('field-zone-fx')).toHaveLength(0);
+      expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('4구역 · 1UP 랜드');
       expect(screen.getByTestId('field-zone-next')).toBeDisabled();
+
+      // ◀ 클릭으로 3구역 복귀 후 2구역 이동 -> ▶ 클릭으로 3구역 복귀
+      fireEvent.click(screen.getByTestId('field-zone-prev'));
+      expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('3구역 · 캐시의 아카이브');
 
       // ◀ 클릭으로 2구역 이동 -> ▶ 클릭으로 3구역 복귀 (reduced-motion이므로 스캔 오버레이 없이 즉시 전환)
       fireEvent.click(screen.getByTestId('field-zone-prev'));
@@ -260,5 +270,51 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
     } finally {
       window.matchMedia = origMatchMedia;
     }
+  });
+
+  it('3-5 클리어 후 4구역이 열리고 4-1 탭 시 준비 중 시트와 tilt_arcade 배경을 표시한다', () => {
+    const saveZone4 = {
+      ...createDefaultSaveData('2026-12-18T00:00:00.000Z'),
+      profile: { realName: '루시', prologueSeen: true },
+      story: {
+        clearedStages: [
+          'stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6',
+          'stage_2_1', 'stage_2_2', 'stage_2_3', 'stage_2_4', 'stage_2_5',
+          'stage_3_1', 'stage_3_2', 'stage_3_3', 'stage_3_4', 'stage_3_5',
+        ],
+        seenEventIds: [],
+        appliedResultIds: [],
+        endings: [],
+      },
+      party: { joined: ['log' as const, 'crack' as const, 'cache' as const], featuredCompanion: 'log' as const },
+    };
+
+    render(
+      <ToastProvider>
+        <FieldMapScreen
+          session={null}
+          saveData={saveZone4}
+          onNavigate={vi.fn()}
+          onSelectStage={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+          animateZoneSwitch={false}
+        />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('4구역 · 1UP 랜드');
+    expect(screen.getByTestId('field-clear-count')).toHaveTextContent('0/5');
+    expect(screen.getByTestId('field-zone-next')).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('field-node-stage_4_1'));
+    const sheet41 = screen.getByRole('dialog', { name: '4-1 1UP 오락실' });
+    expect(sheet41).toHaveTextContent('준비 중');
+    expect(screen.getByTestId('field-stage-wip')).toBeInTheDocument();
+    expect(sheet41.querySelector('img')?.getAttribute('src')).toMatch(
+      /assets\/game\/backgrounds\/tilt_arcade\.jpg$/,
+    );
+    expect(screen.getByTestId('field-deploy-btn')).toBeDisabled();
   });
 });

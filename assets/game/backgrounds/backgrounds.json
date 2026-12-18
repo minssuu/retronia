@@ -174,5 +174,45 @@
     "groundLine": 556,
     "topColor": "#3e596f",
     "bottomColor": "#516879"
+  },
+  "tilt_arcade": {
+    "file": "tilt_arcade.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#3d2c45",
+    "bottomColor": "#585661"
+  },
+  "tilt_coinland": {
+    "file": "tilt_coinland.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#56b6f2",
+    "bottomColor": "#5a5967"
+  },
+  "tilt_gameover": {
+    "file": "tilt_gameover.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#aa9bdf",
+    "bottomColor": "#5a5e61"
+  },
+  "tilt_maze": {
+    "file": "tilt_maze.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#141434",
+    "bottomColor": "#4a3e5c"
+  },
+  "tilt_tower": {
+    "file": "tilt_tower.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#3a2f6a",
+    "bottomColor": "#4e505f"
   }
 }
