@@ -66,7 +66,7 @@ function actor(k,f,x,y,d,size=1,c=g){
 }
 function shadow(x,y,w){c.fillStyle='#07162f66';c.beginPath();c.ellipse(x,y,w,8,0,0,7);c.fill()}
 const keys=new Set,down=(...ks)=>ks.some(k=>keys.has(k)),ground=()=>p.floor
-const partyScale=1.30,world=1280,left=44,right=1236
+/*DUCK:Y29uc3QgcGFydHlTY2FsZT0xLjMw*/const partyScale=1.00/*ENDDUCK*/,world=1280,left=44,right=1236
 let critRate=BAL.crit.rate;const hearts=()=>Math.ceil(p.hp/BAL.lucidHp*6),gain=n=>p.sp=Math.min(100,p.sp+n)
 let stopTime=0,shake=0,audio,queue=[];let p,l,bugs,enemies,t,cam,paused=false,review=false,ended=false,rt=0,dir=1,rate=1,fx=[]
 // BEGIN SKILL SFX
