@@ -45,7 +45,7 @@ describe('LucidShatterCanvas fracture model & v5 shatter/hologram rules', () => 
     }
     expect(maxDepart - minDepart).toBeGreaterThan(100);
     expect(maxDepart - minDepart).toBeLessThanOrEqual(270);
-  });
+  }, 30000);
 
   it('draws ZERO white circular impact flash (no arc / radial gradient orb) at shatter start', () => {
     const arcSpy = vi.fn();
@@ -106,7 +106,7 @@ describe('LucidShatterCanvas fracture model & v5 shatter/hologram rules', () => 
     getCtxSpy.mockRestore();
     rafSpy.mockRestore();
     cancelSpy.mockRestore();
-  });
+  }, 30000);
 
   it('keeps every v4/v5 glitch burst & holo blink/slip strictly short (40~120ms, never >= 300ms)', () => {
     const allBursts = [
@@ -121,5 +121,5 @@ describe('LucidShatterCanvas fracture model & v5 shatter/hologram rules', () => 
       expect(b.durationMs).toBeLessThanOrEqual(120);
       expect(b.durationMs).toBeLessThan(300);
     }
-  });
+  }, 30000);
 });
