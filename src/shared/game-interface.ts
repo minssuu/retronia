@@ -118,6 +118,21 @@ export interface HudSnapshot {
   /** 버튼 아이콘 색에 쓸 현재 출격 동료. 없으면 null. */
   activeCompanion: CompanionId | null;
   stageProgress: number; // 0~1
+  /** 보스 스테이지에서만. 화면 위쪽 보스 체력 바에 쓴다. 보스가 없으면 null/생략. */
+  boss?: BossHudSnapshot | null;
+}
+
+export interface BossHudSnapshot {
+  name: string;
+  hp: number;
+  hpMax: number;
+  /** 지금 페이즈 (1부터) */
+  phase: number;
+  phaseCount: number;
+  /** 페이즈가 바뀌는 체력 비율 (0~1, 큰 값부터). 바 위에 눈금으로 표시 */
+  phaseAt: number[];
+  /** 그로기(무력화) 중 — 받는 피해 증가 */
+  groggy: boolean;
 }
 
 export interface StatusEffect {

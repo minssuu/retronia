@@ -1,4 +1,5 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
+import { mapBossHud, type BossStateRaw } from '@/app/bossHud';
 import { createStageHealBridge, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
@@ -45,6 +46,8 @@ export interface Stage12StateMessage {
   climb?: 'none' | 'near' | 'on';
   /** 1-3~1-5: 웨이브 대신 진행률 0~1 (균열 닫은 수, 룬석 점령 수, 보스 깎은 비율) */
   progress?: number;
+  /** 보스 스테이지(1-5, 2-5): 보스 체력·페이즈 */
+  boss?: BossStateRaw | null;
 }
 
 export interface Stage12EndMessage {
@@ -163,7 +166,7 @@ export const createLogStageGame = (cfg: LogStageConfig): CreateGame => (containe
 
   const hud = (s: Stage12StateMessage) => {
     sp = s.sp;
-    const snapshot = mapStage12StateToHud(s, cfg.useProgress);
+    const snapshot = { ...mapStage12StateToHud(s, cfg.useProgress), boss: mapBossHud(cfg.key, s.boss) };
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {
       lastHud = key;

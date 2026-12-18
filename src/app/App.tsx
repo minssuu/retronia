@@ -170,6 +170,16 @@ const createDevHudPreviewGame: CreateGame = (container) => {
       currencyGained: 24,
       activeCompanion: 'log',
       stageProgress: 0.38,
+      // 보스 체력 바 미리보기 (?boss=groggy 로 그로기 모양)
+      boss: {
+        name: '서리 기사',
+        hp: 470,
+        hpMax: 1200,
+        phase: 2,
+        phaseCount: 2,
+        phaseAt: [0.5],
+        groggy: typeof window !== 'undefined' && window.location.search.includes('boss=groggy'),
+      },
     });
   });
 

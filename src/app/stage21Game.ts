@@ -1,4 +1,5 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
+import { mapBossHud, type BossStateRaw } from '@/app/bossHud';
 import { createStageHealBridge, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
@@ -55,6 +56,8 @@ export interface Stage21StateMessage {
   kills: number;
   /** 2-2~2-5: 웨이브 대신 진행률 0~1 */
   progress?: number;
+  /** 보스 스테이지(1-5, 2-5): 보스 체력·페이즈 */
+  boss?: BossStateRaw | null;
   /** 2-2~2-5: 마지막 정화 균열 */
   crack?: { open?: boolean; done?: boolean; x?: number } | null;
   near?: boolean;
@@ -204,7 +207,10 @@ export const createNeonStageGame = (cfg: NeonStageConfig): CreateGame => (contai
     sp = s.sp;
     hpMaxSeen = Math.max(hpMaxSeen, Math.round(s.hp));
     // 강화로 늘어난 최대 체력은 본편이 직접 알려 준다(예전 빌드는 관측 최댓값)
-    const snapshot = mapStage21StateToHud(s, s.hpMax ? Math.round(s.hpMax) : hpMaxSeen, cfg.useProgress);
+    const snapshot = {
+      ...mapStage21StateToHud(s, s.hpMax ? Math.round(s.hpMax) : hpMaxSeen, cfg.useProgress),
+      boss: mapBossHud(cfg.key, s.boss),
+    };
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {
       lastHud = key;

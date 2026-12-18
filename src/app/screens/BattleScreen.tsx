@@ -50,6 +50,7 @@ import type { RoutePath } from '@/app/router';
 import { useScreenReady } from '@/app/transitions';
 import { computeStageStars, type StageStarResult } from '@/app/stageStars';
 import { StageResultModal } from './StageResultModal';
+import { BossHpBar } from '@/ui/components/BossHpBar';
 import {
   calculateTotalAp,
   deserializeSkillTree,
@@ -677,6 +678,7 @@ export function BattleScreen({
           className="rt-battle-stage__canvas-host"
           data-testid="battle-canvas-host"
         />
+        {hud?.boss && stageResult === null ? <BossHpBar boss={hud.boss} /> : null}
 
         {activeDialogue && <div className="rt-battle-stage__talk-dim" aria-hidden="true" />}
 
