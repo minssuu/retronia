@@ -142,7 +142,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  background: #03050f;
+  background: #000000;
   color: var(--rt-text-primary);
   font-family: var(--rt-font-sans);
   font-size: 16px;
@@ -250,17 +250,19 @@ svg {
   transform: scale(var(--rt-press-scale));
 }
 
-/* App Shell: 390x844 portrait design frame, max 480px centered on larger screens */
+/* App Shell: PC에서도 세로 9:16 모바일 틀(최대 너비 430px, 화면 높이 맞춤, 바깥은 검정 여백) */
 .rt-app-shell {
   position: relative;
-  width: 100%;
-  max-width: 480px;
+  width: min(100%, 430px, calc(100vh * 9 / 16));
+  width: min(100%, 430px, calc(100dvh * 9 / 16));
+  max-width: 430px;
   height: 100vh;
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
+  isolation: isolate;
   background: radial-gradient(ellipse at 50% 75%, #22185a 0, #0a0e26 55%, #060818 100%);
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
 }
 
 /* ===== CyberBackground (DESIGN_TONE.md 공통 배경) ===== */

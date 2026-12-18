@@ -540,21 +540,21 @@ describe('App BGM & Settings integration', () => {
     expect(restrictedAudio).toBeDefined();
     expect(restrictedAudio!.volume).toBeCloseTo(0.08, 4);
 
-    // At 5.6s (VR power-down): BGM volume lowers to 40%
+    // At 5.6s (hologram power-off): BGM volume lowers to 40%
     act(() => {
       vi.advanceTimersByTime(5600);
     });
     expect(restrictedAudio!.volume).toBeCloseTo(0.08 * 0.4, 4);
 
-    // At 13.9s (realName reveal): BGM volume restores to 100%
+    // At 16.5s (whoosh_in suck-in light after 3-char realName + 1s linger): BGM volume restores to 100%
     act(() => {
-      vi.advanceTimersByTime(13900 - 5600);
+      vi.advanceTimersByTime(16500 - 5600);
     });
     expect(restrictedAudio!.volume).toBeCloseTo(0.08, 4);
 
-    // At 17.0s (NULL page): restricted.mp3 continues playing at 100%
+    // At 18.55s+ (NULL page): restricted.mp3 continues playing at 100%
     act(() => {
-      vi.advanceTimersByTime(3200);
+      vi.advanceTimersByTime(2200);
     });
     expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
     expect(bgm.getState().currentTrack).toBe('restricted');

@@ -40,6 +40,7 @@ import {
   BGM_CROSSFADE_MS,
   BgmPlayer,
   SfxSynth,
+  getActiveFileSfxPlayer,
   playUiSfx,
   resolveBgmTrack,
   resolveLoginSuccessSfx,
@@ -562,6 +563,9 @@ export function App({
   useEffect(() => {
     sfx.setMuted(!soundEnabled);
     sfx.setMasterVolume(effectiveSfxVolume);
+    const fileSfx = getActiveFileSfxPlayer();
+    fileSfx.setMuted(!soundEnabled);
+    fileSfx.setVolume(effectiveSfxVolume);
   }, [sfx, soundEnabled, effectiveSfxVolume]);
 
   const featuredCompanion =
@@ -1097,8 +1101,13 @@ export function App({
   };
 
   return (
-    <ToastProvider>
-      <div ref={shellRef} className="rt-app-shell" data-bgm-track={currentBgmTrack ?? 'none'}>
+    <div
+      ref={shellRef}
+      className="rt-app-shell"
+      data-testid="app-shell"
+      data-bgm-track={currentBgmTrack ?? 'none'}
+    >
+      <ToastProvider>
         {showSaveError && (
           <div className="rt-save-banner" role="status" data-testid="save-status-banner">
             <span className="rt-save-banner__text">
@@ -1133,7 +1142,7 @@ export function App({
           rgbToBRef={transition.rgbToBRef}
           renderScreen={renderScreen}
         />
-      </div>
-    </ToastProvider>
+      </ToastProvider>
+    </div>
   );
 }
