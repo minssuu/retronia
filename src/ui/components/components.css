@@ -451,7 +451,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   color: var(--rt-tab-muted, var(--rt-text-muted));
   transition: color 140ms ease, transform 140ms var(--rt-ease-spring);
 }
@@ -473,6 +473,19 @@
 .rt-tabbar__item--active .rt-tabbar__dot {
   background: var(--rt-tab-accent, var(--rt-accent-cyan));
   box-shadow: 0 0 8px var(--rt-tab-accent, var(--rt-accent-cyan));
+}
+
+.rt-tabbar__icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+  transition: filter 200ms ease, transform 200ms var(--rt-ease-spring);
+}
+
+.rt-tabbar__item--active .rt-tabbar__icon {
+  filter: drop-shadow(0 0 4px var(--rt-tab-accent, var(--rt-accent-cyan)));
+  transform: translateY(-1px);
 }
 
 .rt-tabbar__label {

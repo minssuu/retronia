@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { TabIcon } from './TabIcons';
 
 export interface TabBarItem {
   id: string;
@@ -34,6 +35,7 @@ export function TabBar({ items, activeId, onSelect, className = '' }: TabBarProp
             onClick={() => onSelect(item.id)}
           >
             <span className="rt-tabbar__dot" aria-hidden="true" />
+            {item.icon ?? <TabIcon id={item.id} />}
             <span className="rt-tabbar__label">{item.label}</span>
           </button>
         );
