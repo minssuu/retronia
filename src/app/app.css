@@ -7149,7 +7149,7 @@
   }
 }
 
-/* Scene C + D 래퍼 (마지막 빨려 들어가는 연출에서 NULL 그림 + 본명이 함께 가운데로 확대·흡입) */
+/* Scene C + D 래퍼 (10.8s 홀로그램 1.12x 줌에서 이어져 2.6x로 강하게 가속·흡입, 기준점 화면 가운데) */
 .rt-cs-vortex-stage {
   position: absolute;
   inset: 0;
@@ -7158,7 +7158,7 @@
 }
 
 .rt-cs-vortex-stage.is-sucking {
-  animation: rt-cs-vortex-suck 1140ms cubic-bezier(0.55, 0.04, 0.88, 0.25) forwards;
+  animation: rt-cs-vortex-suck var(--cs-suck-dur, 1250ms) cubic-bezier(0.72, 0.02, 0.92, 0.16) forwards;
 }
 
 @keyframes rt-cs-vortex-suck {
@@ -7166,17 +7166,22 @@
     transform: scale(1);
     filter: blur(0px) brightness(1);
   }
-  58% {
-    transform: scale(1.42);
-    filter: blur(2.5px) brightness(1.22);
+  24% {
+    transform: scale(1.06);
+    filter: blur(0.4px) brightness(1.04);
+  }
+  62% {
+    transform: scale(1.48);
+    filter: blur(2.6px) brightness(1.26);
   }
   100% {
-    transform: scale(2.85);
-    filter: blur(12px) brightness(1.9);
+    /* 1.12(홀로그램 줌 끝) * 2.32 ≈ 2.60배 */
+    transform: scale(2.32);
+    filter: blur(11px) brightness(1.85);
   }
 }
 
-/* Scene C-BG (8.2s ~ 빛 흡입 직전): 단일 연속 줌 카메라 안에서 stand -> 0.6s 교차 페이드 + 화면 전체 띠 -> reach 유지 */
+/* Scene C-BG (8.2s ~ 빛 흡입 직전): 홀로그램 줌(1.00->1.12) + 숨 쉬는 맥동 + 투사층 (z-index: 4, 글자 z-index: 6 뒤) */
 .rt-cs17-stage-bg {
   position: absolute;
   inset: 0;
@@ -7184,10 +7189,15 @@
   overflow: hidden;
   pointer-events: none;
   background: #000000;
+  transition: opacity 40ms linear;
 }
 
 .rt-cs17-stage-bg.is-flickering {
   animation: rt-cs17-reach-flicker var(--cs-bg-reach-flicker-dur, 2200ms) linear forwards;
+}
+
+.rt-cs17-stage-bg.is-holo-blink {
+  opacity: 0.9;
 }
 
 .rt-cs-bg-camera {
@@ -7195,17 +7205,205 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 42%;
-  animation: rt-cs-bg-continuous-zoom var(--cs-bg-continuous-zoom-dur, 8300ms)
-    cubic-bezier(0.32, 0.06, 0.42, 1) forwards;
+  transform-origin: 50% 34%;
+  transform: scale(1);
 }
 
-@keyframes rt-cs-bg-continuous-zoom {
+/* 10.8s '루시드' 등장 ~ 본명 1초 여운 끝: 1.00 -> 1.12 느린 ease-in (NULL 얼굴~가슴 기준) */
+.rt-cs-bg-camera.is-holo-zooming {
+  animation: rt-cs-bg-holo-zoom var(--cs-bg-holo-zoom-dur, 5700ms)
+    cubic-bezier(0.55, 0.04, 0.78, 0.28) forwards;
+}
+
+@keyframes rt-cs-bg-holo-zoom {
   0% {
     transform: scale(1);
   }
   100% {
-    transform: scale(1.18);
+    transform: scale(1.12);
+  }
+}
+
+/* 숨 쉬듯 미세한 맥동 (2.4초 주기 ±0.6% 사인 곡선 · 가장자리 여백 방지용 2% 오버스캔) */
+.rt-cs-holo-breath {
+  position: absolute;
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+  transform-origin: 50% 34%;
+  transform: scale(1);
+}
+
+.rt-cs-holo-breath.is-breathing {
+  animation: rt-cs-holo-breath-pulse 2400ms ease-in-out infinite;
+}
+
+@keyframes rt-cs-holo-breath-pulse {
+  0%,
+  100% {
+    transform: scale(0.994);
+  }
+  50% {
+    transform: scale(1.006);
+  }
+}
+
+/* v5 홀로그램: 그림을 0~2px 오른쪽으로 민 붉은 복사본 (screen, 숨 쉬는 맥동 2.4s 동기화) */
+.rt-cs-holo-fx__red-ghost {
+  z-index: 2;
+  opacity: 0.22;
+  mix-blend-mode: screen;
+  filter: sepia(1) hue-rotate(-52deg) saturate(4.2) brightness(0.84);
+  pointer-events: none;
+  animation: rt-cs-holo-red-drift 2400ms ease-in-out infinite;
+}
+
+@keyframes rt-cs-holo-red-drift {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+
+/* v5 홀로그램 투사층 (일러스트 위 · 글자/산산조각 뒤: 검정·붉은색·흰빛만) */
+.rt-cs-holo-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 주사선: 3px 간격, 불투명도 10%, 초당 12px(2s당 24px) 천천히 아래로 흐름 */
+.rt-cs-holo-fx__scanlines {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -24px;
+  bottom: -24px;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.1) 0 1px,
+    rgba(255, 36, 50, 0.04) 1px 2px,
+    transparent 2px 3px
+  );
+  transform-origin: 50% 50%;
+  animation: rt-cs-holo-scan-drift 2000ms linear infinite;
+}
+
+@keyframes rt-cs-holo-scan-drift {
+  from {
+    transform: translateY(0px);
+  }
+  to {
+    transform: translateY(24px);
+  }
+}
+
+/* 흡입 시: 주사선 간격이 좁아지며 화면 가운데로 빨려 들어감 */
+.rt-cs-holo-fx__scanlines.is-converging {
+  animation: rt-cs-holo-scan-suck var(--cs-suck-dur, 1250ms) cubic-bezier(0.68, 0.04, 0.88, 0.22) forwards;
+}
+
+@keyframes rt-cs-holo-scan-suck {
+  0% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scaleY(0.52) scaleX(0.84);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.08) scaleX(0.5);
+  }
+}
+
+/* 동작 줄이기용 정지 주사선 */
+.rt-cs-holo-fx__scanlines--static {
+  top: 0;
+  bottom: 0;
+  animation: none !important;
+  opacity: 0.9;
+}
+
+/* 스캔 빛띠: 화면 높이 12%, 넓게 페더된 부드러운 흰빛이 3.5초마다 위->아래 통과 (+15% 밝기) */
+.rt-cs-holo-fx__sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 12%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 248, 249, 0.05) 26%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 248, 249, 0.05) 74%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  animation: rt-cs-holo-sweep 3500ms linear infinite;
+}
+
+@keyframes rt-cs-holo-sweep {
+  0% {
+    transform: translateY(-130%);
+  }
+  100% {
+    transform: translateY(960%);
+  }
+}
+
+/* 흔들리는 빛 입자: 붉은·흰 1~2px 점 20개가 아주 느리게 위로 부유 */
+.rt-cs-holo-fx__particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rt-cs-holo-fx__dot {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  animation: rt-cs-holo-dot-float 5.6s ease-in-out infinite;
+}
+
+.rt-cs-holo-fx__dot--white {
+  background: rgba(255, 248, 249, 0.72);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.45);
+}
+
+.rt-cs-holo-fx__dot--red {
+  background: rgba(255, 48, 62, 0.75);
+  box-shadow: 0 0 5px rgba(255, 42, 54, 0.52);
+}
+
+@keyframes rt-cs-holo-dot-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 0px, 0);
+  }
+  20% {
+    opacity: 0.52;
+    transform: translate3d(3px, -12px, 0);
+  }
+  55% {
+    opacity: 0.36;
+    transform: translate3d(-3px, -30px, 0);
+  }
+  85% {
+    opacity: 0.48;
+    transform: translate3d(2px, -46px, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-1px, -56px, 0);
   }
 }
 
@@ -7454,11 +7652,11 @@
   opacity: 0.72;
 }
 
-/* Scene D (8.4 ~ 16.5s): 3단계 자막 ("돌아올 시간이야" 가로 분산 -> "루시드" 형광등 + 캔버스 산산조각 -> 담백한 본명) */
+/* Scene D (8.4 ~ 16.5s): 3단계 자막 (z-index: 6 — 항상 일러스트·홀로그램 z-index: 4 위) */
 .rt-cs17-stage-sub {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7712,7 +7910,7 @@
   white-space: nowrap;
 }
 
-/* Act 3: 본명(또는 "???") — 담백한 붉은 글씨 그대로, 흰 빛·충격파·섬광 강조 없음 */
+/* Act 3: 본명(또는 "???") — 담백한 붉은 글씨 그대로, 흡입 시 일러스트와 함께 흐려지며 가운데로 빨려 들어감 */
 .rt-cs-realname-plain {
   position: absolute;
   left: 0;
@@ -7733,16 +7931,39 @@
     0 0 10px rgba(255, 24, 40, 0.35);
 }
 
-/* Scene E: 가운데로 빨려 들어가며 밝아지는 단일 부드러운 빛 (링 없음) -> NULL 페이지 */
+.rt-cs-realname-plain.is-sucking {
+  animation: rt-cs-realname-suck var(--cs-suck-dur, 1250ms) cubic-bezier(0.68, 0.04, 0.88, 0.22) forwards;
+}
+
+@keyframes rt-cs-realname-suck {
+  0% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  30% {
+    opacity: 0.95;
+    filter: blur(0.8px);
+  }
+  78% {
+    opacity: 0.38;
+    filter: blur(5.5px);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(9px);
+  }
+}
+
+/* Scene E: 가운데로 빨려 들어가며 안개처럼 번지는 단일 흰빛 (링·원 테두리·섬광 없음) -> NULL 페이지 */
 .rt-cs-stage-suck {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 7;
   pointer-events: none;
   overflow: hidden;
 }
 
-/* 방사형으로 가장자리가 늘어나는 줌 블러 느낌 (정중앙 50% 50% 고정 정원) */
+/* 방사형 늘어남: 가운데는 선명하게 비우고 바깥 가장자리부터 가운데를 향해 빛줄기가 길어짐 */
 .rt-cs-suck-streaks {
   position: absolute;
   left: 50%;
@@ -7753,41 +7974,53 @@
   margin-top: -700px;
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(255, 255, 255, 0.16) 0deg 2deg,
-    transparent 2deg 9deg,
-    rgba(255, 58, 72, 0.14) 9deg 11deg,
-    transparent 11deg 19deg
+    rgba(255, 255, 255, 0.2) 0deg 1.6deg,
+    transparent 1.6deg 8deg,
+    rgba(255, 58, 72, 0.14) 8deg 9.5deg,
+    transparent 9.5deg 17deg
   );
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 10%, #000000 44%, #000000 100%);
-  mask-image: radial-gradient(circle at 50% 50%, transparent 10%, #000000 44%, #000000 100%);
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent 14%,
+    rgba(0, 0, 0, 0.25) 26%,
+    #000000 50%,
+    #000000 100%
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent 14%,
+    rgba(0, 0, 0, 0.25) 26%,
+    #000000 50%,
+    #000000 100%
+  );
   opacity: 0;
-  animation: rt-cs-suck-streaks var(--cs-suck-dur, 1250ms) cubic-bezier(0.55, 0.04, 0.88, 0.25) forwards;
+  animation: rt-cs-suck-streaks var(--cs-suck-dur, 1250ms) cubic-bezier(0.68, 0.04, 0.9, 0.18) forwards;
 }
 
 @keyframes rt-cs-suck-streaks {
   0% {
     opacity: 0;
-    transform: scale(0.88);
+    transform: scale(0.86);
     filter: blur(2px);
   }
-  35% {
-    opacity: 0.78;
-    transform: scale(1.18);
-    filter: blur(4px);
+  26% {
+    opacity: 0.42;
+    transform: scale(1.04);
+    filter: blur(3.5px);
   }
-  82% {
-    opacity: 0.95;
-    transform: scale(1.95);
+  78% {
+    opacity: 0.94;
+    transform: scale(2.15);
     filter: blur(7px);
   }
   100% {
     opacity: 0;
-    transform: scale(2.35);
-    filter: blur(10px);
+    transform: scale(2.65);
+    filter: blur(11px);
   }
 }
 
-/* 부드러운 단일 중앙 빛 (링 없음, 정중앙 50% 50% 고정 정원 · closest-side로 사각 경계 클리핑 차단) */
+/* 안개처럼 부드럽게 번지는 단일 흰빛 (링·원 테두리·번쩍임 없음, closest-side + blur로 완전한 안개 경계) */
 .rt-cs-soft-light {
   position: absolute;
   left: 50%;
@@ -7799,32 +8032,33 @@
   background: radial-gradient(
     circle closest-side at 50% 50%,
     #ffffff 0%,
-    #fff7f8 22%,
-    rgba(255, 232, 236, 0.72) 48%,
-    rgba(255, 210, 216, 0.22) 74%,
+    rgba(255, 253, 254, 0.94) 18%,
+    rgba(255, 246, 248, 0.56) 44%,
+    rgba(255, 232, 236, 0.18) 72%,
     transparent 100%
   );
+  filter: blur(18px);
   opacity: 0;
-  transform: scale(0.08);
-  animation: rt-cs-soft-light var(--cs-suck-dur, 1250ms) cubic-bezier(0.42, 0, 0.78, 1) forwards;
+  transform: scale(0.1);
+  animation: rt-cs-soft-light var(--cs-suck-dur, 1250ms) cubic-bezier(0.6, 0.02, 0.84, 0.24) forwards;
 }
 
 @keyframes rt-cs-soft-light {
   0% {
     opacity: 0;
-    transform: scale(0.06);
+    transform: scale(0.08);
   }
   28% {
-    opacity: 0.72;
-    transform: scale(0.38);
+    opacity: 0.52;
+    transform: scale(0.32);
   }
   84% {
     opacity: 1;
-    transform: scale(1.85);
+    transform: scale(1.95);
   }
   100% {
     opacity: 1;
-    transform: scale(2.3);
+    transform: scale(2.45);
   }
 }
 
@@ -7837,15 +8071,18 @@
 
 .rt-cs-whiteout.is-peaking {
   opacity: 0;
-  animation: rt-cs-whiteout-peak var(--cs-suck-dur, 1250ms) cubic-bezier(0.45, 0, 0.82, 1) forwards;
+  animation: rt-cs-whiteout-peak var(--cs-suck-dur, 1250ms) cubic-bezier(0.58, 0.02, 0.84, 0.24) forwards;
 }
 
 @keyframes rt-cs-whiteout-peak {
   0% {
     opacity: 0;
   }
-  50% {
-    opacity: 0.35;
+  30% {
+    opacity: 0.14;
+  }
+  65% {
+    opacity: 0.62;
   }
   84% {
     opacity: 1;
@@ -7893,6 +8130,7 @@
 }
 
 .rt-cs17-reduced-veil--reduced-reveal {
+  background: #ffffff;
   animation: rt-null-reduced-out 1100ms ease-out forwards;
 }
 
@@ -7991,6 +8229,12 @@
   .rt-world-null__art-float,
   .rt-world-null__art-ghost,
   .rt-cs-bg-camera,
+  .rt-cs-holo-breath,
+  .rt-cs-holo-fx__scanlines,
+  .rt-cs-holo-fx__sweep,
+  .rt-cs-holo-fx__red-ghost,
+  .rt-cs-holo-fx__dot,
+  .rt-cs-suck-streaks,
   .rt-cs17-bg-sparkle,
   .rt-cs-return-slice,
   .rt-cs-lucid-glow,

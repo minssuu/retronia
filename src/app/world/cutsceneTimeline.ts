@@ -64,10 +64,10 @@ export const CUTSCENE_V4_CONFIG = {
   /** 10.80 ~ 13.00s: '루시드' 형광등 불규칙 깜빡임 (2.2초, 꺼지는 순간만 얇은 화면 전체 띠) */
   subLucidFlickerStartMs: 10800,
   subLucidFlickerEndMs: 13000,
-  /** 13.00 ~ 14.60s: '루시드' 유리 산산조각 (0~0.25s 금 확산, 0.25~1.60s 80~140조각 낙하 소멸, glass_break) */
+  /** 13.00 ~ 14.60s: '루시드' 유리 산산조각 (0~0.15s 흰 원 없이 조용한 1px 금, 0.15~1.60s 121조각 낙하 소멸, glass_break) */
   subLucidShatterStartMs: 13000,
   subLucidShatterEndMs: 14600,
-  lucidCrackDurationMs: 250,
+  lucidCrackDurationMs: 150,
   /** 14.60s ~ : 본명(또는 ???) 일정 박자(0.45초/글자) + 다 나온 뒤 1초 여운 */
   subRealNameStartMs: 14600,
   realNameCharStepMs: 450,
@@ -80,7 +80,20 @@ export const CUTSCENE_V4_CONFIG = {
 } as const;
 
 /** 하위 호환용 별칭 (기존 테스트·모듈 임포트 유지) */
+export const CUTSCENE_V5_CONFIG = CUTSCENE_V4_CONFIG;
 export const CUTSCENE_V3_CONFIG = CUTSCENE_V4_CONFIG;
+
+/** v5 홀로그램 깜빡임(10.8s 이후 1.5~3초에 한 번, 0.05초 동안 그림 불투명도 90%로 미세하게 하강) */
+export const CUTSCENE_HOLO_BLINKS_MS: readonly GlitchBurstTiming[] = [
+  { id: 'holo-blink-1', offsetMs: 1750, durationMs: 50 },
+  { id: 'holo-blink-2', offsetMs: 4100, durationMs: 50 },
+] as const;
+
+/** v5 홀로그램 가끔(2회) 지나가는 화면 끝에서 끝까지 가로 한 줄(4~10px, 4~8px 어긋남, 0.06~0.08s) */
+export const CUTSCENE_HOLO_SLIPS_MS: readonly GlitchBurstTiming[] = [
+  { id: 'holo-slip-1', offsetMs: 2550, durationMs: 70 },
+  { id: 'holo-slip-2', offsetMs: 4750, durationMs: 65 },
+] as const;
 
 /** B 규칙: '돌아올 시간이야' 소멸(10.2~10.8s) 동안 0.08~0.11s씩 지나가는 화면 전체 글리치 띠 버스트 3회 */
 export const CUTSCENE_RETURN_GLITCH_BURSTS_MS: readonly GlitchBurstTiming[] = [
@@ -372,6 +385,8 @@ export function buildCutsceneCssVars(nameLength = 3): CSSProperties {
   const suckIn = getCutsceneStage('suck-in-light', tl.stages);
   const reveal = getCutsceneStage('white-reveal', tl.stages);
 
+  const holoZoomDuration = Math.max(2200, tl.suckInStartMs - lucidFlicker.startMs);
+
   const vars: Record<string, string> = {
     '--cs-total': `${tl.totalMs}ms`,
     '--cs-screen-glitch-dur': `${screenGlitch.endMs - screenGlitch.startMs}ms`,
@@ -388,6 +403,7 @@ export function buildCutsceneCssVars(nameLength = 3): CSSProperties {
     '--cs-bg-stand-start': `${tl.bg.standStart}ms`,
     '--cs-bg-stand-fade': `${tl.bg.standFadeIn}ms`,
     '--cs-bg-continuous-zoom-dur': `${tl.bg.continuousZoomDuration}ms`,
+    '--cs-bg-holo-zoom-dur': `${holoZoomDuration}ms`,
     '--cs-bg-swap-dur': `${tl.bg.glitchSwapDuration}ms`,
     '--cs-return-glitch-dur': `${returnGlitch.endMs - returnGlitch.startMs}ms`,
     '--cs-bg-reach-flicker-dur': `${lucidFlicker.endMs - lucidFlicker.startMs}ms`,
