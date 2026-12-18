@@ -1647,8 +1647,8 @@ function climbState(){return p.climb?'on':nearGrip()?'near':'none'}
 function leaveGrip(jump,d){
  const y=feet()
  p.regrab={g:p.climb.grip,until:t+.25};p.climb=null;p.deck=-1;p.floor=baseY(p.x)
- p.h=Math.max(0,p.floor-y);p.v=jump===2?460:jump?800:0;p.jumps=1
- if(jump){p.d=d||p.d;p.kick=.14}
+ p.h=Math.max(0,p.floor-y);p.v=jump?800:0;p.jumps=1;p.d=d||p.d
+ if(jump)p.kick=.14
 }
 function traverse(dt,d){
  const vertical=+down('ArrowDown')-down('ArrowUp')
@@ -1671,12 +1671,15 @@ function traverse(dt,d){
   }
  }
  const r=p.climb,top=foeY({x:g.x,deck:g.deck}),bottom=Math.min(baseY(g.x),g.end+76)
- // Vertical intent always wins while climbing. Only uninterrupted lateral input releases.
- const side=!vertical&&d&&(!stick||abs(stick.x)>=.6&&abs(stick.x)>abs(stick.y))?d:0
+ // A diagonal used to grab must not immediately undo that grab.
+ const lateral=stick?abs(stick.x)>=.5&&abs(stick.x)>abs(stick.y):!down('ArrowUp')&&!down('ArrowDown')
+ if(!r.age&&stick&&vertical&&lateral)r.entrySide=d
+ if(!vertical||!lateral||d!==r.entrySide)r.entrySide=0
+ const side=lateral&&!r.entrySide?d:0
  if(side!==r.direction){r.direction=side;r.side=0}
  r.side=side?r.side+dt:0
- if(!r.exit&&(p.buffer>0||r.side>=.12-1e-8)){
-  leaveGrip(p.buffer>0?1:stick?2:0,d);p.buffer=0;return false
+ if(!r.exit&&(p.buffer>0||r.side>=.05-1e-8)){
+  leaveGrip(p.buffer>0,d);p.buffer=0;return false
  }
  p.buffer=0
  r.age+=dt
@@ -1693,7 +1696,8 @@ function traverse(dt,d){
    p.deck=g.lower??-1;p.floor=p.deck<0?floorY:bottom;p.h=p.floor-bottom;p.jumps=p.h?1:0;return true
   }
  }else{
-  p.x=g.x;y+=vertical*165*dt;r.motion=vertical;r.distance+=vertical*165*dt
+  const move=(side?0:vertical)*240*dt
+  p.x=g.x;y+=move;r.motion=Math.sign(move);r.distance+=move
   if(vertical<0&&y<=top+16||vertical>0&&y>=bottom-12){r.exit=r.age;r.up=vertical<0}
  }
  p.h=p.floor-y

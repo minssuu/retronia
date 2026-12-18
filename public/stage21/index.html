@@ -320,7 +320,7 @@ function updateCans(dt){
  p.soda=p.soda.filter(o=>t-o.start<3-1e-8)
  p.cans=p.cans.filter(q=>{
   if(t-q.start<.8-1e-8)return true
-  if(abs(p.x-q.target)<54&&p.h<68)takeDamage(BAL.eliteAtk)
+  if(abs(p.x-q.target)<48&&p.h<68)takeDamage(BAL.eliteAtk)
   p.soda.push({x:q.target,y:floorY,start:t})
   return false
  })
