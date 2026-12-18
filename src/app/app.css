@@ -3695,13 +3695,22 @@
 
 .rt-world-warn__btn {
   flex: 1;
-  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 46px;
+  margin: 0;
+  padding: 0;
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-weight: 900;
   font-size: 15px;
-  line-height: normal;
-  /* 컷씬용 복사본은 <div>라서 <button> 기본 가운데 정렬이 없다 — 눌렀을 때 글자가 왼쪽으로 쏠리지 않게 고정 */
+  line-height: 1;
+  letter-spacing: 0;
+  /* 컷씬·퇴장용 복사본 <div>와 실제 <button>의 정렬·높이 차이를 0px로 고정 */
   text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
 }
 
@@ -7167,7 +7176,7 @@
   }
 }
 
-/* Scene C-BG (8.6 ~ 13.9s): 자막 구간 NULL 배경 그림 (stand -> 치직! -> reach -> 깨짐 후 제거) */
+/* Scene C-BG (8.2s ~ 빛 흡입 직전): 단일 연속 줌 카메라 안에서 stand -> 0.6s 교차 페이드 + 화면 전체 띠 -> reach 유지 */
 .rt-cs17-stage-bg {
   position: absolute;
   inset: 0;
@@ -7177,7 +7186,40 @@
   background: #000000;
 }
 
+.rt-cs17-stage-bg.is-flickering {
+  animation: rt-cs17-reach-flicker var(--cs-bg-reach-flicker-dur, 2200ms) linear forwards;
+}
+
+.rt-cs-bg-camera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 42%;
+  animation: rt-cs-bg-continuous-zoom var(--cs-bg-continuous-zoom-dur, 8300ms)
+    cubic-bezier(0.32, 0.06, 0.42, 1) forwards;
+}
+
+@keyframes rt-cs-bg-continuous-zoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.18);
+  }
+}
+
+.rt-cs-bg-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
 .rt-cs17-bg-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -7186,10 +7228,9 @@
   user-select: none;
 }
 
-/* 1) '돌아올 시간이야' 구간 (8.6 ~ 11.2s): 검정에서 1.2s 천천히 떠오름 + 어두운 붉은 톤 + 슬로우 줌/부유 */
-.rt-cs17-bg-stand {
-  position: absolute;
-  inset: 0;
+/* 1) 서 있는 NULL: 8.2s부터 1.2s 부드럽게 떠오름 (교차 페이드 끝날 때까지 바닥 유지, 검은 프레임 없음) */
+.rt-cs-bg-layer--stand {
+  z-index: 1;
   opacity: 0;
   animation: rt-cs17-bg-stand-fadein var(--cs-bg-stand-fade, 1200ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -7203,37 +7244,20 @@
   }
 }
 
-.rt-cs17-bg-stand__motion {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 4%;
-  bottom: -14%;
-  transform-origin: 50% 24%;
-  animation: rt-cs17-bg-stand-drift var(--cs-bg-stand-dur, 2600ms) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-}
-
-@keyframes rt-cs17-bg-stand-drift {
-  0% {
-    transform: translateY(0px) scale(1);
-  }
-  100% {
-    transform: translateY(-12px) scale(1.08);
-  }
-}
-
 .rt-cs17-bg-img--stand {
   object-position: 50% 0%;
-  filter: brightness(0.48) contrast(1.14) saturate(1.22);
+  filter: brightness(0.56) contrast(1.12) saturate(1.18);
 }
 
 .rt-cs17-bg-stand__tint {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(160, 8, 22, 0.12) 0%, rgba(12, 0, 2, 0.44) 68%, rgba(0, 0, 0, 0.92) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(120, 6, 18, 0.1) 46%, rgba(0, 0, 0, 0.58) 100%);
-  mix-blend-mode: normal;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    rgba(160, 8, 22, 0.1) 0%,
+    rgba(10, 0, 2, 0.36) 72%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
 }
 
 .rt-cs17-bg-cape-sparkles {
@@ -7266,86 +7290,67 @@
   }
 }
 
-.rt-cs17-bg-stand__glitch-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 36%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #ff2a36 24%, #ff828c 50%, #ff2a36 76%, transparent);
-  box-shadow: 0 0 10px rgba(255, 42, 54, 0.85);
+/* 2) 손 뻗는 NULL: stand와 완전히 동일한 크기·위치·object-fit·연속 줌 위에서 0.6s ease-in-out 교차 페이드 */
+.rt-cs-bg-layer--reach {
+  z-index: 2;
+}
+
+.rt-cs-bg-layer--reach.is-crossfading {
   opacity: 0;
-  animation: rt-cs17-stand-glitch 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.55s infinite;
+  animation: rt-cs-bg-reach-crossfade var(--cs-bg-swap-dur, 600ms) cubic-bezier(0.42, 0, 0.58, 1) forwards;
 }
 
-@keyframes rt-cs17-stand-glitch {
-  0%,
-  78%,
+.rt-cs-bg-layer--reach.is-settled {
+  opacity: 1;
+}
+
+@keyframes rt-cs-bg-reach-crossfade {
+  0% {
+    opacity: 0;
+  }
   100% {
-    opacity: 0;
-    transform: translateY(0) scaleX(0.6);
-  }
-  81% {
-    opacity: 0.85;
-    transform: translateY(-48px) scaleX(1.04);
-  }
-  85% {
-    opacity: 0.35;
-    transform: translateY(96px) scaleX(0.92);
-  }
-  90% {
-    opacity: 0.72;
-    transform: translateY(188px) scaleX(1);
-  }
-  95% {
-    opacity: 0;
-    transform: translateY(230px) scaleX(0.5);
+    opacity: 1;
   }
 }
 
-/* 2 & 3) '루시드' ~ 본명 구간: 시안 2 또렷한 밝기(75%) + 아래 기준 밀려오기 줌 연속 + 깜빡임 동기화 */
-.rt-cs17-bg-reach {
-  position: absolute;
-  inset: 0;
-}
-
-.rt-cs17-bg-reach.is-flickering {
-  animation: rt-cs17-reach-flicker var(--cs-bg-reach-flicker-dur, 2200ms) linear forwards;
+.rt-cs17-bg-img--reach {
+  object-position: 50% 0%;
+  filter: brightness(0.76) contrast(1.12) saturate(1.12);
 }
 
 @keyframes rt-cs17-reach-flicker {
   0% {
-    filter: brightness(0.74);
+    filter: brightness(0.82);
   }
   2% {
     filter: brightness(1.04);
   }
   5% {
-    filter: brightness(0.7);
+    filter: brightness(0.74);
   }
   8% {
     filter: brightness(1.02);
   }
   11% {
-    filter: brightness(0.74);
+    filter: brightness(0.78);
   }
   14% {
     filter: brightness(0.98);
   }
-  20% {
+  21% {
     filter: brightness(0.72);
   }
   24% {
-    filter: brightness(0.76);
+    filter: brightness(0.82);
   }
   32% {
-    filter: brightness(0.68);
+    filter: brightness(0.74);
   }
   34% {
     filter: brightness(1.06);
   }
   37% {
-    filter: brightness(0.75);
+    filter: brightness(0.74);
   }
   39% {
     filter: brightness(1.02);
@@ -7354,13 +7359,13 @@
     filter: brightness(0.98);
   }
   61% {
-    filter: brightness(0.66);
+    filter: brightness(0.7);
   }
   63% {
     filter: brightness(1.05);
   }
   68% {
-    filter: brightness(0.76);
+    filter: brightness(0.8);
   }
   70% {
     filter: brightness(1.04);
@@ -7373,162 +7378,83 @@
   }
 }
 
-.rt-cs17-bg-reach__motion {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 7%;
-  bottom: -7%;
-  transform-origin: 50% 85%;
-  animation: rt-cs17-bg-reach-loom var(--cs-bg-reach-zoom-dur, 5700ms) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-}
-
-@keyframes rt-cs17-bg-reach-loom {
-  0% {
-    transform: scale(1.04);
-  }
-  100% {
-    transform: scale(1.2);
-  }
-}
-
-.rt-cs17-bg-img--reach {
-  object-position: 50% 0%;
-  filter: brightness(0.76) contrast(1.12) saturate(1.12);
-}
-
-.rt-cs17-bg-reach__vignette {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.85) 7%, transparent 15%, transparent 82%, rgba(0, 0, 0, 0.64) 100%),
-    radial-gradient(ellipse at 50% 50%, transparent 54%, rgba(0, 0, 0, 0.68) 100%);
-}
-
-/* 0.35s 흑적 글리치 전환 (청록 제거, 검정+붉은 가로 조각 어긋남 + 픽셀 블록) */
-.rt-cs17-bg-swap {
+/* 공유 소프트 비네트 (상단 검은 네모 테두리 없이 자연스러운 가장자리 어둠만 유지) */
+.rt-cs-bg-shared-vignette {
   position: absolute;
   inset: 0;
   z-index: 4;
-  overflow: hidden;
   pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    transparent 56%,
+    rgba(4, 0, 1, 0.56) 100%
+  );
 }
 
-.rt-cs17-bg-swap__slice {
+/* A/B/C/E 공통 규칙: 앱 틀 왼쪽 끝부터 오른쪽 끝까지 100% 너비의 짧은 가로 글리치 띠 (위아래 1~2px 부드러운 페더) */
+.rt-cs-glitch-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rt-cs-glitch-strip {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 0%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent calc(var(--strip-top, 50%) - 1.5px),
+    #000000 calc(var(--strip-top, 50%) + 0.5px),
+    #000000 calc(var(--strip-top, 50%) + var(--strip-h, 8px) - 0.5px),
+    transparent calc(var(--strip-top, 50%) + var(--strip-h, 8px) + 1.5px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent calc(var(--strip-top, 50%) - 1.5px),
+    #000000 calc(var(--strip-top, 50%) + 0.5px),
+    #000000 calc(var(--strip-top, 50%) + var(--strip-h, 8px) - 0.5px),
+    transparent calc(var(--strip-top, 50%) + var(--strip-h, 8px) + 1.5px),
+    transparent 100%
+  );
 }
 
-.rt-cs17-bg-swap__slice--1 {
-  clip-path: inset(12% 0 64% 0);
-  filter: sepia(1) hue-rotate(-52deg) saturate(5) brightness(1.05);
-  animation: rt-cs17-swap-slice-a var(--cs-bg-swap-dur, 350ms) steps(4) forwards;
+/* 좌우 ±16px 어긋나도 양끝 여백이 1px도 생기지 않도록 내부 이미지만 좌우 20px 확장 */
+.rt-cs-glitch-strip__img {
+  left: -20px;
+  right: auto;
+  width: calc(100% + 40px);
+  height: 100%;
+  transform: translateX(var(--strip-shift, 10px));
 }
 
-.rt-cs17-bg-swap__slice--2 {
-  clip-path: inset(38% 0 34% 0);
-  filter: brightness(0.25) contrast(1.8);
-  animation: rt-cs17-swap-slice-b var(--cs-bg-swap-dur, 350ms) steps(4) forwards;
-}
-
-.rt-cs17-bg-swap__slice--3 {
-  clip-path: inset(68% 0 8% 0);
-  filter: sepia(1) hue-rotate(-48deg) saturate(5) brightness(1.15);
-  animation: rt-cs17-swap-slice-c var(--cs-bg-swap-dur, 350ms) steps(4) forwards;
-}
-
-@keyframes rt-cs17-swap-slice-a {
-  0% {
-    opacity: 0.95;
-    transform: translateX(-22px);
-  }
-  35% {
-    opacity: 0.85;
-    transform: translateX(18px);
-  }
-  70% {
-    opacity: 0.6;
-    transform: translateX(-10px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-}
-
-@keyframes rt-cs17-swap-slice-b {
-  0% {
-    opacity: 0.92;
-    transform: translateX(24px);
-  }
-  40% {
-    opacity: 0.82;
-    transform: translateX(-18px);
-  }
-  75% {
-    opacity: 0.55;
-    transform: translateX(12px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-}
-
-@keyframes rt-cs17-swap-slice-c {
-  0% {
-    opacity: 0.88;
-    transform: translateX(-16px);
-  }
-  45% {
-    opacity: 0.76;
-    transform: translateX(20px);
-  }
-  80% {
-    opacity: 0.45;
-    transform: translateX(-8px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-}
-
-.rt-cs17-bg-swap__blocks {
+.rt-cs-glitch-strip__tint {
   position: absolute;
   inset: 0;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 24, 40, 0.34) 0 4px, rgba(6, 0, 2, 0.72) 4px 10px, transparent 10px 26px);
-  opacity: 0;
-  animation: rt-cs17-swap-flash var(--cs-bg-swap-dur, 350ms) steps(1) forwards;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 24, 40, var(--strip-red, 0.22)) 0%,
+    rgba(8, 0, 2, 0.14) 36%,
+    rgba(255, 36, 52, var(--strip-red, 0.22)) 68%,
+    rgba(8, 0, 2, 0.18) 100%
+  );
+  mix-blend-mode: screen;
 }
 
-@keyframes rt-cs17-swap-flash {
-  0% {
-    opacity: 0.92;
-  }
-  18% {
-    opacity: 0.1;
-  }
-  38% {
-    opacity: 0.82;
-  }
-  56% {
-    opacity: 0.08;
-  }
-  74% {
-    opacity: 0.65;
-  }
-  100% {
-    opacity: 0;
-  }
+.rt-cs-glitch-burst--lucid-dip .rt-cs-glitch-strip {
+  opacity: 0.72;
 }
 
-/* Scene D (8.8 ~ 15.4s): 3단계 자막 ("돌아올 시간이야" -> "루시드" -> 본명/???) */
+/* Scene D (8.4 ~ 16.5s): 3단계 자막 ("돌아올 시간이야" 가로 분산 -> "루시드" 형광등 + 캔버스 산산조각 -> 담백한 본명) */
 .rt-cs17-stage-sub {
   position: absolute;
   inset: 0;
@@ -7537,37 +7463,6 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-}
-
-.rt-cs17-sub-halo {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at 50% 48%,
-    rgba(255, 22, 42, 0.22) 0%,
-    rgba(140, 6, 18, 0.09) 38%,
-    transparent 68%
-  );
-  opacity: 0;
-  animation: rt-cs17-sub-halo 6600ms ease-in-out 8800ms forwards;
-}
-
-@keyframes rt-cs17-sub-halo {
-  0% {
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.8;
-  }
-  45% {
-    opacity: 0.55;
-  }
-  78% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 .rt-cs17-subtitle {
@@ -7584,7 +7479,7 @@
     0 0 16px rgba(255, 24, 40, 0.68);
 }
 
-/* Act 1: "돌아올 시간이야" (가슴 높이 52%) -> 노이즈 글리치에 먹혀 소멸 */
+/* Act 1: "돌아올 시간이야" (가슴 높이 52%) -> 글자 폭 띠 없이 가로 줄(2~3px) 단위로 잘게 흩어지며 소멸 */
 .rt-cs17-return-wrap {
   position: absolute;
   left: 0;
@@ -7597,98 +7492,133 @@
   justify-content: center;
 }
 
-.rt-cs17-return-wrap.is-eaten .rt-cs17-subtitle--return {
-  animation: rt-cs17-return-eat 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.rt-cs-return-slices {
+  position: relative;
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-@keyframes rt-cs17-return-eat {
-  0% {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
-  28% {
-    opacity: 0.85;
-    transform: translateX(-8px) skewX(12deg);
-    clip-path: inset(0 8% 12% 4%);
-  }
-  58% {
-    opacity: 0.48;
-    transform: translateX(10px) skewX(-16deg) scaleY(0.84);
-    clip-path: inset(18% 24% 28% 18%);
-    filter: blur(1.5px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(-14px) scaleY(0.3);
-    clip-path: inset(48% 45% 48% 45%);
-    filter: blur(4px);
-  }
-}
-
-.rt-cs17-return-static {
-  position: absolute;
-  inset: -14px 12%;
-  pointer-events: none;
-}
-
-.rt-cs17-return-bar {
+.rt-cs-return-slice {
   position: absolute;
   left: 0;
   right: 0;
-  mix-blend-mode: screen;
-  animation: rt-cs17-static-bar 600ms steps(4) forwards;
-}
-
-.rt-cs17-return-bar--1 {
-  top: 22%;
-  height: 6px;
-  background: #ff2a36;
-}
-
-.rt-cs17-return-bar--2 {
   top: 50%;
-  height: 10px;
-  background: #080002;
-  border-top: 1px solid #ff2a36;
-  border-bottom: 1px solid #ff2a36;
+  transform: translateY(-50%);
+  animation: rt-cs-return-slice-drift 540ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
-.rt-cs17-return-bar--3 {
-  top: 74%;
-  height: 5px;
-  background: #ff5264;
-}
-
-@keyframes rt-cs17-static-bar {
+@keyframes rt-cs-return-slice-drift {
   0% {
-    opacity: 0.95;
-    transform: translateX(-16px) scaleX(0.8);
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+    filter: blur(0px);
   }
-  45% {
-    opacity: 0.8;
-    transform: translateX(18px) scaleX(1.1);
+  38% {
+    opacity: 0.78;
+    transform: translateY(-50%) translateX(calc(var(--sl-x, 12px) * 0.48));
+    filter: blur(0.6px);
   }
   100% {
     opacity: 0;
-    transform: translateX(-10px) scaleX(0.2);
+    transform: translateY(-50%) translateX(var(--sl-x, 12px));
+    filter: blur(2px);
   }
 }
 
-/* Act 2: "루시드" (목깃 높이 48%) 고장난 형광등 불규칙 깜빡임 (청록 제거) */
+/* Act 2: "루시드" (목깃 높이 48%) 형광등 불규칙 깜빡임 + 뒤편 부드러운 붉은 빛 동기화 (글자 주변 붉은 블록 제거) */
+.rt-cs-lucid-glow {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 300px;
+  height: 150px;
+  margin-left: -150px;
+  margin-top: -75px;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(255, 34, 48, 0.42) 0%,
+    rgba(210, 14, 28, 0.18) 54%,
+    transparent 100%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+  animation: rt-cs-lucid-glow-flicker var(--cs-bg-reach-flicker-dur, 2200ms) linear forwards;
+}
+
+@keyframes rt-cs-lucid-glow-flicker {
+  0% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.92;
+  }
+  5% {
+    opacity: 0.06;
+  }
+  8% {
+    opacity: 0.88;
+  }
+  11% {
+    opacity: 0.12;
+  }
+  14% {
+    opacity: 0.82;
+  }
+  21% {
+    opacity: 0.08;
+  }
+  24% {
+    opacity: 0.22;
+  }
+  32% {
+    opacity: 0.1;
+  }
+  34% {
+    opacity: 0.96;
+  }
+  37% {
+    opacity: 0.12;
+  }
+  39% {
+    opacity: 0.9;
+  }
+  56% {
+    opacity: 0.86;
+  }
+  61% {
+    opacity: 0.05;
+  }
+  63% {
+    opacity: 0.94;
+  }
+  68% {
+    opacity: 0.18;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 .rt-cs17-subtitle--lucid {
   position: absolute;
   left: 50%;
   top: 48%;
   transform: translate(-50%, -50%);
   width: 100%;
+  padding: 0;
   font-size: 34px;
   letter-spacing: 10px;
+  text-indent: 10px;
   color: #ff4754;
   text-shadow:
     0 0 10px rgba(255, 210, 214, 0.72),
-    0 0 26px rgba(255, 42, 54, 0.85),
-    2px 0 rgba(8, 0, 2, 0.9);
+    0 0 24px rgba(255, 42, 54, 0.82);
   animation: rt-cs17-lucid-flicker var(--cs-bg-reach-flicker-dur, 2200ms) linear forwards;
 }
 
@@ -7711,11 +7641,11 @@
   14% {
     opacity: 0.86;
   }
-  20% {
-    opacity: 0.12;
+  21% {
+    opacity: 0.1;
   }
   24% {
-    opacity: 0.2;
+    opacity: 0.22;
   }
   32% {
     opacity: 0.1;
@@ -7724,7 +7654,7 @@
     opacity: 1;
   }
   37% {
-    opacity: 0.16;
+    opacity: 0.14;
   }
   39% {
     opacity: 0.94;
@@ -7747,25 +7677,30 @@
   92% {
     opacity: 1;
     color: #ffdce0;
-    text-shadow: 0 0 24px #ffffff, 0 0 42px #ff2a36;
+    text-shadow: 0 0 18px rgba(255, 232, 236, 0.9), 0 0 34px rgba(255, 42, 54, 0.9);
   }
   100% {
     opacity: 1;
-    color: #ffffff;
+    color: #fff3f5;
+    text-shadow: 0 0 14px rgba(255, 224, 228, 0.85), 0 0 26px rgba(255, 42, 54, 0.85);
   }
 }
 
-/* Act 2 끝 (13.4 ~ 13.9s): "루시드" (목깃 높이 48%) 유리처럼 깨지며 파편 낙하 */
-.rt-cs17-lucid-shatter {
+/* Act 2 끝 (13.0 ~ 14.6s): 캔버스 유리 금 + 80~140 산산조각 */
+.rt-cs-lucid-shatter-stage {
   position: absolute;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
-  width: 240px;
-  height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rt-cs-lucid-shatter-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .rt-cs17-sr-only {
@@ -7775,44 +7710,6 @@
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-}
-
-.rt-cs17-glass-shard {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Nanum Myeongjo', Georgia, serif;
-  font-weight: 800;
-  font-size: 34px;
-  letter-spacing: 10px;
-  color: #ffe8eb;
-  text-shadow: 0 0 12px rgba(255, 232, 235, 0.8), 0 0 22px rgba(255, 42, 54, 0.82);
-  animation: rt-cs17-glass-fall var(--cs-lucid-shatter-dur, 1600ms) cubic-bezier(0.32, 0.06, 0.72, 0.45) forwards;
-}
-
-@keyframes rt-cs17-glass-fall {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg) scale(1);
-    filter: blur(0px);
-  }
-  12% {
-    opacity: 1;
-    transform: translate(calc(var(--gs-x, 20px) * 0.14), -4px) rotate(calc(var(--gs-r, 20deg) * 0.16)) scale(1.02);
-    filter: blur(0px);
-  }
-  58% {
-    opacity: 0.7;
-    transform: translate(calc(var(--gs-x, 20px) * 0.62), calc(var(--gs-y, 140px) * 0.52)) rotate(calc(var(--gs-r, 20deg) * 0.65)) scale(0.92);
-    filter: blur(1.8px);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--gs-x, 20px), var(--gs-y, 140px)) rotate(var(--gs-r, 20deg)) scale(0.76);
-    filter: blur(4.5px);
-  }
 }
 
 /* Act 3: 본명(또는 "???") — 담백한 붉은 글씨 그대로, 흰 빛·충격파·섬광 강조 없음 */
@@ -8093,13 +7990,10 @@
   .rt-world-null__art-scan,
   .rt-world-null__art-float,
   .rt-world-null__art-ghost,
-  .rt-cs17-bg-stand__motion,
+  .rt-cs-bg-camera,
   .rt-cs17-bg-sparkle,
-  .rt-cs17-bg-stand__glitch-line,
-  .rt-cs17-bg-reach,
-  .rt-cs17-bg-reach__motion,
-  .rt-cs17-bg-swap__slice,
-  .rt-cs17-bg-swap__blocks,
+  .rt-cs-return-slice,
+  .rt-cs-lucid-glow,
   .rt-cs-vortex-stage {
     animation: none !important;
   }

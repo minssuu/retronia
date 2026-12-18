@@ -23,14 +23,18 @@ import { getReducedMotionPreferred } from '@/app/transitions';
 import type { RoutePath } from '@/app/router';
 import {
   CUTSCENE_BG_MS,
+  CUTSCENE_BG_SWAP_BURSTS_MS,
+  CUTSCENE_LUCID_FLICKER_DIPS_MS,
   CUTSCENE_LUCID_FLICKER_TICKS_MS,
   CUTSCENE_REDUCED_TIMELINE,
   CUTSCENE_REDUCED_TOTAL_MS,
+  CUTSCENE_RETURN_GLITCH_BURSTS_MS,
   CUTSCENE_TAPE_SNAP_STAGGER_MS,
   CUTSCENE_TAPE_STRETCH_MS,
   CUTSCENE_TIMELINE,
   CUTSCENE_TOTAL_MS,
   CUTSCENE_V3_CONFIG,
+  CUTSCENE_V4_CONFIG,
   WARNING_CHOREOGRAPHY_MS,
   buildCutsceneCssVars,
   buildCutsceneTimeline,
@@ -40,15 +44,20 @@ import {
   type CutsceneStageId,
   type ReducedCutsceneStageId,
 } from '@/app/world/cutsceneTimeline';
+import { LucidShatterCanvas } from '@/app/world/LucidShatterCanvas';
 import { AppBottomNavigation } from './PlaceholderScreens';
 
 export {
   CUTSCENE_BG_MS,
+  CUTSCENE_BG_SWAP_BURSTS_MS,
+  CUTSCENE_LUCID_FLICKER_DIPS_MS,
   CUTSCENE_REDUCED_TIMELINE,
   CUTSCENE_REDUCED_TOTAL_MS,
+  CUTSCENE_RETURN_GLITCH_BURSTS_MS,
   CUTSCENE_TIMELINE,
   CUTSCENE_TOTAL_MS,
   CUTSCENE_V3_CONFIG,
+  CUTSCENE_V4_CONFIG,
   WARNING_CHOREOGRAPHY_MS,
   buildCutsceneTimeline,
   buildReducedCutsceneTimeline,
@@ -127,7 +136,102 @@ type CharacterDetailTab = 'profile' | 'combat' | 'relations' | 'fragments';
 type NullDetailTab = 'profile' | 'relations' | 'fragments';
 type WarnModalState = 'closed' | 'entering' | 'open' | 'exiting';
 type TapeCutsceneState = 'idle' | 'stretching' | 'snapped';
-type CutsceneNullBgMode = 'none' | 'stand' | 'reach';
+type CutsceneNullBgMode = 'none' | 'stand' | 'swapping' | 'reach';
+
+interface FullWidthGlitchStripSpec {
+  readonly topPct: number;
+  readonly heightPx: number;
+  readonly shiftPx: number;
+  readonly redTint: number;
+}
+
+/** B 규칙: '돌아올 시간이야' 가로 분산 소멸용 14줄 슬라이스 (줄당 약 2.5px) */
+const RETURN_TEXT_SLICES: ReadonlyArray<{
+  readonly topPct: number;
+  readonly bottomPct: number;
+  readonly shiftPx: number;
+  readonly delayMs: number;
+}> = Array.from({ length: 14 }, (_, idx) => {
+  const step = 100 / 14;
+  const topPct = Number((idx * step).toFixed(2));
+  const bottomPct = Number(Math.max(0, 100 - (idx + 1) * step).toFixed(2));
+  const dir = idx % 2 === 0 ? -1 : 1;
+  const wave = Math.sin(idx * 1.45) * 8;
+  const shiftPx = Math.round(dir * (9 + ((idx * 7) % 15)) + wave);
+  const delayMs = (idx * 23) % 115;
+  return { topPct, bottomPct, shiftPx, delayMs };
+});
+
+/** B 규칙: '돌아올 시간이야' 소멸 중 화면 전체 가로 띠 버스트 3회 (각 90~100ms, 좌우 끝까지) */
+const RETURN_GLITCH_STRIP_SETS: Readonly<Record<string, readonly FullWidthGlitchStripSpec[]>> = {
+  'ret-1': [
+    { topPct: 19, heightPx: 6, shiftPx: -10, redTint: 0.24 },
+    { topPct: 49, heightPx: 14, shiftPx: 12, redTint: 0.3 },
+    { topPct: 76, heightPx: 3, shiftPx: -8, redTint: 0.2 },
+  ],
+  'ret-2': [
+    { topPct: 12, heightPx: 4, shiftPx: 9, redTint: 0.22 },
+    { topPct: 38, heightPx: 9, shiftPx: -14, redTint: 0.28 },
+    { topPct: 53, heightPx: 12, shiftPx: 11, redTint: 0.34 },
+    { topPct: 84, heightPx: 5, shiftPx: -7, redTint: 0.2 },
+  ],
+  'ret-3': [
+    { topPct: 27, heightPx: 11, shiftPx: 13, redTint: 0.26 },
+    { topPct: 51, heightPx: 7, shiftPx: -12, redTint: 0.3 },
+    { topPct: 68, heightPx: 3, shiftPx: 8, redTint: 0.18 },
+  ],
+};
+
+/** C 규칙: 배경 전환(10.6~11.2s) 중 새 그림(reach)을 먼저 비추는 화면 전체 띠 버스트 5회 (높이 2~18px, 어긋남 4~16px) */
+const BG_SWAP_STRIP_SETS: Readonly<Record<string, readonly FullWidthGlitchStripSpec[]>> = {
+  'swap-1': [
+    { topPct: 14, heightPx: 7, shiftPx: -9, redTint: 0.22 },
+    { topPct: 44, heightPx: 15, shiftPx: 12, redTint: 0.26 },
+    { topPct: 73, heightPx: 4, shiftPx: -6, redTint: 0.18 },
+  ],
+  'swap-2': [
+    { topPct: 8, heightPx: 5, shiftPx: 11, redTint: 0.2 },
+    { topPct: 29, heightPx: 13, shiftPx: -15, redTint: 0.28 },
+    { topPct: 58, heightPx: 17, shiftPx: 14, redTint: 0.24 },
+    { topPct: 86, heightPx: 3, shiftPx: -8, redTint: 0.18 },
+  ],
+  'swap-3': [
+    { topPct: 18, heightPx: 12, shiftPx: 14, redTint: 0.28 },
+    { topPct: 37, heightPx: 18, shiftPx: -16, redTint: 0.22 },
+    { topPct: 54, heightPx: 8, shiftPx: 10, redTint: 0.26 },
+    { topPct: 71, heightPx: 14, shiftPx: -11, redTint: 0.22 },
+    { topPct: 89, heightPx: 4, shiftPx: 7, redTint: 0.16 },
+  ],
+  'swap-4': [
+    { topPct: 11, heightPx: 9, shiftPx: -10, redTint: 0.2 },
+    { topPct: 42, heightPx: 16, shiftPx: 13, redTint: 0.24 },
+    { topPct: 67, heightPx: 6, shiftPx: -9, redTint: 0.2 },
+    { topPct: 82, heightPx: 11, shiftPx: 8, redTint: 0.18 },
+  ],
+  'swap-5': [
+    { topPct: 23, heightPx: 5, shiftPx: 8, redTint: 0.18 },
+    { topPct: 51, heightPx: 10, shiftPx: -7, redTint: 0.2 },
+    { topPct: 78, heightPx: 3, shiftPx: 5, redTint: 0.15 },
+  ],
+};
+
+/** E 규칙: '루시드' 깜빡임 꺼짐 순간에만 1회 겹치는 아주 얇은(1~4px) 화면 전체 띠 4회 */
+const LUCID_DIP_STRIP_SETS: Readonly<Record<string, readonly FullWidthGlitchStripSpec[]>> = {
+  'dip-1': [
+    { topPct: 31, heightPx: 3, shiftPx: -6, redTint: 0.2 },
+    { topPct: 62, heightPx: 2, shiftPx: 5, redTint: 0.16 },
+  ],
+  'dip-2': [
+    { topPct: 45, heightPx: 4, shiftPx: 7, redTint: 0.22 },
+  ],
+  'dip-3': [
+    { topPct: 24, heightPx: 2, shiftPx: -5, redTint: 0.18 },
+    { topPct: 54, heightPx: 3, shiftPx: 6, redTint: 0.2 },
+  ],
+  'dip-4': [
+    { topPct: 49, heightPx: 3, shiftPx: -7, redTint: 0.22 },
+  ],
+};
 
 const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
   { id: 'profile', label: '프로필' },
@@ -286,24 +390,6 @@ const MODAL_SHATTER_SHARDS: ReadonlyArray<{
   { clip: 'polygon(44% 34%, 100% 32%, 100% 66%, 38% 68%)', tx: '78px', ty: '14px', rot: '15deg', delay: '60ms' },
   { clip: 'polygon(0 64%, 38% 68%, 48% 100%, 0 100%)', tx: '-58px', ty: '64px', rot: '-19deg', delay: '115ms' },
   { clip: 'polygon(38% 68%, 100% 66%, 100% 100%, 48% 100%)', tx: '62px', ty: '72px', rot: '21deg', delay: '95ms' },
-];
-
-/** '루시드' 천천히(1.6s) 깨지며 떨어지고 흐려지는 유리 조각 8개 */
-const LUCID_GLASS_SHARDS: ReadonlyArray<{
-  clip: string;
-  tx: string;
-  ty: string;
-  rot: string;
-  delay: string;
-}> = [
-  { clip: 'polygon(0 0, 26% 0, 22% 52%, 0 46%)', tx: '-34px', ty: '112px', rot: '-26deg', delay: '40ms' },
-  { clip: 'polygon(26% 0, 50% 0, 46% 48%, 22% 52%)', tx: '-10px', ty: '136px', rot: '16deg', delay: '90ms' },
-  { clip: 'polygon(50% 0, 76% 0, 72% 46%, 46% 48%)', tx: '14px', ty: '128px', rot: '-14deg', delay: '65ms' },
-  { clip: 'polygon(76% 0, 100% 0, 100% 44%, 72% 46%)', tx: '40px', ty: '118px', rot: '28deg', delay: '110ms' },
-  { clip: 'polygon(0 46%, 22% 52%, 18% 100%, 0 100%)', tx: '-44px', ty: '154px', rot: '-34deg', delay: '130ms' },
-  { clip: 'polygon(22% 52%, 46% 48%, 52% 100%, 18% 100%)', tx: '-6px', ty: '168px', rot: '-12deg', delay: '75ms' },
-  { clip: 'polygon(46% 48%, 72% 46%, 76% 100%, 52% 100%)', tx: '18px', ty: '162px', rot: '19deg', delay: '145ms' },
-  { clip: 'polygon(72% 46%, 100% 44%, 100% 100%, 76% 100%)', tx: '46px', ty: '148px', rot: '32deg', delay: '100ms' },
 ];
 
 const NULL_EDGE_PIXELS: ReadonlyArray<{
@@ -549,7 +635,7 @@ export function WorldScreen({
   const [warnMarqueeRunning, setWarnMarqueeRunning] = useState(false);
   const [warnBugRift, setWarnBugRift] = useState(false);
 
-  // v3 컷씬 상태
+  // v4 컷씬 상태
   const [transitionPhase, setTransitionPhase] = useState<RestrictedTransitionPhase | null>(null);
   const [transitionRunId, setTransitionRunId] = useState(0);
   const [transitionReduced, setTransitionReduced] = useState(false);
@@ -563,7 +649,10 @@ export function WorldScreen({
   const [returnChars, setReturnChars] = useState(0);
   const [realNameChars, setRealNameChars] = useState(0);
   const [nullBgMode, setNullBgMode] = useState<CutsceneNullBgMode>('none');
-  const [nullBgSwapping, setNullBgSwapping] = useState(false);
+  const [activeGlitchBurst, setActiveGlitchBurst] = useState<{
+    id: string;
+    kind: 'return' | 'swap' | 'lucid-dip';
+  } | null>(null);
 
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const warnTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -783,7 +872,7 @@ export function WorldScreen({
     setTapeStates(['idle', 'idle', 'idle', 'idle']);
     setModalShattering(false);
     setNullBgMode('none');
-    setNullBgSwapping(false);
+    setActiveGlitchBurst(null);
 
     // 자막 구간 NULL 배경 그림 사전 디코드
     if (typeof Image !== 'undefined') {
@@ -980,34 +1069,64 @@ export function WorldScreen({
       }, subReturn.startMs + i * returnStepMs);
     }
 
-    // 10.20 ~ 10.80s: 자막 1 흑적 글리치로 소멸 + glitch_a
+    // 10.20 ~ 10.80s: 자막 1 가로 줄 단위 분산 소멸 + 화면 전체 글리치 띠 3회 + glitch_a
     pushTimer(() => {
       setTransitionPhase('sub-return-glitch');
       playFileSfx('glitch_a', { gainScale: 0.75 });
     }, subReturnGlitch.startMs);
 
-    // 10.80 ~ 13.00s: 서 있는 그림 -> 손 뻗는 그림 전환(glitch_c) + "루시드" 형광등 깜빡임
+    for (const burst of CUTSCENE_RETURN_GLITCH_BURSTS_MS) {
+      pushTimer(() => {
+        setActiveGlitchBurst({ id: burst.id, kind: 'return' });
+      }, subReturnGlitch.startMs + burst.offsetMs);
+      pushTimer(() => {
+        setActiveGlitchBurst((curr) => (curr?.id === burst.id ? null : curr));
+      }, subReturnGlitch.startMs + burst.offsetMs + burst.durationMs);
+    }
+
+    // 10.60 ~ 11.20s (0.6초, 앞 구간 끝 0.2초 전 겹침): 서 있는 그림 -> 손 뻗는 그림 부드러운 교차 페이드 + 화면 전체 띠 프리뷰 + glitch_c
     pushTimer(() => {
-      setTransitionPhase('sub-lucid-flicker');
-      setNullBgMode('reach');
-      setNullBgSwapping(true);
+      setNullBgMode('swapping');
       playFileSfx('glitch_c', { gainScale: 0.95 });
-    }, subLucidFlicker.startMs);
+    }, tl.bg.swapStart);
+
+    for (const burst of CUTSCENE_BG_SWAP_BURSTS_MS) {
+      pushTimer(() => {
+        setActiveGlitchBurst({ id: burst.id, kind: 'swap' });
+      }, tl.bg.swapStart + burst.offsetMs);
+      pushTimer(() => {
+        setActiveGlitchBurst((curr) => (curr?.id === burst.id ? null : curr));
+      }, tl.bg.swapStart + burst.offsetMs + burst.durationMs);
+    }
 
     pushTimer(() => {
-      setNullBgSwapping(false);
-    }, tl.bg.reachStart + tl.bg.glitchSwapDuration);
+      setNullBgMode('reach');
+    }, tl.bg.swapEnd);
+
+    // 10.80 ~ 13.00s: "루시드" 형광등 깜빡임 (꺼지는 순간만 얇은 화면 전체 띠 4회 + 아주 작은 glitch_a)
+    pushTimer(() => {
+      setTransitionPhase('sub-lucid-flicker');
+    }, subLucidFlicker.startMs);
+
+    for (const dip of CUTSCENE_LUCID_FLICKER_DIPS_MS) {
+      pushTimer(() => {
+        setActiveGlitchBurst({ id: dip.id, kind: 'lucid-dip' });
+      }, subLucidFlicker.startMs + dip.offsetMs);
+      pushTimer(() => {
+        setActiveGlitchBurst((curr) => (curr?.id === dip.id ? null : curr));
+      }, subLucidFlicker.startMs + dip.offsetMs + dip.durationMs);
+    }
 
     for (const tickOffset of CUTSCENE_LUCID_FLICKER_TICKS_MS) {
       pushTimer(() => {
-        playFileSfx('glitch_a', { gainScale: 0.16 });
+        playFileSfx('glitch_a', { gainScale: 0.14 });
       }, subLucidFlicker.startMs + tickOffset);
     }
 
-    // 13.00 ~ 14.60s: "루시드" 1.6초 천천히 깨짐 + glass_break (NULL 배경 그림은 깨지지 않고 유지!)
+    // 13.00 ~ 14.60s: "루시드" 캔버스 유리 금(0.25s) + 산산조각(80~140조각, 1.6초) + glass_break (NULL 배경·줌 유지!)
     pushTimer(() => {
       setTransitionPhase('sub-lucid-shatter');
-      setNullBgSwapping(false);
+      setActiveGlitchBurst(null);
       playFileSfx('glass_break', { gainScale: 1 });
     }, subLucidShatter.startMs);
 
@@ -1072,6 +1191,18 @@ export function WorldScreen({
 
   const isSuckingIn = transitionPhase === 'suck-in-light';
   const activeNullTabMeta = NULL_TABS.find((t) => t.id === nullTab) ?? NULL_TABS[0]!;
+  const activeGlitchStrips: readonly FullWidthGlitchStripSpec[] = useMemo(() => {
+    if (!activeGlitchBurst) return [];
+    if (activeGlitchBurst.kind === 'return') {
+      return RETURN_GLITCH_STRIP_SETS[activeGlitchBurst.id] ?? [];
+    }
+    if (activeGlitchBurst.kind === 'swap') {
+      return BG_SWAP_STRIP_SETS[activeGlitchBurst.id] ?? [];
+    }
+    return LUCID_DIP_STRIP_SETS[activeGlitchBurst.id] ?? [];
+  }, [activeGlitchBurst]);
+  const activeGlitchStripImgUrl =
+    activeGlitchBurst?.kind === 'return' ? cutNullStandUrl : cutNullReachUrl;
 
   return (
     <main
@@ -1734,54 +1865,58 @@ export function WorldScreen({
                 className={`rt-cs-vortex-stage ${isSuckingIn ? 'is-sucking' : ''}`.trim()}
                 data-testid="world-cutscene-vortex"
               >
-                {/* NULL 배경 그림 (stand -> 흑적 글리치 전환 -> reach, reach는 본명과 빨려들어가기까지 유지) */}
+                {/* NULL 배경 그림 (단일 연속 줌 카메라 안에서 stand -> 0.6s 부드러운 교차 페이드 + 화면 전체 띠 -> reach 유지) */}
                 {nullBgMode !== 'none' && (
                   <div
-                    className={`rt-cs17-stage-bg rt-cs17-stage-bg--${nullBgMode}`}
+                    className={`rt-cs17-stage-bg rt-cs17-stage-bg--${nullBgMode} ${
+                      transitionPhase === 'sub-lucid-flicker' ? 'is-flickering' : ''
+                    }`.trim()}
                     data-testid="world-cutscene-bg"
                     data-bg-mode={nullBgMode}
                     aria-hidden="true"
                   >
-                    {nullBgMode === 'stand' && (
-                      <div className="rt-cs17-bg-stand">
-                        <div className="rt-cs17-bg-stand__motion">
+                    <div
+                      className="rt-cs-bg-camera"
+                      data-testid="world-cutscene-bg-camera"
+                    >
+                      {/* 서 있는 NULL: 8.2s 등장 -> 교차 페이드 완료(11.2s)까지 바닥 유지 (검은 프레임 0) */}
+                      {(nullBgMode === 'stand' || nullBgMode === 'swapping') && (
+                        <div className="rt-cs-bg-layer rt-cs-bg-layer--stand">
                           <img
                             src={cutNullStandUrl}
                             alt=""
                             className="rt-cs17-bg-img rt-cs17-bg-img--stand"
                             data-testid="world-cutscene-bg-stand"
                           />
+                          <div className="rt-cs17-bg-stand__tint" />
+                          <div className="rt-cs17-bg-cape-sparkles">
+                            {NULL_BG_CAPE_SPARKLES.map((sp, idx) => (
+                              <i
+                                key={idx}
+                                className="rt-cs17-bg-sparkle"
+                                style={
+                                  {
+                                    left: sp.left,
+                                    top: sp.top,
+                                    width: sp.size,
+                                    height: sp.size,
+                                    animationDelay: sp.delay,
+                                    animationDuration: sp.dur,
+                                  } as CSSProperties
+                                }
+                              />
+                            ))}
+                          </div>
                         </div>
-                        <div className="rt-cs17-bg-stand__tint" />
-                        <div className="rt-cs17-bg-cape-sparkles">
-                          {NULL_BG_CAPE_SPARKLES.map((sp, idx) => (
-                            <i
-                              key={idx}
-                              className="rt-cs17-bg-sparkle"
-                              style={
-                                {
-                                  left: sp.left,
-                                  top: sp.top,
-                                  width: sp.size,
-                                  height: sp.size,
-                                  animationDelay: sp.delay,
-                                  animationDuration: sp.dur,
-                                } as CSSProperties
-                              }
-                            />
-                          ))}
-                        </div>
-                        <div className="rt-cs17-bg-stand__glitch-line" />
-                      </div>
-                    )}
+                      )}
 
-                    {nullBgMode === 'reach' && (
-                      <div
-                        className={`rt-cs17-bg-reach ${
-                          transitionPhase === 'sub-lucid-flicker' ? 'is-flickering' : ''
-                        }`.trim()}
-                      >
-                        <div className="rt-cs17-bg-reach__motion">
+                      {/* 손 뻗는 NULL: stand와 완전히 동일한 크기·위치·object-fit·연속 줌 위에서 0.6s 교차 페이드 */}
+                      {(nullBgMode === 'swapping' || nullBgMode === 'reach') && (
+                        <div
+                          className={`rt-cs-bg-layer rt-cs-bg-layer--reach ${
+                            nullBgMode === 'swapping' ? 'is-crossfading' : 'is-settled'
+                          }`.trim()}
+                        >
                           <img
                             src={cutNullReachUrl}
                             alt=""
@@ -1789,96 +1924,114 @@ export function WorldScreen({
                             data-testid="world-cutscene-bg-reach"
                           />
                         </div>
-                        <div className="rt-cs17-bg-reach__vignette" />
-                        {nullBgSwapping && (
-                          <div
-                            className="rt-cs17-bg-swap"
-                            data-testid="world-cutscene-bg-swap"
-                          >
-                            <img
-                              src={cutNullStandUrl}
-                              alt=""
-                              className="rt-cs17-bg-swap__slice rt-cs17-bg-swap__slice--1"
-                            />
-                            <img
-                              src={cutNullReachUrl}
-                              alt=""
-                              className="rt-cs17-bg-swap__slice rt-cs17-bg-swap__slice--2"
-                            />
-                            <img
-                              src={cutNullReachUrl}
-                              alt=""
-                              className="rt-cs17-bg-swap__slice rt-cs17-bg-swap__slice--3"
-                            />
-                            <div className="rt-cs17-bg-swap__blocks" />
-                          </div>
-                        )}
-                      </div>
-                    )}
+                      )}
+
+                      {/* A/B/C/E 공통 규칙: 앱 틀 왼쪽 끝부터 오른쪽 끝까지 이어지는 짧은 가로 띠 글리치 (0.04~0.12s) */}
+                      {activeGlitchStrips.length > 0 && activeGlitchBurst && (
+                        <div
+                          key={activeGlitchBurst.id}
+                          className={`rt-cs-glitch-burst rt-cs-glitch-burst--${activeGlitchBurst.kind}`}
+                          data-testid="world-cutscene-glitch-burst"
+                        >
+                          {activeGlitchStrips.map((strip, idx) => (
+                            <div
+                              key={`${activeGlitchBurst.id}-${idx}`}
+                              className="rt-cs-glitch-strip"
+                              data-testid="cutscene-glitch-strip"
+                              style={
+                                {
+                                  '--strip-top': `${strip.topPct}%`,
+                                  '--strip-h': `${strip.heightPx}px`,
+                                  '--strip-shift': `${strip.shiftPx}px`,
+                                  '--strip-red': `${strip.redTint}`,
+                                } as CSSProperties
+                              }
+                            >
+                              <img
+                                src={activeGlitchStripImgUrl}
+                                alt=""
+                                className={`rt-cs17-bg-img rt-cs-glitch-strip__img ${
+                                  activeGlitchBurst.kind === 'return'
+                                    ? 'rt-cs17-bg-img--stand'
+                                    : 'rt-cs17-bg-img--reach'
+                                }`.trim()}
+                              />
+                              <span className="rt-cs-glitch-strip__tint" />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 공유 소프트 비네트 (상하 검은 네모 테두리 없음) */}
+                    <div className="rt-cs-bg-shared-vignette" />
                   </div>
                 )}
 
-                {/* 3단계 자막 ("돌아올 시간이야" -> "루시드" 천천히 깨짐 -> 담백한 붉은 본명) */}
+                {/* 3단계 자막 ("돌아올 시간이야" 가로 슬라이스 분산 -> "루시드" 형광등 + 캔버스 산산조각 -> 담백한 붉은 본명) */}
                 <div className="rt-cs17-stage-sub">
                   {/* Act 1: "돌아올 시간이야" (가슴 높이 52%) */}
-                  {(transitionPhase === 'sub-return' ||
-                    transitionPhase === 'sub-return-glitch') && (
-                    <div
-                      className={`rt-cs17-return-wrap ${
-                        transitionPhase === 'sub-return-glitch' ? 'is-eaten' : ''
-                      }`.trim()}
-                    >
+                  {transitionPhase === 'sub-return' && (
+                    <div className="rt-cs17-return-wrap">
                       <div
                         className="rt-cs17-subtitle rt-cs17-subtitle--return"
                         data-testid="world-restricted-subtitle"
                       >
                         {visibleReturnSubtitle}
                       </div>
-                      {transitionPhase === 'sub-return-glitch' && (
-                        <div className="rt-cs17-return-static" aria-hidden="true">
-                          <span className="rt-cs17-return-bar rt-cs17-return-bar--1" />
-                          <span className="rt-cs17-return-bar rt-cs17-return-bar--2" />
-                          <span className="rt-cs17-return-bar rt-cs17-return-bar--3" />
-                        </div>
-                      )}
                     </div>
                   )}
 
-                  {/* Act 2: "루시드" (목깃 높이 48%) 형광등 불규칙 깜빡임 -> 1.6s 천천히 깨짐 */}
+                  {/* Act 1 소멸 (10.2~10.8s): 글자 폭 스티커 없이 가로 줄(2~3px) 단위로 잘게 흩어지며 투명해짐 */}
+                  {transitionPhase === 'sub-return-glitch' && (
+                    <div
+                      className="rt-cs17-return-wrap rt-cs17-return-wrap--dissolving"
+                      data-testid="world-restricted-subtitle"
+                    >
+                      <span className="rt-cs17-sr-only">{visibleReturnSubtitle}</span>
+                      <div className="rt-cs-return-slices" aria-hidden="true">
+                        {RETURN_TEXT_SLICES.map((sl, idx) => (
+                          <span
+                            key={idx}
+                            className="rt-cs17-subtitle rt-cs17-subtitle--return rt-cs-return-slice"
+                            style={
+                              {
+                                clipPath: `inset(${sl.topPct}% 0 ${sl.bottomPct}% 0)`,
+                                '--sl-x': `${sl.shiftPx}px`,
+                                animationDelay: `${sl.delayMs}ms`,
+                              } as CSSProperties
+                            }
+                          >
+                            {visibleReturnSubtitle}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Act 2: "루시드" (목깃 높이 48%) 형광등 불규칙 깜빡임 + 동기화된 뒤편 부드러운 붉은 빛 */}
                   {transitionPhase === 'sub-lucid-flicker' && (
-                    <div
-                      className="rt-cs17-subtitle rt-cs17-subtitle--lucid"
-                      data-testid="world-restricted-subtitle"
-                    >
-                      {LUCID_SUBTITLE}
-                    </div>
+                    <>
+                      <div className="rt-cs-lucid-glow" aria-hidden="true" />
+                      <div
+                        className="rt-cs17-subtitle rt-cs17-subtitle--lucid"
+                        data-testid="world-restricted-subtitle"
+                      >
+                        {LUCID_SUBTITLE}
+                      </div>
+                    </>
                   )}
 
+                  {/* Act 2 산산조각 (13.0~14.6s): 캔버스 기반 1px 유리 금 + 80~140개 작은 유리 조각 + 반짝이 가루 */}
                   {transitionPhase === 'sub-lucid-shatter' && (
-                    <div
-                      className="rt-cs17-lucid-shatter"
-                      data-testid="world-restricted-subtitle"
-                    >
-                      <span className="rt-cs17-sr-only">{LUCID_SUBTITLE}</span>
-                      {LUCID_GLASS_SHARDS.map((shard, idx) => (
-                        <div
-                          key={idx}
-                          className="rt-cs17-glass-shard"
-                          aria-hidden="true"
-                          style={
-                            {
-                              clipPath: shard.clip,
-                              '--gs-x': shard.tx,
-                              '--gs-y': shard.ty,
-                              '--gs-r': shard.rot,
-                              animationDelay: shard.delay,
-                            } as CSSProperties
-                          }
-                        >
-                          {LUCID_SUBTITLE}
-                        </div>
-                      ))}
-                    </div>
+                    <LucidShatterCanvas
+                      text={LUCID_SUBTITLE}
+                      durationMs={
+                        CUTSCENE_V4_CONFIG.subLucidShatterEndMs -
+                        CUTSCENE_V4_CONFIG.subLucidShatterStartMs
+                      }
+                      crackDurationMs={CUTSCENE_V4_CONFIG.lucidCrackDurationMs}
+                    />
                   )}
 
                   {/* Act 3: 본명(또는 ???) — 담백한 붉은 글씨, 0.45s 일정 박자, 빛·충격파 없음 */}
