@@ -101,6 +101,7 @@ function isNewEngine() {
 }
 import { DevPreviewScreen } from './screens/DevPreviewScreen';
 import { Zone4DevPreviewScreen } from './screens/Zone4DevPreviewScreen';
+import { PcBackdrop } from './PcBackdrop';
 
 const createDevHudPreviewGame: CreateGame = (container) => {
   const listeners = new Map<GameEventName, Set<(event: unknown) => void>>();
@@ -914,6 +915,10 @@ export function App({
     activeRoute === '/battle' ||
     (isDev && (activeRoute === '/dev/battle-hud' || activeRoute === '/dev/zone4'));
   const usePcBattleShell = isPcBattle && isBattleRoute;
+  const transitionTouchesBattle =
+    transition.active !== null &&
+    (transition.active.from.route === '/battle' || transition.active.to.route === '/battle');
+  const fullscreenTransition = isPcBattle && transitionTouchesBattle;
 
   const showSaveError =
     session !== null && (syncState.status === 'error' || syncState.status === 'retrying');
@@ -1157,49 +1162,53 @@ export function App({
   };
 
   return (
-    <div
-      ref={shellRef}
-      className={`rt-app-shell ${usePcBattleShell ? 'rt-app-shell--pc-battle' : ''}`.trim()}
-      data-testid="app-shell"
-      data-pc-battle={usePcBattleShell ? 'true' : undefined}
-      data-bgm-track={currentBgmTrack ?? 'none'}
-    >
-      <ToastProvider>
-        {showSaveError && (
-          <div className="rt-save-banner" role="status" data-testid="save-status-banner">
-            <span className="rt-save-banner__text">
-              {syncState.status === 'retrying'
-                ? '자동저장 다시 시도 중…'
-                : syncState.lastError || '자동저장 대기 중'}
-            </span>
-            <button
-              type="button"
-              className="rt-save-banner__retry"
-              onClick={() => session && void saves.retryNow(session.user.id)}
-            >
-              재시도
-            </button>
-          </div>
-        )}
+    <>
+      <PcBackdrop />
+      <div
+        ref={shellRef}
+        className={`rt-app-shell ${usePcBattleShell ? 'rt-app-shell--pc-battle' : ''}`.trim()}
+        data-testid="app-shell"
+        data-pc-battle={usePcBattleShell ? 'true' : undefined}
+        data-bgm-track={currentBgmTrack ?? 'none'}
+      >
+        <ToastProvider>
+          {showSaveError && (
+            <div className="rt-save-banner" role="status" data-testid="save-status-banner">
+              <span className="rt-save-banner__text">
+                {syncState.status === 'retrying'
+                  ? '자동저장 다시 시도 중…'
+                  : syncState.lastError || '자동저장 대기 중'}
+              </span>
+              <button
+                type="button"
+                className="rt-save-banner__retry"
+                onClick={() => session && void saves.retryNow(session.user.id)}
+              >
+                재시도
+              </button>
+            </div>
+          )}
 
-        <TransitionLayer
-          active={transition.active}
-          primaryLocation={transition.primaryLocation}
-          secondaryLocation={transition.secondaryLocation}
-          isTransitioning={transition.isTransitioning}
-          shutterOpen={transition.shutterOpen}
-          markReady={transition.markReady}
-          setProgress={transition.setProgress}
-          canvasRef={transition.canvasRef}
-          fromLayerRef={transition.fromLayerRef}
-          toLayerRef={transition.toLayerRef}
-          rgbFromRRef={transition.rgbFromRRef}
-          rgbFromBRef={transition.rgbFromBRef}
-          rgbToRRef={transition.rgbToRRef}
-          rgbToBRef={transition.rgbToBRef}
-          renderScreen={renderScreen}
-        />
-      </ToastProvider>
-    </div>
+          <TransitionLayer
+            active={transition.active}
+            primaryLocation={transition.primaryLocation}
+            secondaryLocation={transition.secondaryLocation}
+            isTransitioning={transition.isTransitioning}
+            shutterOpen={transition.shutterOpen}
+            markReady={transition.markReady}
+            setProgress={transition.setProgress}
+            canvasRef={transition.canvasRef}
+            fromLayerRef={transition.fromLayerRef}
+            toLayerRef={transition.toLayerRef}
+            rgbFromRRef={transition.rgbFromRRef}
+            rgbFromBRef={transition.rgbFromBRef}
+            rgbToRRef={transition.rgbToRRef}
+            rgbToBRef={transition.rgbToBRef}
+            renderScreen={renderScreen}
+            fullscreenOverlay={fullscreenTransition}
+          />
+        </ToastProvider>
+      </div>
+    </>
   );
 }

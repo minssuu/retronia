@@ -260,6 +260,7 @@ svg {
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
+  z-index: 1;
   isolation: isolate;
   background: radial-gradient(ellipse at 50% 75%, #22185a 0, #0a0e26 55%, #060818 100%);
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
@@ -345,4 +346,56 @@ svg {
   .rt-holo {
     animation: none !important;
   }
+}
+
+/* ===== PC 여백 홀로그램 그리드 (모바일 틀 바깥) ===== */
+.rt-pc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  --mx: 50vw;
+  --my: 50vh;
+  --glow: 0;
+  background: radial-gradient(ellipse at 50% 60%, #120d33 0, #070a1d 55%, #03040c 100%);
+}
+.rt-pc-backdrop__grid,
+.rt-pc-backdrop__lit {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--rt-pc-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rt-pc-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--rt-pc-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rt-pc-grid-minor) 1px, transparent 1px);
+  background-size: 128px 128px, 128px 128px, 32px 32px, 32px 32px;
+  background-position: center center;
+}
+.rt-pc-backdrop__grid {
+  --rt-pc-grid-major: rgba(61, 242, 255, 0.12);
+  --rt-pc-grid-minor: rgba(61, 242, 255, 0.05);
+  /* 화면 가장자리로 갈수록 옅게 */
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, rgba(0, 0, 0, 0.35) 100%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, rgba(0, 0, 0, 0.35) 100%);
+}
+/* 마우스 근처 격자선만 밝아지는 층 */
+.rt-pc-backdrop__lit {
+  --rt-pc-grid-major: rgba(61, 242, 255, 0.55);
+  --rt-pc-grid-minor: rgba(138, 107, 255, 0.35);
+  opacity: var(--glow);
+  -webkit-mask-image: radial-gradient(circle 220px at var(--mx) var(--my), #000 0, transparent 100%);
+  mask-image: radial-gradient(circle 220px at var(--mx) var(--my), #000 0, transparent 100%);
+}
+/* 희미한 빛 */
+.rt-pc-backdrop__glow {
+  position: absolute;
+  inset: 0;
+  opacity: var(--glow);
+  background: radial-gradient(
+    circle 300px at var(--mx) var(--my),
+    rgba(61, 242, 255, 0.1) 0,
+    rgba(138, 107, 255, 0.06) 40%,
+    transparent 100%
+  );
 }

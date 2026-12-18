@@ -2266,6 +2266,15 @@
   -webkit-user-select: none;
 }
 
+/* PC: 전투 진입·퇴장 셔터는 모바일 틀이 아니라 창 전체를 덮는다 */
+.rt-transition-overlay--full {
+  position: fixed;
+  inset: 0;
+}
+.rt-transition-overlay--full .rt-transition-overlay__canvas {
+  max-width: none;
+}
+
 .rt-transition-overlay__canvas {
   display: block;
   width: 100%;

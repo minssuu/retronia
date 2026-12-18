@@ -106,6 +106,8 @@ export interface TransitionLayerProps {
   rgbToRRef: React.RefObject<SVGFEOffsetElement | null>;
   rgbToBRef: React.RefObject<SVGFEOffsetElement | null>;
   renderScreen: (loc: RouteLocation, key: string) => ReactNode;
+  /** PC 큰 화면 전투로 들어가거나 나올 때 셔터를 창 전체로 펼친다 */
+  fullscreenOverlay?: boolean;
 }
 
 function getInitialLocation(isDev: boolean): RouteLocation {
@@ -649,6 +651,7 @@ export function TransitionLayer({
   rgbToRRef,
   rgbToBRef,
   renderScreen,
+  fullscreenOverlay = false,
 }: TransitionLayerProps) {
   const readyCtxValue = useMemo<ScreenReadyContextValue>(
     () => ({
@@ -768,7 +771,7 @@ export function TransitionLayer({
       {/* 최상단 고정 전환 레이어: 모든 입력 차단 + 캔버스 연출 */}
       {isTransitioning && active && (
         <div
-          className="rt-transition-overlay"
+          className={`rt-transition-overlay ${fullscreenOverlay ? 'rt-transition-overlay--full' : ''}`.trim()}
           role="presentation"
           data-testid="transition-overlay"
           data-transition-kind={active.plan.kind}
