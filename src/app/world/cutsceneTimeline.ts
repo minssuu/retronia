@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 
 /**
- * 출입 금지 구역 경고창 + 17초 컷씬 타이밍 설정 (단일 기준점).
+ * 출입 금지 구역 경고창 + v3 컷씬(이름 길이에 따라 18~19초) 단일 타이밍 기준점.
  *
- * 인선이 나중에 박자나 겹침 시간을 미세 조정할 때 이 파일 한 곳의 숫자만 바꾸면
+ * 박자·겹침·길이를 조정할 때 이 파일 한 곳의 숫자만 바꾸면
  * React 타이머와 CSS 애니메이션 지연·재생 시간이 함께 반영된다.
  */
 
@@ -15,6 +15,8 @@ export const WARNING_CHOREOGRAPHY_MS = {
   popupStart: 900,
   popupDuration: 500,
   sirenStart: 1200,
+  /** 경고창 사이렌 상대 볼륨 (다른 효과음 대비 25%) */
+  sirenGainScale: 0.25,
   entranceTotal: 1600,
   exitTotal: 800,
   bugRiftMinInterval: 1500,
@@ -22,19 +24,66 @@ export const WARNING_CHOREOGRAPHY_MS = {
   bugRiftDuration: 320,
 } as const;
 
+export const CUTSCENE_V3_CONFIG = {
+  /** 0.0 ~ 0.25s: 입장 클릭 시 깨지는 필터 (거미줄 금감 없음) */
+  screenGlitchMs: 250,
+  /** 0.25 ~ 2.60s: 슬로우 모션 (siren playbackRate 1.0 -> 0.5) */
+  slowMoEndMs: 2600,
+  /** 2.60 ~ 4.80s: 경고띠 4줄 순차 끊김 (0.5초 간격) */
+  tapeSnapStartMs: 2600,
+  tapeSnapStaggerMs: 500,
+  tapeStretchMs: 260,
+  tapeWhipMs: 680,
+  tapeSnapEndMs: 4800,
+  /** 4.80 ~ 5.80s: 경고창 부서짐 */
+  modalShatterStartMs: 4800,
+  modalShatterEndMs: 5800,
+  /** 5.60 ~ 8.00s: 홀로그램 주사선 꺼짐 (2.4초, glitch_long + BGM 40%) */
+  holoPowerOffStartMs: 5600,
+  holoPowerOffEndMs: 8000,
+  /** 8.00 ~ 8.40s: 칠흑 정적 (8.0s에 NULL 페이지 사전 마운트) */
+  blackSilenceEndMs: 8400,
+  /** 8.20s: 서 있는 NULL 그림(cut_null_stand) 검정에서 천천히 떠오름 (1.2초 페이드) */
+  bgStandStartMs: 8200,
+  bgStandFadeInMs: 1200,
+  /** 8.40 ~ 10.20s: '돌아올 시간이야' 한 글자씩 타이핑 + 여운 */
+  subReturnStartMs: 8400,
+  subReturnCharStepMs: 145,
+  subReturnEndMs: 10200,
+  /** 10.20 ~ 10.80s: '돌아올 시간이야' 흑적 글리치로 소멸 */
+  subReturnGlitchEndMs: 10800,
+  /** 10.80s: 서 있는 그림 -> 손 뻗는 그림 글리치 전환 (0.35초, glitch_c) */
+  bgGlitchSwapMs: 350,
+  /** 10.80 ~ 13.00s: '루시드' 형광등 불규칙 깜빡임 (2.2초) */
+  subLucidFlickerStartMs: 10800,
+  subLucidFlickerEndMs: 13000,
+  /** 13.00 ~ 14.60s: '루시드' 천천히 깨짐 (1.6초, glass_break, NULL 배경 유지) */
+  subLucidShatterStartMs: 13000,
+  subLucidShatterEndMs: 14600,
+  /** 14.60s ~ : 본명(또는 ???) 일정 박자(0.45초/글자) + 다 나온 뒤 1초 여운 */
+  subRealNameStartMs: 14600,
+  realNameCharStepMs: 450,
+  realNameHoldAfterMs: 1000,
+  /** whoosh_in 빨려 들어가며 밝아지는 구간 (1.05s 피크에 순백 도달, 1.25s 종료) */
+  suckInDurationMs: 1250,
+  suckInPeakOffsetMs: 1050,
+  /** 순백에서 NULL 페이지가 떠오르는 구간 */
+  whiteRevealDurationMs: 800,
+} as const;
+
 export type CutsceneStageId =
-  | 'glass-crack'
+  | 'screen-glitch'
   | 'slow-motion'
   | 'tape-snap'
   | 'modal-shatter'
-  | 'vr-powerdown'
+  | 'holo-poweroff'
   | 'black-silence'
   | 'sub-return'
   | 'sub-return-glitch'
   | 'sub-lucid-flicker'
   | 'sub-lucid-shatter'
   | 'sub-realname'
-  | 'light-bloom'
+  | 'suck-in-light'
   | 'white-reveal';
 
 export interface CutsceneStageConfig {
@@ -42,133 +91,160 @@ export interface CutsceneStageConfig {
   readonly label: string;
   readonly startMs: number;
   readonly endMs: number;
-  /** 이전 단계와 자연스럽게 겹치는 시간(ms) */
   readonly overlapMs: number;
 }
 
-export const CUTSCENE_TIMELINE: readonly CutsceneStageConfig[] = [
-  {
-    id: 'glass-crack',
-    label: '유리 금감 + 흰 섬광 (클릭 지점 발산)',
-    startMs: 0,
-    endMs: 320,
-    overlapMs: 0,
-  },
-  {
-    id: 'slow-motion',
-    label: '슬로우 모션 + 채도 낮아짐 + 붉은 균열 번짐',
-    startMs: 100,
-    endMs: 2600,
-    overlapMs: 220,
-  },
-  {
-    id: 'tape-snap',
-    label: '경고띠 4줄 0.5초 간격 고무줄 늘어짐 후 툭 끊어짐',
-    startMs: 2600,
-    endMs: 5000,
-    overlapMs: 200,
-  },
-  {
-    id: 'modal-shatter',
-    label: '경고창 글리치 조각 산산조각 흩어짐',
-    startMs: 4800,
-    endMs: 6000,
-    overlapMs: 200,
-  },
-  {
-    id: 'vr-powerdown',
-    label: '길고 느린 VR 전원 꺼짐 (렌즈 압착 → 가로선 → 점 → 소멸)',
-    startMs: 5600,
-    endMs: 8400,
-    overlapMs: 400,
-  },
-  {
-    id: 'black-silence',
-    label: '완전 칠흑 정적 (NULL 페이지 사전 마운트)',
-    startMs: 8400,
-    endMs: 8800,
-    overlapMs: 0,
-  },
-  {
-    id: 'sub-return',
-    label: '자막 1: "돌아올 시간이야" 한 글자씩 타이핑 + 여운',
-    startMs: 8800,
-    endMs: 10600,
-    overlapMs: 0,
-  },
-  {
-    id: 'sub-return-glitch',
-    label: '자막 1: 노이즈 글리치에 먹혀 소멸',
-    startMs: 10600,
-    endMs: 11200,
-    overlapMs: 0,
-  },
-  {
-    id: 'sub-lucid-flicker',
-    label: '자막 2: "루시드" 고장난 형광등 불규칙 깜빡임',
-    startMs: 11200,
-    endMs: 13400,
-    overlapMs: 0,
-  },
-  {
-    id: 'sub-lucid-shatter',
-    label: '자막 2: "루시드" 유리처럼 깨지며 파편 낙하',
-    startMs: 13400,
-    endMs: 13900,
-    overlapMs: 0,
-  },
-  {
-    id: 'sub-realname',
-    label: '자막 3: 유저 본명(없으면 ???) 한 글자씩 따-다-단! 빨강→하양',
-    startMs: 13900,
-    endMs: 15400,
-    overlapMs: 0,
-  },
-  {
-    id: 'light-bloom',
-    label: '중앙 단일 하얀 빛 폭발 + 동심원 충격파 고리 3겹',
-    startMs: 15000,
-    endMs: 16400,
-    overlapMs: 400,
-  },
-  {
-    id: 'white-reveal',
-    label: '순백 화면이 걷히며 새 NULL 페이지로 직결',
-    startMs: 16400,
-    endMs: 17000,
-    overlapMs: 0,
-  },
-] as const;
+export interface ComputedCutsceneTimeline {
+  readonly stages: readonly CutsceneStageConfig[];
+  readonly totalMs: number;
+  readonly realNameStartMs: number;
+  readonly realNameCharStepMs: number;
+  readonly realNameHoldAfterMs: number;
+  readonly suckInStartMs: number;
+  readonly revealStartMs: number;
+  readonly bg: {
+    readonly standStart: number;
+    readonly standFadeIn: number;
+    readonly standEnd: number;
+    readonly glitchSwapDuration: number;
+    readonly reachStart: number;
+    readonly reachEnd: number;
+  };
+}
 
-export const CUTSCENE_TAPE_SNAP_STAGGER_MS = 500;
-export const CUTSCENE_TAPE_STRETCH_MS = 260;
-export const CUTSCENE_TAPE_WHIP_MS = 680;
+/** '루시드' 깜빡임 중 아주 작은 glitch_a를 얹을 핵심 블립 오프셋(ms) */
+export const CUTSCENE_LUCID_FLICKER_TICKS_MS = [180, 720, 1360] as const;
 
-/** 형광등 불규칙 깜빡임 오프셋 (sub-lucid-flicker 시작 기준 ms) */
-export const CUTSCENE_LUCID_FLICKER_TICKS_MS = [0, 180, 310, 720, 840, 1360, 1510] as const;
+export function buildCutsceneTimeline(nameLength = 3): ComputedCutsceneTimeline {
+  const safeCount = Math.max(1, Math.floor(nameLength));
+  const c = CUTSCENE_V3_CONFIG;
+  const lastCharAt = c.subRealNameStartMs + (safeCount - 1) * c.realNameCharStepMs;
+  const suckInStartMs = lastCharAt + c.realNameHoldAfterMs;
+  const revealStartMs = suckInStartMs + c.suckInDurationMs;
+  const totalMs = revealStartMs + c.whiteRevealDurationMs;
 
-/**
- * 자막 구간 NULL 배경 그림(cut_null_stand / cut_null_reach) 타이밍.
- * 모든 배경 전환·페이드·글리치·깨짐 박자를 이 한 곳에서 조정한다.
- */
-export const CUTSCENE_BG_MS = {
-  /** '돌아올 시간이야' 배경(cut_null_stand) 등장 시작 (검은 정적 끝무렵) */
-  standStart: 8600,
-  /** cut_null_stand 검정에서 천천히 떠오르는 페이드 시간 */
-  standFadeIn: 1200,
-  /** cut_null_stand 종료 (= cut_null_reach 전환 시작) */
-  standEnd: 11200,
-  /** stand -> reach '치직!' 글리치 전환 지속 시간 */
-  glitchSwapDuration: 350,
-  /** '루시드' 배경(cut_null_reach) 시작 */
-  reachStart: 11200,
-  /** cut_null_reach 깨짐 시작 ('루시드' 글자 깨짐과 동시) */
-  shatterStart: 13400,
-  /** 깨짐 완료 (이후 배경 완전 제거) */
-  shatterEnd: 13900,
-} as const;
+  const stages: readonly CutsceneStageConfig[] = [
+    {
+      id: 'screen-glitch',
+      label: '화면 전체 깨지는 필터 (가로 어긋남 + 흑적 블록)',
+      startMs: 0,
+      endMs: c.screenGlitchMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'slow-motion',
+      label: '슬로우 모션 (사이렌 1.0→0.5 감속 + 경광등·띠 감속)',
+      startMs: c.screenGlitchMs,
+      endMs: c.slowMoEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'tape-snap',
+      label: '경고띠 4줄 0.5초 간격 순차 끊어짐 (glitch_a)',
+      startMs: c.tapeSnapStartMs,
+      endMs: c.tapeSnapEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'modal-shatter',
+      label: '경고창 흑적 글리치 조각 부서짐 (glitch_c)',
+      startMs: c.modalShatterStartMs,
+      endMs: c.modalShatterEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'holo-poweroff',
+      label: '홀로그램 주사선 꺼짐 (가로선 페더 → 좌우 소멸, glitch_long)',
+      startMs: c.holoPowerOffStartMs,
+      endMs: c.holoPowerOffEndMs,
+      overlapMs: 200,
+    },
+    {
+      id: 'black-silence',
+      label: '칠흑 정적 (NULL 페이지 사전 마운트)',
+      startMs: c.holoPowerOffEndMs,
+      endMs: c.blackSilenceEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'sub-return',
+      label: '자막 1: "돌아올 시간이야" (type_* 아주 작게, 서 있는 NULL 배경)',
+      startMs: c.subReturnStartMs,
+      endMs: c.subReturnEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'sub-return-glitch',
+      label: '자막 1: 흑적 글리치로 소멸 (glitch_a)',
+      startMs: c.subReturnEndMs,
+      endMs: c.subReturnGlitchEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'sub-lucid-flicker',
+      label: '배경 글리치 전환(glitch_c) + "루시드" 형광등 깜빡임',
+      startMs: c.subLucidFlickerStartMs,
+      endMs: c.subLucidFlickerEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'sub-lucid-shatter',
+      label: '"루시드" 1.6초 천천히 깨짐 (glass_break, NULL 배경 유지)',
+      startMs: c.subLucidShatterStartMs,
+      endMs: c.subLucidShatterEndMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'sub-realname',
+      label: '본명(또는 ???) 0.45초 일정 박자 타자 + 1초 여운 (NULL 배경 유지)',
+      startMs: c.subRealNameStartMs,
+      endMs: suckInStartMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'suck-in-light',
+      label: '가운데로 빨려 들어감 + 방사형 줌 + 부드러운 빛 (whoosh_in)',
+      startMs: suckInStartMs,
+      endMs: revealStartMs,
+      overlapMs: 0,
+    },
+    {
+      id: 'white-reveal',
+      label: '순백에서 새 NULL 페이지 부상',
+      startMs: revealStartMs,
+      endMs: totalMs,
+      overlapMs: 0,
+    },
+  ];
 
-export const CUTSCENE_TOTAL_MS = 17000;
+  return {
+    stages,
+    totalMs,
+    realNameStartMs: c.subRealNameStartMs,
+    realNameCharStepMs: c.realNameCharStepMs,
+    realNameHoldAfterMs: c.realNameHoldAfterMs,
+    suckInStartMs,
+    revealStartMs,
+    bg: {
+      standStart: c.bgStandStartMs,
+      standFadeIn: c.bgStandFadeInMs,
+      standEnd: c.subLucidFlickerStartMs,
+      glitchSwapDuration: c.bgGlitchSwapMs,
+      reachStart: c.subLucidFlickerStartMs,
+      reachEnd: revealStartMs,
+    },
+  };
+}
+
+/** 3글자 본명(예: 홍길동 / ???) 기준 기본 타임라인 (18.55초) */
+const DEFAULT_TIMELINE = buildCutsceneTimeline(3);
+export const CUTSCENE_TIMELINE: readonly CutsceneStageConfig[] = DEFAULT_TIMELINE.stages;
+export const CUTSCENE_TOTAL_MS = DEFAULT_TIMELINE.totalMs;
+export const CUTSCENE_BG_MS = DEFAULT_TIMELINE.bg;
+
+export const CUTSCENE_TAPE_SNAP_STAGGER_MS = CUTSCENE_V3_CONFIG.tapeSnapStaggerMs;
+export const CUTSCENE_TAPE_STRETCH_MS = CUTSCENE_V3_CONFIG.tapeStretchMs;
+export const CUTSCENE_TAPE_WHIP_MS = CUTSCENE_V3_CONFIG.tapeWhipMs;
 
 export type ReducedCutsceneStageId =
   | 'reduced-fadein'
@@ -183,26 +259,53 @@ export interface ReducedCutsceneStageConfig {
   readonly endMs: number;
 }
 
-export const CUTSCENE_REDUCED_TIMELINE: readonly ReducedCutsceneStageConfig[] = [
-  { id: 'reduced-fadein', startMs: 0, endMs: 1200 },
-  { id: 'reduced-return', startMs: 1200, endMs: 3600 },
-  { id: 'reduced-lucid', startMs: 3600, endMs: 6000 },
-  { id: 'reduced-realname', startMs: 6000, endMs: 8800 },
-  { id: 'reduced-reveal', startMs: 8800, endMs: 10000 },
-] as const;
+export function buildReducedCutsceneTimeline(nameLength = 3): {
+  readonly stages: readonly ReducedCutsceneStageConfig[];
+  readonly totalMs: number;
+  readonly realNameStartMs: number;
+  readonly realNameCharStepMs: number;
+} {
+  const safeCount = Math.max(1, Math.floor(nameLength));
+  const step = CUTSCENE_V3_CONFIG.realNameCharStepMs;
+  const realStart = 6000;
+  const realEnd = realStart + (safeCount - 1) * step + CUTSCENE_V3_CONFIG.realNameHoldAfterMs + 600;
+  const totalMs = realEnd + 1200;
 
-export const CUTSCENE_REDUCED_TOTAL_MS = 10000;
+  return {
+    stages: [
+      { id: 'reduced-fadein', startMs: 0, endMs: 1200 },
+      { id: 'reduced-return', startMs: 1200, endMs: 3600 },
+      { id: 'reduced-lucid', startMs: 3600, endMs: realStart },
+      { id: 'reduced-realname', startMs: realStart, endMs: realEnd },
+      { id: 'reduced-reveal', startMs: realEnd, endMs: totalMs },
+    ],
+    totalMs,
+    realNameStartMs: realStart,
+    realNameCharStepMs: step,
+  };
+}
 
-export function getCutsceneStage(id: CutsceneStageId): CutsceneStageConfig {
-  const found = CUTSCENE_TIMELINE.find((stage) => stage.id === id);
+const DEFAULT_REDUCED = buildReducedCutsceneTimeline(3);
+export const CUTSCENE_REDUCED_TIMELINE: readonly ReducedCutsceneStageConfig[] =
+  DEFAULT_REDUCED.stages;
+export const CUTSCENE_REDUCED_TOTAL_MS = DEFAULT_REDUCED.totalMs;
+
+export function getCutsceneStage(
+  id: CutsceneStageId,
+  timeline: readonly CutsceneStageConfig[] = CUTSCENE_TIMELINE,
+): CutsceneStageConfig {
+  const found = timeline.find((stage) => stage.id === id);
   if (!found) {
     throw new Error(`Unknown cutscene stage: ${id}`);
   }
   return found;
 }
 
-export function getReducedCutsceneStage(id: ReducedCutsceneStageId): ReducedCutsceneStageConfig {
-  const found = CUTSCENE_REDUCED_TIMELINE.find((stage) => stage.id === id);
+export function getReducedCutsceneStage(
+  id: ReducedCutsceneStageId,
+  timeline: readonly ReducedCutsceneStageConfig[] = CUTSCENE_REDUCED_TIMELINE,
+): ReducedCutsceneStageConfig {
+  const found = timeline.find((stage) => stage.id === id);
   if (!found) {
     throw new Error(`Unknown reduced cutscene stage: ${id}`);
   }
@@ -211,40 +314,46 @@ export function getReducedCutsceneStage(id: ReducedCutsceneStageId): ReducedCuts
 
 /**
  * CUTSCENE_TIMELINE 값을 CSS custom property로 내보내어 CSS 애니메이션이
- * 단일 타이밍 설정을 그대로 따르도록 한다.
+ * 단일 타이밍 설정(이름 길이에 따른 동적 길이 포함)을 그대로 따르도록 한다.
  */
-export function buildCutsceneCssVars(): CSSProperties {
-  const glass = getCutsceneStage('glass-crack');
-  const slowmo = getCutsceneStage('slow-motion');
-  const tapeSnap = getCutsceneStage('tape-snap');
-  const modalShatter = getCutsceneStage('modal-shatter');
-  const vr = getCutsceneStage('vr-powerdown');
-  const bloom = getCutsceneStage('light-bloom');
-  const reveal = getCutsceneStage('white-reveal');
+export function buildCutsceneCssVars(nameLength = 3): CSSProperties {
+  const tl = buildCutsceneTimeline(nameLength);
+  const screenGlitch = getCutsceneStage('screen-glitch', tl.stages);
+  const slowmo = getCutsceneStage('slow-motion', tl.stages);
+  const tapeSnap = getCutsceneStage('tape-snap', tl.stages);
+  const modalShatter = getCutsceneStage('modal-shatter', tl.stages);
+  const holo = getCutsceneStage('holo-poweroff', tl.stages);
+  const lucidFlicker = getCutsceneStage('sub-lucid-flicker', tl.stages);
+  const lucidShatter = getCutsceneStage('sub-lucid-shatter', tl.stages);
+  const suckIn = getCutsceneStage('suck-in-light', tl.stages);
+  const reveal = getCutsceneStage('white-reveal', tl.stages);
+
+  const reachContinuousDur = Math.max(2200, tl.suckInStartMs - tl.bg.reachStart);
 
   const vars: Record<string, string> = {
-    '--cs-total': `${CUTSCENE_TOTAL_MS}ms`,
-    '--cs-glass-start': `${glass.startMs}ms`,
+    '--cs-total': `${tl.totalMs}ms`,
+    '--cs-screen-glitch-dur': `${screenGlitch.endMs - screenGlitch.startMs}ms`,
     '--cs-slowmo-start': `${slowmo.startMs}ms`,
     '--cs-slowmo-dur': `${slowmo.endMs - slowmo.startMs}ms`,
     '--cs-tape-start': `${tapeSnap.startMs}ms`,
-    '--cs-tape-stagger': `${CUTSCENE_TAPE_SNAP_STAGGER_MS}ms`,
-    '--cs-tape-stretch': `${CUTSCENE_TAPE_STRETCH_MS}ms`,
-    '--cs-tape-whip': `${CUTSCENE_TAPE_WHIP_MS}ms`,
+    '--cs-tape-stagger': `${CUTSCENE_V3_CONFIG.tapeSnapStaggerMs}ms`,
+    '--cs-tape-stretch': `${CUTSCENE_V3_CONFIG.tapeStretchMs}ms`,
+    '--cs-tape-whip': `${CUTSCENE_V3_CONFIG.tapeWhipMs}ms`,
     '--cs-modal-shatter-start': `${modalShatter.startMs}ms`,
     '--cs-modal-shatter-dur': `${modalShatter.endMs - modalShatter.startMs}ms`,
-    '--cs-vr-start': `${vr.startMs}ms`,
-    '--cs-vr-dur': `${vr.endMs - vr.startMs}ms`,
-    '--cs-bloom-start': `${bloom.startMs}ms`,
-    '--cs-bloom-dur': `${bloom.endMs - bloom.startMs}ms`,
+    '--cs-holo-start': `${holo.startMs}ms`,
+    '--cs-holo-dur': `${holo.endMs - holo.startMs}ms`,
+    '--cs-bg-stand-start': `${tl.bg.standStart}ms`,
+    '--cs-bg-stand-fade': `${tl.bg.standFadeIn}ms`,
+    '--cs-bg-stand-dur': `${tl.bg.standEnd - tl.bg.standStart}ms`,
+    '--cs-bg-swap-dur': `${tl.bg.glitchSwapDuration}ms`,
+    '--cs-bg-reach-flicker-dur': `${lucidFlicker.endMs - lucidFlicker.startMs}ms`,
+    '--cs-bg-reach-zoom-dur': `${reachContinuousDur}ms`,
+    '--cs-lucid-shatter-dur': `${lucidShatter.endMs - lucidShatter.startMs}ms`,
+    '--cs-suck-start': `${suckIn.startMs}ms`,
+    '--cs-suck-dur': `${suckIn.endMs - suckIn.startMs}ms`,
     '--cs-reveal-start': `${reveal.startMs}ms`,
     '--cs-reveal-dur': `${reveal.endMs - reveal.startMs}ms`,
-    '--cs-bg-stand-start': `${CUTSCENE_BG_MS.standStart}ms`,
-    '--cs-bg-stand-fade': `${CUTSCENE_BG_MS.standFadeIn}ms`,
-    '--cs-bg-stand-dur': `${CUTSCENE_BG_MS.standEnd - CUTSCENE_BG_MS.standStart}ms`,
-    '--cs-bg-swap-dur': `${CUTSCENE_BG_MS.glitchSwapDuration}ms`,
-    '--cs-bg-reach-dur': `${CUTSCENE_BG_MS.shatterStart - CUTSCENE_BG_MS.reachStart}ms`,
-    '--cs-bg-shatter-dur': `${CUTSCENE_BG_MS.shatterEnd - CUTSCENE_BG_MS.shatterStart}ms`,
   };
 
   return vars as CSSProperties;
