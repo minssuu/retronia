@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>레트로니아 · 설원의 균열</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>레트로니아 · 설원의 균열</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#060d16;color:#f4f6fa;font:600 14px 'Malgun Gothic',sans-serif;display:grid;place-items:center;height:100dvh}main{width:min(100vw,193dvh,1680px);position:relative;container-type:inline-size;overflow:hidden;box-shadow:0 0 60px #000}canvas{width:100%;display:block}header,footer{position:absolute;width:100%;display:flex;align-items:center;padding:1.6cqw 2cqw;gap:.6cqw;font-size:1.2cqw}header{top:0;background:linear-gradient(#07101df5,transparent);padding-bottom:5cqw}footer{bottom:0;background:linear-gradient(transparent,#07121ff7);padding-top:5cqw}small{color:#ffdd92;letter-spacing:.2em;font:bold .9cqw Arial}h1{font-size:1.85cqw;margin:.2cqw 0}button,select{background:#0b182aea;color:white;border:1px solid #acbfd972;border-radius:.55cqw;font:bold 1.14cqw 'Malgun Gothic';padding:1cqw 1.3cqw;cursor:pointer}button:hover,button:active,select:hover{border-color:#ffda87;background:#24354b}kbd{font:bold 1cqw Arial;color:#ffda87;margin-right:.65cqw}button.gold{background:#ffda87;color:#171e29}button.gold kbd{color:#66421c}i{flex:1}#goal{margin-right:1cqw;letter-spacing:.12em;color:#ffe0a1}#life{font-size:1.3cqw;color:#ff7b82;letter-spacing:.14em}#end{position:absolute;inset:0;background:#040c18b8;text-align:center;padding-top:17%;font-size:1.3cqw}#end h1{font-size:3cqw;margin:1cqw} [hidden]{display:none!important}
 
@@ -112,13 +112,247 @@ async function playSkill(id){
  }catch{}
 }
 // END SKILL SFX
-function start(){
+/*LOCAL-MOB*/const mobMap=11,mobAtlas={
+  "bat": {
+    "anchor": "center",
+    "scale": 0.09805374183827223,
+    "frames": [
+      {
+        "x": 4,
+        "y": 4,
+        "w": 244,
+        "h": 440,
+        "ax": 119,
+        "ay": 224,
+        "srcX": 214,
+        "srcY": 48
+      },
+      {
+        "x": 676,
+        "y": 4,
+        "w": 591,
+        "h": 362,
+        "ax": 332,
+        "ay": 186,
+        "srcX": 710,
+        "srcY": 94
+      },
+      {
+        "x": 1348,
+        "y": 4,
+        "w": 431,
+        "h": 333,
+        "ax": 281,
+        "ay": 195,
+        "srcX": 1431,
+        "srcY": 106
+      },
+      {
+        "x": 2020,
+        "y": 4,
+        "w": 441,
+        "h": 472,
+        "ax": 251,
+        "ay": 239,
+        "srcX": 2099,
+        "srcY": 58
+      }
+    ]
+  },
+  "boar": {
+    "anchor": "feet",
+    "scale": 0.22470649171270718,
+    "frames": [
+      {
+        "x": 4,
+        "y": 554,
+        "w": 513,
+        "h": 384,
+        "ax": 227,
+        "ay": 366,
+        "srcX": 90,
+        "srcY": 570
+      },
+      {
+        "x": 676,
+        "y": 554,
+        "w": 603,
+        "h": 370,
+        "ax": 340,
+        "ay": 353,
+        "srcX": 679,
+        "srcY": 574
+      },
+      {
+        "x": 1348,
+        "y": 554,
+        "w": 590,
+        "h": 342,
+        "ax": 347,
+        "ay": 319,
+        "srcX": 1371,
+        "srcY": 607
+      },
+      {
+        "x": 2020,
+        "y": 554,
+        "w": 525,
+        "h": 401,
+        "ax": 246,
+        "ay": 390,
+        "srcX": 2098,
+        "srcY": 560
+      }
+    ]
+  },
+  "bear": {
+    "anchor": "feet",
+    "scale": 0.31592601489310596,
+    "frames": [
+      {
+        "x": 4,
+        "y": 1104,
+        "w": 563,
+        "h": 437,
+        "ax": 260,
+        "ay": 413,
+        "srcX": 67,
+        "srcY": 1044
+      },
+      {
+        "x": 676,
+        "y": 1104,
+        "w": 588,
+        "h": 445,
+        "ax": 281,
+        "ay": 418,
+        "srcX": 702,
+        "srcY": 1037
+      },
+      {
+        "x": 1348,
+        "y": 1104,
+        "w": 592,
+        "h": 461,
+        "ax": 267,
+        "ay": 421,
+        "srcX": 1398,
+        "srcY": 1029
+      },
+      {
+        "x": 2020,
+        "y": 1104,
+        "w": 597,
+        "h": 401,
+        "ax": 288,
+        "ay": 383,
+        "srcX": 2051,
+        "srcY": 1083
+      }
+    ]
+  }
+}
+,mobSheet=new Image()
+mobSheet.src='assets/4af8cd8dbd.webp'
+function drawSpecies(e,x,y){
+ if(e.slam>t)iceBurst(e,x,y)
+ const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
+ const action=e.warn||e.rush||e.fire>t||e.slam>t
+ const i=!e.hp||e.stun>t?3:action?2:e.hanging?0:Math.floor(t*(air?6:5))%2
+ const f=art.frames[i],k=art.scale
+ c.save();c.translate(round(x),round(y))
+ c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
+ if(!air)shadow(0,0,big?48:32)
+ c.scale((mobMap===21?-1:1)*e.d,1)
+ c.translate(0,(air?-44:0)+(e.hanging||i===3?0:i===2?Math.sin(t*55)*2:Math.sin(t*11)*(air?4:2)))
+ if(i===2)c.rotate(mobMap===21?-.095:.095)
+ if(e.hit>.10)c.filter='brightness(0) invert(1)'
+ c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
+ c.restore()
+ if(e.hp){
+  const top=y-(big?149:air?87:102)
+  box(x-29,top,58,6,'#180f24');box(x-28,top+1,56*e.hp/e.maxHp,4,'#ff3063')
+  if(e.warn)label('!',x,top-10)
+ }
+}
+
+function winter(e,kind){
+ e.kind=kind;e.maxHp=e.hp=kind==='bear'?BAL.eliteHp:kind==='bat'?round(BAL.mobHp*.6):BAL.mobHp
+ Object.assign(e,{d:Math.sign(p.x-e.x)||1,hit:0,dead:0,a:0,cd:0,next:kind==='bear'?t+5:0})
+ if(kind==='bat'){e.hanging=true;e.flight=decks[e.deck][2]+68;e.deck=-1}
+ return e
+}
+const winterY=e=>mobMap===11?ground(e.x):foeY(e)
+function winterStep(e,dt){
+ const dx=p.x-e.x,dy=ground(p.x)-p.h-winterY(e)
+ if(e.kind==='bat'){
+  e.x=clamp(e.x,left,right)
+  if(e.hit>0)return
+  if(e.rush){
+   const v=Math.min(520*dt,e.rush.left)
+   e.x+=e.rush.x*v;e.flight+=e.rush.y*v;e.rush.left-=v
+   if(!e.rush.hit&&Math.hypot(dx,dy)<51){takeDamage(BAL.mobAtk);e.rush.hit=true}
+   if(e.rush.left<1e-6)e.rush=null
+  }else{
+   e.d=Math.sign(dx)||e.d
+   if(e.hanging&&abs(dx)>200)return
+   if(t>=e.next-1e-8){
+    if(!e.warn){e.hanging=false;e.warn=t;e.next=t}
+    if(t-e.warn>=.4-1e-8){
+     const len=Math.hypot(dx,dy)||1
+     e.rush={x:dx/len,y:dy/len,left:len};e.next=e.warn+3;e.warn=0
+    }
+   }else{
+    const vy=Math.max(83,feet()-200)-e.flight,vx=abs(dx)>88?dx:0
+    const u=Math.min(1,70*dt/(Math.hypot(vx,vy)||1))
+    e.x+=vx*u;e.flight+=vy*u
+   }
+  }
+  return
+ }
+ const [lo,hi]=e.deck>=0?[decks[e.deck][0]+26,decks[e.deck][1]-26]:[left,right]
+ e.x=clamp(e.x,lo,hi)
+ if(e.hit>0||e.stun>t)return
+ const same=(mobMap===11||e.deck===p.deck)&&abs(dy)<68
+ if(e.kind==='boar'){
+  if(e.rush){
+   e.x=clamp(e.x+480*dt*e.d,lo,hi)
+   if(!e.rush.hit&&abs(dx)<55&&abs(dy)<68){takeDamage(BAL.mobTelegraphAtk);e.rush.hit=true}
+   if(e.x===lo||e.x===hi){e.stun=t+1.5;e.rush=null}
+  }else if(e.warn){
+   if(t-e.warn>=.6-1e-8){e.warn=0;e.rush={}}
+  }else if(same&&abs(dx)<=400&&t>=e.next-1e-8){
+   e.warn=t;e.d=Math.sign(dx)||e.d;e.next=t+4
+  }
+ }else if(e.warn){
+  if(t-e.warn>=1-1e-8){
+   e.warn=0;e.slam=t+.36;e.next=t+4
+   if(dx*e.d>=0&&dx*e.d<=140&&abs(dy)<68)takeDamage(BAL.eliteAtk)
+  }
+ }else{
+  e.d=Math.sign(dx)||e.d
+  if(t>=e.next-1e-8)e.warn=t
+  else if(abs(dx)>72)e.x=clamp(e.x+e.d*158*.6*dt,lo,hi)
+ }
+}
+function iceBurst(e,x,y){
+ const u=1-(e.slam-t)/.36
+ c.save();c.globalAlpha=1-u
+ for(let j=0;j<20;j++){
+  const a=x+e.d*(12+j*6+28*u),b=y-(30+j%6*10)*4*u*(1-u)
+  c.fillStyle=j%3?'#7beaff':'#fff';c.beginPath();c.moveTo(a,b);c.lineTo(a+e.d*5,b-15);c.lineTo(a+8,b);c.fill()
+ }
+ c.restore()
+}
+
+
+/*END-MOB*/function start(){
  resetV3()
  hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:BAL.lucidHp,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
  l={followH:0,followV:0,jumps:[],x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
  bugs=route([444,791,1200]).map(x=>({x,done:false}))
  enemies=route([370,667,1089]).map(x=>({x,d:-1,hp:BAL.mobHp,a:0,hit:0,dead:0,cd:0}))
- t=cam=camY=rt=0;fx=[];ended=false;$('end').hidden=true;pause(false);keys.clear()
+/*LOCAL-MOB*/ enemies.push(winter({x:round(1160*zoom),deck:-1},'boar'));/*END-MOB*/ t=cam=camY=rt=0;fx=[];ended=false;$('end').hidden=true;pause(false);keys.clear()
 }
 function pause(v){paused=v;$('pause').textContent=v?'▶':'Ⅱ';keys.clear()}
 function finish(win){
@@ -407,7 +641,7 @@ function step(dt){
  for(let e of enemies){
  if(newUlt()&&ultimate.age<=1.3)continue
  if(!e.hp){e.dead+=dt;continue}
- if(e.knock){e.x=clamp(e.x+e.knock*dt,left,right);e.knock*=Math.exp(-10*dt)}e.hit-=dt;e.cd-=dt;let dx=p.x-e.x;e.run=false
+ if(e.knock){e.x=clamp(e.x+e.knock*dt,left,right);e.knock*=Math.exp(-10*dt)}e.hit-=dt;e.cd-=dt;let dx=p.x-e.x;e.run=false/*LOCAL-MOB*/;if(e.kind){winterStep(e,dt);continue}/*END-MOB*/
  if(e.hit<=0&&e.a){
  let a=e.a;e.a+=dt
  if(a<.6&&e.a>=.6&&dx*e.d>=-30&&abs(dx)<126&&p.h<68)takeDamage(BAL.mobTelegraphAtk)
@@ -417,7 +651,7 @@ function step(dt){
  if(abs(dx)>105){e.run=true;e.x+=e.d*158*dt}else if(e.cd<=0)e.a=.001
  }
  }
- for(let e of enemies)if(e.hp&&touches(e))takeDamage(BAL.mobAtk)
+ for(let e of enemies)/*LOCAL-MOB*/if(!e.kind)/*END-MOB*/if(e.hp&&touches(e))takeDamage(BAL.mobAtk)
  p.lock=Math.max(0,p.lock-dt);if(p.lock<1e-8)p.lock=0
  camY+=(Math.max(0,ground(p.x)-434)-camY)*(1-Math.exp(-6*dt))
  if(!newUlt()||ultimate.age>1.3)cam+= (clamp(p.x-485,0,world-W)-cam)*(1-Math.exp(-8*dt))
@@ -1505,7 +1739,7 @@ function bridgeFront(){
 function game(){
  lighting()
  for(let b of bugs)if(!b.done){glitch(b.x,ground(b.x)-(b.x>511*zoom&&b.x<982*zoom?21:0),t,b===p.fix?p.time/2:0);if(b===p.fix)label('정화 중　'+Math.floor(p.time*50)+'%',b.x,ground(b.x)-124);else if(b===canPurify())label('Ctrl　정화',b.x,ground(b.x)-124)}
- for(let e of enemies)if(e.dead<.76){
+ for(let e of enemies)if(e.dead<.76){/*LOCAL-MOB*/if(e.kind){drawSpecies(e,e.x,winterY(e));continue}/*END-MOB*/
  let y=ground(e.x);c.globalAlpha=Math.min(1,(.76-e.dead)*3);shadow(e.x,y,49);if(e.hit>.13)c.filter=waves.some(w=>t-w.start<.61)?"brightness(1.6)":"brightness(3)"
  pose(2,beastFrame(e),beastX(e),y,e.d,.68);c.filter="none"
  if(e.hp){c.fillStyle='#26091b';c.fillRect(e.x-34,y-98,68,6);c.fillStyle='#ff2042';c.fillRect(e.x-33,y-97,66*e.hp/BAL.mobHp,4)}

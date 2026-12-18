@@ -54,7 +54,7 @@ const decks=[[0,377,274],[329,438,428],[449,832,356],[905,1280,268]]
 const steps12=[[330,500],[343,513],[356,526],[369,540],[1004,556],[1019,540],[1033,526],[1047,513],[1280,500]]
 const baseY=x=>steps12.find(([edge])=>x<=edge)?.[1]??500
 const ground=()=>p.floor, feet=()=>p.floor-p.h
-const foeY=e=>e.deck<0?baseY(e.x):decks[e.deck][2]
+const foeY=e=>/*LOCAL-MOB*/e.flight??(/*END-MOB*/e.deck<0?baseY(e.x):decks[e.deck][2]/*LOCAL-MOB*/)/*END-MOB*/
 const living=()=>enemies.filter(e=>e.hp)
 const spawns12=[
  [[440,-1],[720,2],[1090,-1]],
@@ -115,7 +115,9 @@ function progressCliffs(dt){
  if(arena.phase==='warn'&&arena.time>=.45-1e-8){
   if(!arena.spots.every(safeSpawn)){warnSpawn();return}
   enemies=arena.spots.map(([x,deck])=>({x,deck,d:Math.sign(p.x-x)||1,hp:BAL.mobHp,a:0,hit:0,dead:0,cd:0}))
-  arena.phase='fight';arena.time=0
+  arena.phase='fight';arena.time=0/*LOCAL-MOB*/
+   const roster=arena.wave===2?['bat',null,null,'bat']:arena.wave===3?['boar','bear',null,'boar',null]:[]
+   enemies.forEach((e,i)=>{if(roster[i])winter(e,roster[i])})/*END-MOB*/
  }
  if(arena.phase==='fight'&&!living().length){
   arena.phase=arena.wave===3?'forming':'wait';arena.time=0
@@ -263,7 +265,241 @@ async function playSkill(id){
  }catch{}
 }
 // END SKILL SFX
-function start(){
+/*LOCAL-MOB*/const mobMap=12,mobAtlas={
+  "bat": {
+    "anchor": "center",
+    "scale": 0.09805374183827223,
+    "frames": [
+      {
+        "x": 4,
+        "y": 4,
+        "w": 244,
+        "h": 440,
+        "ax": 119,
+        "ay": 224,
+        "srcX": 214,
+        "srcY": 48
+      },
+      {
+        "x": 676,
+        "y": 4,
+        "w": 591,
+        "h": 362,
+        "ax": 332,
+        "ay": 186,
+        "srcX": 710,
+        "srcY": 94
+      },
+      {
+        "x": 1348,
+        "y": 4,
+        "w": 431,
+        "h": 333,
+        "ax": 281,
+        "ay": 195,
+        "srcX": 1431,
+        "srcY": 106
+      },
+      {
+        "x": 2020,
+        "y": 4,
+        "w": 441,
+        "h": 472,
+        "ax": 251,
+        "ay": 239,
+        "srcX": 2099,
+        "srcY": 58
+      }
+    ]
+  },
+  "boar": {
+    "anchor": "feet",
+    "scale": 0.22470649171270718,
+    "frames": [
+      {
+        "x": 4,
+        "y": 554,
+        "w": 513,
+        "h": 384,
+        "ax": 227,
+        "ay": 366,
+        "srcX": 90,
+        "srcY": 570
+      },
+      {
+        "x": 676,
+        "y": 554,
+        "w": 603,
+        "h": 370,
+        "ax": 340,
+        "ay": 353,
+        "srcX": 679,
+        "srcY": 574
+      },
+      {
+        "x": 1348,
+        "y": 554,
+        "w": 590,
+        "h": 342,
+        "ax": 347,
+        "ay": 319,
+        "srcX": 1371,
+        "srcY": 607
+      },
+      {
+        "x": 2020,
+        "y": 554,
+        "w": 525,
+        "h": 401,
+        "ax": 246,
+        "ay": 390,
+        "srcX": 2098,
+        "srcY": 560
+      }
+    ]
+  },
+  "bear": {
+    "anchor": "feet",
+    "scale": 0.31592601489310596,
+    "frames": [
+      {
+        "x": 4,
+        "y": 1104,
+        "w": 563,
+        "h": 437,
+        "ax": 260,
+        "ay": 413,
+        "srcX": 67,
+        "srcY": 1044
+      },
+      {
+        "x": 676,
+        "y": 1104,
+        "w": 588,
+        "h": 445,
+        "ax": 281,
+        "ay": 418,
+        "srcX": 702,
+        "srcY": 1037
+      },
+      {
+        "x": 1348,
+        "y": 1104,
+        "w": 592,
+        "h": 461,
+        "ax": 267,
+        "ay": 421,
+        "srcX": 1398,
+        "srcY": 1029
+      },
+      {
+        "x": 2020,
+        "y": 1104,
+        "w": 597,
+        "h": 401,
+        "ax": 288,
+        "ay": 383,
+        "srcX": 2051,
+        "srcY": 1083
+      }
+    ]
+  }
+}
+,mobSheet=new Image()
+mobSheet.src='assets/4af8cd8dbd.webp'
+function drawSpecies(e,x,y){
+ if(e.slam>t)iceBurst(e,x,y)
+ const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
+ const action=e.warn||e.rush||e.fire>t||e.slam>t
+ const i=!e.hp||e.stun>t?3:action?2:e.hanging?0:Math.floor(t*(air?6:5))%2
+ const f=art.frames[i],k=art.scale
+ c.save();c.translate(round(x),round(y))
+ c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
+ if(!air)shadow(0,0,big?48:32)
+ c.scale((mobMap===21?-1:1)*e.d,1)
+ c.translate(0,(air?-44:0)+(e.hanging||i===3?0:i===2?Math.sin(t*55)*2:Math.sin(t*11)*(air?4:2)))
+ if(i===2)c.rotate(mobMap===21?-.095:.095)
+ if(e.hit>.10)c.filter='brightness(0) invert(1)'
+ c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
+ c.restore()
+ if(e.hp){
+  const top=y-(big?149:air?87:102)
+  box(x-29,top,58,6,'#180f24');box(x-28,top+1,56*e.hp/e.maxHp,4,'#ff3063')
+  if(e.warn)label('!',x,top-10)
+ }
+}
+
+function winter(e,kind){
+ e.kind=kind;e.maxHp=e.hp=kind==='bear'?BAL.eliteHp:kind==='bat'?round(BAL.mobHp*.6):BAL.mobHp
+ Object.assign(e,{d:Math.sign(p.x-e.x)||1,hit:0,dead:0,a:0,cd:0,next:kind==='bear'?t+5:0})
+ if(kind==='bat'){e.hanging=true;e.flight=decks[e.deck][2]+68;e.deck=-1}
+ return e
+}
+const winterY=e=>mobMap===11?ground(e.x):foeY(e)
+function winterStep(e,dt){
+ const dx=p.x-e.x,dy=ground(p.x)-p.h-winterY(e)
+ if(e.kind==='bat'){
+  e.x=clamp(e.x,left,right)
+  if(e.hit>0)return
+  if(e.rush){
+   const v=Math.min(520*dt,e.rush.left)
+   e.x+=e.rush.x*v;e.flight+=e.rush.y*v;e.rush.left-=v
+   if(!e.rush.hit&&Math.hypot(dx,dy)<51){takeDamage(BAL.mobAtk);e.rush.hit=true}
+   if(e.rush.left<1e-6)e.rush=null
+  }else{
+   e.d=Math.sign(dx)||e.d
+   if(e.hanging&&abs(dx)>200)return
+   if(t>=e.next-1e-8){
+    if(!e.warn){e.hanging=false;e.warn=t;e.next=t}
+    if(t-e.warn>=.4-1e-8){
+     const len=Math.hypot(dx,dy)||1
+     e.rush={x:dx/len,y:dy/len,left:len};e.next=e.warn+3;e.warn=0
+    }
+   }else{
+    const vy=Math.max(83,feet()-200)-e.flight,vx=abs(dx)>88?dx:0
+    const u=Math.min(1,70*dt/(Math.hypot(vx,vy)||1))
+    e.x+=vx*u;e.flight+=vy*u
+   }
+  }
+  return
+ }
+ const [lo,hi]=e.deck>=0?[decks[e.deck][0]+26,decks[e.deck][1]-26]:[left,right]
+ e.x=clamp(e.x,lo,hi)
+ if(e.hit>0||e.stun>t)return
+ const same=(mobMap===11||e.deck===p.deck)&&abs(dy)<68
+ if(e.kind==='boar'){
+  if(e.rush){
+   e.x=clamp(e.x+480*dt*e.d,lo,hi)
+   if(!e.rush.hit&&abs(dx)<55&&abs(dy)<68){takeDamage(BAL.mobTelegraphAtk);e.rush.hit=true}
+   if(e.x===lo||e.x===hi){e.stun=t+1.5;e.rush=null}
+  }else if(e.warn){
+   if(t-e.warn>=.6-1e-8){e.warn=0;e.rush={}}
+  }else if(same&&abs(dx)<=400&&t>=e.next-1e-8){
+   e.warn=t;e.d=Math.sign(dx)||e.d;e.next=t+4
+  }
+ }else if(e.warn){
+  if(t-e.warn>=1-1e-8){
+   e.warn=0;e.slam=t+.36;e.next=t+4
+   if(dx*e.d>=0&&dx*e.d<=140&&abs(dy)<68)takeDamage(BAL.eliteAtk)
+  }
+ }else{
+  e.d=Math.sign(dx)||e.d
+  if(t>=e.next-1e-8)e.warn=t
+  else if(abs(dx)>72)e.x=clamp(e.x+e.d*158*.6*dt,lo,hi)
+ }
+}
+function iceBurst(e,x,y){
+ const u=1-(e.slam-t)/.36
+ c.save();c.globalAlpha=1-u
+ for(let j=0;j<20;j++){
+  const a=x+e.d*(12+j*6+28*u),b=y-(30+j%6*10)*4*u*(1-u)
+  c.fillStyle=j%3?'#7beaff':'#fff';c.beginPath();c.moveTo(a,b);c.lineTo(a+e.d*5,b-15);c.lineTo(a+8,b);c.fill()
+ }
+ c.restore()
+}
+
+
+/*END-MOB*/function start(){
  resetV3()
  hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:BAL.lucidHp,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
  l={followH:0,followV:0,jumps:[],x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
@@ -417,7 +653,7 @@ function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0){
  if(!e.hp)return
  const visualBase=ultimate?base:round(base*10/(BAL.atk*BAL.dmgMul))
  const crit=Math.random()<critRate,amount=round(base*(p.buff>0?BAL.buff:1)*(crit?BAL.crit.mul:1))
- e.hp=Math.max(0,e.hp-amount);if(!e.hp)arena.kills++;e.hit=.18;e.a=0;e.cd=.41;e.knock=d*power
+ e.hp=Math.max(0,e.hp-amount);if(!e.hp)arena.kills++/*LOCAL-MOB*/;if(!e.hp&&e.kind==='bear')arena.kills+=2/*END-MOB*/;e.hit=.18;e.a=0;e.cd=.41;e.knock=d*power
  if(!ultimate)gain(sp+(e.hp?0:5))
  e.lane=t-(e.lastNumber??-1)<.65?(e.lane+1)%6:0;e.lastNumber=t;e.y=foeY(e)
  hits.push({target:e,amount,crit,lane:e.lane,time:t,x:e.x,y:e.y-38,dead:!e.hp})
@@ -557,7 +793,7 @@ function step(dt){
  for(let e of enemies){
  if(newUlt()&&ultimate.age<=1.3)continue
  if(!e.hp){e.dead+=dt;continue}
- if(e.knock){e.x=clamp(e.x+e.knock*dt,left,right);e.knock*=Math.exp(-10*dt)}e.hit-=dt;e.cd-=dt;let dx=p.x-e.x;e.run=false
+ if(e.knock){e.x=clamp(e.x+e.knock*dt,left,right);e.knock*=Math.exp(-10*dt)}e.hit-=dt;e.cd-=dt;let dx=p.x-e.x;e.run=false/*LOCAL-MOB*/;if(e.kind){winterStep(e,dt);continue}/*END-MOB*/
  if(e.hit<=0&&e.a){
  let a=e.a;e.a+=dt
  if(a<.6&&e.a>=.6&&dx*e.d>=-30&&abs(dx)<126&&abs(feet()-foeY(e))<68)takeDamage(BAL.mobTelegraphAtk)
@@ -568,7 +804,7 @@ function step(dt){
  }
  if(e.deck>=0){const [a,b]=decks[e.deck];e.x=clamp(e.x,a+26,b-26)}else e.x=clamp(e.x,left,right)
  }
- for(let e of enemies)if(e.hp&&touches(e))takeDamage(BAL.mobAtk)
+ for(let e of enemies)/*LOCAL-MOB*/if(!e.kind)/*END-MOB*/if(e.hp&&touches(e))takeDamage(BAL.mobAtk)
  p.lock=Math.max(0,p.lock-dt);if(p.lock<1e-8)p.lock=0
  progressCliffs(dt)
 }
@@ -1669,7 +1905,7 @@ function touches(e){
 }
 function game(){
  lighting();cues12()
- for(let e of enemies)if(e.dead<.76){
+ for(let e of enemies)if(e.dead<.76){/*LOCAL-MOB*/if(e.kind){drawSpecies(e,e.x,winterY(e));continue}/*END-MOB*/
  let y=foeY(e);c.globalAlpha=Math.min(1,(.76-e.dead)*3);shadow(e.x,y,49);if(e.hit>.13)c.filter=waves.some(w=>t-w.start<.61)?"brightness(1.6)":"brightness(3)"
  pose(2,beastFrame(e),beastX(e),y,e.d,.68);c.filter="none"
  if(e.hp){c.fillStyle='#26091b';c.fillRect(e.x-34,y-98,68,6);c.fillStyle='#ff2042';c.fillRect(e.x-33,y-97,66*e.hp/BAL.mobHp,4)}

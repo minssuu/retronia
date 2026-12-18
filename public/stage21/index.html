@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>레트로니아 · 크랙의 아지트</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>레트로니아 · 크랙의 아지트</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#060d16;color:#f4f6fa;font:600 14px 'Malgun Gothic',sans-serif;display:grid;place-items:center;height:100dvh}main{width:min(100vw,193dvh,1680px);position:relative;container-type:inline-size;overflow:hidden;box-shadow:0 0 60px #000}canvas{width:100%;display:block}header,footer{position:absolute;width:100%;display:flex;align-items:center;padding:1.6cqw 2cqw;gap:.6cqw;font-size:1.2cqw}header{top:0;background:linear-gradient(#07101df5,transparent);padding-bottom:5cqw}footer{bottom:0;background:linear-gradient(transparent,#07121ff7);padding-top:5cqw}small{color:#ffdd92;letter-spacing:.2em;font:bold .9cqw Arial}h1{font-size:1.85cqw;margin:.2cqw 0}button,select{background:#0b182aea;color:white;border:1px solid #acbfd972;border-radius:.55cqw;font:bold 1.14cqw 'Malgun Gothic';padding:1cqw 1.3cqw;cursor:pointer}button:hover,button:active,select:hover{border-color:#ffda87;background:#24354b}kbd{font:bold 1cqw Arial;color:#ffda87;margin-right:.65cqw}button.gold{background:#ffda87;color:#171e29}button.gold kbd{color:#66421c}i{flex:1}#goal{margin-right:1cqw;letter-spacing:.12em;color:#ffe0a1}#life{font-size:1.3cqw;color:#ff7b82;letter-spacing:.14em}#end{position:absolute;inset:0;background:#040c18b8;text-align:center;padding-top:17%;font-size:1.3cqw}#end h1{font-size:3cqw;margin:1cqw} [hidden]{display:none!important}
 
@@ -121,7 +121,244 @@ async function playSkill(id){
  }catch{}
 }
 // END SKILL SFX
-function start(){
+/*LOCAL-MOB*/const mobMap=21,mobAtlas={
+  "drone": {
+    "anchor": "center",
+    "scale": 0.16731608025588832,
+    "frames": [
+      {
+        "x": 4,
+        "y": 4,
+        "w": 445,
+        "h": 361,
+        "ax": 220,
+        "ay": 179,
+        "srcX": 132,
+        "srcY": 99
+      },
+      {
+        "x": 676,
+        "y": 4,
+        "w": 505,
+        "h": 378,
+        "ax": 263,
+        "ay": 188,
+        "srcX": 758,
+        "srcY": 81
+      },
+      {
+        "x": 1348,
+        "y": 4,
+        "w": 515,
+        "h": 431,
+        "ax": 263,
+        "ay": 180,
+        "srcX": 1423,
+        "srcY": 80
+      },
+      {
+        "x": 2020,
+        "y": 4,
+        "w": 461,
+        "h": 435,
+        "ax": 253,
+        "ay": 220,
+        "srcX": 2102,
+        "srcY": 79
+      }
+    ]
+  },
+  "rats": {
+    "anchor": "feet",
+    "scale": 0.3195825659914058,
+    "frames": [
+      {
+        "x": 4,
+        "y": 554,
+        "w": 445,
+        "h": 270,
+        "ax": 219,
+        "ay": 263,
+        "srcX": 118,
+        "srcY": 632
+      },
+      {
+        "x": 676,
+        "y": 554,
+        "w": 541,
+        "h": 259,
+        "ax": 282,
+        "ay": 248,
+        "srcX": 742,
+        "srcY": 643
+      },
+      {
+        "x": 1348,
+        "y": 554,
+        "w": 574,
+        "h": 309,
+        "ax": 280,
+        "ay": 294,
+        "srcX": 1376,
+        "srcY": 593
+      },
+      {
+        "x": 2020,
+        "y": 554,
+        "w": 465,
+        "h": 320,
+        "ax": 223,
+        "ay": 298,
+        "srcX": 2104,
+        "srcY": 584
+      }
+    ]
+  },
+  "vendor": {
+    "anchor": "feet",
+    "scale": 0.30611899890972794,
+    "frames": [
+      {
+        "x": 4,
+        "y": 1104,
+        "w": 451,
+        "h": 451,
+        "ax": 209,
+        "ay": 435,
+        "srcX": 124,
+        "srcY": 1009
+      },
+      {
+        "x": 676,
+        "y": 1104,
+        "w": 505,
+        "h": 445,
+        "ax": 251,
+        "ay": 431,
+        "srcX": 757,
+        "srcY": 1003
+      },
+      {
+        "x": 1348,
+        "y": 1104,
+        "w": 593,
+        "h": 441,
+        "ax": 292,
+        "ay": 425,
+        "srcX": 1384,
+        "srcY": 1007
+      },
+      {
+        "x": 2020,
+        "y": 1104,
+        "w": 510,
+        "h": 377,
+        "ax": 270,
+        "ay": 370,
+        "srcX": 2061,
+        "srcY": 1087
+      }
+    ]
+  }
+}
+,mobSheet=new Image()
+mobSheet.src='assets/3cac4c35fb.webp'
+function drawSpecies(e,x,y){
+ if(e.slam>t)iceBurst(e,x,y)
+ const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
+ const action=e.warn||e.rush||e.fire>t||e.slam>t
+ const i=!e.hp||e.stun>t?3:action?2:e.hanging?0:Math.floor(t*(air?6:5))%2
+ const f=art.frames[i],k=art.scale
+ c.save();c.translate(round(x),round(y))
+ c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
+ if(!air)shadow(0,0,big?48:32)
+ c.scale((mobMap===21?-1:1)*e.d,1)
+ c.translate(0,(air?-44:0)+(e.hanging||i===3?0:i===2?Math.sin(t*55)*2:Math.sin(t*11)*(air?4:2)))
+ if(i===2)c.rotate(mobMap===21?-.095:.095)
+ if(e.hit>.10)c.filter='brightness(0) invert(1)'
+ c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
+ c.restore()
+ if(e.hp){
+  const top=y-(big?149:air?87:102)
+  box(x-29,top,58,6,'#180f24');box(x-28,top+1,56*e.hp/e.maxHp,4,'#ff3063')
+  if(e.warn)label('!',x,top-10)
+ }
+}
+
+function factory(e,kind){
+ e.kind=kind;e.maxHp=e.hp=kind==='vendor'?BAL.eliteHp:kind==='drone'?round(BAL.mobHp*.6):BAL.mobHp
+ e.speed*=kind==='rats'?1.6:.6;e.next=t+(kind==='rats'?0:4)
+ if(kind==='drone')e.floorY=floorY-210
+ return e
+}
+function factoryStep(e,dt){
+ if(e.hit>0)return
+ const dx=p.x-e.x,dy=floorY-p.h-cubeFloor(e)
+ if(!e.warn)e.d=Math.sign(dx)||e.d
+ if(e.kind==='rats'){
+  if(abs(dx)>55)e.x+=e.d*dt*e.speed
+  else if(abs(dy)<60&&t>=e.next-1e-8){takeDamage(round(BAL.mobAtk*.7));e.fire=t+.22;e.next=t+1}
+  return
+ }
+ const drone=e.kind==='drone'
+ if(e.warn){
+  if(t-e.warn>=(drone?1:.8)-1e-8){
+   e.next=e.warn+4;e.warn=0;e.fire=t+.16
+   if(drone){
+    const vx=e.aim.x-e.x,vy=e.aim.y-e.floorY
+    if(abs(vx*dy-vy*dx)<42*Math.hypot(vx,vy)&&vx*dx+vy*dy>=0)takeDamage(BAL.mobAtk)
+   }else p.cans.push({x:e.x,y:floorY-75,target:p.x,start:t})
+  }
+ }else if(t>=e.next-1e-8){
+  e.warn=t;e.aim={x:p.x,y:floorY-p.h}
+ }else if(drone){
+  e.floorY+=clamp(dy-210,-70*dt,70*dt)
+  if(abs(dx)>110)e.x+=e.d*70*dt
+ }else if(abs(dx)>105)e.x+=e.d*e.speed*dt
+}
+function updateCans(dt){
+ p.soda=p.soda.filter(o=>t-o.start<3-1e-8)
+ p.cans=p.cans.filter(q=>{
+  if(t-q.start<.8-1e-8)return true
+  if(abs(p.x-q.target)<54&&p.h<68)takeDamage(BAL.eliteAtk)
+  p.soda.push({x:q.target,y:floorY,start:t})
+  return false
+ })
+}
+function drawFactory(){
+ paintInk()
+ for(const q of p.cans){
+  const u=unit((t-q.start)/.8)
+  c.save();c.translate(q.x+(q.target-q.x)*u,q.y+75*u-640*u*(1-u));c.rotate(u*12)
+  box(-8,-14,16,28,'#fff');box(-8,-11,16,22,'#ed1847');box(-5,-4,10,6,'#85edff');c.restore()
+ }
+ for(const e of enemies)if(e.hp&&e.kind==='drone'&&(e.warn||e.fire>t)){
+  const dx=e.aim.x-e.x,dy=e.aim.y-e.floorY,k=1800/(Math.hypot(dx,dy)||1)
+  c.save();c.strokeStyle=e.warn?'#ff3458ce':'#ff1742';c.lineWidth=e.warn?2:8
+  c.beginPath();c.moveTo(e.x,e.floorY-44);c.lineTo(e.x+dx*k,e.floorY-44+dy*k);c.stroke()
+  if(!e.warn){c.strokeStyle='#fff';c.lineWidth=3;c.stroke()}
+  c.restore()
+ }
+}
+
+function inInk(){
+ return !p.climb&&p.soda.some(o=>t-o.start<3-1e-8&&abs(o.x-p.x)<=64&&abs(o.y-(floorY-p.h))<=12)
+}
+function paintInk(){
+ for(const o of p.soda){
+  const a=t-o.start
+  c.save();c.translate(o.x,o.y-3);c.globalAlpha=unit((3-a)*4)
+  c.scale(.4+.6*out(unit(a/.16)),1)
+  for(let i=0;i<9;i++){
+   c.fillStyle=i%2?'#187281':'#123b57';c.beginPath()
+   c.ellipse(i*12-48,Math.sin(i*8+a*3)*2,16,7+i%4,0,0,7);c.fill()
+   box(i*12-51,-5+Math.cos(i*4+a*3)*3,7,2,'#77f7ff')
+  }
+  c.restore()
+ }
+}
+
+/*END-MOB*/function start(){
  resetV3()
  hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:BAL.lucidHp,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
  l={x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
@@ -281,7 +518,7 @@ function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0,chain=false){
  const visualBase=ultimate?base:round(base*10/(BAL.atk*BAL.dmgMul))
  const crit=Math.random()<critRate,amount=round(base*(p.buff>0?BAL.buff:1)*(crit?BAL.crit.mul:1))
  e.hp=Math.max(0,e.hp-amount);e.hit=.18;e.a=0;e.cd=.41;e.knock=d*power
- if(!e.hp)arena.kills++
+ if(!e.hp)arena.kills++/*LOCAL-MOB*/;if(!e.hp&&e.kind==='vendor')arena.kills+=2/*END-MOB*/
  if(!ultimate)gain(sp+(e.hp?0:5))
  e.lane=t-(e.lastNumber??-1)<.65?(e.lane+1)%6:0;e.lastNumber=t;e.y=cubeFloor(e)
  hits.push({small:chain&&visualBase===12,target:e,amount,crit,lane:e.lane,time:t,x:e.x,y:e.y-38,dead:!e.hp})
@@ -356,7 +593,7 @@ function strike(){
  for(let e of enemies){
  const dist=(e.x-l.x)*l.d
  if(l.j===5){if(e.x>=cam&&e.x<=cam+W)hitEnemy(e,BAL.ultDamage,l.d,315,0,true)}
- else if(dist>=-(l.air?86:36)&&dist<=(l.air?135:125))hitEnemy(e,dmg(l.air?BAL.air:BAL.log[l.combo-1]),l.d,l.air?310:190,5)
+ else if(dist>=-(l.air?86:36)/*LOCAL-MOB*/&&abs(cubeFloor(e)-ground(p.x))<68/*END-MOB*/&&dist<=(l.air?135:125))hitEnemy(e,dmg(l.air?BAL.air:BAL.log[l.combo-1]),l.d,l.air?310:190,5)
  }
 }
 function heightForLog(v){return l.height?l.height+(l.followH-l.height)*v:0}
@@ -403,7 +640,7 @@ function step(dt){
  if(p.buffer>0&&p.jumps<2){p.v=p.jumps?735:800;p.jumps++;queueJump(p.v);p.buffer=0}
  if(p.buffer>0)p.buffer-=dt
  if(p.dash){p.x+=p.d*(1550-680*(.17-p.dash)/.17)*dt;p.dash=Math.max(0,p.dash-dt)}
- else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt}
+ else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt/*LOCAL-MOB*/*(inInk()?.6:1)/*END-MOB*/}
  p.x=clamp(p.x,left,right);p.run=!!d
  p.v-=2720*dt;p.h+=p.v*dt;if(p.h<=0){if(p.jumps)p.land=.09;p.h=p.v=p.jumps=0}
  }
@@ -1408,7 +1645,7 @@ function waveArt(front){
 
 function lucidFrame(){return p.lock>0?13:p.hit>0?3:p.h?2:p.dash?6:p.land>0?11:p.run?run(t):idle(t)}
 function lucidY(f){return ground(p.x)-p.h-(f===4||f===6?5:0)}
-function game(){
+function game(){/*LOCAL-MOB*/drawFactory();/*END-MOB*/
  lighting()
  protoFX.effects(true);rave.back();gridD.back();drawCubes();voltBreaker.chargeBehind();drawCrack()
  waveArt(false);if(!l.a)drawLog()
@@ -1430,7 +1667,7 @@ function game(){
 const roster=[3,5,7,9,12],floorY=548
 const crackGap=76+Math.round(76*partyScale)
 let arena,gun
-function resetArena(){
+function resetArena(){/*LOCAL-MOB*/p.soda=[];p.cans=[];/*END-MOB*/
  Object.assign(l,{followH:0,followV:0,jumps:[]})
  arena={started:false,wave:0,kills:0,nextUlt:false,nextSkill:true,nextBasic:null,taps:0,repeatAt:0,pendingSkills:[],wait:0,age:0}
  gun={x:p.x-crackGap,d:1,travel:0,cd:{A:0,S:0,D:0,basic:0},h:0,v:0,land:0,hit:0,dash:0,jumps:[],runUntil:0,run:false,joint:null,action:null}
@@ -1450,7 +1687,13 @@ function spawnBatch(){
   const x=side>0?W-65-(i>>1)*gap:65+(i>>1)*gap
   enemies.push({x,d:-side,hp:BAL.mobHp,a:0,hit:0,dead:0,cd:.35,walk:i*.32,spawn:t,speed:100+arena.wave*13+i*7})
  }
- arena.pending-=count;arena.spawn=1.6
+/*LOCAL-MOB*/ const offset=roster[arena.wave-1]-arena.pending
+ for(let i=0;i<count;i++){
+  const j=offset+i
+  const kind=arena.wave===5&&j===3?'vendor':arena.wave>=2&&j===1?'drone':arena.wave>=3&&j===2?'rats':null
+  if(kind)factory(enemies[enemies.length-count+i],kind)
+ }
+/*END-MOB*/ arena.pending-=count;arena.spawn=1.6
 }
 const living=()=>enemies.filter(e=>e.hp>0)
 function nearest(x){return living().sort((a,b)=>abs(a.x-x)-abs(b.x-x))[0]}
@@ -1949,7 +2192,7 @@ function updateGun(dt){
  for(let i=bolts.length-1;i>=0;i--){
   const b=bolts[i]
   b.x+=b.d*950*Math.cos(b.angle)*dt;b.y+=950*Math.sin(b.angle)*dt
-  const enemy=enemies.find(e=>e.hp&&!b.seen.has(e)&&abs(e.x-b.x)<32&&abs(floorY-46-b.y)<48)
+  const enemy=enemies.find(e=>e.hp&&!b.seen.has(e)&&abs(e.x-b.x)<32&&/*LOCAL-MOB*/(e.kind==="drone"?abs(cubeFloor(e)-46-b.y):/*END-MOB*/abs(floorY-46-b.y)/*LOCAL-MOB*/)/*END-MOB*/<48)
   if(enemy){
    b.seen.add(enemy)
    hitEnemy(enemy,dmg(b.air?BAL.jump:BAL.shot),b.d,120,5)
@@ -2314,7 +2557,7 @@ const rave=(()=>{
 })()
 
 
-function updateArena(dt){
+function updateArena(dt){/*LOCAL-MOB*/updateCans(dt);/*END-MOB*/
  gridD.step();rave.tick();updateGun(dt)
  if(newUlt()&&ultimate.age<=1.3)return
  arena.age+=dt
@@ -2325,7 +2568,8 @@ function updateArena(dt){
   if(!e.hp){e.dead+=dt;continue}
   e.hit-=dt;e.cd-=dt
   if(e.knock){e.x=clamp(e.x+e.knock*dt,left,right);e.knock*=Math.exp(-10*dt)}
-  if(e.hit>0)continue
+/*LOCAL-MOB*/  if(e.kind){factoryStep(e,dt);continue}
+/*END-MOB*/  if(e.hit>0)continue
   const dx=p.x-e.x;e.walk+=dt
   if(e.a){
    const before=e.a;e.a+=dt
@@ -2345,7 +2589,7 @@ function updateArena(dt){
  if(arena.wait>1.25){if(arena.wave===5)finish(true);else nextWave()}
 }
 function beastFrame(e){return e.a?1:[0,1,2,1][Math.floor(e.walk*8)%4]}
-function cube(e,x,y,scale=1){
+function cube(e,x,y,scale=1){/*LOCAL-MOB*/if(e.kind)return drawSpecies(e,x,y)/*END-MOB*/
  const i=newUlt()&&ultimate.age<1.3?e.still:beastFrame(e)
  const u=unit(e.dead/.36),rush=e.a>.42?Math.sin((e.a-.42)*9):0
  c.save();c.translate(round(x+e.d*rush*25),round(y));c.scale(-e.d*scale,scale)
