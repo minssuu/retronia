@@ -2636,8 +2636,8 @@ const rave=(()=>{
  const fxLayer=sheet(640,330),mint='#f2ffe4',litLime='#d6f98f',leaf='#b9f27a'
  function composite(){
   c.save();c.imageSmoothingEnabled=false
-  c.drawImage(fxLayer.canvas,0,0,1280,660);c.restore()
-  fxLayer.clearRect(0,0,640,330)
+  c.drawImage(fxLayer.canvas,round(cam),round(camY),1280,660);c.restore()
+  fxLayer.clearRect(round(cam)/2,round(camY)/2,640,330)
  }
  function plane(points,color,alpha){
   if(alpha<=0)return
@@ -2816,6 +2816,7 @@ const rave=(()=>{
    for(let i=0;i<9;i++){const k=i+Math.floor(a/33)*11;rgb(c,bg.canvas,round(rnd(k)*635),3+round(rnd(k+27)*13),round(rnd(k+42)*32-16),6)}
   }
   c.fillStyle='rgba(6,8,24,'+dim+')';c.fillRect(0,0,W,660);c.restore()
+  fxLayer.setTransform(1,0,0,1,-round(cam)/2,-round(camY)/2)
   web(f,a)
  }
  function silhouette(i,[x,y],d,color,alpha){
@@ -2877,7 +2878,7 @@ const rave=(()=>{
   }
   composite()
  }
- return {begin,tick,back,actor,front,jitter,lit}
+ return {begin,tick,back,actor,front,jitter,lit,fullFrame:()=>!!arena.rave}
 })()
 
 
@@ -3831,7 +3832,7 @@ render=function(){
  vc.setTransform(1,0,0,1,0,0)
  vc.imageSmoothingEnabled=true
  vc.imageSmoothingQuality='high'
- const fullCut=(typeof ultimate!=='undefined'&&ultimate.active&&ultimate.age<.91)
+ const fullCut=(typeof ultimate!=='undefined'&&ultimate.active&&ultimate.age<.91)||rave.fullFrame()
  if(fullCut){
   vc.fillStyle='#060d16';vc.fillRect(0,0,cw,ch)
   const scale=Math.min(cw/1280,ch/660),dw=1280*scale,dh=660*scale
