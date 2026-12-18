@@ -117,6 +117,8 @@ const PROGRESS_LABELS: Record<string, (p: number) => string> = {
   stage_2_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_3_2: (p) => `DATA ${Math.round(p * 10)} / 10`,
   stage_3_3: (p) => `SCAN ${Math.floor(p * 100)}%`,
+  // 4구역은 방 미니맵·퀘스트 카운터가 진행을 보여 준다. 보스만 남은 체력 %를 위에 띄운다.
+  stage_4_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
 };
 
 function resolveDrawAvatarPortrait(

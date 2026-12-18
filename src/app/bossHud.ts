@@ -21,6 +21,8 @@ const BOSS_INFO: Record<string, BossInfo> = {
   '16': { name: '서리 기사', phaseAt: [0.5] },
   // 2-5: 체력 40%에서 폭주(2페이즈)
   '25': { name: '서버 골렘', phaseAt: [0.4] },
+  // 4-5 GAME OVER: 체력 66%·33%에서 다음 방으로 도망(방마다 패턴 변화)
+  '45': { name: '게임 오버', phaseAt: [0.66, 0.33] },
 };
 
 export function mapBossHud(

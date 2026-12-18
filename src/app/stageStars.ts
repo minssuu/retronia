@@ -23,6 +23,13 @@ export const STAGE_STAR_RULES: Record<string, StageStarRule> = {
   stage_3_1: { hpRatio: 0.4, timeSec: 180 },
   stage_3_2: { hpRatio: 0.4, timeSec: 180 },
   stage_3_3: { hpRatio: 0.4, timeSec: 150 },
+  // 4구역: 자동 플레이 45~111초, 방 이동이 있어 넉넉히
+  stage_4_1: { hpRatio: 0.4, timeSec: 210 },
+  stage_4_2: { hpRatio: 0.3, timeSec: 300 },
+  stage_4_3: { hpRatio: 0.3, timeSec: 270 },
+  stage_4_4: { hpRatio: 0.4, timeSec: 300 },
+  // 보스: 자동 플레이도 체력 10%로 끝남
+  stage_4_5: { hpRatio: 0.2, timeSec: 300 },
 };
 
 export function getStageStarRule(stageId: string): StageStarRule {

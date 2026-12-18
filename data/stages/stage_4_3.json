@@ -1,0 +1,37 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage43 · 2×2 색깔 방 코인 키 4개 → 컨티뉴 문 정화)",
+  "spec": "레트로니아/_dispatch_codex_zone4.md 6장",
+  "stageId": "stage_4_3",
+  "title": "4-3 픽셀 미로 파크",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "tilt_maze",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {},
+  "rewards": {
+    "currency": 55,
+    "ap": 1,
+    "affection": {
+      "tilt": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}

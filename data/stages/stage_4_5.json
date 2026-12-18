@@ -1,0 +1,37 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage45 · 보스 게임 오버, 66%·33%에서 다음 방으로 도망 → 3방 균열 정화)",
+  "spec": "레트로니아/_dispatch_codex_zone4.md 8장",
+  "stageId": "stage_4_5",
+  "title": "4-5 GAME OVER",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "tilt_gameover",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {},
+  "rewards": {
+    "currency": 80,
+    "ap": 1,
+    "affection": {
+      "tilt": 5
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}

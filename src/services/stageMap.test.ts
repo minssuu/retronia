@@ -242,7 +242,7 @@ describe('stageMap service', () => {
     );
   });
 
-  it('resolves Zone 4 (1512x2688) locked before 3-5, WIP after 3-5, and normalizes SVG path coordinates to 1152x2048', () => {
+  it('resolves Zone 4 (1512x2688) locked before 3-5, playable 4-1 after 3-5, and normalizes SVG path coordinates to 1152x2048', () => {
     expect(getStageMapByZoneId('zone_4')).toBe(ZONE4_STAGE_MAP);
     expect(ZONE4_STAGE_MAP?.imageSize).toEqual([1512, 2688]);
     expect(ZONE4_STAGE_MAP?.base).toBeNull();
@@ -261,15 +261,21 @@ describe('stageMap service', () => {
     expect(locked.zoneUnlocked).toBe(false);
     expect(locked.lockedToast).toBe('3구역을 먼저 클리어해 주세요');
     expect(locked.focusStageId).toBe('stage_4_1');
-    expect(locked.nodes.every((n) => n.state === 'locked' && !n.playable)).toBe(true);
+    expect(locked.nodes.every((n) => n.state === 'locked')).toBe(true);
     expect(locked.paths[0]?.dNormalized).not.toBe(locked.paths[0]?.d);
 
-    const unlocked = resolveStageMap(['stage_3_5'], ZONE4_STAGE_MAP!);
+    // 전투가 생긴 뒤로는 실제 해금 규칙(앞 스테이지 클리어)을 따른다: 1~3구역을 모두 깬 저장 기준
+    const clearedZone123 = [
+      'stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6',
+      'stage_2_1', 'stage_2_2', 'stage_2_3', 'stage_2_4', 'stage_2_5',
+      'stage_3_1', 'stage_3_2', 'stage_3_3', 'stage_3_5',
+    ];
+    const unlocked = resolveStageMap(clearedZone123, ZONE4_STAGE_MAP!);
     expect(unlocked.zoneUnlocked).toBe(true);
     expect(unlocked.currentStageId).toBe('stage_4_1');
     expect(unlocked.focusStageId).toBe('stage_4_1');
     expect(unlocked.nodes[0]?.state).toBe('open');
-    expect(unlocked.nodes[0]?.playable).toBe(false);
+    expect(unlocked.nodes[0]?.playable).toBe(true);
     expect(unlocked.nodes[1]?.state).toBe('locked');
   });
 });

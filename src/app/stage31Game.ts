@@ -182,12 +182,18 @@ export function mapStage31StateToHud(
 
 /** 3구역 본편 공통 설정. 3-1 웨이브, 3-2 수집, 3-3 지키기 — 연결 방식은 같다. */
 export interface ArchiveStageConfig {
-  key: "31" | "32" | "33";
+  /** 본편 폴더 번호(public/stage{key}) — postMessage source 는 retronia-stage{key} */
+  key: string;
   baseCurrency: number;
   /** 웨이브 대신 progress(0~1)를 진행률로 쓴다 */
   useProgress: boolean;
   /** 중간 합류 알림(3-1만) */
   joinHint: boolean;
+  /** 4구역처럼 구역 전용 HUD 필드(방·퀘스트·틸트·보스)를 덧붙일 때 */
+  extendHud?: (
+    snapshot: HudSnapshot,
+    raw: Stage31StateMessage & Record<string, unknown>,
+  ) => HudSnapshot;
 }
 
 export const createArchiveStageGame =
@@ -251,11 +257,14 @@ export const createArchiveStageGame =
     const hud = (s: Stage31StateMessage) => {
       sp = s.sp;
       hpMaxSeen = Math.max(hpMaxSeen, Math.round(s.hp));
-      const snapshot = mapStage31StateToHud(
+      const base = mapStage31StateToHud(
         s,
         s.hpMax ? Math.round(s.hpMax) : hpMaxSeen,
         cfg.useProgress,
       );
+      const snapshot = cfg.extendHud
+        ? cfg.extendHud(base, s as Stage31StateMessage & Record<string, unknown>)
+        : base;
       const key = JSON.stringify(snapshot);
       if (key !== lastHud) {
         lastHud = key;

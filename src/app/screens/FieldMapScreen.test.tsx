@@ -272,7 +272,7 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
     }
   });
 
-  it('3-5 클리어 후 4구역이 열리고 4-1 탭 시 준비 중 시트와 tilt_arcade 배경을 표시한다', () => {
+  it('3-5 클리어 후 4구역이 열리고 4-1 탭 시 출전 시트와 tilt_arcade 배경을 표시한다', () => {
     const saveZone4 = {
       ...createDefaultSaveData('2026-12-18T00:00:00.000Z'),
       profile: { realName: '루시', prologueSeen: true },
@@ -310,11 +310,10 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
 
     fireEvent.click(screen.getByTestId('field-node-stage_4_1'));
     const sheet41 = screen.getByRole('dialog', { name: '4-1 1UP 오락실' });
-    expect(sheet41).toHaveTextContent('준비 중');
-    expect(screen.getByTestId('field-stage-wip')).toBeInTheDocument();
+    expect(screen.queryByTestId('field-stage-wip')).toBeNull();
     expect(sheet41.querySelector('img')?.getAttribute('src')).toMatch(
       /assets\/game\/backgrounds\/tilt_arcade\.jpg$/,
     );
-    expect(screen.getByTestId('field-deploy-btn')).toBeDisabled();
+    expect(screen.getByTestId('field-deploy-btn')).toBeEnabled();
   });
 });
