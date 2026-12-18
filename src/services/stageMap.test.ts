@@ -3,6 +3,9 @@ import {
   ZONE1_STAGE_MAP,
   ZONE2_STAGE_MAP,
   ZONE3_STAGE_MAP,
+  ZONE4_STAGE_MAP,
+  MAP_SVG_REF_SIZE,
+  normalizeMapPoint,
   buildSmoothSvgPath,
   getAllStageMaps,
   getDefaultActiveZoneId,
@@ -15,11 +18,12 @@ import {
 describe('stageMap service', () => {
   it('auto-discovers zone maps from JSON files in chapter order', () => {
     const maps = getAllStageMaps();
-    expect(maps.map((m) => m.zoneId)).toEqual(['zone_1', 'zone_2', 'zone_3']);
+    expect(maps.map((m) => m.zoneId)).toEqual(['zone_1', 'zone_2', 'zone_3', 'zone_4']);
     expect(maps.map((m) => m.title)).toEqual([
       '1구역 · 로그의 영지',
       '2구역 · 크랙의 구역',
       '3구역 · 캐시의 아카이브',
+      '4구역 · 1UP 랜드',
     ]);
     expect(getStageMapByZoneId('zone_1')).toBe(ZONE1_STAGE_MAP);
     expect(getStageMapByZoneId('zone_2')).toBe(ZONE2_STAGE_MAP);
@@ -223,5 +227,39 @@ describe('stageMap service', () => {
     expect(getStageMapImageUrl(ZONE3_STAGE_MAP!.image, '/retronia/')).toBe(
       '/retronia/assets/ui/map/zone3_map.png',
     );
+    expect(getStageMapImageUrl(ZONE4_STAGE_MAP!.image, '/retronia/')).toBe(
+      '/retronia/assets/ui/map/zone4_map.png',
+    );
+  });
+
+  it('resolves Zone 4 (1512x2688) locked before 3-5, WIP after 3-5, and normalizes SVG path coordinates to 1152x2048', () => {
+    expect(getStageMapByZoneId('zone_4')).toBe(ZONE4_STAGE_MAP);
+    expect(ZONE4_STAGE_MAP?.imageSize).toEqual([1512, 2688]);
+    expect(ZONE4_STAGE_MAP?.base).toBeNull();
+    expect(ZONE4_STAGE_MAP?.nodes.map((n) => [n.stageId, n.title, n.background])).toEqual([
+      ['stage_4_1', '4-1 1UP 오락실', 'tilt_arcade'],
+      ['stage_4_2', '4-2 코인 드롭 랜드', 'tilt_coinland'],
+      ['stage_4_3', '4-3 픽셀 미로 파크', 'tilt_maze'],
+      ['stage_4_4', '4-4 구름 점프 타워', 'tilt_tower'],
+      ['stage_4_5', '4-5 GAME OVER', 'tilt_gameover'],
+    ]);
+
+    expect(normalizeMapPoint([1512, 2688], [1512, 2688])).toEqual([...MAP_SVG_REF_SIZE]);
+    expect(normalizeMapPoint([756, 1344], [1512, 2688])).toEqual([576, 1024]);
+
+    const locked = resolveStageMap(['stage_3_1', 'stage_3_2', 'stage_3_3'], ZONE4_STAGE_MAP!);
+    expect(locked.zoneUnlocked).toBe(false);
+    expect(locked.lockedToast).toBe('3구역을 먼저 클리어해 주세요');
+    expect(locked.focusStageId).toBe('stage_4_1');
+    expect(locked.nodes.every((n) => n.state === 'locked' && !n.playable)).toBe(true);
+    expect(locked.paths[0]?.dNormalized).not.toBe(locked.paths[0]?.d);
+
+    const unlocked = resolveStageMap(['stage_3_5'], ZONE4_STAGE_MAP!);
+    expect(unlocked.zoneUnlocked).toBe(true);
+    expect(unlocked.currentStageId).toBe('stage_4_1');
+    expect(unlocked.focusStageId).toBe('stage_4_1');
+    expect(unlocked.nodes[0]?.state).toBe('open');
+    expect(unlocked.nodes[0]?.playable).toBe(false);
+    expect(unlocked.nodes[1]?.state).toBe('locked');
   });
 });

@@ -8409,3 +8409,48 @@
     animation: none;
   }
 }
+
+/* ═══════════════ DEV 전용 4구역 미리보기 컨트롤 바 (/dev/zone4) ═══════════════ */
+.rt-dev-zone4-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.rt-dev-zone4-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--safe-bottom, 0px) + 6px);
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(calc(100% - 12px), 378px);
+  padding: 6px;
+  background: rgba(6, 10, 28, 0.92);
+  border: 1px solid rgba(224, 79, 240, 0.6);
+}
+
+.rt-dev-zone4-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rt-dev-zone4-chip {
+  flex: 1 0 auto;
+  padding: 4px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #cfd7f0;
+  background: rgba(20, 30, 68, 0.9);
+  border: 1px solid rgba(61, 242, 255, 0.35);
+  cursor: pointer;
+}
+
+.rt-dev-zone4-chip.is-on {
+  color: #ffffff;
+  background: rgba(224, 79, 240, 0.35);
+  border-color: #e04ff0;
+}

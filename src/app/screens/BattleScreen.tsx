@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import combatData from '@data/combat.json';
 import testValuesData from '@data/test-values.json';
+import worldCharactersData from '@data/world/characters.json';
 import * as gameModule from '@/game';
 import {
   DEFAULT_AVATAR_LOADOUT,
@@ -38,6 +39,7 @@ import {
   BattleMinimap,
   BattlePad,
   BattleTopBar,
+  RoomMinimapQuest,
   useKeyboardControls,
   Button,
   CyberBackground,
@@ -79,7 +81,20 @@ export interface BattleScreenProps {
   deferGameMount?: boolean;
   /** 회복팩 버튼 표시 여부 강제 지정(테스트용). 생략 시 본편 iframe 스테이지에서만 표시 */
   healEnabled?: boolean;
+  /** DEV 미리보기용: 상단 바 스테이지 라벨 표시 재정의 (예: 4-1~4-5) */
+  stageLabelOverride?: string;
+  /** DEV 미리보기용: 퀘스트 -1 감소 배지 고정 표시 */
+  previewLostFloat?: boolean;
 }
+
+const TILT_JOIN_HINT_ID = 'h_tilt_join';
+const TILT_JOIN_DURATION_MS = 3500;
+const TILT_JOIN_QUOTE =
+  (
+    worldCharactersData as {
+      characters?: Array<{ id: string; quote?: string }>;
+    }
+  ).characters?.find((c) => c.id === 'tilt')?.quote ?? '…단골 자리, 비워 뒀어.';
 
 interface ActiveBattleDialogue {
   requestId: string;
@@ -153,6 +168,8 @@ export function BattleScreen({
   drawAvatarPortraitFn,
   deferGameMount = false,
   healEnabled,
+  stageLabelOverride,
+  previewLostFloat = false,
 }: BattleScreenProps) {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<GameInstance | null>(null);
@@ -209,6 +226,8 @@ export function BattleScreen({
   const healCooldownMsRef = useRef(0);
   healCooldownMsRef.current = healCooldownMs;
   const hudRef = useRef<HudSnapshot | null>(null);
+  const prevTiltJoinedRef = useRef<boolean | null>(null);
+  const tiltJoinTimerRef = useRef<number | null>(null);
   /** 실제 전투 시간(일시정지·대화·결과창 제외) */
   const activeMsRef = useRef(0);
 
@@ -221,6 +240,11 @@ export function BattleScreen({
     setStarResult(null);
     setHud(null);
     hudRef.current = null;
+    prevTiltJoinedRef.current = null;
+    if (tiltJoinTimerRef.current !== null) {
+      window.clearTimeout(tiltJoinTimerRef.current);
+      tiltJoinTimerRef.current = null;
+    }
     activeMsRef.current = 0;
     setActiveHint(null);
     setActiveDialogue(null);
@@ -296,6 +320,28 @@ export function BattleScreen({
       game.on('hud', (snapshot) => {
         hudRef.current = snapshot;
         setHud(snapshot);
+
+        // 4구역 틸트 합류 말풍선 (3-1 캐시 합류와 같은 방식, characters.json quote 사용)
+        if (snapshot.tilt) {
+          const prevJoined = prevTiltJoinedRef.current;
+          const nowJoined = Boolean(snapshot.tilt.joined);
+          prevTiltJoinedRef.current = nowJoined;
+          if (prevJoined === false && nowJoined) {
+            setActiveHint({
+              hintId: TILT_JOIN_HINT_ID,
+              target: 'buff',
+              text: `틸트 합류! ${TILT_JOIN_QUOTE}`,
+              show: true,
+            });
+            if (tiltJoinTimerRef.current !== null) {
+              window.clearTimeout(tiltJoinTimerRef.current);
+            }
+            tiltJoinTimerRef.current = window.setTimeout(() => {
+              tiltJoinTimerRef.current = null;
+              setActiveHint((cur) => (cur?.hintId === TILT_JOIN_HINT_ID ? null : cur));
+            }, TILT_JOIN_DURATION_MS);
+          }
+        }
       }),
       game.on('hint', (hint) => {
         setActiveHint((prev) => {
@@ -390,6 +436,10 @@ export function BattleScreen({
       for (const unsub of unsubscribers) {
         unsub();
       }
+      if (tiltJoinTimerRef.current !== null) {
+        window.clearTimeout(tiltJoinTimerRef.current);
+        tiltJoinTimerRef.current = null;
+      }
       game.destroy();
       pendingStartRef.current = false;
       startedRef.current = false;
@@ -464,8 +514,9 @@ export function BattleScreen({
   const availableHealUsesRef = useRef(availableHealUses);
   availableHealUsesRef.current = availableHealUses;
 
-  // 버프(Q)는 틸트의 전투 참여 효과라 틸트 합류(4장) 전 스테이지에는 버튼이 없다 (인선 2026-12-17)
-  const buffHidden = stageDef.chapter < 4;
+  // 버프(Q)는 틸트의 전투 참여 효과라 1~3장은 숨기고, 4구역에서는 tilt.joined가 true일 때만 보인다
+  const hasTiltContext = stageDef.chapter >= 4 || Boolean(hud?.rooms?.length) || hud?.tilt != null;
+  const buffHidden = hasTiltContext ? !hud?.tilt?.joined : true;
   const handlePadInput = useCallback(
     (command: InputCommand) => {
       if (buffHidden && command.kind === 'button' && command.button === 'buff') return;
@@ -664,7 +715,7 @@ export function BattleScreen({
         drawAvatarPortraitFn={resolvedPortraitDrawer}
         statusEffects={hud?.statusEffects ?? []}
         currencyGained={hud?.currencyGained ?? 0}
-        stageLabel={stageDef.shortLabel}
+        stageLabel={stageLabelOverride ?? stageDef.shortLabel}
         waveLabel={waveLabel}
         activeCompanion={activeCompanion}
         onPauseClick={handlePauseClick}
@@ -681,6 +732,17 @@ export function BattleScreen({
           data-testid="battle-canvas-host"
         />
         {hud?.boss && stageResult === null ? <BossHpBar boss={hud.boss} /> : null}
+
+        {hud?.rooms && hud.rooms.length > 0 && stageResult === null ? (
+          <RoomMinimapQuest
+            room={hud.room}
+            rooms={hud.rooms}
+            quest={hud.quest ?? null}
+            questLost={hud.questLost ?? 0}
+            hasBoss={Boolean(hud.boss)}
+            previewLostFloat={previewLostFloat}
+          />
+        ) : null}
 
         {activeDialogue && <div className="rt-battle-stage__talk-dim" aria-hidden="true" />}
 
@@ -758,6 +820,8 @@ export function BattleScreen({
           hiddenButtons={buffHidden ? ['buff', 'jump'] : ['jump']}
           stickJump
           buff={hud?.buff ?? null}
+          tiltBuff={hud?.tilt ?? null}
+          portalNear={hud?.portals?.near ?? null}
           activeHint={padActiveHint}
           paused={padPaused}
           stickDisabled={stickDisabled}

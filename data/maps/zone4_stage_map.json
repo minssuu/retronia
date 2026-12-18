@@ -1,0 +1,105 @@
+{
+  "version": "0.1.0",
+  "spec": "docs/03_ui/STAGE_MAP.md",
+  "zoneId": "zone_4",
+  "chapter": 4,
+  "title": "4구역 · 1UP 랜드",
+  "requiresClearedStage": "stage_3_5",
+  "lockedToast": "3구역을 먼저 클리어해 주세요",
+  "image": "assets/ui/map/zone4_map.png",
+  "imageSize": [
+    1512,
+    2688
+  ],
+  "note": "4구역 1UP 랜드(1512x2688, 9:16). 거점 없음. 4-1 1UP 오락실 광장이 도착 지점.",
+  "base": null,
+  "nodes": [
+    {
+      "stageId": "stage_4_1",
+      "shortLabel": "4-1",
+      "title": "4-1 1UP 오락실",
+      "background": "tilt_arcade",
+      "x": 885,
+      "y": 2475
+    },
+    {
+      "stageId": "stage_4_2",
+      "shortLabel": "4-2",
+      "title": "4-2 코인 드롭 랜드",
+      "background": "tilt_coinland",
+      "x": 685,
+      "y": 1790
+    },
+    {
+      "stageId": "stage_4_3",
+      "shortLabel": "4-3",
+      "title": "4-3 픽셀 미로 파크",
+      "background": "tilt_maze",
+      "x": 815,
+      "y": 1495
+    },
+    {
+      "stageId": "stage_4_4",
+      "shortLabel": "4-4",
+      "title": "4-4 구름 점프 타워",
+      "background": "tilt_tower",
+      "x": 1015,
+      "y": 1125
+    },
+    {
+      "stageId": "stage_4_5",
+      "shortLabel": "4-5",
+      "title": "4-5 GAME OVER",
+      "background": "tilt_gameover",
+      "x": 755,
+      "y": 670
+    }
+  ],
+  "paths": [
+    {
+      "from": "stage_4_1",
+      "to": "stage_4_2",
+      "via": [
+        [770, 2420],
+        [625, 2345],
+        [520, 2245],
+        [565, 2140],
+        [745, 2065],
+        [900, 1995],
+        [795, 1915]
+      ]
+    },
+    {
+      "from": "stage_4_2",
+      "to": "stage_4_3",
+      "via": [
+        [720, 1735],
+        [815, 1690],
+        [890, 1585]
+      ]
+    },
+    {
+      "from": "stage_4_3",
+      "to": "stage_4_4",
+      "via": [
+        [750, 1415],
+        [745, 1345],
+        [855, 1280],
+        [940, 1205]
+      ]
+    },
+    {
+      "from": "stage_4_4",
+      "to": "stage_4_5",
+      "via": [
+        [900, 1035],
+        [775, 945],
+        [615, 985],
+        [485, 895],
+        [470, 765],
+        [545, 695],
+        [650, 675]
+      ]
+    }
+  ]
+}

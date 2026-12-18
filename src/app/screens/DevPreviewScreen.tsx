@@ -80,6 +80,9 @@ export function DevPreviewScreen({ onNavigate }: DevPreviewScreenProps) {
                 {r}
               </Button>
             ))}
+            <Button variant="default" onClick={() => onNavigate('/dev/zone4')}>
+              /dev/zone4
+            </Button>
           </div>
         </GlassPanel>
 

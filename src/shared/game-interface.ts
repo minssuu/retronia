@@ -120,6 +120,54 @@ export interface HudSnapshot {
   stageProgress: number; // 0~1
   /** 보스 스테이지에서만. 화면 위쪽 보스 체력 바에 쓴다. 보스가 없으면 null/생략. */
   boss?: BossHudSnapshot | null;
+  /** 4구역 멀티룸: 현재 방 ID */
+  room?: string;
+  /** 4구역 멀티룸: 방 미니맵 칸 목록 (있을 때만 방 미니맵·퀘스트 카운터 표시) */
+  rooms?: RoomMinimapNode[];
+  /** 4구역 포탈 근접 상태 (near가 있으면 정화/공격 버튼에 포탈 '이동' 상태 표시) */
+  portals?: PortalHudSnapshot | null;
+  /** 4구역 퀘스트 카운터 정보 */
+  quest?: Zone4QuestSnapshot | null;
+  /** 4-2 넘침 감소 누적 수 (값이 증가하면 붉은 '-1' 연출) */
+  questLost?: number;
+  /** 4구역 틸트 합류·버프·쿨타임 상태 */
+  tilt?: TiltHudSnapshot | null;
+}
+
+export interface RoomMinimapNode {
+  id: string;
+  col: number;
+  row: number;
+  done: boolean;
+  remaining: number;
+  warn?: boolean;
+  goal?: boolean;
+  locked?: boolean;
+}
+
+export interface PortalHudSnapshot {
+  near: string | null;
+}
+
+export type Zone4QuestKind = 'clearRooms' | 'kills' | 'keys' | 'floors' | 'boss';
+
+export interface Zone4QuestSnapshot {
+  kind: Zone4QuestKind;
+  cur: number;
+  goal: number;
+  /** 남은 시간 (ms, 예: 4-4 2층 버티기) */
+  timer?: number;
+}
+
+export type TiltBuffKind = 'attack' | 'speed' | 'charge';
+
+export interface TiltHudSnapshot {
+  joined: boolean;
+  buff: TiltBuffKind | null;
+  /** 버프 남은 시간 (ms) */
+  buffLeft: number;
+  /** 재사용 대기 남은 시간 (ms) */
+  cd: number;
 }
 
 export interface BossHudSnapshot {

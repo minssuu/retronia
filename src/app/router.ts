@@ -14,7 +14,7 @@ export const APP_ROUTES = [
 ] as const;
 
 export type AppRoutePath = (typeof APP_ROUTES)[number];
-export type DevRoutePath = '/dev/preview' | '/dev/battle-hud';
+export type DevRoutePath = '/dev/preview' | '/dev/battle-hud' | '/dev/zone4';
 export type RoutePath = AppRoutePath | DevRoutePath;
 
 export interface NavigateOptions {
@@ -37,7 +37,7 @@ export function normalizeRoute(rawHash: string, isDev = import.meta.env.DEV): Ro
     return '/world';
   }
 
-  if (normalized === '/dev/preview' || normalized === '/dev/battle-hud') {
+  if (normalized === '/dev/preview' || normalized === '/dev/battle-hud' || normalized === '/dev/zone4') {
     return isDev ? normalized : '/login';
   }
 

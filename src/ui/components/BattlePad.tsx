@@ -7,7 +7,14 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { ButtonId, CooldownButtonId, HintEvent, InputCommand } from '@/shared/game-interface';
+import type {
+  ButtonId,
+  CooldownButtonId,
+  HintEvent,
+  InputCommand,
+  TiltBuffKind,
+  TiltHudSnapshot,
+} from '@/shared/game-interface';
 import { COMPANION_COLORS, TOKENS, type CompanionId } from '@/ui/tokens';
 import { computeStickFromPoint, isPointInsideRect } from './battlePadInput';
 import { createStickJump } from './stickJump';
@@ -58,6 +65,10 @@ export interface BattlePadProps {
   stickJump?: boolean;
   /** 활성 버프 남은 시간 */
   buff?: ActiveBuffState | null;
+  /** 4구역 틸트 버프 상태 (대기 시 틸트 아이콘, 버프 중 해당 버프 아이콘, 쿨타임 원형 게이지) */
+  tiltBuff?: TiltHudSnapshot | null;
+  /** 4구역 포탈 근접 시 도착 방 ID (있으면 공격/정화 버튼이 포탈 '이동' 상태로 전환) */
+  portalNear?: string | null;
   /** 튜토리얼 안내 강조 대상 및 말풍선 문구 (ultimate 제외) */
   activeHint?: HintEvent | null;
   /** 정지(일시정지·대화·결과 표시 등) 시 모든 포인터 상태를 초기화하고 입력을 막습니다. */
@@ -99,6 +110,43 @@ const LOCK_ICON = (
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
   </svg>
 );
+
+const PORTAL_ICON = (
+  <svg
+    width="28"
+    height="28"
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+    className="rt-pad-btn__portal-icon"
+  >
+    <rect x="4" y="1" width="8" height="2" fill="#E04FF0" />
+    <rect x="2" y="3" width="2" height="10" fill="#E04FF0" />
+    <rect x="12" y="3" width="2" height="10" fill="#E04FF0" />
+    <rect x="4" y="13" width="8" height="2" fill="#E04FF0" />
+    <rect x="4" y="3" width="8" height="2" fill="#3DF2FF" />
+    <rect x="4" y="5" width="2" height="6" fill="#3DF2FF" />
+    <rect x="10" y="5" width="2" height="6" fill="#3DF2FF" />
+    <rect x="4" y="11" width="8" height="2" fill="#3DF2FF" />
+    <rect x="6" y="6" width="4" height="4" fill="#FFFFFF" />
+    <rect x="7" y="7" width="2" height="2" fill="#E04FF0" />
+  </svg>
+);
+
+const TILT_BUFF_COLORS: Record<TiltBuffKind, string> = {
+  attack: '#f472d0',
+  speed: '#2dd4bf',
+  charge: '#facc15',
+};
+
+const TILT_BUFF_ICONS: Record<TiltBuffKind, string> = {
+  attack: 'buff_attack.png',
+  speed: 'buff_speed.png',
+  charge: 'buff_charge.png',
+};
+
+const TILT_BUFF_CD_TOTAL_MS = 20_000;
+const CD_RING_R = 21;
+const CD_RING_CIRC = 2 * Math.PI * CD_RING_R;
 
 /** DESIGN_TONE.md §컴포넌트 규칙 — 색, 키 이름표, icons_v2 픽셀 아이콘 매핑 */
 const BUTTON_BY_ID: Record<BattlePadActionId, ActionButtonConfig> = {
@@ -182,6 +230,8 @@ export function BattlePad({
   hiddenButtons = [],
   stickJump = false,
   buff = null,
+  tiltBuff = null,
+  portalNear = null,
   activeHint = null,
   paused = false,
   stickDisabled = false,
@@ -380,7 +430,12 @@ export function BattlePad({
 
   const showPadHint = Boolean(activeHint && activeHint.show && activeHint.target !== 'ultimate');
   const stickHinted = showPadHint && activeHint?.target === 'stick';
-  const buffActive = Boolean(buff && buff.remainingMs > 0);
+  const effectiveBuff: ActiveBuffState | null =
+    tiltBuff && tiltBuff.buff && tiltBuff.buffLeft > 0
+      ? { remainingMs: tiltBuff.buffLeft, totalMs: buff?.totalMs ?? 8000 }
+      : buff;
+  const buffActive = Boolean(effectiveBuff && effectiveBuff.remainingMs > 0);
+  const tiltIconUrl = `${normalizedBase}assets/ui/dots/tilt.png`;
   const showHealBtn = Boolean(healPack);
   const healCdMs = healPack ? Math.max(0, healPack.cooldownRemainingMs) : 0;
   const healCdTotal = healPack ? Math.max(1, healPack.cooldownTotalMs) : 10_000;
@@ -517,13 +572,50 @@ export function BattlePad({
             >
               {row.map((actionId) => {
                 const btn = BUTTON_BY_ID[actionId];
-                const cd = cooldowns[btn.id];
-                const remainingMs = cd ? Math.max(0, cd.remainingMs) : 0;
+                const rawCd = cooldowns[btn.id];
+                const tiltCdMs = btn.id === 'buff' && tiltBuff ? Math.max(0, tiltBuff.cd) : 0;
+                const remainingMs = Math.max(rawCd ? Math.max(0, rawCd.remainingMs) : 0, tiltCdMs);
+                const durationMs = Math.max(
+                  1,
+                  rawCd?.durationMs ?? (btn.id === 'buff' && tiltBuff ? TILT_BUFF_CD_TOTAL_MS : 1),
+                );
                 const isLocked = lockedSet.has(btn.id);
                 const isDisabled = !isLocked && blockedSet.has(btn.id);
                 const isCooling = !isLocked && btn.supportsCooldown && remainingMs > 0;
                 const isHinted = showPadHint && activeHint?.target === btn.id;
                 const isBuffRunning = btn.id === 'buff' && buffActive;
+                const isTiltBuffBtn = btn.id === 'buff' && Boolean(tiltBuff);
+                const activeTiltKind: TiltBuffKind | null =
+                  isTiltBuffBtn && tiltBuff?.buff && tiltBuff.buffLeft > 0 ? tiltBuff.buff : null;
+                const isPortalAction = btn.id === 'attack' && Boolean(portalNear);
+
+                const btnColor = isPortalAction
+                  ? COMPANION_COLORS.tilt
+                  : isTiltBuffBtn
+                    ? activeTiltKind
+                      ? TILT_BUFF_COLORS[activeTiltKind]
+                      : COMPANION_COLORS.tilt
+                    : btn.color;
+
+                const btnIconSrc = isTiltBuffBtn
+                  ? activeTiltKind
+                    ? `${iconsBaseUrl}${TILT_BUFF_ICONS[activeTiltKind]}`
+                    : tiltIconUrl
+                  : `${iconsBaseUrl}${btn.iconFile}`;
+
+                const btnLabel = isPortalAction ? '이동' : btn.label;
+                const btnAriaLabel = isPortalAction
+                  ? `포탈 이동 (${portalNear})`
+                  : isTiltBuffBtn
+                    ? activeTiltKind
+                      ? `틸트 버프 활성 (${activeTiltKind})`
+                      : isCooling
+                        ? `틸트 버프 재사용 대기 ${(remainingMs / 1000).toFixed(1)}초`
+                        : '틸트 랜덤 버프'
+                    : btn.ariaLabel;
+
+                const cdRatio = isCooling ? Math.min(1, Math.max(0, remainingMs / durationMs)) : 0;
+                const cdDashOffset = CD_RING_CIRC * (1 - cdRatio);
 
                 const cdText =
                   remainingMs >= 10_000
@@ -539,6 +631,9 @@ export function BattlePad({
                   isDisabled ? 'rt-pad-btn--disabled' : '',
                   isHinted ? 'rt-pad-hint-target' : '',
                   isBuffRunning ? 'rt-pad-btn--buff-active' : '',
+                  isTiltBuffBtn ? 'rt-pad-btn--tilt-buff' : '',
+                  isTiltBuffBtn && isCooling && !isBuffRunning ? 'rt-pad-btn--tilt-cooling' : '',
+                  isPortalAction ? 'rt-pad-btn--portal' : '',
                 ]
                   .filter(Boolean)
                   .join(' ');
@@ -548,13 +643,23 @@ export function BattlePad({
                     key={btn.id}
                     type="button"
                     className={classes}
-                    style={{ '--rt-btn-color': btn.color } as CSSProperties}
-                    aria-label={isLocked ? `${btn.ariaLabel} (잠김)` : btn.ariaLabel}
+                    style={{ '--rt-btn-color': btnColor } as CSSProperties}
+                    aria-label={isLocked ? `${btnAriaLabel} (잠김)` : btnAriaLabel}
                     aria-disabled={isLocked || isDisabled || undefined}
                     disabled={isLocked || isDisabled}
                     data-action={btn.id}
                     data-locked={isLocked ? 'true' : undefined}
                     data-hinted={isHinted ? 'true' : undefined}
+                    data-portal-near={isPortalAction && portalNear ? portalNear : undefined}
+                    data-tilt-buff-state={
+                      isTiltBuffBtn
+                        ? activeTiltKind
+                          ? `active:${activeTiltKind}`
+                          : isCooling
+                            ? 'cooldown'
+                            : 'ready'
+                        : undefined
+                    }
                     onPointerDown={handleActionDown(btn.id)}
                     onPointerMove={handleActionMove(btn.id)}
                     onPointerUp={handleActionEnd(btn.id, 'release')}
@@ -566,11 +671,13 @@ export function BattlePad({
                           <span className="rt-pad-btn__lock-icon" aria-label="잠김">
                             {LOCK_ICON}
                           </span>
+                        ) : isPortalAction ? (
+                          PORTAL_ICON
                         ) : (
                           <img
-                            src={`${iconsBaseUrl}${btn.iconFile}`}
+                            src={btnIconSrc}
                             alt=""
-                            className="rt-pad-btn__icon"
+                            className={`rt-pad-btn__icon ${isTiltBuffBtn && !activeTiltKind ? 'rt-pad-btn__icon--tilt-dot' : ''}`.trim()}
                             draggable={false}
                           />
                         )}
@@ -581,16 +688,48 @@ export function BattlePad({
                       {btn.keycap}
                     </span>
 
-                    {isCooling && (
+                    {isTiltBuffBtn && isCooling ? (
                       <span
-                        className="rt-step rt-arcade rt-pad-btn__cd-mask"
+                        className={`rt-step rt-pad-btn__cd-ring-wrap ${isBuffRunning ? 'rt-pad-btn__cd-ring-wrap--subtle' : ''}`.trim()}
+                        data-testid="buff-cd-ring"
                         aria-label={`쿨타임 ${(remainingMs / 1000).toFixed(1)}초`}
                       >
-                        {cdText}
+                        <svg
+                          viewBox="0 0 48 48"
+                          className="rt-pad-btn__cd-svg"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={CD_RING_R}
+                            className="rt-pad-btn__cd-track"
+                          />
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={CD_RING_R}
+                            className="rt-pad-btn__cd-arc"
+                            strokeDasharray={CD_RING_CIRC}
+                            strokeDashoffset={cdDashOffset}
+                          />
+                        </svg>
+                        {!isBuffRunning && (
+                          <span className="rt-arcade rt-pad-btn__cd-ring-text">{cdText}</span>
+                        )}
                       </span>
+                    ) : (
+                      isCooling && (
+                        <span
+                          className="rt-step rt-arcade rt-pad-btn__cd-mask"
+                          aria-label={`쿨타임 ${(remainingMs / 1000).toFixed(1)}초`}
+                        >
+                          {cdText}
+                        </span>
+                      )
                     )}
 
-                    <small className="rt-pad-btn__label">{btn.label}</small>
+                    <small className="rt-pad-btn__label">{btnLabel}</small>
 
                     {isHinted && (
                       <span className="rt-pad-btn__hint-arrow" aria-hidden="true">
@@ -598,13 +737,13 @@ export function BattlePad({
                       </span>
                     )}
 
-                    {isBuffRunning && buff && (
+                    {isBuffRunning && effectiveBuff && (
                       <span
                         className="rt-step rt-arcade rt-pad-btn__buff-timer"
                         data-testid="buff-remaining-badge"
-                        aria-label={`버프 남은 시간 ${(buff.remainingMs / 1000).toFixed(1)}초`}
+                        aria-label={`버프 남은 시간 ${(effectiveBuff.remainingMs / 1000).toFixed(1)}초`}
                       >
-                        {(buff.remainingMs / 1000).toFixed(1)}s
+                        {(effectiveBuff.remainingMs / 1000).toFixed(1)}s
                       </span>
                     )}
                   </button>

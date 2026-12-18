@@ -7,6 +7,7 @@ import {
   getStageMapImageUrl,
   getStageThumbnailUrl,
   isZoneUnlocked,
+  MAP_SVG_REF_SIZE,
   resolveStageMap,
   ZONE1_STAGE_MAP,
   type AuthSession,
@@ -425,20 +426,21 @@ export function FieldMapScreen({
           <div className="rt-field__holo-grid" aria-hidden="true" />
           <div className="rt-field__scanline" aria-hidden="true" />
 
-          {/* 노드 사이 곡선 경로 SVG */}
+          {/* 노드 사이 곡선 경로 SVG — 1512×2688 등 다른 원본 크기도 기준 1152×2048 좌표계로 정규화해 선 굵기·점선 간격을 통일한다 */}
           <svg
             className="rt-field__paths"
-            viewBox={`0 0 ${imgW} ${imgH}`}
+            viewBox={`0 0 ${MAP_SVG_REF_SIZE[0]} ${MAP_SVG_REF_SIZE[1]}`}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
             {resolved.paths.map((segment) => {
               const key = `${resolved.map.zoneId}-${segment.from}-${segment.to}`;
+              const pathD = segment.dNormalized;
               if (segment.state === 'locked') {
                 return (
                   <path
                     key={key}
-                    d={segment.d}
+                    d={pathD}
                     className="rt-field__path rt-field__path--locked"
                     data-path-state="locked"
                   />
@@ -446,16 +448,16 @@ export function FieldMapScreen({
               }
               return (
                 <g key={key} data-path-state={segment.state}>
-                  <path d={segment.d} className="rt-field__path rt-field__path--glow" />
+                  <path d={pathD} className="rt-field__path rt-field__path--glow" />
                   <path
-                    d={segment.d}
+                    d={pathD}
                     className={`rt-field__path ${
                       segment.state === 'cleared'
                         ? 'rt-field__path--cleared'
                         : 'rt-field__path--active'
                     }`}
                   />
-                  <path d={segment.d} className="rt-field__path rt-field__path--flow" />
+                  <path d={pathD} className="rt-field__path rt-field__path--flow" />
                 </g>
               );
             })}

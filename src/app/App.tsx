@@ -92,6 +92,7 @@ function isNewEngine() {
   }
 }
 import { DevPreviewScreen } from './screens/DevPreviewScreen';
+import { Zone4DevPreviewScreen } from './screens/Zone4DevPreviewScreen';
 
 const createDevHudPreviewGame: CreateGame = (container) => {
   const listeners = new Map<GameEventName, Set<(event: unknown) => void>>();
@@ -1123,6 +1124,9 @@ export function App({
           createGameFn={createDevHudPreviewGame}
         />
       );
+    }
+    if (loc.route === '/dev/zone4' && isDev) {
+      return <Zone4DevPreviewScreen key={key} onNavigate={navigate} />;
     }
     return null;
   };
