@@ -369,16 +369,25 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
       expect(strip.getBoundingClientRect().width).toBe(shell.getBoundingClientRect().width);
     }
 
-    // 13.00s -> F rule: "루시드" canvas shatter with >= 60 glass shards + glass_break; cut_null_reach stays intact!
+    // 13.00s -> F/v5 rule: "루시드" canvas shatter with >= 60 glass shards, NO white circular impact flash, holo layer strictly behind text!
     advanceTo(getCutsceneStage('sub-lucid-shatter', tl.stages).startMs);
     expect(overlay).toHaveAttribute('data-phase', 'sub-lucid-shatter');
     expect(playedFileSfx.some((r) => r.id === 'glass_break')).toBe(true);
     const shatterStage = screen.getByTestId('world-restricted-subtitle');
     expect(shatterStage).toHaveAttribute('data-shatter-engine', 'canvas');
+    expect(shatterStage).toHaveAttribute('data-impact-flash', 'none');
     expect(Number(shatterStage.getAttribute('data-shard-count'))).toBeGreaterThanOrEqual(60);
     expect(screen.getByTestId('world-lucid-shatter-canvas')).toBeInTheDocument();
     expect(screen.getByTestId('world-cutscene-bg-reach')).toBeInTheDocument();
     expect(screen.queryByTestId('world-cutscene-bg-shatter')).not.toBeInTheDocument();
+
+    // v5 hologram layer stays strictly BEHIND subtitle/shatter/realName layer in DOM order
+    const holoFx = screen.getByTestId('world-cutscene-holo-fx');
+    const bgStage = screen.getByTestId('world-cutscene-bg');
+    expect(bgStage.contains(holoFx)).toBe(true);
+    expect(
+      Boolean(holoFx.compareDocumentPosition(shatterStage) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
 
     // 14.60s -> plain red realName at exact 0.45s intervals (홍 -> 길 -> 동) with type_1 -> type_2 -> type_3
     const beforeRealNameCount = playedFileSfx.length;
@@ -510,6 +519,11 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     advanceTo(getReducedCutsceneStage('reduced-lucid', rTl.stages).startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('루시드');
     expect(screen.getByTestId('world-cutscene-bg-reach')).toBeInTheDocument();
+    // v5 reduced-motion: static scanlines remain, NO zoom camera / pulse / moving hologram / vortex zoom
+    expect(screen.getByTestId('world-cutscene-holo-static-scanlines')).toBeInTheDocument();
+    expect(screen.queryByTestId('world-cutscene-bg-camera')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('world-cutscene-vortex')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('world-cutscene-holo-fx')).not.toBeInTheDocument();
 
     advanceTo(rTl.realNameStartMs + rTl.realNameCharStepMs * 2);
     expect(screen.getByTestId('world-restricted-realname')).toHaveTextContent('홍길동');

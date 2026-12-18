@@ -24,6 +24,8 @@ import type { RoutePath } from '@/app/router';
 import {
   CUTSCENE_BG_MS,
   CUTSCENE_BG_SWAP_BURSTS_MS,
+  CUTSCENE_HOLO_BLINKS_MS,
+  CUTSCENE_HOLO_SLIPS_MS,
   CUTSCENE_LUCID_FLICKER_DIPS_MS,
   CUTSCENE_LUCID_FLICKER_TICKS_MS,
   CUTSCENE_REDUCED_TIMELINE,
@@ -35,6 +37,7 @@ import {
   CUTSCENE_TOTAL_MS,
   CUTSCENE_V3_CONFIG,
   CUTSCENE_V4_CONFIG,
+  CUTSCENE_V5_CONFIG,
   WARNING_CHOREOGRAPHY_MS,
   buildCutsceneCssVars,
   buildCutsceneTimeline,
@@ -50,6 +53,8 @@ import { AppBottomNavigation } from './PlaceholderScreens';
 export {
   CUTSCENE_BG_MS,
   CUTSCENE_BG_SWAP_BURSTS_MS,
+  CUTSCENE_HOLO_BLINKS_MS,
+  CUTSCENE_HOLO_SLIPS_MS,
   CUTSCENE_LUCID_FLICKER_DIPS_MS,
   CUTSCENE_REDUCED_TIMELINE,
   CUTSCENE_REDUCED_TOTAL_MS,
@@ -58,6 +63,7 @@ export {
   CUTSCENE_TOTAL_MS,
   CUTSCENE_V3_CONFIG,
   CUTSCENE_V4_CONFIG,
+  CUTSCENE_V5_CONFIG,
   WARNING_CHOREOGRAPHY_MS,
   buildCutsceneTimeline,
   buildReducedCutsceneTimeline,
@@ -232,6 +238,43 @@ const LUCID_DIP_STRIP_SETS: Readonly<Record<string, readonly FullWidthGlitchStri
     { topPct: 49, heightPx: 3, shiftPx: -7, redTint: 0.22 },
   ],
 };
+
+/** v5 홀로그램 가끔(2회) 지나가는 화면 전체 가로 한 줄(4~10px, 4~8px 어긋남) */
+const HOLO_SLIP_STRIP_SETS: Readonly<Record<string, readonly FullWidthGlitchStripSpec[]>> = {
+  'holo-slip-1': [{ topPct: 39, heightPx: 6, shiftPx: 6, redTint: 0.14 }],
+  'holo-slip-2': [{ topPct: 64, heightPx: 8, shiftPx: -7, redTint: 0.16 }],
+};
+
+/** v5 홀로그램 일러스트 위를 아주 느리게 떠오르는 붉은·흰 빛 입자 20개 (1~2px, 청록 없음) */
+const HOLO_FLOAT_PARTICLES: ReadonlyArray<{
+  readonly left: string;
+  readonly top: string;
+  readonly size: string;
+  readonly dur: string;
+  readonly delay: string;
+  readonly tone: 'red' | 'white';
+}> = [
+  { left: '9%', top: '86%', size: '1.5px', dur: '5.6s', delay: '-0.4s', tone: 'white' },
+  { left: '16%', top: '72%', size: '2px', dur: '6.2s', delay: '-1.8s', tone: 'red' },
+  { left: '22%', top: '91%', size: '1px', dur: '4.9s', delay: '-2.7s', tone: 'white' },
+  { left: '28%', top: '64%', size: '2px', dur: '5.8s', delay: '-0.9s', tone: 'red' },
+  { left: '34%', top: '80%', size: '1.5px', dur: '6.5s', delay: '-3.4s', tone: 'white' },
+  { left: '41%', top: '88%', size: '2px', dur: '5.2s', delay: '-1.2s', tone: 'red' },
+  { left: '47%', top: '70%', size: '1px', dur: '6.1s', delay: '-4.0s', tone: 'white' },
+  { left: '53%', top: '84%', size: '1.5px', dur: '5.4s', delay: '-2.1s', tone: 'red' },
+  { left: '61%', top: '76%', size: '2px', dur: '6.4s', delay: '-0.6s', tone: 'white' },
+  { left: '67%', top: '92%', size: '1.5px', dur: '5.1s', delay: '-3.1s', tone: 'red' },
+  { left: '74%', top: '68%', size: '1px', dur: '5.9s', delay: '-1.5s', tone: 'white' },
+  { left: '81%', top: '82%', size: '2px', dur: '6.6s', delay: '-2.5s', tone: 'red' },
+  { left: '88%', top: '74%', size: '1.5px', dur: '5.3s', delay: '-0.8s', tone: 'white' },
+  { left: '13%', top: '44%', size: '1.5px', dur: '6.0s', delay: '-3.8s', tone: 'red' },
+  { left: '26%', top: '36%', size: '1px', dur: '5.5s', delay: '-1.9s', tone: 'white' },
+  { left: '44%', top: '31%', size: '2px', dur: '6.3s', delay: '-2.9s', tone: 'red' },
+  { left: '58%', top: '42%', size: '1px', dur: '5.7s', delay: '-0.3s', tone: 'white' },
+  { left: '72%', top: '34%', size: '2px', dur: '6.1s', delay: '-4.2s', tone: 'red' },
+  { left: '84%', top: '48%', size: '1.5px', dur: '5.0s', delay: '-1.6s', tone: 'white' },
+  { left: '92%', top: '60%', size: '1px', dur: '5.8s', delay: '-2.4s', tone: 'red' },
+];
 
 const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
   { id: 'profile', label: '프로필' },
@@ -649,9 +692,11 @@ export function WorldScreen({
   const [returnChars, setReturnChars] = useState(0);
   const [realNameChars, setRealNameChars] = useState(0);
   const [nullBgMode, setNullBgMode] = useState<CutsceneNullBgMode>('none');
+  const [holoActive, setHoloActive] = useState(false);
+  const [holoBlinking, setHoloBlinking] = useState(false);
   const [activeGlitchBurst, setActiveGlitchBurst] = useState<{
     id: string;
-    kind: 'return' | 'swap' | 'lucid-dip';
+    kind: 'return' | 'swap' | 'lucid-dip' | 'holo-slip';
   } | null>(null);
 
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -872,6 +917,8 @@ export function WorldScreen({
     setTapeStates(['idle', 'idle', 'idle', 'idle']);
     setModalShattering(false);
     setNullBgMode('none');
+    setHoloActive(false);
+    setHoloBlinking(false);
     setActiveGlitchBurst(null);
 
     // 자막 구간 NULL 배경 그림 사전 디코드
@@ -1103,10 +1150,37 @@ export function WorldScreen({
       setNullBgMode('reach');
     }, tl.bg.swapEnd);
 
-    // 10.80 ~ 13.00s: "루시드" 형광등 깜빡임 (꺼지는 순간만 얇은 화면 전체 띠 4회 + 아주 작은 glitch_a)
+    // 10.80 ~ 13.00s: "루시드" 형광등 깜빡임 + 일러스트 홀로그램·느린 줌·숨 쉬는 맥동 개시
     pushTimer(() => {
       setTransitionPhase('sub-lucid-flicker');
+      setHoloActive(true);
     }, subLucidFlicker.startMs);
+
+    // v5 홀로그램: 1.5~3초에 한 번, 0.05초 동안 그림 전체 불투명도 90% 깜빡임
+    for (const blink of CUTSCENE_HOLO_BLINKS_MS) {
+      const at = subLucidFlicker.startMs + blink.offsetMs;
+      if (at < suckIn.startMs - 100) {
+        pushTimer(() => {
+          setHoloBlinking(true);
+        }, at);
+        pushTimer(() => {
+          setHoloBlinking(false);
+        }, at + blink.durationMs);
+      }
+    }
+
+    // v5 홀로그램: 가끔(2회) 화면 끝에서 끝까지 가로 한 줄(4~10px) 4~8px 어긋남
+    for (const slip of CUTSCENE_HOLO_SLIPS_MS) {
+      const at = subLucidFlicker.startMs + slip.offsetMs;
+      if (at < suckIn.startMs - 120) {
+        pushTimer(() => {
+          setActiveGlitchBurst({ id: slip.id, kind: 'holo-slip' });
+        }, at);
+        pushTimer(() => {
+          setActiveGlitchBurst((curr) => (curr?.id === slip.id ? null : curr));
+        }, at + slip.durationMs);
+      }
+    }
 
     for (const dip of CUTSCENE_LUCID_FLICKER_DIPS_MS) {
       pushTimer(() => {
@@ -1151,9 +1225,11 @@ export function WorldScreen({
       onRestrictedBgmChangeRef.current?.('unduck-restricted');
     }, suckIn.startMs);
 
-    // 순백 피크 직후 NULL 배경 제거하고 흰 빛이 걷히며 새 NULL 페이지 직결
+    // 순백 피크 직후 NULL 배경·홀로그램 제거하고 흰 빛이 걷히며 새 NULL 페이지 직결
     pushTimer(() => {
       setNullBgMode('none');
+      setHoloActive(false);
+      setHoloBlinking(false);
       setTransitionPhase('white-reveal');
     }, reveal.startMs);
 
@@ -1198,6 +1274,9 @@ export function WorldScreen({
     }
     if (activeGlitchBurst.kind === 'swap') {
       return BG_SWAP_STRIP_SETS[activeGlitchBurst.id] ?? [];
+    }
+    if (activeGlitchBurst.kind === 'holo-slip') {
+      return HOLO_SLIP_STRIP_SETS[activeGlitchBurst.id] ?? [];
     }
     return LUCID_DIP_STRIP_SETS[activeGlitchBurst.id] ?? [];
   }, [activeGlitchBurst]);
@@ -1865,103 +1944,150 @@ export function WorldScreen({
                 className={`rt-cs-vortex-stage ${isSuckingIn ? 'is-sucking' : ''}`.trim()}
                 data-testid="world-cutscene-vortex"
               >
-                {/* NULL 배경 그림 (단일 연속 줌 카메라 안에서 stand -> 0.6s 부드러운 교차 페이드 + 화면 전체 띠 -> reach 유지) */}
+                {/* NULL 배경 그림 + 홀로그램 투사층 (z-index: 4, 항상 글자/산산조각 z-index: 6 뒤) */}
                 {nullBgMode !== 'none' && (
                   <div
                     className={`rt-cs17-stage-bg rt-cs17-stage-bg--${nullBgMode} ${
                       transitionPhase === 'sub-lucid-flicker' ? 'is-flickering' : ''
-                    }`.trim()}
+                    } ${holoBlinking ? 'is-holo-blink' : ''}`.trim()}
                     data-testid="world-cutscene-bg"
                     data-bg-mode={nullBgMode}
                     aria-hidden="true"
                   >
                     <div
-                      className="rt-cs-bg-camera"
+                      className={`rt-cs-bg-camera ${holoActive ? 'is-holo-zooming' : ''}`.trim()}
                       data-testid="world-cutscene-bg-camera"
                     >
-                      {/* 서 있는 NULL: 8.2s 등장 -> 교차 페이드 완료(11.2s)까지 바닥 유지 (검은 프레임 0) */}
-                      {(nullBgMode === 'stand' || nullBgMode === 'swapping') && (
-                        <div className="rt-cs-bg-layer rt-cs-bg-layer--stand">
-                          <img
-                            src={cutNullStandUrl}
-                            alt=""
-                            className="rt-cs17-bg-img rt-cs17-bg-img--stand"
-                            data-testid="world-cutscene-bg-stand"
-                          />
-                          <div className="rt-cs17-bg-stand__tint" />
-                          <div className="rt-cs17-bg-cape-sparkles">
-                            {NULL_BG_CAPE_SPARKLES.map((sp, idx) => (
-                              <i
-                                key={idx}
-                                className="rt-cs17-bg-sparkle"
+                      <div
+                        className={`rt-cs-holo-breath ${
+                          holoActive && !isSuckingIn ? 'is-breathing' : ''
+                        }`.trim()}
+                      >
+                        {/* 서 있는 NULL: 8.2s 등장 -> 교차 페이드 완료(11.2s)까지 바닥 유지 (검은 프레임 0) */}
+                        {(nullBgMode === 'stand' || nullBgMode === 'swapping') && (
+                          <div className="rt-cs-bg-layer rt-cs-bg-layer--stand">
+                            <img
+                              src={cutNullStandUrl}
+                              alt=""
+                              className="rt-cs17-bg-img rt-cs17-bg-img--stand"
+                              data-testid="world-cutscene-bg-stand"
+                            />
+                            <div className="rt-cs17-bg-stand__tint" />
+                            <div className="rt-cs17-bg-cape-sparkles">
+                              {NULL_BG_CAPE_SPARKLES.map((sp, idx) => (
+                                <i
+                                  key={idx}
+                                  className="rt-cs17-bg-sparkle"
+                                  style={
+                                    {
+                                      left: sp.left,
+                                      top: sp.top,
+                                      width: sp.size,
+                                      height: sp.size,
+                                      animationDelay: sp.delay,
+                                      animationDuration: sp.dur,
+                                    } as CSSProperties
+                                  }
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 손 뻗는 NULL: stand와 완전히 동일한 크기·위치·object-fit·연속 줌 위에서 0.6s 교차 페이드 */}
+                        {(nullBgMode === 'swapping' || nullBgMode === 'reach') && (
+                          <div
+                            className={`rt-cs-bg-layer rt-cs-bg-layer--reach ${
+                              nullBgMode === 'swapping' ? 'is-crossfading' : 'is-settled'
+                            }`.trim()}
+                          >
+                            <img
+                              src={cutNullReachUrl}
+                              alt=""
+                              className="rt-cs17-bg-img rt-cs17-bg-img--reach"
+                              data-testid="world-cutscene-bg-reach"
+                            />
+                            {/* v5 홀로그램: 숨 쉬는 맥동에 맞춰 0~2px 오른쪽으로 오가는 붉은 가장자리 번짐 (screen) */}
+                            {holoActive && (
+                              <img
+                                src={cutNullReachUrl}
+                                alt=""
+                                className="rt-cs17-bg-img rt-cs-holo-fx__red-ghost"
+                              />
+                            )}
+                          </div>
+                        )}
+
+                        {/* A/B/C/E/v5-slip 공통 규칙: 앱 틀 왼쪽 끝부터 오른쪽 끝까지 이어지는 짧은 가로 띠 글리치 */}
+                        {activeGlitchStrips.length > 0 && activeGlitchBurst && (
+                          <div
+                            key={activeGlitchBurst.id}
+                            className={`rt-cs-glitch-burst rt-cs-glitch-burst--${activeGlitchBurst.kind}`}
+                            data-testid="world-cutscene-glitch-burst"
+                          >
+                            {activeGlitchStrips.map((strip, idx) => (
+                              <div
+                                key={`${activeGlitchBurst.id}-${idx}`}
+                                className="rt-cs-glitch-strip"
+                                data-testid="cutscene-glitch-strip"
                                 style={
                                   {
-                                    left: sp.left,
-                                    top: sp.top,
-                                    width: sp.size,
-                                    height: sp.size,
-                                    animationDelay: sp.delay,
-                                    animationDuration: sp.dur,
+                                    '--strip-top': `${strip.topPct}%`,
+                                    '--strip-h': `${strip.heightPx}px`,
+                                    '--strip-shift': `${strip.shiftPx}px`,
+                                    '--strip-red': `${strip.redTint}`,
                                   } as CSSProperties
                                 }
-                              />
+                              >
+                                <img
+                                  src={activeGlitchStripImgUrl}
+                                  alt=""
+                                  className={`rt-cs17-bg-img rt-cs-glitch-strip__img ${
+                                    activeGlitchBurst.kind === 'return'
+                                      ? 'rt-cs17-bg-img--stand'
+                                      : 'rt-cs17-bg-img--reach'
+                                  }`.trim()}
+                                />
+                                <span className="rt-cs-glitch-strip__tint" />
+                              </div>
                             ))}
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
+                    </div>
 
-                      {/* 손 뻗는 NULL: stand와 완전히 동일한 크기·위치·object-fit·연속 줌 위에서 0.6s 교차 페이드 */}
-                      {(nullBgMode === 'swapping' || nullBgMode === 'reach') && (
+                    {/* v5 홀로그램 투사층 (주사선 + 3.5s 흰 스캔 빛띠 + 20개 붉은·흰 부유 입자, 글자 뒤) */}
+                    {holoActive && (
+                      <div
+                        className={`rt-cs-holo-fx ${isSuckingIn ? 'is-sucking' : ''}`.trim()}
+                        data-testid="world-cutscene-holo-fx"
+                      >
                         <div
-                          className={`rt-cs-bg-layer rt-cs-bg-layer--reach ${
-                            nullBgMode === 'swapping' ? 'is-crossfading' : 'is-settled'
+                          className={`rt-cs-holo-fx__scanlines ${
+                            isSuckingIn ? 'is-converging' : ''
                           }`.trim()}
-                        >
-                          <img
-                            src={cutNullReachUrl}
-                            alt=""
-                            className="rt-cs17-bg-img rt-cs17-bg-img--reach"
-                            data-testid="world-cutscene-bg-reach"
-                          />
-                        </div>
-                      )}
-
-                      {/* A/B/C/E 공통 규칙: 앱 틀 왼쪽 끝부터 오른쪽 끝까지 이어지는 짧은 가로 띠 글리치 (0.04~0.12s) */}
-                      {activeGlitchStrips.length > 0 && activeGlitchBurst && (
-                        <div
-                          key={activeGlitchBurst.id}
-                          className={`rt-cs-glitch-burst rt-cs-glitch-burst--${activeGlitchBurst.kind}`}
-                          data-testid="world-cutscene-glitch-burst"
-                        >
-                          {activeGlitchStrips.map((strip, idx) => (
-                            <div
-                              key={`${activeGlitchBurst.id}-${idx}`}
-                              className="rt-cs-glitch-strip"
-                              data-testid="cutscene-glitch-strip"
+                        />
+                        <div className="rt-cs-holo-fx__sweep" />
+                        <div className="rt-cs-holo-fx__particles">
+                          {HOLO_FLOAT_PARTICLES.map((pt, idx) => (
+                            <i
+                              key={idx}
+                              className={`rt-cs-holo-fx__dot rt-cs-holo-fx__dot--${pt.tone}`}
                               style={
                                 {
-                                  '--strip-top': `${strip.topPct}%`,
-                                  '--strip-h': `${strip.heightPx}px`,
-                                  '--strip-shift': `${strip.shiftPx}px`,
-                                  '--strip-red': `${strip.redTint}`,
+                                  left: pt.left,
+                                  top: pt.top,
+                                  width: pt.size,
+                                  height: pt.size,
+                                  animationDuration: pt.dur,
+                                  animationDelay: pt.delay,
                                 } as CSSProperties
                               }
-                            >
-                              <img
-                                src={activeGlitchStripImgUrl}
-                                alt=""
-                                className={`rt-cs17-bg-img rt-cs-glitch-strip__img ${
-                                  activeGlitchBurst.kind === 'return'
-                                    ? 'rt-cs17-bg-img--stand'
-                                    : 'rt-cs17-bg-img--reach'
-                                }`.trim()}
-                              />
-                              <span className="rt-cs-glitch-strip__tint" />
-                            </div>
+                            />
                           ))}
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     {/* 공유 소프트 비네트 (상하 검은 네모 테두리 없음) */}
                     <div className="rt-cs-bg-shared-vignette" />
@@ -2034,10 +2160,10 @@ export function WorldScreen({
                     />
                   )}
 
-                  {/* Act 3: 본명(또는 ???) — 담백한 붉은 글씨, 0.45s 일정 박자, 빛·충격파 없음 */}
+                  {/* Act 3: 본명(또는 ???) — 담백한 붉은 글씨, 0.45s 일정 박자, 빛·충격파 없음 (흡입 시 그림과 함께 흐려지며 빨려 들어감) */}
                   {(transitionPhase === 'sub-realname' || transitionPhase === 'suck-in-light') && (
                     <div
-                      className="rt-cs-realname-plain"
+                      className={`rt-cs-realname-plain ${isSuckingIn ? 'is-sucking' : ''}`.trim()}
                       data-testid="world-restricted-realname"
                     >
                       {visibleRealName}
@@ -2064,8 +2190,8 @@ export function WorldScreen({
               )}
             </>
           ) : (
-            /* prefers-reduced-motion: 글리치·줌·깨짐 빼고 부드러운 페이드 (파일 효과음 그대로 사용) */
-            <div className="rt-cs17-reduced-wrap">
+            /* prefers-reduced-motion: 줌·맥동·홀로그램 움직임·줌 블러 제거, 정지한 주사선만 유지 + 흰빛 페이드 */
+            <div className="rt-cs17-reduced-wrap" data-reduced-zoom="none">
               <div
                 className={`rt-cs17-reduced-veil rt-cs17-reduced-veil--${transitionPhase}`}
                 aria-hidden="true"
@@ -2105,8 +2231,13 @@ export function WorldScreen({
                           className="rt-cs17-bg-img rt-cs17-bg-img--reach"
                           data-testid="world-cutscene-bg-reach"
                         />
-                        <div className="rt-cs17-bg-reach__vignette" />
+                        <div className="rt-cs-bg-shared-vignette" />
                       </div>
+                      {/* 동작 줄이기에서도 정지한 주사선만 은은하게 유지 (글자 뒤) */}
+                      <div
+                        className="rt-cs-holo-fx__scanlines rt-cs-holo-fx__scanlines--static"
+                        data-testid="world-cutscene-holo-static-scanlines"
+                      />
                     </>
                   )}
                 </div>

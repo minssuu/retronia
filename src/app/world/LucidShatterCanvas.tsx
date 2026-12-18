@@ -583,11 +583,11 @@ export function LucidShatterCanvas({
         return;
       }
 
-      // Phase 1 (0 ~ 250ms): Intact text + 1px whitish-red glass cracks spreading from center-right
+      // Phase 1 (0 ~ 150ms): 흰 원형 섬광/빛 번짐/충격 전혀 없이, 가는 1px 흰빛 도는 붉은 금(불투명도 <= 60%)만 조용히 번짐
       if (elapsed < crackDurationMs) {
         const u = Math.max(0, Math.min(1, elapsed / crackDurationMs));
-        const eased = 1 - Math.pow(1 - u, 3);
-        const currentDist = eased * model.maxCrackDist * 1.15;
+        const eased = 1 - Math.pow(1 - u, 2.4);
+        const currentDist = eased * model.maxCrackDist * 1.12;
 
         if (cCtx) {
           cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -595,7 +595,7 @@ export function LucidShatterCanvas({
           cCtx.globalCompositeOperation = 'source-over';
           cCtx.drawImage(textCanvas, 0, 0, textCanvas.width, textCanvas.height, 0, 0, boxW, boxH);
 
-          // Draw 1px whitish-red cracks strictly inside glyph silhouette first
+          // Draw quiet 1px cracks strictly inside glyph silhouette (no radial flash, no orb, <= 60% alpha)
           cCtx.globalCompositeOperation = 'source-atop';
           cCtx.lineCap = 'round';
           for (const seg of model.cracks) {
@@ -605,16 +605,18 @@ export function LucidShatterCanvas({
             const ex = seg.x1 + (seg.x2 - seg.x1) * segT;
             const ey = seg.y1 + (seg.y2 - seg.y1) * segT;
 
-            // Dark fracture core inside letter
-            cCtx.strokeStyle = 'rgba(20, 0, 4, 0.72)';
-            cCtx.lineWidth = seg.isBranch ? 0.9 : 1.3;
+            // Fine dark fracture slit inside letter
+            cCtx.strokeStyle = 'rgba(18, 0, 4, 0.56)';
+            cCtx.lineWidth = 1;
             cCtx.beginPath();
             cCtx.moveTo(seg.x1, seg.y1);
             cCtx.lineTo(ex, ey);
             cCtx.stroke();
 
-            // 1px whitish-red glint along the crack
-            cCtx.strokeStyle = 'rgba(255, 224, 228, 0.96)';
+            // Quiet 1px whitish-red crack highlight (strictly <= 0.55 opacity)
+            cCtx.strokeStyle = seg.isBranch
+              ? 'rgba(255, 198, 206, 0.36)'
+              : 'rgba(255, 212, 218, 0.54)';
             cCtx.lineWidth = 1;
             cCtx.beginPath();
             cCtx.moveTo(seg.x1, seg.y1);
@@ -625,43 +627,6 @@ export function LucidShatterCanvas({
         } else {
           ctx!.drawImage(textCanvas, 0, 0, textCanvas.width, textCanvas.height, boxLeft, boxTop, boxW, boxH);
         }
-
-        // Subtle luminous 1px glint right over crack rays + impact point spark
-        ctx!.save();
-        ctx!.translate(boxLeft, boxTop);
-        const glintAlpha = Math.sin(u * Math.PI) * 0.85;
-        ctx!.strokeStyle = `rgba(255, 212, 218, ${(glintAlpha * 0.78).toFixed(3)})`;
-        ctx!.shadowColor = 'rgba(255, 42, 54, 0.9)';
-        ctx!.shadowBlur = 4;
-        ctx!.lineWidth = 1;
-        ctx!.beginPath();
-        for (const seg of model.cracks) {
-          if (seg.isBranch || seg.startDist > currentDist) continue;
-          const segSpan = Math.max(0.01, seg.endDist - seg.startDist);
-          const segT = Math.min(1, (currentDist - seg.startDist) / segSpan);
-          ctx!.moveTo(seg.x1, seg.y1);
-          ctx!.lineTo(seg.x1 + (seg.x2 - seg.x1) * segT, seg.y1 + (seg.y2 - seg.y1) * segT);
-        }
-        ctx!.stroke();
-
-        // Impact micro-spark
-        const sparkR = 5 + u * 6;
-        const grad = ctx!.createRadialGradient(
-          model.impactX,
-          model.impactY,
-          0,
-          model.impactX,
-          model.impactY,
-          sparkR,
-        );
-        grad.addColorStop(0, `rgba(255, 245, 246, ${(glintAlpha * 0.95).toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(255, 68, 82, ${(glintAlpha * 0.52).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255, 42, 54, 0)');
-        ctx!.fillStyle = grad;
-        ctx!.beginPath();
-        ctx!.arc(model.impactX, model.impactY, sparkR, 0, Math.PI * 2);
-        ctx!.fill();
-        ctx!.restore();
 
         rafId = requestAnimationFrame(renderFrame);
         return;
@@ -812,6 +777,7 @@ export function LucidShatterCanvas({
       className="rt-cs-lucid-shatter-stage"
       data-testid="world-restricted-subtitle"
       data-shatter-engine="canvas"
+      data-impact-flash="none"
       data-shard-count={shardCountRef.current}
     >
       <span className="rt-cs17-sr-only">{text}</span>
