@@ -16,6 +16,7 @@ import { playUiSfx, stopUiSfx, type SfxVariant } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
 import type { RoutePath } from '@/app/router';
 import {
+  CUTSCENE_BG_MS,
   CUTSCENE_LUCID_FLICKER_TICKS_MS,
   CUTSCENE_REDUCED_TIMELINE,
   CUTSCENE_REDUCED_TOTAL_MS,
@@ -33,6 +34,7 @@ import {
 import { AppBottomNavigation } from './PlaceholderScreens';
 
 export {
+  CUTSCENE_BG_MS,
   CUTSCENE_REDUCED_TIMELINE,
   CUTSCENE_REDUCED_TOTAL_MS,
   CUTSCENE_TIMELINE,
@@ -113,6 +115,7 @@ type CharacterDetailTab = 'profile' | 'combat' | 'relations' | 'fragments';
 type NullDetailTab = 'profile' | 'relations' | 'fragments';
 type WarnModalState = 'closed' | 'entering' | 'open' | 'exiting';
 type TapeCutsceneState = 'idle' | 'stretching' | 'snapped';
+type CutsceneNullBgMode = 'none' | 'stand' | 'reach' | 'shatter';
 
 const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
   { id: 'profile', label: '프로필' },
@@ -254,6 +257,69 @@ const NULL_EDGE_PIXELS: ReadonlyArray<{
   { side: 'right', offset: '9px', top: '53%', size: '8px', dur: '4.6s', delay: '-1.1s' },
   { side: 'right', offset: '20px', top: '71%', size: '5px', dur: '5.7s', delay: '-2.9s' },
   { side: 'right', offset: '14px', top: '83%', size: '6px', dur: '6.1s', delay: '-1.7s' },
+];
+
+/** cut_null_stand 망토 쪽 은은하게 반짝이는 붉은 픽셀 */
+const NULL_BG_CAPE_SPARKLES: ReadonlyArray<{
+  left: string;
+  top: string;
+  size: string;
+  delay: string;
+  dur: string;
+}> = [
+  { left: '16%', top: '63%', size: '4px', delay: '0ms', dur: '1.3s' },
+  { left: '25%', top: '72%', size: '5px', delay: '320ms', dur: '1.5s' },
+  { left: '14%', top: '79%', size: '3px', delay: '680ms', dur: '1.2s' },
+  { left: '33%', top: '84%', size: '4px', delay: '210ms', dur: '1.4s' },
+  { left: '66%', top: '60%', size: '4px', delay: '440ms', dur: '1.35s' },
+  { left: '78%', top: '68%', size: '5px', delay: '120ms', dur: '1.55s' },
+  { left: '84%', top: '75%', size: '4px', delay: '590ms', dur: '1.25s' },
+  { left: '72%', top: '82%', size: '3px', delay: '380ms', dur: '1.45s' },
+  { left: '21%', top: '88%', size: '4px', delay: '800ms', dur: '1.3s' },
+  { left: '80%', top: '86%', size: '5px', delay: '260ms', dur: '1.4s' },
+];
+
+/** cut_null_reach 유리 조각 분할 (목깃 50% 48% 중심 10조각 완전 분할) */
+const NULL_BG_SHATTER_SHARDS: ReadonlyArray<{
+  clip: string;
+  tx: string;
+  ty: string;
+  rot: string;
+  delay: string;
+}> = [
+  { clip: 'polygon(50% 48%, 30% 34%, 70% 34%)', tx: '-26px', ty: '95px', rot: '-18deg', delay: '0ms' },
+  { clip: 'polygon(50% 48%, 70% 34%, 74% 64%)', tx: '54px', ty: '118px', rot: '24deg', delay: '16ms' },
+  { clip: 'polygon(50% 48%, 74% 64%, 26% 64%)', tx: '8px', ty: '168px', rot: '-12deg', delay: '8ms' },
+  { clip: 'polygon(50% 48%, 26% 64%, 30% 34%)', tx: '-52px', ty: '124px', rot: '-26deg', delay: '22ms' },
+  { clip: 'polygon(0 0, 52% 0, 30% 34%, 0 46%)', tx: '-68px', ty: '64px', rot: '-16deg', delay: '28ms' },
+  { clip: 'polygon(52% 0, 100% 0, 70% 34%, 30% 34%)', tx: '24px', ty: '78px', rot: '14deg', delay: '12ms' },
+  { clip: 'polygon(100% 0, 100% 50%, 74% 64%, 70% 34%)', tx: '78px', ty: '92px', rot: '22deg', delay: '24ms' },
+  { clip: 'polygon(100% 50%, 100% 100%, 48% 100%, 74% 64%)', tx: '64px', ty: '152px', rot: '28deg', delay: '34ms' },
+  { clip: 'polygon(48% 100%, 0 100%, 26% 64%, 74% 64%)', tx: '-32px', ty: '174px', rot: '-22deg', delay: '18ms' },
+  { clip: 'polygon(0 46%, 30% 34%, 26% 64%, 0 100%)', tx: '-74px', ty: '134px', rot: '-20deg', delay: '30ms' },
+];
+
+/** cut_null_reach 깨질 때 사방으로 튀는 붉은 픽셀 파편 */
+const NULL_BG_SHATTER_PIXELS: ReadonlyArray<{
+  left: string;
+  top: string;
+  size: string;
+  tx: string;
+  ty: string;
+  delay: string;
+}> = [
+  { left: '44%', top: '44%', size: '9px', tx: '-82px', ty: '-44px', delay: '0ms' },
+  { left: '54%', top: '42%', size: '7px', tx: '92px', ty: '-58px', delay: '18ms' },
+  { left: '38%', top: '50%', size: '11px', tx: '-104px', ty: '46px', delay: '10ms' },
+  { left: '62%', top: '52%', size: '8px', tx: '108px', ty: '52px', delay: '24ms' },
+  { left: '48%', top: '56%', size: '10px', tx: '-18px', ty: '142px', delay: '12ms' },
+  { left: '56%', top: '49%', size: '6px', tx: '74px', ty: '112px', delay: '32ms' },
+  { left: '32%', top: '38%', size: '8px', tx: '-96px', ty: '-22px', delay: '20ms' },
+  { left: '68%', top: '39%', size: '9px', tx: '88px', ty: '-18px', delay: '15ms' },
+  { left: '26%', top: '58%', size: '7px', tx: '-112px', ty: '98px', delay: '28ms' },
+  { left: '74%', top: '60%', size: '10px', tx: '118px', ty: '96px', delay: '22ms' },
+  { left: '42%', top: '32%', size: '6px', tx: '-48px', ty: '-72px', delay: '8ms' },
+  { left: '58%', top: '64%', size: '8px', tx: '34px', ty: '158px', delay: '30ms' },
 ];
 
 interface ClickOriginPct {
@@ -532,6 +598,8 @@ export function WorldScreen({
   const [modalShattering, setModalShattering] = useState(false);
   const [returnChars, setReturnChars] = useState(0);
   const [realNameChars, setRealNameChars] = useState(0);
+  const [nullBgMode, setNullBgMode] = useState<CutsceneNullBgMode>('none');
+  const [nullBgSwapping, setNullBgSwapping] = useState(false);
 
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const warnTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -656,6 +724,8 @@ export function WorldScreen({
   const worldBgCssVar = `url("${resolvePublicAsset('assets/ui/world/bg.webp')}")`;
   const worldBannerCssVar = `url("${resolvePublicAsset('assets/ui/world/banner.webp')}")`;
   const nullFullArtUrl = resolvePublicAsset('assets/ui/world/null_full.webp');
+  const cutNullStandUrl = resolvePublicAsset('assets/ui/world/cut_null_stand.webp');
+  const cutNullReachUrl = resolvePublicAsset('assets/ui/world/cut_null_reach.webp');
 
   const handleOpenBanner = () => {
     if (transitionPhase || warnState !== 'closed') return;
@@ -761,6 +831,16 @@ export function WorldScreen({
     setRealNameChars(0);
     setTapeStates(['idle', 'idle', 'idle', 'idle']);
     setModalShattering(false);
+    setNullBgMode('none');
+    setNullBgSwapping(false);
+
+    // 자막 구간 NULL 배경 그림 사전 디코드 (8.6s / 11.2s 무지연 표시)
+    if (typeof Image !== 'undefined') {
+      const preloadStand = new Image();
+      preloadStand.src = cutNullStandUrl;
+      const preloadReach = new Image();
+      preloadReach.src = cutNullReachUrl;
+    }
 
     const reducedMotion = getReducedMotionPreferred();
     setTransitionReduced(reducedMotion);
@@ -784,16 +864,19 @@ export function WorldScreen({
 
       pushTimer(() => {
         setTransitionPhase('reduced-return');
+        setNullBgMode('stand');
         setReturnChars(returnSubtitleGraphemes.length);
         onRestrictedBgmChangeRef.current?.('duck-restricted');
       }, fadeIn.endMs);
 
       pushTimer(() => {
         setTransitionPhase('reduced-lucid');
+        setNullBgMode('reach');
       }, ret.endMs);
 
       pushTimer(() => {
         setTransitionPhase('reduced-realname');
+        setNullBgMode('none');
         setRealNameChars(realNameGraphemes.length);
         onRestrictedBgmChangeRef.current?.('unduck-restricted');
       }, lucid.endMs);
@@ -878,6 +961,11 @@ export function WorldScreen({
       setTransitionPhase('black-silence');
     }, black.startMs);
 
+    // 8.6 ~ 11.2s: NULL 배경 그림 1 (cut_null_stand) 검정에서 1.2s 천천히 떠오름
+    pushTimer(() => {
+      setNullBgMode('stand');
+    }, CUTSCENE_BG_MS.standStart);
+
     // 8.8 ~ 10.6s: "돌아올 시간이야" 한 글자씩 타이핑 + 여운
     pushTimer(() => {
       setTransitionPhase('sub-return');
@@ -905,10 +993,17 @@ export function WorldScreen({
       playUiSfx('glitch_burst');
     }, subReturnGlitch.startMs);
 
-    // 11.2 ~ 13.4s: "루시드" 고장난 형광등 불규칙 깜빡임
+    // 11.2 ~ 13.4s: 배경 치직! 전환(cut_null_reach, 0.35s) + "루시드" 고장난 형광등 불규칙 깜빡임
     pushTimer(() => {
       setTransitionPhase('sub-lucid-flicker');
+      setNullBgMode('reach');
+      setNullBgSwapping(true);
+      playUiSfx('glitch_swap');
     }, subLucidFlicker.startMs);
+
+    pushTimer(() => {
+      setNullBgSwapping(false);
+    }, CUTSCENE_BG_MS.reachStart + CUTSCENE_BG_MS.glitchSwapDuration);
 
     for (const tickOffset of CUTSCENE_LUCID_FLICKER_TICKS_MS) {
       pushTimer(() => {
@@ -916,11 +1011,18 @@ export function WorldScreen({
       }, subLucidFlicker.startMs + tickOffset);
     }
 
-    // 13.4 ~ 13.9s: "루시드" 유리처럼 깨짐 + glass_shatter ("쨍그랑")
+    // 13.4 ~ 13.9s: "루시드" + NULL 그림(cut_null_reach) 유리처럼 함께 산산조각 + glass_shatter ("쨍그랑")
     pushTimer(() => {
       setTransitionPhase('sub-lucid-shatter');
+      setNullBgSwapping(false);
+      setNullBgMode('shatter');
       playUiSfx('glass_shatter');
     }, subLucidShatter.startMs);
+
+    // 13.9s: 깨짐 완료 -> NULL 배경 완전 제거 후 검은 화면에서 본명 따—다—단!
+    pushTimer(() => {
+      setNullBgMode('none');
+    }, CUTSCENE_BG_MS.shatterEnd);
 
     // 13.9 ~ 15.4s: 유저 본명(또는 "???") 따—다—단! + 빨강→하양 + BGM 100% 복원
     pushTimer(() => {
@@ -1630,6 +1732,133 @@ export function WorldScreen({
                 <div className="rt-cs17-vr-dot" />
               </div>
 
+              {/* Scene C-BG (8.6 ~ 13.9s): 자막 구간 NULL 배경 그림 (stand -> 치직! -> reach -> 유리 깨짐 후 제거) */}
+              {nullBgMode !== 'none' && (
+                <div
+                  className={`rt-cs17-stage-bg rt-cs17-stage-bg--${nullBgMode}`}
+                  data-testid="world-cutscene-bg"
+                  data-bg-mode={nullBgMode}
+                  aria-hidden="true"
+                >
+                  {nullBgMode === 'stand' && (
+                    <div className="rt-cs17-bg-stand">
+                      <div className="rt-cs17-bg-stand__motion">
+                        <img
+                          src={cutNullStandUrl}
+                          alt=""
+                          className="rt-cs17-bg-img rt-cs17-bg-img--stand"
+                          data-testid="world-cutscene-bg-stand"
+                        />
+                      </div>
+                      <div className="rt-cs17-bg-stand__tint" />
+                      <div className="rt-cs17-bg-cape-sparkles">
+                        {NULL_BG_CAPE_SPARKLES.map((sp, idx) => (
+                          <i
+                            key={idx}
+                            className="rt-cs17-bg-sparkle"
+                            style={
+                              {
+                                left: sp.left,
+                                top: sp.top,
+                                width: sp.size,
+                                height: sp.size,
+                                animationDelay: sp.delay,
+                                animationDuration: sp.dur,
+                              } as CSSProperties
+                            }
+                          />
+                        ))}
+                      </div>
+                      <div className="rt-cs17-bg-stand__glitch-line" />
+                    </div>
+                  )}
+
+                  {nullBgMode === 'reach' && (
+                    <div className="rt-cs17-bg-reach">
+                      <div className="rt-cs17-bg-reach__motion">
+                        <img
+                          src={cutNullReachUrl}
+                          alt=""
+                          className="rt-cs17-bg-img rt-cs17-bg-img--reach"
+                          data-testid="world-cutscene-bg-reach"
+                        />
+                      </div>
+                      <div className="rt-cs17-bg-reach__vignette" />
+                      {nullBgSwapping && (
+                        <div
+                          className="rt-cs17-bg-swap"
+                          data-testid="world-cutscene-bg-swap"
+                        >
+                          <img
+                            src={cutNullStandUrl}
+                            alt=""
+                            className="rt-cs17-bg-swap__slice rt-cs17-bg-swap__slice--1"
+                          />
+                          <img
+                            src={cutNullReachUrl}
+                            alt=""
+                            className="rt-cs17-bg-swap__slice rt-cs17-bg-swap__slice--2"
+                          />
+                          <img
+                            src={cutNullReachUrl}
+                            alt=""
+                            className="rt-cs17-bg-swap__slice rt-cs17-bg-swap__slice--3"
+                          />
+                          <div className="rt-cs17-bg-swap__flash" />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {nullBgMode === 'shatter' && (
+                    <div
+                      className="rt-cs17-bg-shatter"
+                      data-testid="world-cutscene-bg-shatter"
+                    >
+                      {NULL_BG_SHATTER_SHARDS.map((shard, idx) => (
+                        <div
+                          key={idx}
+                          className="rt-cs17-bg-shard"
+                          style={
+                            {
+                              clipPath: shard.clip,
+                              '--bgs-x': shard.tx,
+                              '--bgs-y': shard.ty,
+                              '--bgs-r': shard.rot,
+                              animationDelay: shard.delay,
+                            } as CSSProperties
+                          }
+                        >
+                          <img
+                            src={cutNullReachUrl}
+                            alt=""
+                            className="rt-cs17-bg-img rt-cs17-bg-img--reach-shatter"
+                          />
+                        </div>
+                      ))}
+                      {NULL_BG_SHATTER_PIXELS.map((px, idx) => (
+                        <span
+                          key={idx}
+                          className="rt-cs17-bg-shatter-px"
+                          style={
+                            {
+                              left: px.left,
+                              top: px.top,
+                              width: px.size,
+                              height: px.size,
+                              '--px-x': px.tx,
+                              '--px-y': px.ty,
+                              animationDelay: px.delay,
+                            } as CSSProperties
+                          }
+                        />
+                      ))}
+                      <div className="rt-cs17-bg-shatter-flash" />
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Scene D (8.8 ~ 15.4s): 3단계 자막 ("돌아올 시간이야" -> "루시드" -> 본명/???) */}
               <div className="rt-cs17-stage-sub">
                 <div className="rt-cs17-sub-halo" aria-hidden="true" />
@@ -1803,15 +2032,56 @@ export function WorldScreen({
               </div>
             </>
           ) : (
-            /* prefers-reduced-motion: 흔들림·글리치·유리깨짐 없이 약 10초 페이드 시퀀스로 3단계 자막 전부 표시 */
+            /* prefers-reduced-motion: 줌·글리치·깨짐 없이 부드러운 교차 페이드 + 약 10초 시퀀스로 3단계 자막 전부 표시 */
             <div className="rt-cs17-reduced-wrap">
               <div
                 className={`rt-cs17-reduced-veil rt-cs17-reduced-veil--${transitionPhase}`}
                 aria-hidden="true"
               />
+              {nullBgMode !== 'none' && (
+                <div
+                  className="rt-cs17-reduced-bg"
+                  data-testid="world-cutscene-bg"
+                  data-bg-mode={nullBgMode}
+                  aria-hidden="true"
+                >
+                  {nullBgMode === 'stand' && (
+                    <div className="rt-cs17-reduced-bg__layer rt-cs17-reduced-bg__layer--in">
+                      <img
+                        src={cutNullStandUrl}
+                        alt=""
+                        className="rt-cs17-bg-img rt-cs17-bg-img--stand"
+                        data-testid="world-cutscene-bg-stand"
+                      />
+                      <div className="rt-cs17-bg-stand__tint" />
+                    </div>
+                  )}
+                  {nullBgMode === 'reach' && (
+                    <>
+                      <div className="rt-cs17-reduced-bg__layer rt-cs17-reduced-bg__layer--out">
+                        <img
+                          src={cutNullStandUrl}
+                          alt=""
+                          className="rt-cs17-bg-img rt-cs17-bg-img--stand"
+                        />
+                        <div className="rt-cs17-bg-stand__tint" />
+                      </div>
+                      <div className="rt-cs17-reduced-bg__layer rt-cs17-reduced-bg__layer--in">
+                        <img
+                          src={cutNullReachUrl}
+                          alt=""
+                          className="rt-cs17-bg-img rt-cs17-bg-img--reach"
+                          data-testid="world-cutscene-bg-reach"
+                        />
+                        <div className="rt-cs17-bg-reach__vignette" />
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
               {transitionPhase === 'reduced-return' && (
                 <div
-                  className="rt-cs17-reduced-sub"
+                  className="rt-cs17-reduced-sub rt-cs17-reduced-sub--return"
                   data-testid="world-restricted-subtitle"
                 >
                   {NULL_DATA.transitionSubtitle}
@@ -1819,7 +2089,7 @@ export function WorldScreen({
               )}
               {transitionPhase === 'reduced-lucid' && (
                 <div
-                  className="rt-cs17-reduced-sub"
+                  className="rt-cs17-reduced-sub rt-cs17-reduced-sub--lucid"
                   data-testid="world-restricted-subtitle"
                 >
                   {LUCID_SUBTITLE}

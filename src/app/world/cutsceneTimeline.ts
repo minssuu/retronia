@@ -147,6 +147,27 @@ export const CUTSCENE_TAPE_WHIP_MS = 680;
 /** 형광등 불규칙 깜빡임 오프셋 (sub-lucid-flicker 시작 기준 ms) */
 export const CUTSCENE_LUCID_FLICKER_TICKS_MS = [0, 180, 310, 720, 840, 1360, 1510] as const;
 
+/**
+ * 자막 구간 NULL 배경 그림(cut_null_stand / cut_null_reach) 타이밍.
+ * 모든 배경 전환·페이드·글리치·깨짐 박자를 이 한 곳에서 조정한다.
+ */
+export const CUTSCENE_BG_MS = {
+  /** '돌아올 시간이야' 배경(cut_null_stand) 등장 시작 (검은 정적 끝무렵) */
+  standStart: 8600,
+  /** cut_null_stand 검정에서 천천히 떠오르는 페이드 시간 */
+  standFadeIn: 1200,
+  /** cut_null_stand 종료 (= cut_null_reach 전환 시작) */
+  standEnd: 11200,
+  /** stand -> reach '치직!' 글리치 전환 지속 시간 */
+  glitchSwapDuration: 350,
+  /** '루시드' 배경(cut_null_reach) 시작 */
+  reachStart: 11200,
+  /** cut_null_reach 깨짐 시작 ('루시드' 글자 깨짐과 동시) */
+  shatterStart: 13400,
+  /** 깨짐 완료 (이후 배경 완전 제거) */
+  shatterEnd: 13900,
+} as const;
+
 export const CUTSCENE_TOTAL_MS = 17000;
 
 export type ReducedCutsceneStageId =
@@ -218,6 +239,12 @@ export function buildCutsceneCssVars(): CSSProperties {
     '--cs-bloom-dur': `${bloom.endMs - bloom.startMs}ms`,
     '--cs-reveal-start': `${reveal.startMs}ms`,
     '--cs-reveal-dur': `${reveal.endMs - reveal.startMs}ms`,
+    '--cs-bg-stand-start': `${CUTSCENE_BG_MS.standStart}ms`,
+    '--cs-bg-stand-fade': `${CUTSCENE_BG_MS.standFadeIn}ms`,
+    '--cs-bg-stand-dur': `${CUTSCENE_BG_MS.standEnd - CUTSCENE_BG_MS.standStart}ms`,
+    '--cs-bg-swap-dur': `${CUTSCENE_BG_MS.glitchSwapDuration}ms`,
+    '--cs-bg-reach-dur': `${CUTSCENE_BG_MS.shatterStart - CUTSCENE_BG_MS.reachStart}ms`,
+    '--cs-bg-shatter-dur': `${CUTSCENE_BG_MS.shatterEnd - CUTSCENE_BG_MS.shatterStart}ms`,
   };
 
   return vars as CSSProperties;

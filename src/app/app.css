@@ -7102,6 +7102,446 @@
   }
 }
 
+/* Scene C-BG (8.6 ~ 13.9s): 자막 구간 NULL 배경 그림 (stand -> 치직! -> reach -> 깨짐 후 제거) */
+.rt-cs17-stage-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000000;
+}
+
+.rt-cs17-bg-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 0%;
+  user-select: none;
+}
+
+/* 1) '돌아올 시간이야' 구간 (8.6 ~ 11.2s): 검정에서 1.2s 천천히 떠오름 + 어두운 붉은 톤 + 슬로우 줌/부유 */
+.rt-cs17-bg-stand {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: rt-cs17-bg-stand-fadein var(--cs-bg-stand-fade, 1200ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes rt-cs17-bg-stand-fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rt-cs17-bg-stand__motion {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4%;
+  bottom: -14%;
+  transform-origin: 50% 24%;
+  animation: rt-cs17-bg-stand-drift var(--cs-bg-stand-dur, 2600ms) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+@keyframes rt-cs17-bg-stand-drift {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  100% {
+    transform: translateY(-12px) scale(1.08);
+  }
+}
+
+.rt-cs17-bg-img--stand {
+  object-position: 50% 0%;
+  filter: brightness(0.48) contrast(1.14) saturate(1.22);
+}
+
+.rt-cs17-bg-stand__tint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(160, 8, 22, 0.12) 0%, rgba(12, 0, 2, 0.44) 68%, rgba(0, 0, 0, 0.92) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(120, 6, 18, 0.1) 46%, rgba(0, 0, 0, 0.58) 100%);
+  mix-blend-mode: normal;
+}
+
+.rt-cs17-bg-cape-sparkles {
+  position: absolute;
+  inset: 0;
+}
+
+.rt-cs17-bg-sparkle {
+  position: absolute;
+  display: block;
+  background: #ff2a36;
+  box-shadow: 0 0 8px rgba(255, 42, 54, 0.78);
+  opacity: 0;
+  animation: rt-cs17-cape-sparkle 1.4s ease-in-out infinite;
+}
+
+@keyframes rt-cs17-cape-sparkle {
+  0%,
+  100% {
+    opacity: 0.05;
+    transform: scale(0.7);
+  }
+  45% {
+    opacity: 0.42;
+    transform: scale(1.15);
+  }
+  65% {
+    opacity: 0.14;
+    transform: scale(0.85);
+  }
+}
+
+.rt-cs17-bg-stand__glitch-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff2a36 24%, #ff828c 50%, #ff2a36 76%, transparent);
+  box-shadow: 0 0 10px rgba(255, 42, 54, 0.85);
+  opacity: 0;
+  animation: rt-cs17-stand-glitch 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.55s infinite;
+}
+
+@keyframes rt-cs17-stand-glitch {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scaleX(0.6);
+  }
+  81% {
+    opacity: 0.85;
+    transform: translateY(-48px) scaleX(1.04);
+  }
+  85% {
+    opacity: 0.35;
+    transform: translateY(96px) scaleX(0.92);
+  }
+  90% {
+    opacity: 0.72;
+    transform: translateY(188px) scaleX(1);
+  }
+  95% {
+    opacity: 0;
+    transform: translateY(230px) scaleX(0.5);
+  }
+}
+
+/* 2 & 3) '루시드' 구간 (11.2 ~ 13.4s): 시안 2 또렷한 밝기(75%) + 아래 기준 밀려오기 줌(1.04→1.12) + 글자 깜빡임 동기화 */
+.rt-cs17-bg-reach {
+  position: absolute;
+  inset: 0;
+  animation: rt-cs17-reach-flicker var(--cs-bg-reach-dur, 2200ms) linear forwards;
+}
+
+@keyframes rt-cs17-reach-flicker {
+  0% {
+    filter: brightness(0.74);
+  }
+  2% {
+    filter: brightness(1.04);
+  }
+  5% {
+    filter: brightness(0.7);
+  }
+  8% {
+    filter: brightness(1.02);
+  }
+  11% {
+    filter: brightness(0.74);
+  }
+  14% {
+    filter: brightness(0.98);
+  }
+  20% {
+    filter: brightness(0.72);
+  }
+  24% {
+    filter: brightness(0.76);
+  }
+  32% {
+    filter: brightness(0.68);
+  }
+  34% {
+    filter: brightness(1.06);
+  }
+  37% {
+    filter: brightness(0.75);
+  }
+  39% {
+    filter: brightness(1.02);
+  }
+  56% {
+    filter: brightness(0.98);
+  }
+  61% {
+    filter: brightness(0.66);
+  }
+  63% {
+    filter: brightness(1.05);
+  }
+  68% {
+    filter: brightness(0.76);
+  }
+  70% {
+    filter: brightness(1.04);
+  }
+  92% {
+    filter: brightness(1.08);
+  }
+  100% {
+    filter: brightness(1.12);
+  }
+}
+
+.rt-cs17-bg-reach__motion {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7%;
+  bottom: -7%;
+  transform-origin: 50% 85%;
+  animation: rt-cs17-bg-reach-loom var(--cs-bg-reach-dur, 2200ms) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+@keyframes rt-cs17-bg-reach-loom {
+  0% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+.rt-cs17-bg-img--reach {
+  object-position: 50% 0%;
+  filter: brightness(0.76) contrast(1.12) saturate(1.12);
+}
+
+.rt-cs17-bg-reach__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.85) 7%, transparent 15%, transparent 82%, rgba(0, 0, 0, 0.64) 100%),
+    radial-gradient(ellipse at 50% 50%, transparent 54%, rgba(0, 0, 0, 0.68) 100%);
+}
+
+/* 11.2s 부근 0.35s '치직!' 배경 글리치 전환 (가로 조각 어긋남 + 빨강/청록 색분리 + 3회 번쩍임) */
+.rt-cs17-bg-swap {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rt-cs17-bg-swap__slice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+  mix-blend-mode: screen;
+}
+
+.rt-cs17-bg-swap__slice--1 {
+  clip-path: inset(12% 0 64% 0);
+  filter: sepia(1) hue-rotate(-52deg) saturate(5) brightness(1.15);
+  animation: rt-cs17-swap-slice-a var(--cs-bg-swap-dur, 350ms) steps(4) forwards;
+}
+
+.rt-cs17-bg-swap__slice--2 {
+  clip-path: inset(38% 0 34% 0);
+  filter: sepia(1) hue-rotate(140deg) saturate(5) brightness(1.1);
+  animation: rt-cs17-swap-slice-b var(--cs-bg-swap-dur, 350ms) steps(4) forwards;
+}
+
+.rt-cs17-bg-swap__slice--3 {
+  clip-path: inset(68% 0 8% 0);
+  filter: sepia(1) hue-rotate(-48deg) saturate(4.5) brightness(1.2);
+  animation: rt-cs17-swap-slice-c var(--cs-bg-swap-dur, 350ms) steps(4) forwards;
+}
+
+@keyframes rt-cs17-swap-slice-a {
+  0% {
+    opacity: 0.95;
+    transform: translateX(-22px);
+  }
+  35% {
+    opacity: 0.85;
+    transform: translateX(18px);
+  }
+  70% {
+    opacity: 0.6;
+    transform: translateX(-10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rt-cs17-swap-slice-b {
+  0% {
+    opacity: 0.9;
+    transform: translateX(24px);
+  }
+  40% {
+    opacity: 0.82;
+    transform: translateX(-18px);
+  }
+  75% {
+    opacity: 0.55;
+    transform: translateX(12px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rt-cs17-swap-slice-c {
+  0% {
+    opacity: 0.88;
+    transform: translateX(-16px);
+  }
+  45% {
+    opacity: 0.76;
+    transform: translateX(20px);
+  }
+  80% {
+    opacity: 0.45;
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+.rt-cs17-bg-swap__flash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 42, 54, 0.34), rgba(255, 255, 255, 0.48), rgba(0, 229, 255, 0.32));
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: rt-cs17-swap-flash var(--cs-bg-swap-dur, 350ms) steps(1) forwards;
+}
+
+@keyframes rt-cs17-swap-flash {
+  0% {
+    opacity: 0.92;
+  }
+  18% {
+    opacity: 0.1;
+  }
+  38% {
+    opacity: 0.82;
+  }
+  56% {
+    opacity: 0.08;
+  }
+  74% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 4) 13.4 ~ 13.9s: '루시드' 글자와 함께 NULL 그림 유리 조각 + 붉은 픽셀 파편으로 산산조각 */
+.rt-cs17-bg-shatter {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000000;
+}
+
+.rt-cs17-bg-shard {
+  position: absolute;
+  inset: 0;
+  animation: rt-cs17-bg-shard-fall var(--cs-bg-shatter-dur, 500ms) cubic-bezier(0.42, 0.04, 0.85, 0.36) forwards;
+}
+
+.rt-cs17-bg-img--reach-shatter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7%;
+  bottom: -7%;
+  height: 100%;
+  object-position: 50% 0%;
+  transform-origin: 50% 85%;
+  transform: scale(1.12);
+  filter: brightness(0.84) contrast(1.14) saturate(1.16);
+}
+
+@keyframes rt-cs17-bg-shard-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85));
+  }
+  16% {
+    opacity: 0.96;
+    transform: translate(calc(var(--bgs-x, 20px) * 0.24), -10px) rotate(calc(var(--bgs-r, 14deg) * 0.25)) scale(1.02);
+    filter: drop-shadow(0 0 8px rgba(255, 42, 54, 0.8));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bgs-x, 20px), var(--bgs-y, 140px)) rotate(var(--bgs-r, 14deg)) scale(0.82);
+    filter: none;
+  }
+}
+
+.rt-cs17-bg-shatter-px {
+  position: absolute;
+  display: block;
+  background: #ff2a36;
+  box-shadow: 0 0 12px rgba(255, 42, 54, 0.95);
+  animation: rt-cs17-bg-px-burst var(--cs-bg-shatter-dur, 500ms) cubic-bezier(0.22, 0.82, 0.36, 1) forwards;
+}
+
+@keyframes rt-cs17-bg-px-burst {
+  0% {
+    opacity: 0.96;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--px-x, 40px), var(--px-y, 80px)) scale(0.35);
+  }
+}
+
+.rt-cs17-bg-shatter-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.85), rgba(255, 42, 54, 0.45) 42%, transparent 74%);
+  opacity: 0;
+  animation: rt-cs17-bg-shatter-flash 120ms ease-out forwards;
+}
+
+@keyframes rt-cs17-bg-shatter-flash {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Scene D (8.8 ~ 15.4s): 3단계 자막 ("돌아올 시간이야" -> "루시드" -> 본명/???) */
 .rt-cs17-stage-sub {
   position: absolute;
@@ -7158,9 +7598,13 @@
     0 0 18px rgba(255, 24, 40, 0.72);
 }
 
-/* Act 1: "돌아올 시간이야" -> 노이즈 글리치에 먹혀 소멸 */
+/* Act 1: "돌아올 시간이야" (가슴 높이 52%) -> 노이즈 글리치에 먹혀 소멸 */
 .rt-cs17-return-wrap {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  transform: translateY(-50%);
   width: 100%;
   display: flex;
   align-items: center;
@@ -7243,8 +7687,13 @@
   }
 }
 
-/* Act 2: "루시드" 고장난 형광등 불규칙 깜빡임 (11.2 ~ 13.4s, 2.2s) */
+/* Act 2: "루시드" (목깃 높이 48%) 고장난 형광등 불규칙 깜빡임 (11.2 ~ 13.4s, 2.2s) */
 .rt-cs17-subtitle--lucid {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: 100%;
   font-size: 34px;
   letter-spacing: 10px;
   color: #ff4754;
@@ -7318,9 +7767,12 @@
   }
 }
 
-/* Act 2 끝 (13.4 ~ 13.9s): "루시드" 유리처럼 깨지며 파편 낙하 */
+/* Act 2 끝 (13.4 ~ 13.9s): "루시드" (목깃 높이 48%) 유리처럼 깨지며 파편 낙하 */
 .rt-cs17-lucid-shatter {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
   width: 240px;
   height: 54px;
   display: flex;
@@ -7616,6 +8068,29 @@
   animation: rt-null-reduced-out 1100ms ease-out forwards;
 }
 
+.rt-cs17-reduced-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rt-cs17-reduced-bg__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.rt-cs17-reduced-bg__layer--in {
+  opacity: 0;
+  animation: rt-null-reduced-in 650ms ease-out forwards;
+}
+
+.rt-cs17-reduced-bg__layer--out {
+  opacity: 1;
+  animation: rt-null-reduced-out 650ms ease-out forwards;
+}
+
 .rt-cs17-reduced-sub {
   position: relative;
   z-index: 2;
@@ -7627,6 +8102,26 @@
   letter-spacing: 5px;
   color: #ff2a36;
   text-shadow: 0 0 14px rgba(255, 42, 54, 0.55);
+}
+
+.rt-cs17-reduced-sub--return {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  transform: translateY(-50%);
+}
+
+.rt-cs17-reduced-sub--lucid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  transform: translateY(-50%);
+  font-size: 34px;
+  letter-spacing: 10px;
+  color: #ffdce0;
+  text-shadow: 0 0 18px rgba(255, 42, 54, 0.72);
 }
 
 .rt-cs17-reduced-sub--name {
@@ -7659,7 +8154,16 @@
   .rt-world-null__art-assembly,
   .rt-world-null__art-scan,
   .rt-world-null__art-float,
-  .rt-world-null__art-ghost {
+  .rt-world-null__art-ghost,
+  .rt-cs17-bg-stand__motion,
+  .rt-cs17-bg-sparkle,
+  .rt-cs17-bg-stand__glitch-line,
+  .rt-cs17-bg-reach,
+  .rt-cs17-bg-reach__motion,
+  .rt-cs17-bg-swap__slice,
+  .rt-cs17-bg-swap__flash,
+  .rt-cs17-bg-shard,
+  .rt-cs17-bg-shatter-px {
     animation: none !important;
   }
 }
