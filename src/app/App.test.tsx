@@ -280,23 +280,13 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(screen.getByText('이전 스테이지를 먼저 클리어해 주세요')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // Tapping castle base navigates back to /home
-    await user.click(screen.getByTestId('field-base-castle'));
-    await waitFor(() => {
-      expect(screen.getByLabelText('메인홈 화면')).toBeInTheDocument();
-    });
+    // Castle base icon is removed (Log's Castle is now stage_1_6 = 1-5 boss node)
+    expect(screen.queryByTestId('field-base-castle')).not.toBeInTheDocument();
+    expect(screen.getByTestId('field-node-stage_1_6')).toBeInTheDocument();
 
-    // Return to /field, tap open 1-1 node -> BottomSheet -> [출전] enters /battle?stage=stage_1_1
-    await user.click(
-      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
-        name: '필드',
-      }),
-    );
-    await waitFor(() => {
-      expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
-    });
+    // Tap open Intro (stage_1_1) node -> BottomSheet -> [출전] enters /battle?stage=stage_1_1
     await user.click(screen.getByTestId('field-node-stage_1_1'));
-    expect(screen.getByRole('dialog', { name: '인트로 무너지는 외벽' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Intro 무너지는 외벽' })).toBeInTheDocument();
 
     await user.click(screen.getByTestId('field-deploy-btn'));
     await waitFor(() => {
