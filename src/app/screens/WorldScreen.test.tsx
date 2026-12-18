@@ -11,6 +11,9 @@ import {
   type FileSfxPlayRecord,
 } from '@/app/audio';
 import {
+  CUTSCENE_BG_SWAP_BURSTS_MS,
+  CUTSCENE_LUCID_FLICKER_DIPS_MS,
+  CUTSCENE_RETURN_GLITCH_BURSTS_MS,
   CUTSCENE_V3_CONFIG,
   WARNING_CHOREOGRAPHY_MS,
   WorldScreen,
@@ -321,18 +324,59 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     advanceTo(getCutsceneStage('sub-return-glitch', tl.stages).startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('돌아올 시간이야');
 
-    // 10.80s -> glitch_c swap to cut_null_reach + "루시드"
+    // A/B rule: full-width glitch strips during sub-return-glitch match app shell width (no text-width stickers)
+    advanceTo(
+      getCutsceneStage('sub-return-glitch', tl.stages).startMs +
+        CUTSCENE_RETURN_GLITCH_BURSTS_MS[0]!.offsetMs +
+        10,
+    );
+    const returnStrips = screen.getAllByTestId('cutscene-glitch-strip');
+    expect(returnStrips.length).toBeGreaterThanOrEqual(1);
+    for (const strip of returnStrips) {
+      expect(strip.getBoundingClientRect().width).toBe(shell.getBoundingClientRect().width);
+    }
+
+    // C/D rule (10.60s~11.20s): stand & reach coexist inside the SAME continuous zoom camera with identical size/pos/zoom
+    advanceTo(tl.bg.swapStart + CUTSCENE_BG_SWAP_BURSTS_MS[0]!.offsetMs + 10);
+    const camera = screen.getByTestId('world-cutscene-bg-camera');
+    const standImg = screen.getByTestId('world-cutscene-bg-stand');
+    const reachImg = screen.getByTestId('world-cutscene-bg-reach');
+    expect(camera.contains(standImg)).toBe(true);
+    expect(camera.contains(reachImg)).toBe(true);
+    expect(standImg.getBoundingClientRect()).toEqual(reachImg.getBoundingClientRect());
+    expect(getComputedStyle(standImg).transform).toBe(getComputedStyle(reachImg).transform);
+    const swapStrips = screen.getAllByTestId('cutscene-glitch-strip');
+    expect(swapStrips.length).toBeGreaterThanOrEqual(1);
+    for (const strip of swapStrips) {
+      expect(strip.getBoundingClientRect().width).toBe(shell.getBoundingClientRect().width);
+    }
+
+    // 10.80s -> "루시드" flicker + E rule thin full-width dip strip only at flicker dip
     advanceTo(getCutsceneStage('sub-lucid-flicker', tl.stages).startMs);
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('루시드');
     expect(screen.getByTestId('world-cutscene-bg-reach')).toHaveAttribute(
       'src',
       expect.stringContaining('assets/ui/world/cut_null_reach.webp'),
     );
+    advanceTo(
+      getCutsceneStage('sub-lucid-flicker', tl.stages).startMs +
+        CUTSCENE_LUCID_FLICKER_DIPS_MS[0]!.offsetMs +
+        10,
+    );
+    const dipStrips = screen.getAllByTestId('cutscene-glitch-strip');
+    expect(dipStrips.length).toBeGreaterThanOrEqual(1);
+    for (const strip of dipStrips) {
+      expect(strip.getBoundingClientRect().width).toBe(shell.getBoundingClientRect().width);
+    }
 
-    // 13.00s -> "루시드" slow 1.6s shatter + glass_break; cut_null_reach stays intact (NOT shattered!)
+    // 13.00s -> F rule: "루시드" canvas shatter with >= 60 glass shards + glass_break; cut_null_reach stays intact!
     advanceTo(getCutsceneStage('sub-lucid-shatter', tl.stages).startMs);
     expect(overlay).toHaveAttribute('data-phase', 'sub-lucid-shatter');
     expect(playedFileSfx.some((r) => r.id === 'glass_break')).toBe(true);
+    const shatterStage = screen.getByTestId('world-restricted-subtitle');
+    expect(shatterStage).toHaveAttribute('data-shatter-engine', 'canvas');
+    expect(Number(shatterStage.getAttribute('data-shard-count'))).toBeGreaterThanOrEqual(60);
+    expect(screen.getByTestId('world-lucid-shatter-canvas')).toBeInTheDocument();
     expect(screen.getByTestId('world-cutscene-bg-reach')).toBeInTheDocument();
     expect(screen.queryByTestId('world-cutscene-bg-shatter')).not.toBeInTheDocument();
 
