@@ -27,7 +27,6 @@ export interface PcBattleHudProps {
   hud: HudSnapshot | null;
   stageLabel: string;
   waveLabel?: string | null;
-  playerLevel: number;
   activeCompanion: CompanionId | null;
   cooldowns: BattlePadCooldowns;
   disabledButtons: readonly ButtonId[];
@@ -629,7 +628,6 @@ export function PcBattleHud({
   hud,
   stageLabel,
   waveLabel = null,
-  playerLevel,
   activeCompanion,
   cooldowns,
   disabledButtons,
@@ -989,7 +987,6 @@ export function PcBattleHud({
             <div className="rt-pc-player__bars">
               <div className="rt-pc-player__head">
                 <b className="rt-pc-player__name">루시드</b>
-                <span className="rt-arcade rt-pc-player__lv">LV.{playerLevel}</span>
               </div>
 
               <div className="rt-pc-player__row" aria-label={`체력 ${Math.round(hp)}/${Math.round(hpMax)}`}>

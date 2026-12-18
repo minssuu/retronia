@@ -713,7 +713,6 @@ export function BattleScreen({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [stageResult, fatalError, activeDialogue, isTutorialDialogue, showPauseOverlay, handlePauseClick, handleResumeClick]);
 
-  const playerLevel = Math.max(1, (saveData?.story.clearedStages.length ?? 0) + 1);
   const healPackState = supportsHeal
     ? {
         availableUses: availableHealUses,
@@ -780,7 +779,6 @@ export function BattleScreen({
             hud={hud}
             stageLabel={stageLabelOverride ?? stageDef.shortLabel}
             waveLabel={waveLabel}
-            playerLevel={playerLevel}
             activeCompanion={activeCompanion}
             cooldowns={padCooldowns}
             disabledButtons={effectiveDisabledButtons}
