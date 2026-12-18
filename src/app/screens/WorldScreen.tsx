@@ -460,8 +460,9 @@ export function WorldScreen({
       playUiSfx('power_down');
     }, RESTRICTED_TRANSITION_MS.glitchEnd);
 
-    // 2.0 ~ 2.4s: 검은 정적, 점 하나 남았다 소멸
+    // 2.0 ~ 2.4s: 검은 정적, 점 하나 남았다 소멸 (완전 암전 상태에서 미리 NULL 페이지를 마운트해 세계관 잔상 원천 차단)
     pushTimer(() => {
+      setView('null');
       setTransitionPhase('black');
     }, RESTRICTED_TRANSITION_MS.vrOffEnd);
 
@@ -499,11 +500,6 @@ export function WorldScreen({
       setTransitionPhase('bloom');
       playUiSfx('light_bloom');
     }, RESTRICTED_TRANSITION_MS.shatterEnd);
-
-    // 5.9s: 하얀 빛이 가득 찬 순간 아래에 NULL 페이지 미리 마운트 (끊김 없는 부상)
-    pushTimer(() => {
-      setView('null');
-    }, RESTRICTED_TRANSITION_MS.bloomEnd - 100);
 
     // 6.0 ~ 6.6s: 하얀 화면에서 NULL 페이지가 천천히 떠오름
     pushTimer(() => {
@@ -1021,12 +1017,43 @@ export function WorldScreen({
                 )}
               </div>
 
-              {/* 4.90 ~ 6.60s: 가운데 하얀 빛 폭발 + 3겹 빛의 고리 충격파 -> NULL 페이지 부상 */}
+              {/* 4.90 ~ 6.60s: 정중앙 단일 하얀 빛 폭발 + 3겹 동심원 충격파 고리 -> NULL 페이지 부상 */}
               <div className="rt-cs-stage-bloom" aria-hidden="true">
-                <div className="rt-cs-bloom-core" />
-                <div className="rt-cs-ring rt-cs-ring--1" />
-                <div className="rt-cs-ring rt-cs-ring--2" />
-                <div className="rt-cs-ring rt-cs-ring--3" />
+                <svg
+                  className="rt-cs-bloom-svg"
+                  viewBox="0 0 390 844"
+                  preserveAspectRatio="xMidYMid slice"
+                >
+                  <defs>
+                    <radialGradient id="rtCsBloomGrad" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                      <stop offset="34%" stopColor="#ffffff" stopOpacity="1" />
+                      <stop offset="56%" stopColor="#ffdce0" stopOpacity="0.95" />
+                      <stop offset="74%" stopColor="#ff2e40" stopOpacity="0.72" />
+                      <stop offset="92%" stopColor="#800612" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <circle
+                    cx="195"
+                    cy="422"
+                    r="560"
+                    fill="url(#rtCsBloomGrad)"
+                    className="rt-cs-bloom-core-svg"
+                  />
+                  <g className="rt-cs-ring-svg rt-cs-ring-svg--1">
+                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ff384c" strokeOpacity="0.45" strokeWidth="34" />
+                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffffff" strokeOpacity="0.96" strokeWidth="12" />
+                  </g>
+                  <g className="rt-cs-ring-svg rt-cs-ring-svg--2">
+                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ff5266" strokeOpacity="0.35" strokeWidth="24" />
+                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffeef0" strokeOpacity="0.9" strokeWidth="8" />
+                  </g>
+                  <g className="rt-cs-ring-svg rt-cs-ring-svg--3">
+                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="18" />
+                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffffff" strokeOpacity="0.88" strokeWidth="5" />
+                  </g>
+                </svg>
                 <div className="rt-cs-bloom-scan" />
                 <div className="rt-cs-whiteout" />
               </div>

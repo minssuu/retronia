@@ -187,7 +187,7 @@ describe('WorldScreen (세계관 메인 · 잠금 · 상세 · 경고창 · 5.6�
     );
     expect(bgmModes).toEqual(['fadeout', 'silent']);
 
-    // 2.0s -> black silence
+    // 2.0s -> black silence (World main already unmounted and NULL mounted underneath opaque cover)
     act(() => {
       vi.advanceTimersByTime(
         RESTRICTED_TRANSITION_MS.vrOffEnd - RESTRICTED_TRANSITION_MS.glitchEnd,
@@ -197,6 +197,8 @@ describe('WorldScreen (세계관 메인 · 잠금 · 상세 · 경고창 · 5.6�
       'data-phase',
       'black',
     );
+    expect(screen.queryByTestId('world-main')).not.toBeInTheDocument();
+    expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
 
     // 2.4s -> Subtitle char-by-char reveal
     act(() => {
