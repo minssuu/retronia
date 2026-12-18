@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage25 · 2구역 보스 서버 골렘, 처치 후 정화)",
+  "spec": "레트로니아/_dispatch_codex_zone2_rest.md",
+  "stageId": "stage_2_5",
+  "title": "2-5 서버 코어",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "crack_server_core",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "rewards": {
+    "currency": 55,
+    "ap": 1,
+    "affection": {
+      "crack": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  }
+}

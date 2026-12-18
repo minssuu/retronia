@@ -177,6 +177,6 @@ describe('homeLines service', () => {
         'stage_1_5',
         'stage_2_1',
       ]).stageId,
-    ).toBe('stage_3_1');
+    ).toBe('stage_2_2');
   });
 });

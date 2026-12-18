@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage22 · 중계기 3대 파괴 후 정화)",
+  "spec": "레트로니아/_dispatch_codex_zone2_rest.md",
+  "stageId": "stage_2_2",
+  "title": "2-2 고가 철골 다리",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "crack_skyway",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "rewards": {
+    "currency": 35,
+    "ap": 1,
+    "affection": {
+      "crack": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  }
+}

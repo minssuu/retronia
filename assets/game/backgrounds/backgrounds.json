@@ -1,4 +1,92 @@
 {
+  "cache_archive_hall": {
+    "file": "cache_archive_hall.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_archive_hall_restored": {
+    "file": "cache_archive_hall_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#c9d4d6",
+    "bottomColor": "#2a2f33"
+  },
+  "cache_observatory": {
+    "file": "cache_observatory.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_observatory_restored": {
+    "file": "cache_observatory_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_scriptorium": {
+    "file": "cache_scriptorium.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_scriptorium_restored": {
+    "file": "cache_scriptorium_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_stacks": {
+    "file": "cache_stacks.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_stacks_restored": {
+    "file": "cache_stacks_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_vault": {
+    "file": "cache_vault.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "cache_vault_restored": {
+    "file": "cache_vault_restored.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 559,
+    "topColor": "#1b2229",
+    "bottomColor": "#20262d"
+  },
+  "crack_back_alley": {
+    "file": "crack_back_alley.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 548,
+    "topColor": "#303351",
+    "bottomColor": "#212646"
+  },
   "crack_hideout": {
     "file": "crack_hideout.jpg",
     "width": 1493,
@@ -14,6 +102,22 @@
     "groundLine": 548,
     "topColor": "#161d4d",
     "bottomColor": "#242b52"
+  },
+  "crack_server_core": {
+    "file": "crack_server_core.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 560,
+    "topColor": "#1e2137",
+    "bottomColor": "#44587e"
+  },
+  "crack_skyway": {
+    "file": "crack_skyway.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 548,
+    "topColor": "#1a2254",
+    "bottomColor": "#23284d"
   },
   "log_aurora_cliffs": {
     "file": "log_aurora_cliffs.jpg",
@@ -70,85 +174,5 @@
     "groundLine": 556,
     "topColor": "#3e596f",
     "bottomColor": "#516879"
-  },
-  "cache_archive_hall": {
-    "file": "cache_archive_hall.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_archive_hall_restored": {
-    "file": "cache_archive_hall_restored.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#c9d4d6",
-    "bottomColor": "#2a2f33"
-  },
-  "cache_stacks": {
-    "file": "cache_stacks.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_stacks_restored": {
-    "file": "cache_stacks_restored.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_scriptorium": {
-    "file": "cache_scriptorium.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_scriptorium_restored": {
-    "file": "cache_scriptorium_restored.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_observatory": {
-    "file": "cache_observatory.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_observatory_restored": {
-    "file": "cache_observatory_restored.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_vault": {
-    "file": "cache_vault.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
-  },
-  "cache_vault_restored": {
-    "file": "cache_vault_restored.jpg",
-    "width": 1493,
-    "height": 640,
-    "groundLine": 559,
-    "topColor": "#1b2229",
-    "bottomColor": "#20262d"
   }
 }

@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage23 · 80초 버티기 후 남은 몹 처치·정화)",
+  "spec": "레트로니아/_dispatch_codex_zone2_rest.md",
+  "stageId": "stage_2_3",
+  "title": "2-3 뒷골목",
+  "length": 2240,
+  "playerStartX": 45,
+  "background": "crack_back_alley",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "rewards": {
+    "currency": 40,
+    "ap": 1,
+    "affection": {
+      "crack": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  }
+}

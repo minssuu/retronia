@@ -93,6 +93,10 @@ const PROGRESS_LABELS: Record<string, (p: number) => string> = {
   stage_1_3: (p) => `CRACK ${Math.round(p * 3)} / 3`,
   stage_1_4: (p) => `RUNE ${Math.round(p * 4)} / 4`,
   stage_1_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
+  stage_2_2: (p) => `RELAY ${Math.round(p * 3)} / 3`,
+  stage_2_3: (p) => (p >= 1 ? 'CLEAR THE AREA' : `SURVIVE ${Math.max(0, Math.ceil(80 * (1 - p)))}s`),
+  stage_2_4: (p) => `WAVE ${Math.min(4, Math.round(p * 4) + 1)} / 4`,
+  stage_2_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_3_2: (p) => `DATA ${Math.round(p * 10)} / 10`,
   stage_3_3: (p) => `SCAN ${Math.floor(p * 100)}%`,
 };

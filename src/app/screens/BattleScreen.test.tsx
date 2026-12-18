@@ -543,8 +543,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       expect.objectContaining({ stageId: 'stage_2_1', outcome: 'clear', joinedCompanions: ['crack'] }),
       expect.objectContaining({ currency: 30, ap: 1 }),
     );
-    // 2-2~2-5는 아직 없어서 2-1 다음 버튼은 3-1로 간다
-    expect(screen.getByRole('button', { name: /다음 ▶ 3-1/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /다음 ▶ 2-2/ })).toBeInTheDocument();
   });
 
   it('shows "다음 스테이지" button after clearing stage 1-2 and transitions to stage 1-3', () => {

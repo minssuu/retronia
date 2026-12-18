@@ -53,6 +53,11 @@ export interface Stage21StateMessage {
   enemies: number[];
   wave: number;
   kills: number;
+  /** 2-2~2-5: 웨이브 대신 진행률 0~1 */
+  progress?: number;
+  /** 2-2~2-5: 마지막 정화 균열 */
+  crack?: { open?: boolean; done?: boolean; x?: number } | null;
+  near?: boolean;
 }
 
 export interface Stage21EndMessage {
@@ -67,7 +72,11 @@ type Handler = (event: never) => void;
 const ms = (sec: number) => Math.max(0, Math.round((Number.isFinite(sec) ? sec : 0) * 1000));
 
 /** hpMax: 본편 루시드 최대 체력(밸런스 표 lucidHp, 2-1 = 115). 시작 시 꽉 찬 값으로 들어오므로 관측 최댓값을 쓴다. */
-export function mapStage21StateToHud(s: Stage21StateMessage, hpMax = 100): HudSnapshot {
+export function mapStage21StateToHud(
+  s: Stage21StateMessage,
+  hpMax = 100,
+  useProgress = false,
+): HudSnapshot {
   const crackNext = s.nextSkill !== false;
   const cd0 = s.cd[0] ?? 0;
   const cd1 = s.cd[1] ?? 0;
@@ -121,16 +130,29 @@ export function mapStage21StateToHud(s: Stage21StateMessage, hpMax = 100): HudSn
       view: { left: Math.round(s.cam), right: Math.round(s.cam + s.W) },
       companionX: null,
       enemies: s.enemies.map(Math.round),
-      // 2-1 미니맵은 적 위치만 표시한다(균열·게이트 없음).
-      markers: [],
+      // 2-1에는 균열이 없다. 2-2~2-5는 마지막 정화 균열을 표시한다.
+      markers:
+        s.crack && s.crack.open && typeof s.crack.x === 'number'
+          ? [{ x: Math.round(s.crack.x), kind: 'gate' as const, cleared: !!s.crack.done }]
+          : [],
     },
     currencyGained: Math.max(0, Math.round(s.kills)) * STAGE21_KILL_CURRENCY,
     activeCompanion: crackNext ? 'crack' : 'log',
-    stageProgress: clampedWave / STAGE21_TOTAL_WAVES,
+    stageProgress: useProgress
+      ? Math.max(0, Math.min(1, Number.isFinite(s.progress) ? (s.progress as number) : 0))
+      : clampedWave / STAGE21_TOTAL_WAVES,
   };
 }
 
-export const createStage21Game: CreateGame = (container, options) => {
+/** 2구역 본편(루시드 + 로그 + 크랙) 공통 설정. 2-1 웨이브, 2-2 중계기, 2-3 버티기, 2-4 웨이브+낙하, 2-5 보스 */
+export interface NeonStageConfig {
+  key: '21' | '22' | '23' | '24' | '25';
+  baseCurrency: number;
+  /** 웨이브 대신 progress(0~1)를 진행률로 쓴다 */
+  useProgress: boolean;
+}
+
+export const createNeonStageGame = (cfg: NeonStageConfig): CreateGame => (container, options) => {
   const handlers = new Map<GameEventName, Set<Handler>>();
   const emit = <K extends GameEventName>(name: K, event: GameEventMap[K]) => {
     for (const h of handlers.get(name) ?? []) (h as (e: GameEventMap[K]) => void)(event);
@@ -139,7 +161,7 @@ export const createStage21Game: CreateGame = (container, options) => {
   const iframe = document.createElement('iframe');
   iframe.title = '전투 화면';
   // 확대 배율 1.0: 스킬 범위가 화면에 다 들어오게 (2026-12-17 인선 결정, 기존 1.5)
-  iframe.src = `${import.meta.env.BASE_URL}stage21/index.html?zoom=1`;
+  iframe.src = `${import.meta.env.BASE_URL}stage${cfg.key}/index.html?zoom=1`;
   iframe.tabIndex = -1;
   iframe.setAttribute('allow', 'autoplay; fullscreen');
   Object.assign(iframe.style, {
@@ -154,6 +176,7 @@ export const createStage21Game: CreateGame = (container, options) => {
   const startedAt = Date.now();
   let state: 'loading' | 'ready' | 'running' | 'paused' | 'finished' | 'destroyed' = 'loading';
   let lastHud = '';
+  let hintShown = false;
   let sp = 0;
 
   const post = (data: object) => {
@@ -181,30 +204,41 @@ export const createStage21Game: CreateGame = (container, options) => {
     sp = s.sp;
     hpMaxSeen = Math.max(hpMaxSeen, Math.round(s.hp));
     // 강화로 늘어난 최대 체력은 본편이 직접 알려 준다(예전 빌드는 관측 최댓값)
-    const snapshot = mapStage21StateToHud(s, s.hpMax ? Math.round(s.hpMax) : hpMaxSeen);
+    const snapshot = mapStage21StateToHud(s, s.hpMax ? Math.round(s.hpMax) : hpMaxSeen, cfg.useProgress);
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {
       lastHud = key;
       emit('hud', snapshot);
+    }
+    const near = !!s.near;
+    if (near !== hintShown) {
+      hintShown = near;
+      emit('hint', {
+        hintId: 'h_purify',
+        target: 'attack',
+        text: '공격 버튼을 눌러 균열을 정화하세요',
+        show: near,
+      });
     }
   };
 
   const finish = (end: Stage21EndMessage) => {
     if (state === 'finished' || state === 'destroyed') return;
     state = 'finished';
+    if (hintShown) emit('hint', { hintId: 'h_purify', target: 'attack', text: '', show: false });
     const base = stage?.rewards ?? {
-      currency: STAGE21_BASE_CURRENCY,
+      currency: cfg.baseCurrency,
       ap: 1,
       affection: {},
       itemIds: [],
     };
     const result: StageResult = {
-      resultId: `s21_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      resultId: `s${cfg.key}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       stageId: options.stageId,
       outcome: end.win ? 'clear' : 'fail',
       elapsedMs: Date.now() - startedAt,
       seenEventIds: [],
-      joinedCompanions: end.win ? (stage?.joinedCompanions ?? ['crack']) : [],
+      joinedCompanions: end.win ? (stage?.joinedCompanions ?? (cfg.key === '21' ? ['crack'] : [])) : [],
     };
     if (end.win) {
       result.rewards = {
@@ -222,7 +256,7 @@ export const createStage21Game: CreateGame = (container, options) => {
     const d = e.data as
       | ({ source?: string; kind?: string } & Partial<Stage21StateMessage & Stage21EndMessage>)
       | null;
-    if (!d || d.source !== 'retronia-stage21') return;
+    if (!d || d.source !== `retronia-stage${cfg.key}`) return;
     if (d.kind === 'ready' && state === 'loading') {
       state = 'ready';
       syncSfxVolume();
@@ -292,3 +326,13 @@ export const createStage21Game: CreateGame = (container, options) => {
   };
   return game;
 };
+
+export const createStage21Game = createNeonStageGame({
+  key: '21',
+  baseCurrency: STAGE21_BASE_CURRENCY,
+  useProgress: false,
+});
+export const createStage22Game = createNeonStageGame({ key: '22', baseCurrency: 35, useProgress: true });
+export const createStage23Game = createNeonStageGame({ key: '23', baseCurrency: 40, useProgress: true });
+export const createStage24Game = createNeonStageGame({ key: '24', baseCurrency: 45, useProgress: true });
+export const createStage25Game = createNeonStageGame({ key: '25', baseCurrency: 55, useProgress: true });

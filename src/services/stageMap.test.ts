@@ -90,7 +90,7 @@ describe('stageMap service', () => {
     ]);
   });
 
-  it('resolves Zone 2 locked before 1-5 clear and opens playable 2-1 node after 1-5 clear (2-2~2-5 WIP)', () => {
+  it('resolves Zone 2 locked before 1-5 clear and opens playable 2-1 node after 1-5 clear (2-2~2-5 sequential)', () => {
     const locked = resolveStageMap(['stage_1_1', 'stage_1_2'], ZONE2_STAGE_MAP!);
     expect(locked.zoneUnlocked).toBe(false);
     expect(locked.lockedToast).toBe('1구역을 먼저 클리어해 주세요');
@@ -114,9 +114,9 @@ describe('stageMap service', () => {
     expect(byId.get('stage_2_1')?.playable).toBe(true);
     expect(byId.get('stage_2_1')?.background).toBe('crack_hideout');
     expect(byId.get('stage_2_2')?.state).toBe('locked');
-    expect(byId.get('stage_2_2')?.playable).toBe(false);
+    expect(byId.get('stage_2_2')?.playable).toBe(true);
     expect(byId.get('stage_2_5')?.state).toBe('locked');
-    expect(byId.get('stage_2_5')?.playable).toBe(false);
+    expect(byId.get('stage_2_5')?.playable).toBe(true);
   });
 
   it('resolves Zone 3 locked before 2-5 clear, unlocks 3-1~3-3 sequentially after 2-5, and treats 3-4~3-5 as WIP', () => {
