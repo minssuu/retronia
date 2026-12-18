@@ -1,28 +1,57 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import worldCharactersData from '@data/world/characters.json';
 import worldNullData from '@data/world/null.json';
 import type { CompanionId } from '@/shared/game-interface';
 import { TEST_OPEN_COMPANIONS, type AuthSession, type SaveData } from '@/services';
 import { useToast } from '@/ui/components';
-import { playUiSfx, stopUiSfx } from '@/app/audio';
+import { playUiSfx, stopUiSfx, type SfxVariant } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
 import type { RoutePath } from '@/app/router';
+import {
+  CUTSCENE_LUCID_FLICKER_TICKS_MS,
+  CUTSCENE_REDUCED_TIMELINE,
+  CUTSCENE_REDUCED_TOTAL_MS,
+  CUTSCENE_TAPE_SNAP_STAGGER_MS,
+  CUTSCENE_TAPE_STRETCH_MS,
+  CUTSCENE_TIMELINE,
+  CUTSCENE_TOTAL_MS,
+  WARNING_CHOREOGRAPHY_MS,
+  buildCutsceneCssVars,
+  getCutsceneStage,
+  getReducedCutsceneStage,
+  type CutsceneStageId,
+  type ReducedCutsceneStageId,
+} from '@/app/world/cutsceneTimeline';
 import { AppBottomNavigation } from './PlaceholderScreens';
 
-export type RestrictedBgmMode = 'normal' | 'fadeout' | 'silent' | 'restore';
+export {
+  CUTSCENE_REDUCED_TIMELINE,
+  CUTSCENE_REDUCED_TOTAL_MS,
+  CUTSCENE_TIMELINE,
+  CUTSCENE_TOTAL_MS,
+  WARNING_CHOREOGRAPHY_MS,
+  getCutsceneStage,
+  getReducedCutsceneStage,
+};
 
-export type RestrictedTransitionPhase =
-  | 'rip'
-  | 'glitch'
-  | 'vr-off'
-  | 'black'
-  | 'subtitle'
-  | 'shatter'
-  | 'bloom'
-  | 'reveal'
-  | 'reduced-fadein'
-  | 'reduced-subtitle'
-  | 'reduced-reveal';
+export type RestrictedBgmMode =
+  | 'normal'
+  | 'start-restricted'
+  | 'duck-restricted'
+  | 'unduck-restricted'
+  | 'fadeout'
+  | 'silent'
+  | 'restore';
+
+export type RestrictedTransitionPhase = CutsceneStageId | ReducedCutsceneStageId;
 
 export interface WorldArtSpec {
   kind: 'illust' | 'dot';
@@ -81,6 +110,9 @@ const NULL_DATA = worldNullData as unknown as NullDataFile;
 
 type WorldView = 'main' | 'world-intro' | 'character' | 'null';
 type CharacterDetailTab = 'profile' | 'combat' | 'relations' | 'fragments';
+type NullDetailTab = 'profile' | 'relations' | 'fragments';
+type WarnModalState = 'closed' | 'entering' | 'open' | 'exiting';
+type TapeCutsceneState = 'idle' | 'stretching' | 'snapped';
 
 const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
   { id: 'profile', label: '프로필' },
@@ -89,21 +121,15 @@ const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
   { id: 'fragments', label: '기록 조각' },
 ];
 
-export const RESTRICTED_TRANSITION_MS = {
-  ripEnd: 600,
-  glitchEnd: 1400,
-  vrOffEnd: 2000,
-  blackEnd: 2400,
-  subtitleEnd: 4400,
-  shatterEnd: 5000,
-  bloomEnd: 6000,
-  total: 6600,
-  reducedSubtitleStart: 500,
-  reducedRevealStart: 2200,
-  reducedTotal: 2800,
-} as const;
+const NULL_TABS: ReadonlyArray<{ id: NullDetailTab; label: string; code: string }> = [
+  { id: 'profile', label: '프로필', code: 'PROFILE // REDACTED' },
+  { id: 'relations', label: '관계', code: 'RELATIONS // REDACTED' },
+  { id: 'fragments', label: '기록 조각', code: 'MEMORY FRAGMENTS // REDACTED' },
+];
 
 const SIREN_LOOP_INTERVAL_MS = 1480;
+const LUCID_SUBTITLE = '루시드';
+const REALNAME_FALLBACK = '???';
 
 interface CautionTapeSpec {
   id: string;
@@ -112,6 +138,7 @@ interface CautionTapeSpec {
   angle: string;
   speed: string;
   dir: 'left' | 'right';
+  unrollFrom: 'left' | 'right';
   text: string;
   layer: 'back' | 'front';
 }
@@ -124,6 +151,7 @@ const CAUTION_TAPES: readonly CautionTapeSpec[] = [
     angle: '-11deg',
     speed: '13s',
     dir: 'left',
+    unrollFrom: 'left',
     text: '⚠ DANGER · 출입 금지 · RESTRICTED   ',
     layer: 'back',
   },
@@ -134,6 +162,7 @@ const CAUTION_TAPES: readonly CautionTapeSpec[] = [
     angle: '8deg',
     speed: '17s',
     dir: 'right',
+    unrollFrom: 'right',
     text: 'WARNING! · 접근 주의 · NULL SECTOR   ',
     layer: 'back',
   },
@@ -144,6 +173,7 @@ const CAUTION_TAPES: readonly CautionTapeSpec[] = [
     angle: '-8deg',
     speed: '10.5s',
     dir: 'left',
+    unrollFrom: 'left',
     text: 'DO NOT ENTER ▶▶   DO NOT ENTER ▶▶   ',
     layer: 'back',
   },
@@ -154,27 +184,130 @@ const CAUTION_TAPES: readonly CautionTapeSpec[] = [
     angle: '11deg',
     speed: '15s',
     dir: 'right',
+    unrollFrom: 'right',
     text: 'CAUTION · RESTRICTED · BACKDOOR   ',
     layer: 'front',
   },
 ];
 
-const GLITCH_SLICES: ReadonlyArray<{
+const WARN_BUG_RIFT_CUBES: ReadonlyArray<{
+  left: string;
   top: string;
-  height: string;
-  shift: string;
-  delay: string;
-  tone: 'red' | 'cyan' | 'white';
+  size: string;
+  tone: 'red' | 'bright' | 'cyan';
 }> = [
-  { top: '8%', height: '6px', shift: '12px', delay: '0ms', tone: 'red' },
-  { top: '19%', height: '16px', shift: '-14px', delay: '40ms', tone: 'red' },
-  { top: '31%', height: '4px', shift: '22px', delay: '75ms', tone: 'cyan' },
-  { top: '43%', height: '10px', shift: '-18px', delay: '110ms', tone: 'red' },
-  { top: '54%', height: '28px', shift: '14px', delay: '140ms', tone: 'red' },
-  { top: '65%', height: '5px', shift: '-24px', delay: '175ms', tone: 'cyan' },
-  { top: '76%', height: '14px', shift: '16px', delay: '210ms', tone: 'red' },
-  { top: '88%', height: '7px', shift: '-12px', delay: '245ms', tone: 'white' },
+  { left: '6%', top: '8%', size: '7px', tone: 'red' },
+  { left: '84%', top: '12%', size: '9px', tone: 'bright' },
+  { left: '22%', top: '24%', size: '6px', tone: 'cyan' },
+  { left: '72%', top: '32%', size: '8px', tone: 'red' },
+  { left: '91%', top: '58%', size: '7px', tone: 'bright' },
+  { left: '10%', top: '76%', size: '10px', tone: 'red' },
+  { left: '64%', top: '84%', size: '6px', tone: 'cyan' },
+  { left: '88%', top: '88%', size: '8px', tone: 'red' },
 ];
+
+const MODAL_SHATTER_SHARDS: ReadonlyArray<{
+  clip: string;
+  tx: string;
+  ty: string;
+  rot: string;
+  delay: string;
+}> = [
+  { clip: 'polygon(0 0, 52% 0, 44% 34%, 0 28%)', tx: '-64px', ty: '-54px', rot: '-16deg', delay: '0ms' },
+  { clip: 'polygon(52% 0, 100% 0, 100% 32%, 44% 34%)', tx: '68px', ty: '-48px', rot: '18deg', delay: '40ms' },
+  { clip: 'polygon(0 28%, 44% 34%, 38% 68%, 0 64%)', tx: '-76px', ty: '8px', rot: '-12deg', delay: '85ms' },
+  { clip: 'polygon(44% 34%, 100% 32%, 100% 66%, 38% 68%)', tx: '78px', ty: '14px', rot: '15deg', delay: '60ms' },
+  { clip: 'polygon(0 64%, 38% 68%, 48% 100%, 0 100%)', tx: '-58px', ty: '64px', rot: '-19deg', delay: '115ms' },
+  { clip: 'polygon(38% 68%, 100% 66%, 100% 100%, 48% 100%)', tx: '62px', ty: '72px', rot: '21deg', delay: '95ms' },
+];
+
+const LUCID_GLASS_SHARDS: ReadonlyArray<{
+  clip: string;
+  tx: string;
+  ty: string;
+  rot: string;
+  delay: string;
+}> = [
+  { clip: 'polygon(0 0, 32% 0, 26% 52%, 0 46%)', tx: '-42px', ty: '118px', rot: '-34deg', delay: '0ms' },
+  { clip: 'polygon(32% 0, 62% 0, 54% 48%, 26% 52%)', tx: '-8px', ty: '146px', rot: '22deg', delay: '22ms' },
+  { clip: 'polygon(62% 0, 100% 0, 100% 44%, 54% 48%)', tx: '48px', ty: '126px', rot: '38deg', delay: '12ms' },
+  { clip: 'polygon(0 46%, 26% 52%, 22% 100%, 0 100%)', tx: '-54px', ty: '164px', rot: '-46deg', delay: '34ms' },
+  { clip: 'polygon(26% 52%, 54% 48%, 60% 100%, 22% 100%)', tx: '6px', ty: '178px', rot: '-18deg', delay: '18ms' },
+  { clip: 'polygon(54% 48%, 100% 44%, 100% 100%, 60% 100%)', tx: '58px', ty: '158px', rot: '42deg', delay: '28ms' },
+];
+
+const NULL_EDGE_PIXELS: ReadonlyArray<{
+  side: 'left' | 'right';
+  offset: string;
+  top: string;
+  size: string;
+  dur: string;
+  delay: string;
+}> = [
+  { side: 'left', offset: '10px', top: '14%', size: '6px', dur: '5.4s', delay: '0s' },
+  { side: 'left', offset: '22px', top: '29%', size: '4px', dur: '6.2s', delay: '-1.4s' },
+  { side: 'left', offset: '8px', top: '48%', size: '8px', dur: '4.8s', delay: '-2.2s' },
+  { side: 'left', offset: '18px', top: '66%', size: '5px', dur: '5.9s', delay: '-0.8s' },
+  { side: 'left', offset: '12px', top: '80%', size: '7px', dur: '6.5s', delay: '-3.1s' },
+  { side: 'right', offset: '12px', top: '18%', size: '7px', dur: '5.2s', delay: '-0.6s' },
+  { side: 'right', offset: '24px', top: '35%', size: '4px', dur: '6.8s', delay: '-2.5s' },
+  { side: 'right', offset: '9px', top: '53%', size: '8px', dur: '4.6s', delay: '-1.1s' },
+  { side: 'right', offset: '20px', top: '71%', size: '5px', dur: '5.7s', delay: '-2.9s' },
+  { side: 'right', offset: '14px', top: '83%', size: '6px', dur: '6.1s', delay: '-1.7s' },
+];
+
+interface ClickOriginPct {
+  xPct: number;
+  yPct: number;
+}
+
+function buildSpiderwebCrackGeometry(origin: ClickOriginPct) {
+  const cx = (origin.xPct / 100) * 390;
+  const cy = (origin.yPct / 100) * 844;
+  const angles = [-168, -142, -116, -86, -54, -22, 8, 36, 68, 102, 134, 162];
+
+  const rays = angles.map((deg, idx) => {
+    const rad = (deg * Math.PI) / 180;
+    const perpRad = rad + Math.PI / 2;
+    const len = 340 + (idx % 3) * 140;
+    const s1 = 0.16;
+    const s2 = 0.42;
+    const s3 = 0.72;
+    const jitter1 = idx % 2 === 0 ? 7 : -6;
+    const jitter2 = idx % 3 === 0 ? -11 : 9;
+    const jitter3 = idx % 2 === 0 ? 13 : -12;
+
+    const p1x = cx + Math.cos(rad) * (len * s1) + Math.cos(perpRad) * jitter1;
+    const p1y = cy + Math.sin(rad) * (len * s1) + Math.sin(perpRad) * jitter1;
+    const p2x = cx + Math.cos(rad) * (len * s2) + Math.cos(perpRad) * jitter2;
+    const p2y = cy + Math.sin(rad) * (len * s2) + Math.sin(perpRad) * jitter2;
+    const p3x = cx + Math.cos(rad) * (len * s3) + Math.cos(perpRad) * jitter3;
+    const p3y = cy + Math.sin(rad) * (len * s3) + Math.sin(perpRad) * jitter3;
+    const p4x = cx + Math.cos(rad) * len;
+    const p4y = cy + Math.sin(rad) * len;
+
+    const mainD = `M ${cx.toFixed(1)} ${cy.toFixed(1)} L ${p1x.toFixed(1)} ${p1y.toFixed(1)} L ${p2x.toFixed(1)} ${p2y.toFixed(1)} L ${p3x.toFixed(1)} ${p3y.toFixed(1)} L ${p4x.toFixed(1)} ${p4y.toFixed(1)}`;
+    const branchRad = rad + (idx % 2 === 0 ? 0.36 : -0.34);
+    const bx = p2x + Math.cos(branchRad) * 95;
+    const by = p2y + Math.sin(branchRad) * 95;
+    const branchD = `M ${p2x.toFixed(1)} ${p2y.toFixed(1)} L ${bx.toFixed(1)} ${by.toFixed(1)}`;
+    return { mainD, branchD };
+  });
+
+  const ringRadii = [34, 78, 138, 220];
+  const rings = ringRadii.map((radius, rIdx) => {
+    const pts = angles.map((deg, aIdx) => {
+      const rad = (deg * Math.PI) / 180;
+      const wobble = 1 + (((aIdx + rIdx) % 3) - 1) * 0.08;
+      const px = cx + Math.cos(rad) * radius * wobble;
+      const py = cy + Math.sin(rad) * radius * wobble;
+      return `${px.toFixed(1)} ${py.toFixed(1)}`;
+    });
+    return `M ${pts.join(' L ')} Z`;
+  });
+
+  return { cx, cy, rays, rings };
+}
 
 export interface WorldScreenProps {
   session: AuthSession | null;
@@ -208,34 +341,52 @@ function resolvePublicAsset(relativePath: string): string {
   return `${normalizedBase}${relativePath.replace(/^\/+/, '')}`;
 }
 
+function pickRealNameHitVariant(index: number, total: number): SfxVariant {
+  if (total <= 1 || index >= total - 1) return 'C';
+  if (index === 0) return 'A';
+  return 'B';
+}
+
 function CautionTapeBand({
   spec,
-  ripping = false,
+  index,
+  warnState,
+  marqueeRunning = true,
+  cutsceneState,
 }: {
   spec: CautionTapeSpec;
-  ripping?: boolean;
+  index: number;
+  warnState?: WarnModalState;
+  marqueeRunning?: boolean;
+  cutsceneState?: TapeCutsceneState;
 }) {
   const repeated = spec.text.repeat(6);
+  const enterDelayMs = WARNING_CHOREOGRAPHY_MS.tapeStaggers[index] ?? 200;
+  const reverseIdx = CAUTION_TAPES.length - 1 - index;
+  const exitDelayMs = 220 + reverseIdx * 75;
+
   const style = {
     '--tape-top': spec.top,
     '--tape-angle': spec.angle,
     '--tape-speed': spec.speed,
+    '--tape-enter-delay': `${enterDelayMs}ms`,
+    '--tape-exit-delay': `${exitDelayMs}ms`,
   } as CSSProperties;
 
-  if (ripping) {
+  if (cutsceneState === 'snapped') {
     return (
       <div
-        className={`rt-tape rt-tape--${spec.variant} rt-tape--rip`}
+        className={`rt-tape rt-tape--${spec.variant} rt-tape--${spec.layer} rt-tape--snapped`}
         style={style}
         aria-hidden="true"
       >
         <div className="rt-tape__half rt-tape__half--left">
-          <div className={`rt-tape__track rt-tape__track--${spec.dir}`}>
+          <div className="rt-tape__track rt-tape__track--frozen">
             <span>{repeated}</span>
           </div>
         </div>
         <div className="rt-tape__half rt-tape__half--right">
-          <div className={`rt-tape__track rt-tape__track--${spec.dir}`}>
+          <div className="rt-tape__track rt-tape__track--frozen">
             <span>{repeated}</span>
           </div>
         </div>
@@ -243,19 +394,100 @@ function CautionTapeBand({
     );
   }
 
+  const stateClass =
+    cutsceneState === 'stretching'
+      ? 'rt-tape--stretching'
+      : cutsceneState === 'idle'
+        ? 'rt-tape--frozen'
+        : warnState === 'entering'
+          ? `rt-tape--entering rt-tape--from-${spec.unrollFrom}`
+          : warnState === 'exiting'
+            ? `rt-tape--exiting rt-tape--from-${spec.unrollFrom}`
+            : '';
+
+  const trackClass =
+    cutsceneState !== undefined || !marqueeRunning
+      ? 'rt-tape__track rt-tape__track--frozen'
+      : `rt-tape__track rt-tape__track--${spec.dir}`;
+
   return (
     <div
-      className={`rt-tape rt-tape--${spec.variant} rt-tape--${spec.layer}`}
+      className={`rt-tape rt-tape--${spec.variant} rt-tape--${spec.layer} ${stateClass}`.trim()}
       style={style}
       aria-hidden="true"
     >
-      <div className="rt-tape__sway">
-        <div className={`rt-tape__track rt-tape__track--${spec.dir}`}>
-          <span>{repeated}</span>
-          <span>{repeated}</span>
+      <div className="rt-tape__unroll">
+        <div className="rt-tape__sway">
+          <div className={trackClass}>
+            <span>{repeated}</span>
+            <span>{repeated}</span>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function WarningBoxContent({
+  interactive,
+  onCancel,
+  onEnter,
+}: {
+  interactive: boolean;
+  onCancel?: () => void;
+  onEnter?: (e: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  return (
+    <>
+      <div className="rt-world-warn__hz" aria-hidden="true" />
+      <h2
+        id={interactive ? 'rt-world-warn-heading' : undefined}
+        className="rt-world-warn__title"
+        data-text="WARNING"
+      >
+        WARNING
+      </h2>
+      <div className="rt-world-warn__sub">ACCESS RESTRICTED · NULL SECTOR</div>
+      <p className="rt-world-warn__body">
+        이 구역에는 <b>거대한 스포일러</b>가 있습니다.
+        <br />
+        <b>엔딩을 보기 전</b>에는 열람을 금지합니다.
+      </p>
+      <div className="rt-world-warn__btns">
+        {interactive ? (
+          <>
+            <button
+              type="button"
+              className="rt-world-warn__btn rt-world-warn__btn--back"
+              data-testid="world-warn-back"
+              data-sfx="none"
+              onClick={onCancel}
+            >
+              돌아가기
+            </button>
+            <button
+              type="button"
+              className="rt-world-warn__btn rt-world-warn__btn--go"
+              data-testid="world-warn-enter"
+              data-sfx="none"
+              onClick={onEnter}
+            >
+              들어가기
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="rt-world-warn__btn rt-world-warn__btn--back" aria-hidden="true">
+              돌아가기
+            </div>
+            <div className="rt-world-warn__btn rt-world-warn__btn--go" aria-hidden="true">
+              들어가기
+            </div>
+          </>
+        )}
+      </div>
+      <div className="rt-world-warn__hz rt-world-warn__hz--bottom" aria-hidden="true" />
+    </>
   );
 }
 
@@ -279,14 +511,30 @@ export function WorldScreen({
   const [view, setView] = useState<WorldView>('main');
   const [selectedCharId, setSelectedCharId] = useState<CompanionId>('log');
   const [detailTab, setDetailTab] = useState<CharacterDetailTab>('profile');
-  const [warnOpen, setWarnOpen] = useState(false);
-  const [warnGlitching, setWarnGlitching] = useState(false);
+  const [nullTab, setNullTab] = useState<NullDetailTab>('profile');
+
+  // 경고창 부드러운 등장(1.6s) / 대기(버그 균열 글리치) / 퇴장(0.8s)
+  const [warnState, setWarnState] = useState<WarnModalState>('closed');
+  const [warnMarqueeRunning, setWarnMarqueeRunning] = useState(false);
+  const [warnBugRift, setWarnBugRift] = useState(false);
+
+  // 17초 컷씬 상태
   const [transitionPhase, setTransitionPhase] = useState<RestrictedTransitionPhase | null>(null);
   const [transitionRunId, setTransitionRunId] = useState(0);
   const [transitionReduced, setTransitionReduced] = useState(false);
-  const [subtitleChars, setSubtitleChars] = useState(0);
+  const [clickOrigin, setClickOrigin] = useState<ClickOriginPct>({ xPct: 66, yPct: 56 });
+  const [tapeStates, setTapeStates] = useState<TapeCutsceneState[]>([
+    'idle',
+    'idle',
+    'idle',
+    'idle',
+  ]);
+  const [modalShattering, setModalShattering] = useState(false);
+  const [returnChars, setReturnChars] = useState(0);
+  const [realNameChars, setRealNameChars] = useState(0);
 
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const warnTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const onRestrictedBgmChangeRef = useRef(onRestrictedBgmChange);
   onRestrictedBgmChangeRef.current = onRestrictedBgmChange;
 
@@ -297,55 +545,76 @@ export function WorldScreen({
     timersRef.current = [];
   }, []);
 
+  const clearWarnTimers = useCallback(() => {
+    for (const timer of warnTimersRef.current) {
+      clearTimeout(timer);
+    }
+    warnTimersRef.current = [];
+  }, []);
+
   useEffect(() => {
     return () => {
       clearTransitionTimers();
+      clearWarnTimers();
       stopUiSfx('siren_loop', 80);
       stopUiSfx('low_hum', 80);
     };
-  }, [clearTransitionTimers]);
+  }, [clearTransitionTimers, clearWarnTimers]);
 
-  // 경고창이 떠 있는 동안: 사이렌 반복 + 2~4초마다 무작위 글리치 흔들림
+  // 경고창 사이렌 (1.2초부터 시작, 퇴장·닫힘 시 페이드아웃) + 대기 중 1.5~3.0초 무작위 버그 균열 글리치 (흔들림 없음)
   useEffect(() => {
-    if (!warnOpen) {
-      stopUiSfx('siren_loop', 140);
-      setWarnGlitching(false);
+    const active = warnState === 'entering' || warnState === 'open';
+    if (!active) {
+      stopUiSfx('siren_loop', 220);
+      setWarnBugRift(false);
       return;
     }
 
     const reduced = getReducedMotionPreferred();
-    const sirenStartTimer = setTimeout(() => {
-      playUiSfx('siren_loop');
-    }, 260);
-    const sirenInterval = setInterval(() => {
-      playUiSfx('siren_loop');
-    }, SIREN_LOOP_INTERVAL_MS);
+    let sirenStartTimer: ReturnType<typeof setTimeout> | null = null;
+    let sirenInterval: ReturnType<typeof setInterval> | null = null;
 
-    let glitchTimer: ReturnType<typeof setTimeout> | null = null;
-    let glitchOffTimer: ReturnType<typeof setTimeout> | null = null;
+    if (warnState === 'entering') {
+      const delay = reduced ? 120 : WARNING_CHOREOGRAPHY_MS.sirenStart;
+      sirenStartTimer = setTimeout(() => {
+        playUiSfx('siren_loop');
+        sirenInterval = setInterval(() => {
+          playUiSfx('siren_loop');
+        }, SIREN_LOOP_INTERVAL_MS);
+      }, delay);
+    } else {
+      sirenInterval = setInterval(() => {
+        playUiSfx('siren_loop');
+      }, SIREN_LOOP_INTERVAL_MS);
+    }
 
-    const scheduleNextGlitch = () => {
-      if (reduced) return;
-      const waitMs = 2000 + Math.floor(Math.random() * 2000);
-      glitchTimer = setTimeout(() => {
-        setWarnGlitching(true);
-        glitchOffTimer = setTimeout(() => {
-          setWarnGlitching(false);
-          scheduleNextGlitch();
-        }, 280);
+    let riftTimer: ReturnType<typeof setTimeout> | null = null;
+    let riftOffTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNextBugRift = () => {
+      if (reduced || warnState !== 'open') return;
+      const span =
+        WARNING_CHOREOGRAPHY_MS.bugRiftMaxInterval - WARNING_CHOREOGRAPHY_MS.bugRiftMinInterval;
+      const waitMs =
+        WARNING_CHOREOGRAPHY_MS.bugRiftMinInterval + Math.floor(Math.random() * span);
+      riftTimer = setTimeout(() => {
+        setWarnBugRift(true);
+        riftOffTimer = setTimeout(() => {
+          setWarnBugRift(false);
+          scheduleNextBugRift();
+        }, WARNING_CHOREOGRAPHY_MS.bugRiftDuration);
       }, waitMs);
     };
-    scheduleNextGlitch();
+    scheduleNextBugRift();
 
     return () => {
-      clearTimeout(sirenStartTimer);
-      clearInterval(sirenInterval);
-      if (glitchTimer !== null) clearTimeout(glitchTimer);
-      if (glitchOffTimer !== null) clearTimeout(glitchOffTimer);
-      stopUiSfx('siren_loop', 140);
-      setWarnGlitching(false);
+      if (sirenStartTimer !== null) clearTimeout(sirenStartTimer);
+      if (sirenInterval !== null) clearInterval(sirenInterval);
+      if (riftTimer !== null) clearTimeout(riftTimer);
+      if (riftOffTimer !== null) clearTimeout(riftOffTimer);
+      setWarnBugRift(false);
     };
-  }, [warnOpen]);
+  }, [warnState]);
 
   // 연출 중 키보드 입력 차단 (건너뛰기 불가)
   useEffect(() => {
@@ -368,19 +637,34 @@ export function WorldScreen({
     [selectedCharId],
   );
 
-  const subtitleGraphemes = useMemo(() => Array.from(NULL_DATA.transitionSubtitle), []);
+  const returnSubtitleGraphemes = useMemo(
+    () => Array.from(NULL_DATA.transitionSubtitle),
+    [],
+  );
+
+  // 유저 본명(없거나 비어 있으면 "???"). 로그나 파일에 절대 기록하지 않는다.
+  const resolvedRealName = useMemo(() => {
+    const trimmed = saveData?.profile.realName?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : REALNAME_FALLBACK;
+  }, [saveData?.profile.realName]);
+
+  const realNameGraphemes = useMemo(() => Array.from(resolvedRealName), [resolvedRealName]);
+
+  const cutsceneCssVars = useMemo(() => buildCutsceneCssVars(), []);
+  const crackGeo = useMemo(() => buildSpiderwebCrackGeometry(clickOrigin), [clickOrigin]);
 
   const worldBgCssVar = `url("${resolvePublicAsset('assets/ui/world/bg.webp')}")`;
   const worldBannerCssVar = `url("${resolvePublicAsset('assets/ui/world/banner.webp')}")`;
+  const nullFullArtUrl = resolvePublicAsset('assets/ui/world/null_full.webp');
 
   const handleOpenBanner = () => {
-    if (transitionPhase) return;
+    if (transitionPhase || warnState !== 'closed') return;
     playUiSfx('world_card');
     setView('world-intro');
   };
 
   const handleSelectCharacter = (entry: WorldCharacterEntry) => {
-    if (transitionPhase) return;
+    if (transitionPhase || warnState !== 'closed') return;
     if (!unlockedSet.has(entry.id)) {
       playUiSfx('deny');
       showToast('아직 만나지 못한 동료예요');
@@ -393,24 +677,90 @@ export function WorldScreen({
   };
 
   const handleOpenWarning = () => {
-    if (transitionPhase) return;
+    if (transitionPhase || warnState !== 'closed') return;
+    clearWarnTimers();
     playUiSfx('warn_open');
-    setWarnOpen(true);
+
+    const reduced = getReducedMotionPreferred();
+    if (reduced) {
+      setWarnMarqueeRunning(false);
+      setWarnState('open');
+      return;
+    }
+
+    setWarnMarqueeRunning(false);
+    setWarnState('entering');
+
+    const pushWarnTimer = (fn: () => void, ms: number) => {
+      warnTimersRef.current.push(setTimeout(fn, ms));
+    };
+
+    // 0.2s ~ 1.0s: 경고띠 4줄 순차 당겨짐 + tape_pull ("칙—")
+    for (const staggerMs of WARNING_CHOREOGRAPHY_MS.tapeStaggers) {
+      pushWarnTimer(() => {
+        playUiSfx('tape_pull');
+      }, staggerMs);
+    }
+
+    // 1.2s: 마키 텍스트 흐름 개시
+    pushWarnTimer(() => {
+      setWarnMarqueeRunning(true);
+    }, WARNING_CHOREOGRAPHY_MS.sirenStart);
+
+    // 1.6s: 등장 완료 -> 대기(idle) 진입
+    pushWarnTimer(() => {
+      setWarnState('open');
+    }, WARNING_CHOREOGRAPHY_MS.entranceTotal);
   };
 
   const handleCancelWarning = () => {
-    if (transitionPhase) return;
-    stopUiSfx('siren_loop', 140);
+    if (transitionPhase || (warnState !== 'entering' && warnState !== 'open')) return;
+    clearWarnTimers();
+    stopUiSfx('siren_loop', 220);
     playUiSfx('back');
-    setWarnOpen(false);
+
+    const reduced = getReducedMotionPreferred();
+    if (reduced) {
+      setWarnState('closed');
+      return;
+    }
+
+    setWarnMarqueeRunning(false);
+    setWarnState('exiting');
+    warnTimersRef.current.push(
+      setTimeout(() => {
+        setWarnState('closed');
+      }, WARNING_CHOREOGRAPHY_MS.exitTotal),
+    );
   };
 
-  const handleEnterRestricted = () => {
+  const handleEnterRestricted = (event?: MouseEvent<HTMLButtonElement>) => {
     if (transitionPhase) return;
     clearTransitionTimers();
-    stopUiSfx('siren_loop', 100);
-    setWarnOpen(false);
-    setSubtitleChars(0);
+    clearWarnTimers();
+    stopUiSfx('siren_loop', 40);
+
+    // 클릭 좌표 기반 유리 금감 원점 계산
+    if (
+      event &&
+      typeof window !== 'undefined' &&
+      window.innerWidth > 0 &&
+      window.innerHeight > 0 &&
+      (event.clientX > 0 || event.clientY > 0)
+    ) {
+      const xPct = Math.max(8, Math.min(92, (event.clientX / window.innerWidth) * 100));
+      const yPct = Math.max(8, Math.min(92, (event.clientY / window.innerHeight) * 100));
+      setClickOrigin({ xPct, yPct });
+    } else {
+      setClickOrigin({ xPct: 66, yPct: 56 });
+    }
+
+    setWarnState('closed');
+    setWarnMarqueeRunning(false);
+    setReturnChars(0);
+    setRealNameChars(0);
+    setTapeStates(['idle', 'idle', 'idle', 'idle']);
+    setModalShattering(false);
 
     const reducedMotion = getReducedMotionPreferred();
     setTransitionReduced(reducedMotion);
@@ -420,96 +770,190 @@ export function WorldScreen({
       timersRef.current.push(setTimeout(fn, ms));
     };
 
+    // 들어가기 즉시 기존 BGM 끊고 restricted.mp3 시작
+    onRestrictedBgmChangeRef.current?.('start-restricted');
+
     if (reducedMotion) {
+      const fadeIn = getReducedCutsceneStage('reduced-fadein');
+      const ret = getReducedCutsceneStage('reduced-return');
+      const lucid = getReducedCutsceneStage('reduced-lucid');
+      const real = getReducedCutsceneStage('reduced-realname');
+      const reveal = getReducedCutsceneStage('reduced-reveal');
+
       setTransitionPhase('reduced-fadein');
-      onRestrictedBgmChangeRef.current?.('fadeout');
 
       pushTimer(() => {
-        setTransitionPhase('reduced-subtitle');
-        setSubtitleChars(subtitleGraphemes.length);
-        onRestrictedBgmChangeRef.current?.('silent');
-      }, RESTRICTED_TRANSITION_MS.reducedSubtitleStart);
+        setTransitionPhase('reduced-return');
+        setReturnChars(returnSubtitleGraphemes.length);
+        onRestrictedBgmChangeRef.current?.('duck-restricted');
+      }, fadeIn.endMs);
 
       pushTimer(() => {
+        setTransitionPhase('reduced-lucid');
+      }, ret.endMs);
+
+      pushTimer(() => {
+        setTransitionPhase('reduced-realname');
+        setRealNameChars(realNameGraphemes.length);
+        onRestrictedBgmChangeRef.current?.('unduck-restricted');
+      }, lucid.endMs);
+
+      // NULL 페이지 사전 마운트 (세계관 잔상 방지)
+      pushTimer(() => {
+        setNullTab('profile');
         setView('null');
+      }, Math.max(real.startMs + 400, real.endMs - 600));
+
+      pushTimer(() => {
         setTransitionPhase('reduced-reveal');
-      }, RESTRICTED_TRANSITION_MS.reducedRevealStart);
+      }, reveal.startMs);
 
       pushTimer(() => {
         setTransitionPhase(null);
-      }, RESTRICTED_TRANSITION_MS.reducedTotal);
+      }, CUTSCENE_REDUCED_TOTAL_MS);
       return;
     }
 
-    // 0.0 ~ 0.6s: 경고띠 찢김 + 비상등 가속 + 흔들림 (siren_rise + tape_rip)
-    setTransitionPhase('rip');
-    playUiSfx('siren_rise');
-    playUiSfx('tape_rip');
+    const slowmo = getCutsceneStage('slow-motion');
+    const tapeSnap = getCutsceneStage('tape-snap');
+    const modalShatter = getCutsceneStage('modal-shatter');
+    const vr = getCutsceneStage('vr-powerdown');
+    const black = getCutsceneStage('black-silence');
+    const subReturn = getCutsceneStage('sub-return');
+    const subReturnGlitch = getCutsceneStage('sub-return-glitch');
+    const subLucidFlicker = getCutsceneStage('sub-lucid-flicker');
+    const subLucidShatter = getCutsceneStage('sub-lucid-shatter');
+    const subRealName = getCutsceneStage('sub-realname');
+    const bloom = getCutsceneStage('light-bloom');
+    const reveal = getCutsceneStage('white-reveal');
 
-    // 0.6 ~ 1.4s: 붉은 글리치·색분리·노이즈 점점 커짐 + BGM 0.8초 페이드아웃
+    // 0.0s: 팍! 유리 금감 + 흰 섬광 + 짧은 흔들림 1회
+    setTransitionPhase('glass-crack');
+    playUiSfx('glass_crack');
+
+    // 0.1 ~ 2.6s: 슬로우 모션 + 채도↓ + 붉은 균열 번짐 + slowmo_drag
     pushTimer(() => {
-      setTransitionPhase('glitch');
-      onRestrictedBgmChangeRef.current?.('fadeout');
-      playUiSfx('glitch_burst');
-    }, RESTRICTED_TRANSITION_MS.ripEnd);
+      setTransitionPhase('slow-motion');
+      playUiSfx('slowmo_drag');
+    }, slowmo.startMs);
 
-    // 1.4 ~ 2.0s: VR 화면 꺼짐 (렌즈 휨 -> 가로 한 줄 -> 점 + 잔상) + power_down
+    // 2.6 ~ 5.0s: 경고띠 4줄 0.5초 간격 고무줄 늘어짐 -> 툭 끊어짐
     pushTimer(() => {
-      setTransitionPhase('vr-off');
-      onRestrictedBgmChangeRef.current?.('silent');
-      playUiSfx('power_down');
-    }, RESTRICTED_TRANSITION_MS.glitchEnd);
+      setTransitionPhase('tape-snap');
+    }, tapeSnap.startMs);
 
-    // 2.0 ~ 2.4s: 검은 정적, 점 하나 남았다 소멸 (완전 암전 상태에서 미리 NULL 페이지를 마운트해 세계관 잔상 원천 차단)
-    pushTimer(() => {
-      setView('null');
-      setTransitionPhase('black');
-    }, RESTRICTED_TRANSITION_MS.vrOffEnd);
+    for (let i = 0; i < CAUTION_TAPES.length; i++) {
+      const stretchAt = tapeSnap.startMs + i * CUTSCENE_TAPE_SNAP_STAGGER_MS;
+      const snapAt = stretchAt + CUTSCENE_TAPE_STRETCH_MS;
 
-    // 2.4 ~ 4.4s: 붉은 자막 "돌아올 시간이야" 한 글자씩 지글 + low_hum
-    pushTimer(() => {
-      setTransitionPhase('subtitle');
-      playUiSfx('low_hum');
-      setSubtitleChars(1);
-      if (subtitleGraphemes[0]?.trim()) {
-        playUiSfx('subtitle_tick');
-      }
-    }, RESTRICTED_TRANSITION_MS.blackEnd);
-
-    const stepMs = 200;
-    for (let i = 1; i < subtitleGraphemes.length; i++) {
-      const nextCount = i + 1;
-      const char = subtitleGraphemes[i] ?? '';
       pushTimer(() => {
-        setSubtitleChars(nextCount);
-        if (char.trim()) {
-          playUiSfx('subtitle_tick');
-        }
-      }, RESTRICTED_TRANSITION_MS.blackEnd + i * stepMs);
+        playUiSfx('tape_stretch');
+        setTapeStates((prev) => prev.map((st, idx) => (idx === i ? 'stretching' : st)));
+      }, stretchAt);
+
+      pushTimer(() => {
+        playUiSfx('tape_snap');
+        setTapeStates((prev) => prev.map((st, idx) => (idx === i ? 'snapped' : st)));
+      }, snapAt);
     }
 
-    // 4.4 ~ 5.0s: 자막 글리치 조각나 흩어짐 + glitch_shatter
+    // 4.8 ~ 6.0s: 경고창 글리치 조각 산산조각
     pushTimer(() => {
-      setTransitionPhase('shatter');
-      stopUiSfx('low_hum', 120);
+      setTransitionPhase('modal-shatter');
+      setModalShattering(true);
       playUiSfx('glitch_shatter');
-    }, RESTRICTED_TRANSITION_MS.subtitleEnd);
+    }, modalShatter.startMs);
 
-    // 5.0 ~ 6.0s: 하얀 빛 + 충격파 고리 3겹 확산 + light_bloom
+    // 5.6 ~ 8.4s: 길고 느린 VR 전원 꺼짐 ("후우웅…") + BGM 40% 덕킹
     pushTimer(() => {
-      setTransitionPhase('bloom');
-      playUiSfx('light_bloom');
-    }, RESTRICTED_TRANSITION_MS.shatterEnd);
+      setTransitionPhase('vr-powerdown');
+      playUiSfx('power_down_long');
+      onRestrictedBgmChangeRef.current?.('duck-restricted');
+    }, vr.startMs);
 
-    // 6.0 ~ 6.6s: 하얀 화면에서 NULL 페이지가 천천히 떠오름
+    // 8.4 ~ 8.8s: 완전 칠흑 정적 + NULL 페이지 사전 마운트 (세계관 화면 비침 원천 차단)
     pushTimer(() => {
-      setTransitionPhase('reveal');
-    }, RESTRICTED_TRANSITION_MS.bloomEnd);
+      setNullTab('profile');
+      setView('null');
+      setTransitionPhase('black-silence');
+    }, black.startMs);
 
-    // 6.6s: 전환 완료
+    // 8.8 ~ 10.6s: "돌아올 시간이야" 한 글자씩 타이핑 + 여운
+    pushTimer(() => {
+      setTransitionPhase('sub-return');
+      setReturnChars(1);
+      if (returnSubtitleGraphemes[0]?.trim()) {
+        playUiSfx('subtitle_tick');
+      }
+    }, subReturn.startMs);
+
+    const returnStepMs = 145;
+    for (let i = 1; i < returnSubtitleGraphemes.length; i++) {
+      const nextCount = i + 1;
+      const ch = returnSubtitleGraphemes[i] ?? '';
+      pushTimer(() => {
+        setReturnChars(nextCount);
+        if (ch.trim()) {
+          playUiSfx('subtitle_tick');
+        }
+      }, subReturn.startMs + i * returnStepMs);
+    }
+
+    // 10.6 ~ 11.2s: 자막 1 노이즈 글리치에 먹혀 소멸
+    pushTimer(() => {
+      setTransitionPhase('sub-return-glitch');
+      playUiSfx('glitch_burst');
+    }, subReturnGlitch.startMs);
+
+    // 11.2 ~ 13.4s: "루시드" 고장난 형광등 불규칙 깜빡임
+    pushTimer(() => {
+      setTransitionPhase('sub-lucid-flicker');
+    }, subLucidFlicker.startMs);
+
+    for (const tickOffset of CUTSCENE_LUCID_FLICKER_TICKS_MS) {
+      pushTimer(() => {
+        playUiSfx('flicker_tick');
+      }, subLucidFlicker.startMs + tickOffset);
+    }
+
+    // 13.4 ~ 13.9s: "루시드" 유리처럼 깨짐 + glass_shatter ("쨍그랑")
+    pushTimer(() => {
+      setTransitionPhase('sub-lucid-shatter');
+      playUiSfx('glass_shatter');
+    }, subLucidShatter.startMs);
+
+    // 13.9 ~ 15.4s: 유저 본명(또는 "???") 따—다—단! + 빨강→하양 + BGM 100% 복원
+    pushTimer(() => {
+      setTransitionPhase('sub-realname');
+      onRestrictedBgmChangeRef.current?.('unduck-restricted');
+    }, subRealName.startMs);
+
+    const nameCount = Math.max(1, realNameGraphemes.length);
+    const nameStepMs = nameCount <= 3 ? 340 : Math.max(120, Math.floor(960 / nameCount));
+    for (let i = 0; i < realNameGraphemes.length; i++) {
+      const nextCount = i + 1;
+      const variant = pickRealNameHitVariant(i, realNameGraphemes.length);
+      pushTimer(() => {
+        setRealNameChars(nextCount);
+        playUiSfx('name_hit', { variant });
+      }, subRealName.startMs + i * nameStepMs);
+    }
+
+    // 15.0 ~ 16.4s: 정중앙 단일 하얀 빛 폭발 + 충격파 고리 3겹 + light_swell
+    pushTimer(() => {
+      setTransitionPhase('light-bloom');
+      playUiSfx('light_swell');
+    }, bloom.startMs);
+
+    // 16.4 ~ 17.0s: 순백 화면이 부드럽게 걷히며 새 NULL 페이지 직결
+    pushTimer(() => {
+      setTransitionPhase('white-reveal');
+    }, reveal.startMs);
+
+    // 17.0s: 연출 완료
     pushTimer(() => {
       setTransitionPhase(null);
-    }, RESTRICTED_TRANSITION_MS.total);
+    }, CUTSCENE_TOTAL_MS);
   };
 
   const handleExitNull = () => {
@@ -525,8 +969,20 @@ export function WorldScreen({
     setView('main');
   };
 
-  const visibleSubtitle = subtitleGraphemes.slice(0, subtitleChars).join('');
+  const visibleReturnSubtitle = returnSubtitleGraphemes.slice(0, returnChars).join('');
+  const visibleRealNameChars = realNameGraphemes.slice(0, realNameChars);
   const isNullView = view === 'null';
+  const showWarnModal = warnState !== 'closed';
+
+  const showCutsceneSceneA =
+    transitionPhase === 'glass-crack' ||
+    transitionPhase === 'slow-motion' ||
+    transitionPhase === 'tape-snap' ||
+    transitionPhase === 'modal-shatter' ||
+    transitionPhase === 'vr-powerdown';
+
+  const activeNullTabMeta =
+    NULL_TABS.find((t) => t.id === nullTab) ?? NULL_TABS[0]!;
 
   return (
     <main
@@ -826,114 +1282,234 @@ export function WorldScreen({
         </div>
       )}
 
-      {/* ───── 4. NULL 페이지 (빈 틀) ───── */}
+      {/* ───── 4. NULL 페이지 (검정 #060606 + 붉은 글리치 + null_full.webp) ───── */}
       {view === 'null' && (
         <div className="rt-world__stage rt-world-null" data-testid="world-null-page">
           <div className="rt-world-null__grid" aria-hidden="true" />
+          <div className="rt-world-null__aura" aria-hidden="true" />
+          <div className="rt-world-null__scanlines" aria-hidden="true" />
+          <div className="rt-world-null__streak" aria-hidden="true" />
 
-          <button
-            type="button"
-            className="rt-world-null__exit"
-            data-testid="world-null-exit"
-            data-sfx="none"
-            onClick={handleExitNull}
-          >
-            ‹ EXIT
-          </button>
-
-          <div className="rt-world-null__hd">
-            <div className="rt-world-null__k">{NULL_DATA.sectorLabel}</div>
-            <h1 className="rt-world-null__t">{NULL_DATA.codename}</h1>
-            <div className="rt-world-null__ko">{NULL_DATA.realName}</div>
+          {/* 가장자리 떠다니는 붉은 픽셀 블록들 */}
+          <div className="rt-world-null__pixels" aria-hidden="true">
+            {NULL_EDGE_PIXELS.map((px, idx) => (
+              <span
+                key={idx}
+                className="rt-world-null__px"
+                style={
+                  {
+                    [px.side]: px.offset,
+                    top: px.top,
+                    width: px.size,
+                    height: px.size,
+                    animationDuration: px.dur,
+                    animationDelay: px.delay,
+                  } as CSSProperties
+                }
+              />
+            ))}
           </div>
 
-          <div className="rt-world-null__ph" data-testid="world-null-placeholder">
-            {NULL_DATA.summary || NULL_DATA.placeholderText}
-          </div>
+          <div className="rt-world-null__scroll">
+            <div className="rt-world-null__top">
+              <button
+                type="button"
+                className="rt-world-null__exit"
+                data-testid="world-null-exit"
+                data-sfx="none"
+                onClick={handleExitNull}
+              >
+                ‹ EXIT
+              </button>
+              <div className="rt-world-null__k">{NULL_DATA.sectorLabel}</div>
+            </div>
 
-          <div className="rt-world-null__redact" aria-hidden="true">
-            <span style={{ width: '60%' }} />
-            <span style={{ width: '82%' }} />
-            <span style={{ width: '44%' }} />
-          </div>
+            <header className="rt-world-null__hd">
+              <h1 className="rt-world-null__t" data-text={NULL_DATA.codename}>
+                {NULL_DATA.codename}
+              </h1>
+              <div className="rt-world-null__ko-wrap">
+                <span className="rt-world-null__ko">{NULL_DATA.realName}</span>
+                <span className="rt-world-null__ko-bar" aria-hidden="true" />
+              </div>
+            </header>
 
-          <div className="rt-world-null__tbd">{NULL_DATA.redactedCaption}</div>
+            {/* 중앙 null_full.webp 전신 (0.8s 픽셀 조립 등장 + 부드러운 부유 + 붉은 픽셀 어긋남 글리치) */}
+            <div className="rt-world-null__art-stage">
+              {(!transitionPhase ||
+                transitionPhase === 'white-reveal' ||
+                transitionPhase === 'reduced-reveal') && (
+                <div key={`null-art-${transitionRunId}`} className="rt-world-null__art-assembly">
+                  <div className="rt-world-null__art-float">
+                    <img
+                      src={nullFullArtUrl}
+                      alt="NULL 전신 일러스트"
+                      className="rt-world-null__art-img"
+                      data-testid="world-null-art"
+                    />
+                    <img
+                      src={nullFullArtUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="rt-world-null__art-ghost rt-world-null__art-ghost--a"
+                    />
+                    <img
+                      src={nullFullArtUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="rt-world-null__art-ghost rt-world-null__art-ghost--b"
+                    />
+                  </div>
+                  <div className="rt-world-null__art-scan" aria-hidden="true" />
+                </div>
+              )}
+              <div className="rt-world-null__art-floor" aria-hidden="true" />
+            </div>
+
+            {/* NULL 데이터 영역 (summary 비어 있으면 검열 바 + DATA CORRUPTED) */}
+            <section className="rt-world-null__data" data-testid="world-null-placeholder">
+              {NULL_DATA.summary ? (
+                <p className="rt-world-null__summary">{NULL_DATA.summary}</p>
+              ) : (
+                <>
+                  <div className="rt-world-null__redact" aria-hidden="true">
+                    <span style={{ width: '74%' }} />
+                    <span style={{ width: '92%' }} />
+                    <span style={{ width: '56%' }} />
+                  </div>
+                  <div className="rt-world-null__corrupted">[ DATA CORRUPTED — 추후 공개 ]</div>
+                </>
+              )}
+            </section>
+
+            {/* 하위 탭 3개 (프로필 / 관계 / 기록 조각) */}
+            <div className="rt-world-null__tabs" role="tablist" aria-label="NULL 기록 탭">
+              {NULL_TABS.map((tab) => {
+                const active = nullTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`world-null-tab-${tab.id}`}
+                    className={`rt-world-null__tab ${active ? 'is-on' : ''}`.trim()}
+                    onClick={() => setNullTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rt-world-null__panel" data-testid="world-null-tab-panel">
+              <div className="rt-world-null__panel-code">{activeNullTabMeta.code}</div>
+              <div className="rt-world-null__panel-bars" aria-hidden="true">
+                <span style={{ width: '64%' }} />
+                <span style={{ width: '42%' }} />
+              </div>
+              <div className="rt-world-null__panel-wip">준비 중</div>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* ───── 강화된 경고창 (비상등 + 노랑·검정 경고띠 4줄 + 랜덤 글리치 + 사이렌) ───── */}
-      {warnOpen && (
+      {/* ───── 경고창 (1.6초 부드러운 등장 + 대기 중 버그 균열 글리치 + 0.8초 역순 퇴장) ───── */}
+      {showWarnModal && (
         <div
-          className="rt-world-warn"
+          className={`rt-world-warn rt-world-warn--${warnState}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="rt-world-warn-heading"
           data-testid="world-warn-modal"
+          data-warn-state={warnState}
         >
-          {/* 회전하는 붉은 비상등 + 숨 쉬듯 일렁이는 붉은 가장자리 */}
+          <div className="rt-world-warn__backdrop" aria-hidden="true" />
           <div className="rt-warn-beacon" aria-hidden="true" data-testid="world-warn-beacon" />
           <div className="rt-warn-vignette" aria-hidden="true" />
 
           {/* 경고창 뒤쪽 경고띠 3줄 */}
           <div className="rt-warn-tapes rt-warn-tapes--back" aria-hidden="true">
-            {CAUTION_TAPES.filter((t) => t.layer === 'back').map((spec) => (
-              <CautionTapeBand key={spec.id} spec={spec} />
-            ))}
+            {CAUTION_TAPES.map((spec, idx) =>
+              spec.layer === 'back' ? (
+                <CautionTapeBand
+                  key={spec.id}
+                  spec={spec}
+                  index={idx}
+                  warnState={warnState}
+                  marqueeRunning={warnMarqueeRunning}
+                />
+              ) : null,
+            )}
           </div>
 
           <div
-            className={`rt-world-warn__box ${warnGlitching ? 'is-glitching' : ''}`.trim()}
+            className={`rt-world-warn__box ${warnBugRift ? 'is-bugrift' : ''}`.trim()}
             data-testid="world-warn-box"
+            data-bugrift={warnBugRift ? 'true' : 'false'}
           >
-            <div className="rt-world-warn__hz" aria-hidden="true" />
-            <h2 id="rt-world-warn-heading" className="rt-world-warn__title">
-              WARNING
-            </h2>
-            <div className="rt-world-warn__sub">ACCESS RESTRICTED · NULL SECTOR</div>
-            <p className="rt-world-warn__body">
-              이 구역에는 <b>거대한 스포일러</b>가 있습니다.
-              <br />
-              <b>엔딩을 보기 전</b>에는 열람을 금지합니다.
-            </p>
-            <div className="rt-world-warn__btns">
-              <button
-                type="button"
-                className="rt-world-warn__btn rt-world-warn__btn--back"
-                data-testid="world-warn-back"
-                data-sfx="none"
-                onClick={handleCancelWarning}
-              >
-                돌아가기
-              </button>
-              <button
-                type="button"
-                className="rt-world-warn__btn rt-world-warn__btn--go"
-                data-testid="world-warn-enter"
-                data-sfx="none"
-                onClick={handleEnterRestricted}
-              >
-                들어가기
-              </button>
-            </div>
-            <div className="rt-world-warn__hz rt-world-warn__hz--bottom" aria-hidden="true" />
+            <WarningBoxContent
+              interactive={warnState !== 'exiting'}
+              onCancel={handleCancelWarning}
+              onEnter={handleEnterRestricted}
+            />
+
+            {/* 0.9s 팝업 시 짧은 붉은 글리치 파편 플래시 */}
+            {warnState === 'entering' && (
+              <div className="rt-warn-pop-glitch" aria-hidden="true">
+                <span className="rt-warn-pop-glitch__s1" />
+                <span className="rt-warn-pop-glitch__s2" />
+                <span className="rt-warn-pop-glitch__s3" />
+              </div>
+            )}
+
+            {/* 대기 중 1.5~3.0초 무작위 버그 균열 글리치 (박스 흔들림 없이 테두리·텍스트 위로만 스침) */}
+            {warnBugRift && (
+              <div className="rt-warn-bugrift" aria-hidden="true" data-testid="world-warn-bugrift">
+                <span className="rt-warn-bugrift__slice rt-warn-bugrift__slice--1" />
+                <span className="rt-warn-bugrift__slice rt-warn-bugrift__slice--2" />
+                <span className="rt-warn-bugrift__slice rt-warn-bugrift__slice--3" />
+                {WARN_BUG_RIFT_CUBES.map((cube, idx) => (
+                  <i
+                    key={idx}
+                    className={`rt-warn-bugrift__cube rt-warn-bugrift__cube--${cube.tone}`}
+                    style={{
+                      left: cube.left,
+                      top: cube.top,
+                      width: cube.size,
+                      height: cube.size,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* 경고창 앞쪽 가장자리를 스쳐 지나가는 경고띠 1줄 (입체감, 클릭 통과) */}
+          {/* 경고창 앞쪽 경고띠 1줄 */}
           <div className="rt-warn-tapes rt-warn-tapes--front" aria-hidden="true">
-            {CAUTION_TAPES.filter((t) => t.layer === 'front').map((spec) => (
-              <CautionTapeBand key={spec.id} spec={spec} />
-            ))}
+            {CAUTION_TAPES.map((spec, idx) =>
+              spec.layer === 'front' ? (
+                <CautionTapeBand
+                  key={spec.id}
+                  spec={spec}
+                  index={idx}
+                  warnState={warnState}
+                  marqueeRunning={warnMarqueeRunning}
+                />
+              ) : null,
+            )}
           </div>
         </div>
       )}
 
-      {/* ───── 출입 금지 구역 6.6초 연속 겹침 컷씬 오버레이 ───── */}
+      {/* ───── 출입 금지 구역 17초 컷씬 오버레이 (단일 타이밍 설정 연동) ───── */}
       {transitionPhase && (
         <div
           key={transitionRunId}
           className={`rt-null-tx rt-null-tx--${transitionPhase} ${
-            transitionReduced ? 'rt-null-tx--reduced' : 'rt-null-tx--full'
+            transitionReduced ? 'rt-null-tx--reduced' : 'rt-null-tx--cs17'
           }`}
+          style={cutsceneCssVars}
           role="presentation"
           aria-live="assertive"
           data-testid="world-restricted-transition"
@@ -945,91 +1521,212 @@ export function WorldScreen({
         >
           {!transitionReduced ? (
             <>
-              {/* 0.0 ~ 1.6s: 어둠 + 가속 비상등 + 흔들림 + 경고띠 찢어져 날아감 */}
-              <div className="rt-cs-stage-rip" aria-hidden="true">
-                <div className="rt-cs-beacon-fast" />
-                <div className="rt-cs-edge-alarm" />
-                <div className="rt-cs-tapes-rip">
-                  {CAUTION_TAPES.map((spec) => (
-                    <CautionTapeBand key={`rip-${spec.id}`} spec={spec} ripping />
-                  ))}
+              {/* Scene A (0.0 ~ 6.0s): 유리 금감 -> 슬로우 모션 -> 경고띠 4줄 순차 끊어짐 -> 경고창 산산조각 */}
+              {showCutsceneSceneA && (
+                <div className="rt-cs17-scene-a" aria-hidden="true">
+                  <div className="rt-cs17-beacon-slow" />
+                  <div className="rt-cs17-vignette-slow" />
+
+                  <div className="rt-warn-tapes rt-warn-tapes--back">
+                    {CAUTION_TAPES.map((spec, idx) =>
+                      spec.layer === 'back' ? (
+                        <CautionTapeBand
+                          key={`cs-${spec.id}`}
+                          spec={spec}
+                          index={idx}
+                          cutsceneState={tapeStates[idx] ?? 'idle'}
+                        />
+                      ) : null,
+                    )}
+                  </div>
+
+                  <div className="rt-cs17-modal-wrap">
+                    {!modalShattering ? (
+                      <div className="rt-world-warn__box rt-cs17-modal-box">
+                        <WarningBoxContent interactive={false} />
+                      </div>
+                    ) : (
+                      <div className="rt-cs17-modal-shards">
+                        {MODAL_SHATTER_SHARDS.map((shard, idx) => (
+                          <div
+                            key={idx}
+                            className="rt-cs17-modal-shard"
+                            style={
+                              {
+                                clipPath: shard.clip,
+                                '--sh-x': shard.tx,
+                                '--sh-y': shard.ty,
+                                '--sh-r': shard.rot,
+                                animationDelay: shard.delay,
+                              } as CSSProperties
+                            }
+                          >
+                            <div className="rt-world-warn__box rt-cs17-modal-box">
+                              <WarningBoxContent interactive={false} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rt-warn-tapes rt-warn-tapes--front">
+                    {CAUTION_TAPES.map((spec, idx) =>
+                      spec.layer === 'front' ? (
+                        <CautionTapeBand
+                          key={`cs-${spec.id}`}
+                          spec={spec}
+                          index={idx}
+                          cutsceneState={tapeStates[idx] ?? 'idle'}
+                        />
+                      ) : null,
+                    )}
+                  </div>
+
+                  {/* 클릭 지점에서 퍼지는 거미줄 유리 금감 + 붉은 빛 번짐 */}
+                  <svg
+                    className="rt-cs17-crack-svg"
+                    viewBox="0 0 390 844"
+                    preserveAspectRatio="none"
+                  >
+                    <g className="rt-cs17-crack-white">
+                      {crackGeo.rays.map((ray, idx) => (
+                        <g key={`w-${idx}`}>
+                          <path d={ray.mainD} />
+                          <path d={ray.branchD} className="rt-cs17-crack-branch" />
+                        </g>
+                      ))}
+                      {crackGeo.rings.map((ringD, idx) => (
+                        <path key={`wr-${idx}`} d={ringD} className="rt-cs17-crack-ring" />
+                      ))}
+                      <circle cx={crackGeo.cx} cy={crackGeo.cy} r="4.5" fill="#ffffff" />
+                    </g>
+                    <g className="rt-cs17-crack-red">
+                      {crackGeo.rays.map((ray, idx) => (
+                        <g key={`r-${idx}`}>
+                          <path d={ray.mainD} className="rt-cs17-crack-red-glow" />
+                          <path d={ray.mainD} className="rt-cs17-crack-red-core" />
+                          <path d={ray.branchD} className="rt-cs17-crack-red-core" />
+                        </g>
+                      ))}
+                      {crackGeo.rings.map((ringD, idx) => (
+                        <path key={`rr-${idx}`} d={ringD} className="rt-cs17-crack-red-core" />
+                      ))}
+                      <circle cx={crackGeo.cx} cy={crackGeo.cy} r="7" fill="#ff2a36" />
+                    </g>
+                  </svg>
+
+                  {/* 0.0 ~ 0.12s 흰 섬광 */}
+                  <div className="rt-cs17-flash" />
                 </div>
+              )}
+
+              {/* Scene B (5.6 ~ 8.4s): 길고 느린 VR 전원 꺼짐 ("후우웅…") */}
+              <div className="rt-cs17-stage-vr" aria-hidden="true">
+                <div className="rt-cs17-vr-lens" />
+                <div className="rt-cs17-vr-squish" />
+                <div className="rt-cs17-vr-line" />
+                <div className="rt-cs17-vr-afterglow" />
+                <div className="rt-cs17-vr-dot" />
               </div>
 
-              {/* 0.45 ~ 1.55s: 붉은 글리치 조각 + 색 분리 + 점증 노이즈 */}
-              <div className="rt-cs-stage-glitch" aria-hidden="true">
-                <div className="rt-cs-rgb-tear" />
-                <div className="rt-cs-static" />
-                {GLITCH_SLICES.map((bar, idx) => (
+              {/* Scene D (8.8 ~ 15.4s): 3단계 자막 ("돌아올 시간이야" -> "루시드" -> 본명/???) */}
+              <div className="rt-cs17-stage-sub">
+                <div className="rt-cs17-sub-halo" aria-hidden="true" />
+
+                {/* Act 1: "돌아올 시간이야" 타이핑 -> 노이즈 글리치 먹힘 */}
+                {(transitionPhase === 'sub-return' ||
+                  transitionPhase === 'sub-return-glitch') && (
                   <div
-                    key={idx}
-                    className={`rt-cs-slice rt-cs-slice--${bar.tone}`}
-                    style={
-                      {
-                        '--t': bar.top,
-                        '--h': bar.height,
-                        '--x': bar.shift,
-                        animationDelay: bar.delay,
-                      } as CSSProperties
-                    }
-                  />
-                ))}
-              </div>
-
-              {/* 1.35 ~ 2.4s: VR 렌즈 휨 + 가로선 -> 점 붕괴 + 잔상 정적 */}
-              <div className="rt-cs-stage-vr" aria-hidden="true">
-                <div className="rt-cs-vr-lens" />
-                <div className="rt-cs-vr-collapse" />
-                <div className="rt-cs-vr-line" />
-                <div className="rt-cs-vr-afterglow" />
-                <div className="rt-cs-vr-dot" />
-              </div>
-
-              {/* 2.35 ~ 5.15s: 붉은 깜빡임 + 자막 한 글자씩 지글 -> 글리치 조각 흩어짐 */}
-              <div className="rt-cs-stage-sub">
-                <div className="rt-cs-sub-halo" aria-hidden="true" />
-                {(transitionPhase === 'subtitle' || transitionPhase === 'shatter') && (
-                  <div
-                    className={`rt-cs-subtitle-wrap ${
-                      transitionPhase === 'shatter' ? 'is-shattering' : ''
+                    className={`rt-cs17-return-wrap ${
+                      transitionPhase === 'sub-return-glitch' ? 'is-eaten' : ''
                     }`.trim()}
                   >
                     <div
-                      className="rt-cs-subtitle rt-cs-subtitle--main"
+                      className="rt-cs17-subtitle rt-cs17-subtitle--return"
                       data-testid="world-restricted-subtitle"
                     >
-                      {visibleSubtitle}
+                      {visibleReturnSubtitle}
                     </div>
-                    {transitionPhase === 'shatter' && (
-                      <>
-                        <div className="rt-cs-subtitle rt-cs-subtitle--shard1" aria-hidden="true">
-                          {visibleSubtitle}
-                        </div>
-                        <div className="rt-cs-subtitle rt-cs-subtitle--shard2" aria-hidden="true">
-                          {visibleSubtitle}
-                        </div>
-                        <div className="rt-cs-subtitle rt-cs-subtitle--shard3" aria-hidden="true">
-                          {visibleSubtitle}
-                        </div>
-                      </>
+                    {transitionPhase === 'sub-return-glitch' && (
+                      <div className="rt-cs17-return-static" aria-hidden="true">
+                        <span className="rt-cs17-return-bar rt-cs17-return-bar--1" />
+                        <span className="rt-cs17-return-bar rt-cs17-return-bar--2" />
+                        <span className="rt-cs17-return-bar rt-cs17-return-bar--3" />
+                      </div>
                     )}
+                  </div>
+                )}
+
+                {/* Act 2: "루시드" 형광등 불규칙 깜빡임 -> 유리 파편 낙하 */}
+                {transitionPhase === 'sub-lucid-flicker' && (
+                  <div
+                    className="rt-cs17-subtitle rt-cs17-subtitle--lucid"
+                    data-testid="world-restricted-subtitle"
+                  >
+                    {LUCID_SUBTITLE}
+                  </div>
+                )}
+
+                {transitionPhase === 'sub-lucid-shatter' && (
+                  <div
+                    className="rt-cs17-lucid-shatter"
+                    data-testid="world-restricted-subtitle"
+                  >
+                    <span className="rt-cs17-sr-only">{LUCID_SUBTITLE}</span>
+                    {LUCID_GLASS_SHARDS.map((shard, idx) => (
+                      <div
+                        key={idx}
+                        className="rt-cs17-glass-shard"
+                        aria-hidden="true"
+                        style={
+                          {
+                            clipPath: shard.clip,
+                            '--gs-x': shard.tx,
+                            '--gs-y': shard.ty,
+                            '--gs-r': shard.rot,
+                            animationDelay: shard.delay,
+                          } as CSSProperties
+                        }
+                      >
+                        {LUCID_SUBTITLE}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Act 3: 유저 본명(없으면 ???) 한 글자씩 따—다—단! 빨강→하양 */}
+                {(transitionPhase === 'sub-realname' || transitionPhase === 'light-bloom') && (
+                  <div
+                    className={`rt-cs17-realname-wrap ${
+                      transitionPhase === 'light-bloom' ? 'is-blooming' : ''
+                    }`.trim()}
+                    data-testid="world-restricted-realname"
+                  >
+                    {visibleRealNameChars.map((ch, idx) => (
+                      <span key={`${transitionRunId}-${idx}`} className="rt-cs17-name-char">
+                        <span className="rt-cs17-name-ring" aria-hidden="true" />
+                        <span className="rt-cs17-name-flash" aria-hidden="true" />
+                        <span className="rt-cs17-name-glyph">{ch}</span>
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>
 
-              {/* 4.90 ~ 6.60s: 정중앙 단일 하얀 빛 폭발 + 3겹 동심원 충격파 고리 -> NULL 페이지 부상 */}
-              <div className="rt-cs-stage-bloom" aria-hidden="true">
+              {/* Scene E (15.0 ~ 17.0s): 정중앙 단일 SVG 하얀 빛 폭발 + 동심원 3겹 -> 순백 걷히며 NULL 페이지 */}
+              <div className="rt-cs17-stage-bloom" aria-hidden="true">
                 <svg
                   className="rt-cs-bloom-svg"
                   viewBox="0 0 390 844"
                   preserveAspectRatio="xMidYMid slice"
                 >
                   <defs>
-                    <radialGradient id="rtCsBloomGrad" cx="50%" cy="50%" r="50%">
+                    <radialGradient id="rtCs17BloomGrad" cx="50%" cy="50%" r="50%">
                       <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
                       <stop offset="34%" stopColor="#ffffff" stopOpacity="1" />
                       <stop offset="56%" stopColor="#ffdce0" stopOpacity="0.95" />
-                      <stop offset="74%" stopColor="#ff2e40" stopOpacity="0.72" />
+                      <stop offset="74%" stopColor="#ff2a36" stopOpacity="0.72" />
                       <stop offset="92%" stopColor="#800612" stopOpacity="0.22" />
                       <stop offset="100%" stopColor="#000000" stopOpacity="0" />
                     </radialGradient>
@@ -1038,43 +1735,105 @@ export function WorldScreen({
                     cx="195"
                     cy="422"
                     r="560"
-                    fill="url(#rtCsBloomGrad)"
-                    className="rt-cs-bloom-core-svg"
+                    fill="url(#rtCs17BloomGrad)"
+                    className="rt-cs17-bloom-core-svg"
                   />
-                  <g className="rt-cs-ring-svg rt-cs-ring-svg--1">
-                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ff384c" strokeOpacity="0.45" strokeWidth="34" />
-                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffffff" strokeOpacity="0.96" strokeWidth="12" />
+                  <g className="rt-cs17-ring-svg rt-cs17-ring-svg--1">
+                    <circle
+                      cx="195"
+                      cy="422"
+                      r="460"
+                      fill="none"
+                      stroke="#ff384c"
+                      strokeOpacity="0.45"
+                      strokeWidth="34"
+                    />
+                    <circle
+                      cx="195"
+                      cy="422"
+                      r="460"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeOpacity="0.96"
+                      strokeWidth="12"
+                    />
                   </g>
-                  <g className="rt-cs-ring-svg rt-cs-ring-svg--2">
-                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ff5266" strokeOpacity="0.35" strokeWidth="24" />
-                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffeef0" strokeOpacity="0.9" strokeWidth="8" />
+                  <g className="rt-cs17-ring-svg rt-cs17-ring-svg--2">
+                    <circle
+                      cx="195"
+                      cy="422"
+                      r="460"
+                      fill="none"
+                      stroke="#ff5266"
+                      strokeOpacity="0.35"
+                      strokeWidth="24"
+                    />
+                    <circle
+                      cx="195"
+                      cy="422"
+                      r="460"
+                      fill="none"
+                      stroke="#ffeef0"
+                      strokeOpacity="0.9"
+                      strokeWidth="8"
+                    />
                   </g>
-                  <g className="rt-cs-ring-svg rt-cs-ring-svg--3">
-                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="18" />
-                    <circle cx="195" cy="422" r="460" fill="none" stroke="#ffffff" strokeOpacity="0.88" strokeWidth="5" />
+                  <g className="rt-cs17-ring-svg rt-cs17-ring-svg--3">
+                    <circle
+                      cx="195"
+                      cy="422"
+                      r="460"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeOpacity="0.3"
+                      strokeWidth="18"
+                    />
+                    <circle
+                      cx="195"
+                      cy="422"
+                      r="460"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeOpacity="0.88"
+                      strokeWidth="5"
+                    />
                   </g>
                 </svg>
-                <div className="rt-cs-bloom-scan" />
-                <div className="rt-cs-whiteout" />
+                <div className="rt-cs17-whiteout" />
               </div>
             </>
           ) : (
-            <>
-              {(transitionPhase === 'reduced-fadein' || transitionPhase === 'reduced-reveal') && (
+            /* prefers-reduced-motion: 흔들림·글리치·유리깨짐 없이 약 10초 페이드 시퀀스로 3단계 자막 전부 표시 */
+            <div className="rt-cs17-reduced-wrap">
+              <div
+                className={`rt-cs17-reduced-veil rt-cs17-reduced-veil--${transitionPhase}`}
+                aria-hidden="true"
+              />
+              {transitionPhase === 'reduced-return' && (
                 <div
-                  className={`rt-null-tx__reduced-veil rt-null-tx__reduced-veil--${transitionPhase}`}
-                  aria-hidden="true"
-                />
-              )}
-              {transitionPhase === 'reduced-subtitle' && (
-                <div
-                  className="rt-null-tx__subtitle rt-null-tx__subtitle--steady"
+                  className="rt-cs17-reduced-sub"
                   data-testid="world-restricted-subtitle"
                 >
-                  {visibleSubtitle}
+                  {NULL_DATA.transitionSubtitle}
                 </div>
               )}
-            </>
+              {transitionPhase === 'reduced-lucid' && (
+                <div
+                  className="rt-cs17-reduced-sub"
+                  data-testid="world-restricted-subtitle"
+                >
+                  {LUCID_SUBTITLE}
+                </div>
+              )}
+              {transitionPhase === 'reduced-realname' && (
+                <div
+                  className="rt-cs17-reduced-sub rt-cs17-reduced-sub--name"
+                  data-testid="world-restricted-realname"
+                >
+                  {resolvedRealName}
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}

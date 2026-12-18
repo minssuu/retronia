@@ -140,6 +140,7 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(getBgmTrackUrl('battle_zone1', '/')).toBe('/assets/audio/bgm/battle_zone1.mp3');
     expect(getBgmTrackUrl('battle_zone2', '/')).toBe('/assets/audio/bgm/battle_zone2.mp3');
     expect(getBgmTrackUrl('world', '/')).toBe('/assets/audio/bgm/world.mp3');
+    expect(getBgmTrackUrl('restricted', '/')).toBe('/assets/audio/bgm/restricted.mp3');
   });
 });
 
@@ -494,6 +495,75 @@ describe('App BGM & Settings integration', () => {
     // Verify GRID_CLOSE_MS constant sanity used in shutter sync
     expect(GRID_CLOSE_MS).toBe(420);
 
+    bgm.destroy();
+  });
+
+  it('switches BGM to restricted.mp3 on entering restricted zone, ducks/unducks during 17s cutscene, and restores previous BGM on EXIT', async () => {
+    vi.useRealTimers();
+    window.location.hash = '#/home';
+    const { auth, backend, saves } = createTestServices();
+    await backend.upsertSave('mock_user_lucid_retronia_app', {
+      ...createDefaultSaveData(),
+      profile: { realName: '홍길동', prologueSeen: true },
+      settings: { fullscreen: true, sound: true, bgmVolume: 40, sfxVolume: 50 },
+    });
+    await auth.signIn('lucid@retronia.app', 'password123');
+    await saves.load('mock_user_lucid_retronia_app');
+
+    const { created, factory } = createFakeAudioPool();
+    const bgm = new BgmPlayer({ createAudio: factory, baseUrl: '/' });
+
+    render(<App service={auth} saves={saves} isDev={true} disableTransitions bgmPlayer={bgm} />);
+
+    // Wait for Home screen & home_log BGM
+    await waitFor(() => {
+      expect(screen.getByTestId('home-affection-hud')).toBeInTheDocument();
+      expect(bgm.getState().currentTrack).toBe('home_log');
+    });
+
+    // Navigate to World via bottom tab bar
+    const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
+    fireEvent.click(within(nav).getByRole('button', { name: '세계관' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('world-main')).toBeInTheDocument();
+    });
+
+    // Switch to fake timers right before opening warning & running 17s cutscene
+    vi.useFakeTimers();
+
+    fireEvent.click(screen.getByTestId('world-restricted-btn'));
+    fireEvent.click(screen.getByTestId('world-warn-enter'));
+
+    // Immediately cuts previous BGM and plays restricted.mp3
+    expect(bgm.getState().currentTrack).toBe('restricted');
+    const restrictedAudio = created.find((a) => a.src.includes('restricted.mp3'));
+    expect(restrictedAudio).toBeDefined();
+    expect(restrictedAudio!.volume).toBeCloseTo(0.08, 4);
+
+    // At 5.6s (VR power-down): BGM volume lowers to 40%
+    act(() => {
+      vi.advanceTimersByTime(5600);
+    });
+    expect(restrictedAudio!.volume).toBeCloseTo(0.08 * 0.4, 4);
+
+    // At 13.9s (realName reveal): BGM volume restores to 100%
+    act(() => {
+      vi.advanceTimersByTime(13900 - 5600);
+    });
+    expect(restrictedAudio!.volume).toBeCloseTo(0.08, 4);
+
+    // At 17.0s (NULL page): restricted.mp3 continues playing at 100%
+    act(() => {
+      vi.advanceTimersByTime(3200);
+    });
+    expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
+    expect(bgm.getState().currentTrack).toBe('restricted');
+
+    // Clicking ‹ EXIT restores previous BGM (home_log)
+    fireEvent.click(screen.getByTestId('world-null-exit'));
+    expect(bgm.getState().currentTrack).toBe('home_log');
+
+    vi.useRealTimers();
     bgm.destroy();
   });
 });

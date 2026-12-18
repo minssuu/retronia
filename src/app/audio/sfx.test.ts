@@ -89,9 +89,9 @@ function createMockAudioContext() {
   };
 }
 
-describe('SFX_PRESETS (25종 × A/B/C 파라미터 및 길이 기준)', () => {
-  it('defines all 25 required SFX IDs with 3 candidates (A/B/C) each and no fade sound', () => {
-    expect(SFX_IDS).toHaveLength(25);
+describe('SFX_PRESETS (35종 × A/B/C 파라미터 및 길이 기준)', () => {
+  it('defines all 35 required SFX IDs with 3 candidates (A/B/C) each and no fade sound', () => {
+    expect(SFX_IDS).toHaveLength(35);
     expect(Object.keys(SFX_PRESETS)).toEqual(SFX_IDS);
 
     for (const id of SFX_IDS) {
@@ -222,6 +222,16 @@ describe('SELECTED_SFX & event mapping & Stage 2 playback rules', () => {
       power_down: 'A',
       low_hum: 'A',
       glitch_shatter: 'A',
+      tape_pull: 'A',
+      glass_crack: 'A',
+      slowmo_drag: 'A',
+      tape_stretch: 'A',
+      tape_snap: 'A',
+      power_down_long: 'A',
+      flicker_tick: 'A',
+      glass_shatter: 'A',
+      name_hit: 'A',
+      light_swell: 'A',
     });
 
     let clock = 0;

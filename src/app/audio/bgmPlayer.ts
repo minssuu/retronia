@@ -83,6 +83,7 @@ export class BgmPlayer {
   private soundEnabled = true;
   private bgmVolume = DEFAULT_BGM_VOLUME;
   private ducked = false;
+  private extraScale = 1;
   private unlocked = false;
   private waitingForGesture = false;
   private hidden = typeof document !== 'undefined' ? document.hidden : false;
@@ -100,7 +101,7 @@ export class BgmPlayer {
   }
 
   private get masterGain(): number {
-    return computeBgmGain(this.bgmVolume, this.soundEnabled, this.ducked);
+    return computeBgmGain(this.bgmVolume, this.soundEnabled, this.ducked) * this.extraScale;
   }
 
   private bindGlobalListeners(): void {
@@ -445,6 +446,14 @@ export class BgmPlayer {
   setDucked(ducked: boolean): void {
     if (this.ducked === ducked) return;
     this.ducked = ducked;
+    this.applyAllVolumes();
+  }
+
+  /** 컷씬 구간별 추가 볼륨 배율(예: 화면 꺼짐 구간 0.4 -> 본명 등장 시 1.0 복귀) */
+  setExtraScale(scale: number): void {
+    const clamped = clamp01(Number.isFinite(scale) ? scale : 1);
+    if (Math.abs(this.extraScale - clamped) < 0.0001) return;
+    this.extraScale = clamped;
     this.applyAllVolumes();
   }
 
