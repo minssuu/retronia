@@ -3699,6 +3699,9 @@
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-weight: 900;
   font-size: 15px;
+  line-height: normal;
+  /* 컷씬용 복사본은 <div>라서 <button> 기본 가운데 정렬이 없다 — 눌렀을 때 글자가 왼쪽으로 쏠리지 않게 고정 */
+  text-align: center;
   cursor: pointer;
 }
 
