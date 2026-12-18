@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "status": "본편 연결 (public/stage13 · 균열 3개 정화형)",
+  "version": "0.2.0",
+  "status": "본편 연결 (public/stage13 · 균열 3개 정화형). waves는 옛 테스트 배치로 본편에서 쓰지 않음",
   "spec": "docs/04_stages/log_zone.md",
   "stageId": "stage_1_3",
   "title": "1-3 오로라 절벽",
@@ -16,6 +16,137 @@
     "skill3",
     "buff"
   ],
+  "triggers": [
+    {
+      "id": "t_w1",
+      "x": 373,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w1"
+        }
+      ]
+    },
+    {
+      "id": "t_w2",
+      "x": 971,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w2"
+        }
+      ]
+    },
+    {
+      "id": "t_w3",
+      "x": 1568,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w3"
+        }
+      ]
+    }
+  ],
+  "waves": {
+    "w1": {
+      "gateX": 851,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 726,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 416,
+          "y": 259
+        },
+        {
+          "type": "glitch_cube",
+          "x": 774,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 530,
+          "y": 259
+        }
+      ],
+      "onClear": []
+    },
+    "w2": {
+      "gateX": 1449,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 1299,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 844,
+          "y": 199
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1347,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 834,
+          "y": 199
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1395,
+          "y": 375
+        }
+      ],
+      "onClear": []
+    },
+    "w3": {
+      "gateX": 2046,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 1873,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1819,
+          "y": 259
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1920,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1708,
+          "y": 259
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1968,
+          "y": 375
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1549,
+          "y": 259
+        }
+      ],
+      "onClear": [
+        {
+          "type": "clear"
+        }
+      ]
+    }
+  },
   "rewards": {
     "currency": 40,
     "ap": 1,

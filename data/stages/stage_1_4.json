@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "status": "본편 연결 (public/stage14 · 룬석 4개 점령 후 곰 처치·정화)",
+  "version": "0.2.0",
+  "status": "본편 연결 (public/stage14 · 룬석 4개 점령 후 곰 처치·정화). waves는 옛 테스트 배치로 본편에서 쓰지 않음",
   "spec": "docs/04_stages/log_zone.md",
   "stageId": "stage_1_4",
   "title": "1-4 고목의 숲",
@@ -16,6 +16,193 @@
     "skill3",
     "buff"
   ],
+  "triggers": [
+    {
+      "id": "t_w1",
+      "x": 329,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w1"
+        }
+      ]
+    },
+    {
+      "id": "t_w2",
+      "x": 791,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w2"
+        }
+      ]
+    },
+    {
+      "id": "t_w3",
+      "x": 1252,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w3"
+        }
+      ]
+    },
+    {
+      "id": "t_w4",
+      "x": 1713,
+      "actions": [
+        {
+          "type": "wave",
+          "waveId": "w4"
+        }
+      ]
+    }
+  ],
+  "waves": {
+    "w1": {
+      "gateX": 698,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 588,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 30,
+          "y": 194
+        },
+        {
+          "type": "glitch_cube",
+          "x": 630,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 108,
+          "y": 194
+        }
+      ],
+      "onClear": []
+    },
+    "w2": {
+      "gateX": 1160,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 1007,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 793,
+          "y": 300
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1049,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 988,
+          "y": 191
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1091,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 776,
+          "y": 300
+        }
+      ],
+      "onClear": []
+    },
+    "w3": {
+      "gateX": 1621,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 1468,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1443,
+          "y": 300
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1510,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1451,
+          "y": 300
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1552,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1448,
+          "y": 300
+        }
+      ],
+      "onClear": []
+    },
+    "w4": {
+      "gateX": 2082,
+      "enemies": [
+        {
+          "type": "glitch_cube",
+          "x": 1908,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1764,
+          "y": 244
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1950,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1700,
+          "y": 244
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1992,
+          "y": 385
+        },
+        {
+          "type": "glitch_cube",
+          "x": 1625,
+          "y": 244
+        },
+        {
+          "type": "glitch_cube",
+          "x": 2034,
+          "y": 385
+        }
+      ],
+      "onClear": [
+        {
+          "type": "clear"
+        }
+      ]
+    }
+  },
   "rewards": {
     "currency": 45,
     "ap": 1,

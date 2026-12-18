@@ -294,4 +294,4 @@ export const createStage12Game = createLogStageGame({
 });
 export const createStage13Game = createLogStageGame({ key: '13', baseCurrency: 40, useProgress: true });
 export const createStage14Game = createLogStageGame({ key: '14', baseCurrency: 45, useProgress: true });
-export const createStage15Game = createLogStageGame({ key: '15', baseCurrency: 50, useProgress: true });
+export const createStage15Game = createLogStageGame({ key: '15', baseCurrency: 55, useProgress: true });
