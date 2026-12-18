@@ -13,6 +13,7 @@ export type BgmTrackId =
   | 'battle_zone4'
   | 'login'
   | 'world'
+  | 'shop'
   | 'restricted';
 
 export const BGM_CROSSFADE_MS = 800;
@@ -30,6 +31,7 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   battle_zone4: 'battle_zone4.mp3',
   login: 'login.mp3',
   world: 'world.mp3',
+  shop: 'shop.mp3',
   restricted: 'restricted.mp3',
 };
 
@@ -47,7 +49,8 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   map_zone3: true,
   battle_zone4: true,
   login: true,
-  world: false,
+  world: true,
+  shop: true,
   restricted: true,
 };
 
@@ -72,8 +75,9 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
  * - /home: 크랙이면 home_crack, 그 외(로그 포함) home_log
  * - /field: zone_2 → map_zone2, zone_3 → map_zone3, 그 외(zone_1) map_zone1
  * - /battle: stage_2_* → battle_zone2, stage_4_* → battle_zone4, 그 외 battle_zone1
- * - /world: world 음원이 준비되면 'world', 아직 없으면 직전 곡 유지(previousTrack)
- * - /shop, /upgrade 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
+ * - /world: 세계관 곡 'world' (인선 2026-12-19. 나중에 5구역 전체 지도에도 같은 곡)
+ * - /shop: 상점 곡 'shop'
+ * - /upgrade 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
  */
 export function resolveBgmTrack({
   route,
@@ -111,7 +115,11 @@ export function resolveBgmTrack({
     return worldTrackAvailable ? 'world' : previousTrack;
   }
 
-  // /shop, /upgrade, /dev/* 등 메뉴 화면: 직전 곡 유지
+  if (route === '/shop') {
+    return 'shop';
+  }
+
+  // /upgrade, /dev/* 등 메뉴 화면: 직전 곡 유지
   return previousTrack;
 }
 

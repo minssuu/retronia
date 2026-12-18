@@ -121,11 +121,11 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_1' })).toBe('battle_zone1');
   });
 
-  it('keeps previousTrack on /world (when world.mp3 not ready) and /shop, and silences /login, /reset-password, /prologue', () => {
-    expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log' })).toBe('home_log');
-    expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log', worldTrackAvailable: true })).toBe('world');
-    expect(resolveBgmTrack({ route: '/shop', previousTrack: 'home_crack' })).toBe('home_crack');
-    expect(resolveBgmTrack({ route: '/world', previousTrack: null })).toBeNull();
+  it('plays world on /world and shop on /shop, keeps previousTrack on /upgrade, and silences /login, /reset-password, /prologue', () => {
+    expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log' })).toBe('world');
+    expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log', worldTrackAvailable: false })).toBe('home_log');
+    expect(resolveBgmTrack({ route: '/shop', previousTrack: 'home_crack' })).toBe('shop');
+    expect(resolveBgmTrack({ route: '/upgrade', previousTrack: 'home_crack' })).toBe('home_crack');
 
     expect(resolveBgmTrack({ route: '/login', previousTrack: 'home_log' })).toBe('login');
     expect(resolveBgmTrack({ route: '/reset-password', previousTrack: 'home_log' })).toBeNull();
@@ -140,6 +140,7 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(getBgmTrackUrl('battle_zone1', '/')).toBe('/assets/audio/bgm/battle_zone1.mp3');
     expect(getBgmTrackUrl('battle_zone2', '/')).toBe('/assets/audio/bgm/battle_zone2.mp3');
     expect(getBgmTrackUrl('world', '/')).toBe('/assets/audio/bgm/world.mp3');
+    expect(getBgmTrackUrl('shop', '/')).toBe('/assets/audio/bgm/shop.mp3');
     expect(getBgmTrackUrl('restricted', '/')).toBe('/assets/audio/bgm/restricted.mp3');
   });
 });
@@ -292,7 +293,7 @@ describe('App BGM & Settings integration', () => {
     vi.useRealTimers();
   });
 
-  it('keeps home_log uninterrupted across Home -> Story -> Home, and syncs grid shutter fade-out/fade-in on Home -> Field', () => {
+  it('keeps home_log uninterrupted across Home -> Upgrade -> Home, and syncs grid shutter fade-out/fade-in on Home -> Field', () => {
     window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
     const { created, factory } = createFakeAudioPool();
@@ -304,18 +305,18 @@ describe('App BGM & Settings integration', () => {
     const homeAudio = created[0]!;
     homeAudio.currentTime = 10;
 
-    // Home -> World (① scan): home_log MUST stay running with zero restart!
+    // Home -> Upgrade (① scan): home_log MUST stay running with zero restart!
     const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    fireEvent.click(within(nav).getByRole('button', { name: '세계관' }));
+    fireEvent.click(within(nav).getByRole('button', { name: '강화' }));
     act(() => {
       vi.advanceTimersByTime(600);
     });
-    expect(screen.getByLabelText('세계관 화면')).toBeInTheDocument();
+    expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
     expect(bgm.getCurrentTrack()).toBe('home_log');
     expect(created).toHaveLength(1);
     expect(homeAudio.currentTime).toBe(10);
 
-    // World -> Home (① scan): still same audio instance!
+    // Upgrade -> Home (① scan): still same audio instance!
     fireEvent.click(
       within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
         name: '홈',
@@ -559,9 +560,9 @@ describe('App BGM & Settings integration', () => {
     expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
     expect(bgm.getState().currentTrack).toBe('restricted');
 
-    // Clicking ‹ EXIT restores previous BGM (home_log)
+    // Clicking ‹ EXIT restores previous BGM (세계관 화면의 world 곡)
     fireEvent.click(screen.getByTestId('world-null-exit'));
-    expect(bgm.getState().currentTrack).toBe('home_log');
+    expect(bgm.getState().currentTrack).toBe('world');
 
     vi.useRealTimers();
     bgm.destroy();
