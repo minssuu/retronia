@@ -134,7 +134,109 @@ function finish(win){
  ended=true;$('end').hidden=false;$('end').querySelector('h1').textContent=win?'정화 완료 · 서가 회랑':'루시드가 쓰러졌어'
  $('result').textContent='처치 '+arena.kills+'　 남은 HP '+p.hp
 }
+/*DUCK:ZnVuY3Rpb24gcHJlc3Moayl7*/// Crouch in simulation seconds. Each follower samples the same input history.
+const crouch=(()=>{
+ const sheets=["assets/85868e68bb.webp", "assets/9cd178c244.webp", null, null, null, null, null].map(url=>{if(!url)return null;const im=new Image();im.src=url;return im})
+ const scale=typeof partyScale==='undefined'?1:partyScale
+ // Stick: enter only when pushed mostly downward (diagonal walking must not crouch); stay while still held down.
+ const downHeld=()=>{
+  if(!p.stick)return down('ArrowDown')
+  const y=p.stick?.y||0,x=Math.abs(p.stick?.x||0)
+  return state().active?y>=.45:(y>=.6&&y>x*1.2)
+ }
+ function state(){
+  return p.duck??={time:0,until:0,active:false,events:[],pose:[0,0,0,0,0]}
+ }
+ function cancel(k){
+  if(!/^(Control|Key[ZASDFQ]$|Shift|Alt|Space$|Purify$)/.test(k))return
+  const s=state()
+  s.until=s.time+.08
+  if(s.active){s.events.push([s.time,false]);s.active=false}
+  s.pose[0]=0
+ }
+ function move(dt,d){
+  const s=state();s.time+=dt
+  const busy=p.dash||p.lock>0||p.buffer>0||p.fix||p.kick>0||l.a||
+   (typeof gun!=='undefined'&&(gun?.action||gun?.joint))||
+   (typeof held!=='undefined'&&held)||down('ControlLeft','ControlRight','KeyZ')
+  const climbing=p.climb||(typeof nearGrip==='function'&&p.deck>=0&&nearGrip()?.deck===p.deck)
+  const active=!!(downHeld()&&!climbing&&!p.h&&!p.jumps&&!busy&&s.time>=s.until)
+  if(s.active!==active){s.active=active;s.events.push([s.time,active])}
+  while(s.events.length>1&&s.events[1][0]<=s.time-.24)s.events.shift()
+  for(let i=0;i<5;i++){
+   let low=false
+   for(const [at,v] of s.events)if(at<=s.time-i*.06+1e-8)low=v
+   s.pose[i]=Math.max(0,Math.min(1,s.pose[i]+(low?dt:-dt)/.08))
+  }
+  if(p.climb||p.jumps||p.h||busy)s.pose[0]=0
+  if(!active)return d
+  if(d)p.d=d
+  return 0
+ }
+ function amount(i){
+  const v=p.duck?.pose[i]||0
+  return v*v*(3-2*v)
+ }
+ function height(h=100,i=0){return h*(1-.5*amount(i))}
+ // Keep the original collision geometry when standing. Clip its upper portion
+ // against the moving top edge only while ducking.
+ function reaches(distance,radius=0,h=100){
+  return !amount(0)||distance-radius<=height(h)
+ }
+ function ray(dx,dy,vx,vy){
+  const norm=Math.hypot(vx,vy)
+  if(abs(vx*dy-vy*dx)>=42*norm||vx*dx+vy*dy<0)return false
+  if(!amount(0))return true
+  // The drone beam starts 44 px above its virtual foot.
+  const center=dy+44-height()/2
+  return abs(vx*center-vy*dx)<=abs(vx)*height()/2+abs(vy)*22+norm*4
+ }
+ function draw(i,x,y,d){
+  const u=amount(i)
+  if(!u||review||!p.hp||p.fix||p.lock>0||p.climb||p.jumps||p.h)return false
+  if(i===1&&l.a||i===2&&gun.action||i===3&&!cache.joined||i===4&&(!tilt.joined||t-tilt.cast<.4))return false
+  c.save();c.translate(round(x),round(y));c.scale(scale*p.d,scale)
+  const sheet=sheets[i+2]
+  if(sheet){
+   const frame=u<.4?0:u<.9?1:2+(Math.floor(t*2)%2)
+   const w=sheet.width/4,h=sheet.height,k=100/(h*360/512)
+   c.drawImage(sheet,w*frame,0,w,h,-w*k/2,-h*k*448/512,w*k,h*k)
+  }else pose(i,u,false)
+  c.restore()
+  return true
+ }
+ const art=[null,sheets[0],sheets[1]]
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const rig=[
+ // sole correction (standing, landing), hip height, fold depth, forward sweep, head pitch
+ [0,2,29,7,4,.17],[2,1,37,11,5,.18],[1,1,24,6,4,.13],
+ [0,0,25,7,4,.12],[0,0,27,7,4,.13]]
+function pose(j,u,blink){
+ const [stand,land,hip,depth,sweep,angle]=rig[j],low=u>=.34
+ const f=low?2:+blink,y=(j<2?j:j-2)*240,im=art[j<2?1:2]
+ const sole=112-(low?land:stand)
+ c.save()
+ if(!low){
+  c.transform(1,0,-.13*u,1-.52*u,0,0)
+  c.drawImage(im,f*320,y,320,240,-80,-sole,160,120)
+ }else{
+  const fold=clamp((u-.34)/.66),bend=depth*fold
+  // Keep the two planted contacts still, place the torso over the leading knee.
+  c.save();c.transform(1,0,-sweep*fold/hip,1-bend/hip,0,0)
+  c.drawImage(im,640,y+2*(sole-hip-2),320,2*(hip+3),-80,-hip-2,160,hip+3)
+  c.restore()
+  c.translate(sweep*fold,-hip+bend);c.rotate(angle*fold)
+  c.scale(1-.10*fold,1-.13*fold)
+  c.drawImage(im,640,y,320,2*(sole-hip+3),-80,hip-sole,160,sole-hip+3)
+ }
+ c.restore()
+}
+
+ return {move,cancel,height,reaches,ray,draw,amount}
+})()
+
 function press(k){
+ if(!paused&&!ended&&!review&&p.hp)crouch.cancel(k)/*ENDDUCK*/
  if(arena.restore!=null&&!ended)return
  if(k==='KeyR')return start()
  if(k==='Escape'||k==='KeyP')return pause(!paused)
@@ -347,7 +449,8 @@ function splash(f,n,key,beat,damage,d,power,sp){
   hitEnemy(e,damage,d,power,credit(f,e,sp),false,0,true)
  }
 }
-function dropJump(){
+/*DUCK:ZnVuY3Rpb24gZHJvcEp1bXAoKXs=*/function dropJump(){
+ if(!(p.deck>=0))return false/*ENDDUCK*/
  if(p.climb||p.jumps||p.h||!(down('ArrowDown')||p.stick?.y>=.5))return false
  p.buffer=0
  if(p.deck>=0){
@@ -545,7 +648,7 @@ function step(dt){
 
  shake=Math.max(0,shake-dt*36);t+=dt;fx=fx.filter(o=>(o.time-=dt)>0)
  p.team??={x:p.x,d:p.d,flip:-1,turn:0}
- let d=+down('ArrowRight')-down('ArrowLeft')
+ /*DUCK:bGV0IGQ9K2Rvd24oJ0Fycm93UmlnaHQnKS1kb3duKCdBcnJvd0xlZnQnKQ==*/let d=crouch.move(dt,+down('ArrowRight')-down('ArrowLeft'))/*ENDDUCK*/
  p.inv-=dt;p.hit-=dt;p.cd-=dt;p.land-=dt
  if(p.fix){
   p.run=false;p.time+=dt;p.x=p.origin+(640-p.d*31-p.origin)*unit(p.time*4)
@@ -648,7 +751,7 @@ function drawLog(){
  if(newUlt()&&ultimate.age<1.3){drawSkillPose(7,l.x,y,l.d);return} if(!l.a||back||l.j===2&&!l.air){
  let f=!l.a?(l.run?4+Math.floor(l.walk)%4:idle(t+.6)):back?run(t):l.a<.045?8:l.a<l.m?9:l.a<.21?10:11
  if(!l.a&&l.followH){f=2;l.d=p.d}
- litActor(1,f,l.x,y,back?-l.d:l.d)
+ /*DUCK:bGl0QWN0b3IoMSxmLGwueCx5LGJhY2s/LWwuZDpsLmQp*/crouch.draw(1,l.x,y,l.d)||litActor(1,f,l.x,y,back?-l.d:l.d)/*ENDDUCK*/
  }else{
  const f=l.air?(l.a<.105?4:l.a<.19?5:age<-.006?6:7):
  l.j===0?(l.a<.034?0:l.a<.076?1:l.a<.112?2:l.a<.147?3:l.a<.166?0:1):
@@ -1569,7 +1672,7 @@ function game(){
  windArt()
  let f=lucidFrame()
  c.globalAlpha=p.inv>0&&Math.floor(t*10)%2?.52:1
- if(p.climb)drawClimber('lucid',p.climb,p.x,feet());else litActor(0,f,p.x,lucidY(f),p.d);c.globalAlpha=1
+ if(p.climb)drawClimber('lucid',p.climb,p.x,feet());else /*DUCK:bGl0QWN0b3IoMCxmLHAueCxsdWNpZFkoZikscC5kKQ==*/crouch.draw(0,p.x,ground(p.x)-p.h,p.d)||litActor(0,f,p.x,lucidY(f),p.d)/*ENDDUCK*/;c.globalAlpha=1
  if(l.a)drawLog()
  waveArt(true);for(const e of eruptions){if(!e.fin)landV3(e,true)}globalCut(true);sparks()
  protoFX.effects(false);gridD.front();rave.front();logBanner()
@@ -1799,12 +1902,8 @@ function traverse(dt,d){
    p.climb={side:0,grip:g,from:p.x,start:y,age:0,distance:0,sign:vertical}
    p.deck=-1;p.floor=baseY(g.x);p.h=p.floor-y;p.v=p.jumps=p.buffer=p.drop=0;p.run=false
   }else{
-   p.drop=vertical===1&&(!stick||stick.y>=.8)&&p.deck>=0&&p.deck!==g?.deck?(p.drop||0)+dt:0
-   if(p.drop>=.2-1e-8){
-    const y=feet()+1
-    p.deck=-1;p.floor=baseY(p.x);p.h=p.floor-y;p.v=0;p.jumps=1;p.drop=0
-   }
-   return false
+/*DUCK:ICAgcC5kcm9wPXZlcnRpY2FsPT09MSYmKCFzdGlja3x8c3RpY2sueT49LjgpJiZwLmRlY2s+PTAmJnAuZGVjayE9PWc/LmRlY2s/KHAuZHJvcHx8MCkrZHQ6MAogICBpZihwLmRyb3A+PS4yLTFlLTgpewogICAgY29uc3QgeT1mZWV0KCkrMQogICAgcC5kZWNrPS0xO3AuZmxvb3I9YmFzZVkocC54KTtwLmg9cC5mbG9vci15O3Audj0wO3AuanVtcHM9MTtwLmRyb3A9MAogICB9Cg==*/   p.drop=0
+/*ENDDUCK*/   return false
   }
  }
  const r=p.climb,top=foeY({x:g.x,deck:g.deck}),bottom=Math.min(baseY(g.x),g.end+76)
@@ -2010,7 +2109,7 @@ function drawCache(still=false){
  const age=t-a.cast
  let f=still?0:!a.joined&&!a.joining?12:age<.42?a.air31?15:age<.14?12:13:t-a.launch<.33?14:a.air31?a.v>0?9:10:a.run?4+Math.floor(a.walk/25)%4:idle(t)
  const y=a.y31+(!a.joined&&!a.joining?Math.sin(t*4)*1.5:0)
- sprite31(cacheArt,f,a.x,y,a.d)
+ /*DUCK:c3ByaXRlMzEoY2FjaGVBcnQsZixhLngseSxhLmQp*/crouch.draw(3,a.x,y,a.d)||sprite31(cacheArt,f,a.x,y,a.d)/*ENDDUCK*/
 }
 function hex(x,y,r){
  c.beginPath()
@@ -3104,7 +3203,7 @@ function flyPage(e,dt){
  if(e.rush){
   const q=e.rush,step=Math.min(q.left,520*dt)
   e.x+=q.dx*step;e.floorY+=q.dy*step;q.left-=step
-  if(!q.hit&&Math.hypot(e.x-p.x,e.floorY-y)<49){hurt(e,BAL.mobAtk);q.hit=true}
+  if(!q.hit&&/*DUCK:TWF0aC5oeXBvdChlLngtcC54LGUuZmxvb3JZLXkpPDQ5*/crouch.reaches(y-e.floorY+44,20)&&Math.hypot(e.x-p.x,e.floorY-y)<49/*ENDDUCK*/){hurt(e,BAL.mobAtk);q.hit=true}
   if(q.left<=1e-7){
    const s=q.scanner
    if(s&&s.hp&&s.progress<1){
@@ -3223,7 +3322,7 @@ function drawCrack(){if(rave.actor()||gridD.crack())return
   }else if(gun.action.kind==='S'){const low=a+1e-8>=.32&&a+1e-8<.52;y=gun.action.base+(gun.action.height-gun.h)*ramp(.52,.70,a);f=low?15:a<.08?3:a<.32?12:4+Math.floor(gun.travel/25)%4;}else f=gun.air31?14:a<pre*.5?3:a<pre?12:a<pre+.08?13:a<pre+.2?15:4+Math.floor(gun.travel/25)%4
  }else if(gun.joint)f=(t-gun.joint.start)*1.7<.34?((t-gun.joint.start)%.065<.033?12:13):15
  
- const hold=gun.action?.kind==='A'&&t-gun.action.start<.10&&t-gun.action.start>=.06;const gx=hold?gun.action.from+(gun.action.to-gun.action.from)*out(.06/.085):gun.x-voltBreaker.recoil();shadow(gx,p.floor,25*partyScale);crackPose(f,gx,y-(f===0?round(Math.sin(t*3)):0),gun.d)
+ const hold=gun.action?.kind==='A'&&t-gun.action.start<.10&&t-gun.action.start>=.06;const gx=hold?gun.action.from+(gun.action.to-gun.action.from)*out(.06/.085):gun.x-voltBreaker.recoil();shadow(gx,p.floor,25*partyScale);/*DUCK:Y3JhY2tQb3NlKGYsZ3gseS0=*/crouch.draw(2,gx,y,gun.d)||crackPose(f,gx,y-/*ENDDUCK*/(f===0?round(Math.sin(t*3)):0),gun.d)
 }
 function arenaHUD(){
  const icon=$('nextF'),who=arena.nextUlt?'크랙':'로그'
