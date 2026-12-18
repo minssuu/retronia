@@ -493,12 +493,32 @@ export function App({
 
   const handleRestrictedBgmChange = useCallback(
     (mode: RestrictedBgmMode) => {
-      if (mode === 'fadeout') {
+      if (mode === 'start-restricted') {
         const playing = bgm.getCurrentTrack();
-        if (playing) {
+        if (playing && playing !== 'restricted') {
           preRestrictedBgmRef.current = playing;
         }
         setWorldBgmSuppressed(true);
+        bgm.setExtraScale(1);
+        bgm.playTrack('restricted', { crossfadeMs: 0 });
+        setCurrentBgmTrack('restricted');
+        return;
+      }
+      if (mode === 'duck-restricted') {
+        bgm.setExtraScale(0.4);
+        return;
+      }
+      if (mode === 'unduck-restricted') {
+        bgm.setExtraScale(1);
+        return;
+      }
+      if (mode === 'fadeout') {
+        const playing = bgm.getCurrentTrack();
+        if (playing && playing !== 'restricted') {
+          preRestrictedBgmRef.current = playing;
+        }
+        setWorldBgmSuppressed(true);
+        bgm.setExtraScale(1);
         bgm.fadeOut(BGM_CROSSFADE_MS);
         setCurrentBgmTrack(null);
         return;
@@ -510,11 +530,15 @@ export function App({
         return;
       }
       setWorldBgmSuppressed(false);
+      bgm.setExtraScale(1);
       const restoreTrack = preRestrictedBgmRef.current;
       preRestrictedBgmRef.current = null;
       if (restoreTrack) {
         bgm.playTrack(restoreTrack, { crossfadeMs: BGM_CROSSFADE_MS });
         setCurrentBgmTrack(restoreTrack);
+      } else {
+        bgm.fadeOut(BGM_CROSSFADE_MS);
+        setCurrentBgmTrack(null);
       }
     },
     [bgm],
@@ -614,8 +638,9 @@ export function App({
     if (route !== '/world') {
       setWorldBgmSuppressed(false);
       preRestrictedBgmRef.current = null;
+      bgm.setExtraScale(1);
     }
-  }, [route, gridTargetRoute]);
+  }, [bgm, route, gridTargetRoute]);
 
   useEffect(() => {
     if (route === '/world' && worldBgmSuppressed) {

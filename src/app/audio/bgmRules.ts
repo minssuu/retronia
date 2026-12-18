@@ -12,7 +12,8 @@ export type BgmTrackId =
   | 'map_zone3'
   | 'battle_zone4'
   | 'login'
-  | 'world';
+  | 'world'
+  | 'restricted';
 
 export const BGM_CROSSFADE_MS = 800;
 export const BGM_MAX_GAIN = 0.5;
@@ -29,6 +30,7 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   battle_zone4: 'battle_zone4.mp3',
   login: 'login.mp3',
   world: 'world.mp3',
+  restricted: 'restricted.mp3',
 };
 
 /**
@@ -46,6 +48,7 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   battle_zone4: true,
   login: true,
   world: false,
+  restricted: true,
 };
 
 export interface ResolveBgmTrackInput {
