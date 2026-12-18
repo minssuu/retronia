@@ -3829,7 +3829,7 @@ function portal4(){
 }
 function travel4(dt){
  const w=wipe;w.time+=dt
- if(!w.moved&&w.time>=.2-1e-8){
+ if(!w.moved&&w.time>=.5-1e-8){
   w.moved=true
   const dest=rooms.find(r=>r.id===w.q.to)
   queue=[];arena.taps=0;arena.pendingSkills=[];l.a=0;gun.action=cache.drone=null
@@ -3837,7 +3837,7 @@ function travel4(dt){
   fx=[];shake=0
   openRoom(dest,w.q.entry||dest.portals.find(q=>q.to===room.id))
  }
- if(w.time>=.4-1e-8){
+ if(w.time>=1.15-1e-8){
   wipe=null
   if(portalBuffer)portalBuffer.then(clip=>{
    if(!clip)return
@@ -3860,13 +3860,17 @@ function paintRooms(){
   c.restore()
  }
 }
+function wipeEdges(time,x){
+ const offset=(x/8*13%17)/200
+ const edge=u=>8*round(83*smooth(unit(u*1.08-offset)))
+ return [edge((time-.65)*2),edge(time*2)]
+}
 function paintWipe(){
  if(!wipe)return
  c.fillStyle='#0b051b'
- for(let x=0;x<W;x+=16){
-  const y=4*round(clamp((wipe.time*5-(x*13%17)/110)*196,0,165))
-  const top=wipe.moved?4*round(clamp(((wipe.time-.2)*5-(x*13%17)/110)*196,0,165)):0
-  c.fillRect(x,top,16,y-top)
+ for(let x=0;x<W;x+=8){
+  const [top,bottom]=wipeEdges(wipe.time,x)
+  c.fillRect(x,top,8,bottom-top)
  }
 }
 function backdrop(im){
@@ -4015,8 +4019,8 @@ function rain44(r,dt){
  }
  for(const b of r.rain){
   b.age+=dt
-  if(b.age<.8)continue
-  b.y=Math.min(floorY,80+850*(b.age-.8))
+  if(b.age<.8-1e-8)continue
+  b.y=Math.min(floorY,80+450*(b.age-.8))
   if(b.y===floorY)b.ground=(b.ground||0)+dt
   if(!b.hit&&!b.ground)for(const [dx,dy] of b.shape.cells){
    const x=b.x+dx,y=b.y+dy
@@ -4046,11 +4050,12 @@ function progress4(dt){
 function drawObjective4(){
  for(const b of room.rain||[]){
   const col=['#19dbff','#ffce15','#a741ff','#21dc52','#ff283a','#194bff','#ff8412'][b.type]
-  if(b.age<.8){
+  if(!b.ground){
    c.save();c.globalAlpha=.16+.12*Math.sin(b.age*30)
    box(b.x,0,b.shape.w,floorY,col);c.restore()
    for(const dx of [0,b.shape.w-4])box(b.x+dx,0,4,floorY,col)
-  }else for(const [x,y] of b.shape.cells){
+  }
+  if(b.y!=null)for(const [x,y] of b.shape.cells){
    box(b.x+x,b.y+y,32,32,'#1a0f33')
    box(b.x+x+2,b.y+y+2,28,28,b.ground>=.3?'white':col)
    box(b.x+x+4,b.y+y+4,23,4,'#ffffff99')

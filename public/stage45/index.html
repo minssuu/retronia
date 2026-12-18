@@ -326,10 +326,11 @@ function attackRect(name,x,y,d){
 }
 function bodyY(e){
  const base=typeof cubeFloor==='function'?cubeFloor(e):typeof foeY==='function'?foeY(e):ground(e.x)
- return base-44-(e.gridLocked?gridD.lift(e):0)
+ return base-(e.boss?body45.center:44)-(e.gridLocked?gridD.lift(e):0)
 }
 function connects(e,name,x,y,d){
  const [cx,cy,w,h]=attackRect(name,x,y,d)
+ if(e.boss)return !e.immune&&abs(e.x-cx)<w+body45.halfWidth&&abs(bodyY(e)-cy)<h+body45.halfHeight
  return abs(e.x-cx)<w+26&&abs(bodyY(e)-cy)<h+36
 }
 function ultBase(e){return e.boss?round(BAL.bossHp*.10):BAL.eliteHp*.55}
@@ -437,6 +438,7 @@ function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0,chain=false,drone=fals
 const spinDelay=.116
 // Cube body centred 44px above its floor. Match the visible beam and cyclone bounds.
  function overlapsBody(e,top,bottom){
+  if(e.boss)return !e.immune&&bodyY(e)+body45.halfHeight>=top&&bodyY(e)-body45.halfHeight<=bottom
   const mid=cubeFloor(e)-44
   return mid+36>=top&&mid-36<=bottom
  }
@@ -2062,7 +2064,7 @@ const gridD=(()=>{
   gun.joint=arena.execution={start:t,d,nodes,shots:sequence(nodes),lx:l.x,gx:gun.x,origin:l.x+86*d}
  }
  const bob=a=>Math.sin(a*Math.PI*2/.18)
- function lift(e){
+ function lift(e){if(e.boss)return 0
   const n=e.gridNode
   if(!n)return 0
   const a=age(n.f)
@@ -2351,7 +2353,7 @@ function blast(f){f.contacts=[];stopTime=Math.max(stopTime,.060);shake=Math.max(
 }
 function chainTick(f,a){
  if(!f.nodes){
-  const targets=living().filter(e=>abs(e.x-f.x)<=round(449*skillA)&&abs(cubeFloor(e)-f.base)<=round(320*skillA))
+  const targets=living().filter(e=>abs(e.x-f.x)<=round(449*skillA)&&(e.boss?overlapsBody(e,f.base-round(320*skillA),f.base+round(320*skillA)):abs(cubeFloor(e)-f.base)<=round(320*skillA)))
   targets.sort((a,b)=>abs(a.x-f.origin)-abs(b.x-f.origin))
   f.nodes=targets.map((e,i)=>({e,at:overload.arrival(i,targets.length),hit:false}))
   const xs=targets.map(e=>e.x)
@@ -3767,7 +3769,7 @@ function glow(x,y,r,c){
 })()
 
 const portalBuffer=audio&&decodeSkill('assets/c7f15e39c1.mp3')
-const art4={"block": {"scale": 0.20792118751248084, "frames": [{"file": "assets/d29dcbd4c1.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/1ca9d58178.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/843a19e723.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/3b95a4cccc.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/12e3d5e8cf.webp", "w": 498, "h": 398, "ax": 249, "ay": 398}, {"file": "assets/70cc234adc.webp", "w": 543, "h": 448, "ax": 271, "ay": 448}, {"file": "assets/e6b293f844.webp", "w": 653, "h": 310, "ax": 326, "ay": 310}, {"file": "assets/f00b1937bf.webp", "w": 554, "h": 468, "ax": 277, "ay": 468}]}, "attack": {"scale": 0.34361408882082695, "frames": [{"file": "assets/161a79cdc3.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/df1d420d4b.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/d718e7a914.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/34d258c1b3.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/4e9731a938.webp", "w": 603, "h": 640, "ax": 301, "ay": 640}, {"file": "assets/5c407f52cc.webp", "w": 476, "h": 641, "ax": 238, "ay": 641}, {"file": "assets/edf8bd9e52.webp", "w": 639, "h": 594, "ax": 319, "ay": 594}, {"file": "assets/201865db36.webp", "w": 515, "h": 653, "ax": 257, "ay": 653}]}, "move": {"scale": 0.34361408882082695, "frames": [{"file": "assets/1b10ddc04e.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/65fc8a2af4.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/102b5636ed.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/65ab59e406.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/7775de1411.webp", "w": 476, "h": 653, "ax": 234, "ay": 653}, {"file": "assets/a75332b9d6.webp", "w": 476, "h": 688, "ax": 234, "ay": 688}, {"file": "assets/21bd272e88.webp", "w": 489, "h": 647, "ax": 244, "ay": 647}, {"file": "assets/6b6f764c06.webp", "w": 613, "h": 554, "ax": 306, "ay": 554}]}, "cabinet": {"scale": 0.20255233055793323, "frames": [{"file": "assets/73b755059b.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/6666b17819.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/b54cb250e8.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/486b9d3ffc.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/b742e6f1f1.webp", "w": 476, "h": 639, "ax": 255, "ay": 639}, {"file": "assets/300d6e3a98.webp", "w": 480, "h": 629, "ax": 284, "ay": 629}, {"file": "assets/b7313f1923.webp", "w": 575, "h": 620, "ax": 284, "ay": 620}, {"file": "assets/5854cfaa65.webp", "w": 581, "h": 448, "ax": 290, "ay": 448}]}, "claw": {"scale": 0.18386942152930194, "frames": [{"file": "assets/d124d0fb63.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/8597aa4745.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/97d18c3ae4.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/0a22742bf6.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/5a3a2781fe.webp", "w": 358, "h": 657, "ax": 169, "ay": 0}, {"file": "assets/66e87439a0.webp", "w": 358, "h": 666, "ax": 170, "ay": 0}, {"file": "assets/4fa344cc02.webp", "w": 357, "h": 500, "ax": 169, "ay": 0}, {"file": "assets/b8b7dd273e.webp", "w": 368, "h": 683, "ax": 180, "ay": 0}]}, "coin": {"scale": 0.09823980206946438, "frames": [{"file": "assets/ef50c4220a.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/f01d4a33d1.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/1ae1419a31.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/e1c307a2a2.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/120c087094.webp", "w": 551, "h": 527, "ax": 274, "ay": 527}, {"file": "assets/855377450d.webp", "w": 538, "h": 462, "ax": 291, "ay": 462}, {"file": "assets/4885cff5bf.webp", "w": 567, "h": 419, "ax": 304, "ay": 419}, {"file": "assets/f2374d9e4e.webp", "w": 581, "h": 343, "ax": 290, "ay": 343}]}, "ghost": {"scale": 0.12370938038376998, "frames": [{"file": "assets/5e3289bd7f.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/e6c87ca766.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/95e9eefc2a.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/430ce547a8.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/2ada55e266.webp", "w": 463, "h": 558, "ax": 231, "ay": 279}, {"file": "assets/4b67c06d64.webp", "w": 474, "h": 516, "ax": 237, "ay": 258}, {"file": "assets/db53e69c68.webp", "w": 607, "h": 502, "ax": 303, "ay": 251}, {"file": "assets/eddf529715.webp", "w": 536, "h": 512, "ax": 268, "ay": 256}]}, "joystick": {"scale": 0.14674709662870672, "frames": [{"file": "assets/20f94765b2.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/c167344fe9.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/16448295cd.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/bad274fde5.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/0033c57d3d.webp", "w": 464, "h": 588, "ax": 239, "ay": 588}, {"file": "assets/20d56aa067.webp", "w": 469, "h": 568, "ax": 237, "ay": 568}, {"file": "assets/4720af281a.webp", "w": 494, "h": 572, "ax": 248, "ay": 572}, {"file": "assets/8bfe12d7b2.webp", "w": 535, "h": 489, "ax": 267, "ay": 489}]}};
+const art4={"block": {"scale": 0.20792118751248084, "frames": [{"file": "assets/d29dcbd4c1.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/1ca9d58178.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/843a19e723.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/3b95a4cccc.webp", "w": 492, "h": 415, "ax": 246, "ay": 415}, {"file": "assets/12e3d5e8cf.webp", "w": 498, "h": 398, "ax": 249, "ay": 398}, {"file": "assets/70cc234adc.webp", "w": 543, "h": 448, "ax": 271, "ay": 448}, {"file": "assets/e6b293f844.webp", "w": 653, "h": 310, "ax": 326, "ay": 310}, {"file": "assets/f00b1937bf.webp", "w": 554, "h": 468, "ax": 277, "ay": 468}]}, "attack": {"scale": 0.48105972434915767, "frames": [{"file": "assets/161a79cdc3.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/df1d420d4b.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/d718e7a914.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/34d258c1b3.webp", "w": 595, "h": 660, "ax": 297, "ay": 660}, {"file": "assets/4e9731a938.webp", "w": 603, "h": 640, "ax": 301, "ay": 640}, {"file": "assets/5c407f52cc.webp", "w": 476, "h": 641, "ax": 238, "ay": 641}, {"file": "assets/edf8bd9e52.webp", "w": 639, "h": 594, "ax": 319, "ay": 594}, {"file": "assets/201865db36.webp", "w": 515, "h": 653, "ax": 257, "ay": 653}]}, "move": {"scale": 0.48105972434915767, "frames": [{"file": "assets/1b10ddc04e.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/65fc8a2af4.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/102b5636ed.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/65ab59e406.webp", "w": 590, "h": 658, "ax": 304, "ay": 658}, {"file": "assets/7775de1411.webp", "w": 476, "h": 653, "ax": 234, "ay": 653}, {"file": "assets/a75332b9d6.webp", "w": 476, "h": 688, "ax": 234, "ay": 688}, {"file": "assets/21bd272e88.webp", "w": 489, "h": 647, "ax": 244, "ay": 647}, {"file": "assets/6b6f764c06.webp", "w": 613, "h": 554, "ax": 306, "ay": 554}]}, "cabinet": {"scale": 0.20255233055793323, "frames": [{"file": "assets/73b755059b.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/6666b17819.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/b54cb250e8.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/486b9d3ffc.webp", "w": 488, "h": 645, "ax": 264, "ay": 645}, {"file": "assets/b742e6f1f1.webp", "w": 476, "h": 639, "ax": 255, "ay": 639}, {"file": "assets/300d6e3a98.webp", "w": 480, "h": 629, "ax": 284, "ay": 629}, {"file": "assets/b7313f1923.webp", "w": 575, "h": 620, "ax": 284, "ay": 620}, {"file": "assets/5854cfaa65.webp", "w": 581, "h": 448, "ax": 290, "ay": 448}]}, "claw": {"scale": 0.18386942152930194, "frames": [{"file": "assets/d124d0fb63.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/8597aa4745.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/97d18c3ae4.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/0a22742bf6.webp", "w": 499, "h": 656, "ax": 222, "ay": 0}, {"file": "assets/5a3a2781fe.webp", "w": 358, "h": 657, "ax": 169, "ay": 0}, {"file": "assets/66e87439a0.webp", "w": 358, "h": 666, "ax": 170, "ay": 0}, {"file": "assets/4fa344cc02.webp", "w": 357, "h": 500, "ax": 169, "ay": 0}, {"file": "assets/b8b7dd273e.webp", "w": 368, "h": 683, "ax": 180, "ay": 0}]}, "coin": {"scale": 0.09823980206946438, "frames": [{"file": "assets/ef50c4220a.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/f01d4a33d1.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/1ae1419a31.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/e1c307a2a2.webp", "w": 586, "h": 540, "ax": 294, "ay": 540}, {"file": "assets/120c087094.webp", "w": 551, "h": 527, "ax": 274, "ay": 527}, {"file": "assets/855377450d.webp", "w": 538, "h": 462, "ax": 291, "ay": 462}, {"file": "assets/4885cff5bf.webp", "w": 567, "h": 419, "ax": 304, "ay": 419}, {"file": "assets/f2374d9e4e.webp", "w": 581, "h": 343, "ax": 290, "ay": 343}]}, "ghost": {"scale": 0.12370938038376998, "frames": [{"file": "assets/5e3289bd7f.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/e6c87ca766.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/95e9eefc2a.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/430ce547a8.webp", "w": 502, "h": 555, "ax": 251, "ay": 277}, {"file": "assets/2ada55e266.webp", "w": 463, "h": 558, "ax": 231, "ay": 279}, {"file": "assets/4b67c06d64.webp", "w": 474, "h": 516, "ax": 237, "ay": 258}, {"file": "assets/db53e69c68.webp", "w": 607, "h": 502, "ax": 303, "ay": 251}, {"file": "assets/eddf529715.webp", "w": 536, "h": 512, "ax": 268, "ay": 256}]}, "joystick": {"scale": 0.14674709662870672, "frames": [{"file": "assets/20f94765b2.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/c167344fe9.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/16448295cd.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/bad274fde5.webp", "w": 519, "h": 607, "ax": 283, "ay": 607}, {"file": "assets/0033c57d3d.webp", "w": 464, "h": 588, "ax": 239, "ay": 588}, {"file": "assets/20d56aa067.webp", "w": 469, "h": 568, "ax": 237, "ay": 568}, {"file": "assets/4720af281a.webp", "w": 494, "h": 572, "ax": 248, "ay": 572}, {"file": "assets/8bfe12d7b2.webp", "w": 535, "h": 489, "ax": 267, "ay": 489}]}};
 const tiltArt={"clips": {"idle": [0, 1], "hit": [2], "dash": [3], "run": [4, 5, 6, 7], "jump": [8, 9, 10, 11], "support": [12, 13, 14], "air": [15]}, "file": "assets/6a745c144b.webp", "scale": 0.335, "frames": [{"x": 73, "y": 43, "w": 207, "h": 301, "footX": 97, "footY": 292}, {"x": 425, "y": 44, "w": 207, "h": 300, "footX": 98, "footY": 291}, {"x": 758, "y": 55, "w": 244, "h": 288, "footX": 124, "footY": 280}, {"x": 1117, "y": 100, "w": 231, "h": 244, "footX": 124, "footY": 235}, {"x": 63, "y": 419, "w": 227, "h": 277, "footX": 111, "footY": 268}, {"x": 430, "y": 414, "w": 196, "h": 281, "footX": 103, "footY": 273}, {"x": 780, "y": 420, "w": 201, "h": 275, "footX": 101, "footY": 267}, {"x": 1133, "y": 414, "w": 199, "h": 281, "footX": 105, "footY": 273}, {"x": 65, "y": 798, "w": 223, "h": 249, "footX": 112, "footY": 241}, {"x": 424, "y": 791, "w": 208, "h": 257, "footX": 104, "footY": 248}, {"x": 776, "y": 751, "w": 209, "h": 297, "footX": 104, "footY": 288}, {"x": 1120, "y": 799, "w": 224, "h": 248, "footX": 112, "footY": 240}, {"x": 66, "y": 1105, "w": 220, "h": 295, "footX": 126, "footY": 286}, {"x": 423, "y": 1085, "w": 211, "h": 315, "footX": 129, "footY": 306}, {"x": 748, "y": 1105, "w": 264, "h": 295, "footX": 156, "footY": 286}, {"x": 1117, "y": 1151, "w": 231, "h": 249, "footX": 132, "footY": 240}]};
 Object.assign(climbSheets,{"tilt_ladder": {"file": "assets/7bc82a81c9.webp", "scale": 0.274, "frames": [{"x": 100, "y": 24, "w": 219, "h": 386, "footX": 110, "footY": 377}, {"x": 513, "y": 24, "w": 229, "h": 386, "footX": 114, "footY": 377}, {"x": 923, "y": 24, "w": 245, "h": 386, "footX": 123, "footY": 377}, {"x": 101, "y": 442, "w": 216, "h": 386, "footX": 108, "footY": 377}, {"x": 510, "y": 442, "w": 235, "h": 386, "footX": 117, "footY": 377}, {"x": 928, "y": 442, "w": 234, "h": 386, "footX": 117, "footY": 377}, {"x": 75, "y": 860, "w": 269, "h": 386, "footX": 135, "footY": 377}, {"x": 494, "y": 868, "w": 266, "h": 378, "footX": 134, "footY": 369}, {"x": 908, "y": 941, "w": 275, "h": 305, "footX": 139, "footY": 296}]}, "tilt_rope": {"file": "assets/bce0b271c5.webp", "scale": 0.274, "frames": [{"x": 136, "y": 24, "w": 146, "h": 386, "footX": 74, "footY": 377}, {"x": 552, "y": 45, "w": 151, "h": 364, "footX": 77, "footY": 356}, {"x": 960, "y": 63, "w": 170, "h": 346, "footX": 86, "footY": 338}, {"x": 131, "y": 441, "w": 157, "h": 386, "footX": 79, "footY": 378}, {"x": 550, "y": 448, "w": 154, "h": 379, "footX": 78, "footY": 371}, {"x": 973, "y": 442, "w": 145, "h": 386, "footX": 73, "footY": 377}, {"x": 124, "y": 875, "w": 170, "h": 371, "footX": 86, "footY": 362}, {"x": 542, "y": 868, "w": 171, "h": 379, "footX": 86, "footY": 369}, {"x": 945, "y": 965, "w": 201, "h": 282, "footX": 101, "footY": 272}]}})
 const background4=[[images[0],restored],...[["assets/0aa73049da.webp", "assets/b5f60449c5.webp"], ["assets/cfef709298.webp", "assets/b5f60449c5.webp"]].map(pair=>pair.map(src=>{const im=new Image;im.src=src;return im}))]
@@ -3833,7 +3835,7 @@ function portal4(){
 }
 function travel4(dt){
  const w=wipe;w.time+=dt
- if(!w.moved&&w.time>=.2-1e-8){
+ if(!w.moved&&w.time>=.5-1e-8){
   w.moved=true
   const dest=rooms.find(r=>r.id===w.q.to)
   queue=[];arena.taps=0;arena.pendingSkills=[];l.a=0;gun.action=cache.drone=null
@@ -3841,7 +3843,7 @@ function travel4(dt){
   fx=[];shake=0
   openRoom(dest,w.q.entry||dest.portals.find(q=>q.to===room.id))
  }
- if(w.time>=.4-1e-8){
+ if(w.time>=1.15-1e-8){
   wipe=null
   if(portalBuffer)portalBuffer.then(clip=>{
    if(!clip)return
@@ -3864,13 +3866,17 @@ function paintRooms(){
   c.restore()
  }
 }
+function wipeEdges(time,x){
+ const offset=(x/8*13%17)/200
+ const edge=u=>8*round(83*smooth(unit(u*1.08-offset)))
+ return [edge((time-.65)*2),edge(time*2)]
+}
 function paintWipe(){
  if(!wipe)return
  c.fillStyle='#0b051b'
- for(let x=0;x<W;x+=16){
-  const y=4*round(clamp((wipe.time*5-(x*13%17)/110)*196,0,165))
-  const top=wipe.moved?4*round(clamp(((wipe.time-.2)*5-(x*13%17)/110)*196,0,165)):0
-  c.fillRect(x,top,16,y-top)
+ for(let x=0;x<W;x+=8){
+  const [top,bottom]=wipeEdges(wipe.time,x)
+  c.fillRect(x,top,8,bottom-top)
  }
 }
 function backdrop(im){
@@ -3947,6 +3953,11 @@ function reveal4(r,dt){
  if(arena.time>=.55){arena.crack.open=true;bugs=[arena.crack];arena.phase='open';r.goal=false;r.revealed=true}
 }
 
+// Body excludes the antenna, particles and extended weapon.
+const size45=1.4,wall45=168,landing45=955
+const body45={halfWidth:66*size45,halfHeight:96*size45,center:100*size45}
+const beam45={height:140*size45,half:17*size45}
+const punch45=160*size45,rush45=96*size45
 function reset4(){
  arena.hp45=BAL.bossHp
  const platforms=[
@@ -3962,7 +3973,7 @@ function enter45(r){
  const phase=r.col+1
  r.bullets=[];r.summon=phase===2?15:12
  const e=arena.boss={boss:true,kind:'move',phase,hp:arena.hp45,maxHp:BAL.bossHp,limit:round(BAL.bossHp*[.66,.33,0][r.col]),
-  x:phase===1?995:1190,d:-1,walk:0,a:0,dead:0,hit:0,deck:-1,floorY,age:0,index:0,mode:phase===1?'walk':'entry',immune:phase>1}
+  x:phase===1?landing45:1280-wall45,d:-1,walk:0,a:0,dead:0,hit:0,deck:-1,floorY,age:0,index:0,mode:phase===1?'walk':'entry',immune:phase>1}
  enemies.push(e)
 }
 function quest4(){return {kind:'boss',cur:rooms.filter(r=>r.done).length,goal:3}}
@@ -3973,7 +3984,7 @@ function hud45(){
 function died4(){}
 function mode45(b,mode){if(mode==='walk')b.walk=0;b.mode=mode;b.age=0;b.struck=false}
 function escape45(b){
- arena.hp45=b.hp;b.immune=true
+ arena.hp45=b.hp;b.immune=true;b.x=clamp(b.x,wall45,1280-wall45);b.floorY=Math.max(360,b.floorY)
  mode45(b,b.hp?'escape':'fallen')
  room.remaining=0;room.done=true;room.bullets=[]
  for(const e of enemies)if(!e.boss&&e.hp){e.hp=0;e.scatter=true;e.dead=0}
@@ -4001,7 +4012,7 @@ function progress4(dt){
  }
  if(b.mode==='entry'){
   const u=unit(a/.6)
-  b.x=1190-195*u;b.floorY=floorY-540*u*(1-u);b.walk=.225+.45*u
+  b.x=(1280-wall45)*(1-u)+landing45*u;b.floorY=floorY-540*u*(1-u);b.walk=.225+.45*u
   if(u>=1){b.immune=false;mode45(b,'walk')}
   return
  }
@@ -4019,14 +4030,14 @@ function progress4(dt){
   const old=motion4.sample('move',b.walk)
   b.walk+=dt
   const m=motion4.sample('move',b.walk)
-  b.d=dir;b.x+=dir*Math.min(m.x-old.x,Math.max(0,abs(dx)-100));b.floorY=floorY+m.dy
+  b.d=dir;b.x+=dir*Math.min(m.x-old.x,Math.max(0,abs(dx)-100*size45));b.x=clamp(b.x,wall45,1280-wall45);b.floorY=floorY+m.dy
   const attacks=b.phase===1?['punch','laser']:b.phase===2?['ring','punch','laser']:['rush','punch','laser','ring']
   const delay=1.8*(b.phase===3?.7:1)
   // Keep the emitter at screen height. When pursuing a player on a raised deck,
   // land on the opposite ledge before telegraphing, leaving the lower lane clear.
   if(!b.ledge&&a>=delay-.45&&a<delay-.40&&p.deck>=0&&attacks[b.index%attacks.length]==='laser'){
    const [lo,hi,y]=decks[p.deck===0?1:0]
-   b.ledge={x:b.x,to:(lo+hi)/2,y,at:a}
+   b.ledge={x:b.x,to:clamp((lo+hi)/2,Math.max(lo+body45.halfWidth,wall45),Math.min(hi-body45.halfWidth,1280-wall45)),y,at:a}
   }
   if(b.ledge){
    const q=b.ledge,u=unit((a-q.at)/Math.max(.01,delay-q.at))
@@ -4046,11 +4057,11 @@ function progress4(dt){
   if(a>=b.wait-1e-8){mode45(b,b.attack);window.__mobSfx?.play('z3_book_hit',b.x)}
   break
  case 'punch':
-  if(dx*b.d>=0&&abs(dx)<=160&&abs(feet()-floorY)<96)strike()
+  if(dx*b.d>=0&&abs(dx)<=punch45&&abs(feet()-b.floorY)<96*size45)strike()
   if(a>=.32)mode45(b,'walk')
   break
  case 'laser':
-  if(dx*b.d>=0&&feet()>=b.floorY-157&&feet()-130<=b.floorY-123)strike()
+  if(dx*b.d>=0&&feet()>=b.floorY-beam45.height-beam45.half&&feet()-130<=b.floorY-beam45.height+beam45.half)strike()
   if(a>=.6-1e-8)mode45(b,b.ledge?'drop':'walk')
   break
  case 'drop':
@@ -4061,16 +4072,16 @@ function progress4(dt){
   if(b.rounds<3&&a+1e-8>=b.rounds*.35){
    for(let i=0;i<12;i++){
     const z=i*Math.PI/6
-    r.bullets.push({x:b.x,y:floorY-140,dx:260*Math.cos(z),dy:260*Math.sin(z),i})
+    r.bullets.push({x:b.x,y:b.floorY-beam45.height,dx:260*Math.cos(z),dy:260*Math.sin(z),i})
    }
    b.rounds++
   }
   if(a>=1)mode45(b,'walk')
   break
  case 'rush':
-  b.x=clamp(b.x+b.d*740*dt,85,1195)
-  if(abs(dx)<96&&feet()>floorY-175)strike()
-  if(b.x===85||b.x===1195)mode45(b,'groggy')
+  b.x=clamp(b.x+b.d*740*dt,wall45,1280-wall45)
+  if(abs(p.x-b.x)<rush45&&feet()>b.floorY-175*size45)strike()
+  if(b.x===wall45||b.x===1280-wall45)mode45(b,'groggy')
   break
  case 'groggy':
   if(a>=3-1e-8)mode45(b,'walk')
@@ -4081,10 +4092,10 @@ function drawObjective4(){
  if(b.mode==='warn'||b.mode==='laser'){
   const x=b.d>0?b.x:0,w=b.d>0?1280-b.x:b.x
   if(b.attack==='laser'){
-   box(x,b.floorY-157,w,34,b.mode==='laser'?'#ff003a':'#ff153c55')
-   box(x,b.floorY-141,w,b.mode==='laser'?10:3,'#fff3bb')
+   box(x,b.floorY-beam45.height-beam45.half,w,2*beam45.half,b.mode==='laser'?'#ff003a':'#ff153c55')
+   box(x,b.floorY-beam45.height-1,w,b.mode==='laser'?10:3,'#fff3bb')
   }else if(b.attack==='rush')box(x,floorY-9,w,9,'#ff1945')
-  else box(b.x+(b.d<0?-160:0),floorY-10,160,10,'#ff1945')
+  else box(b.x+(b.d<0?-punch45:0),floorY-10,punch45,10,'#ff1945')
  }
  for(const q of room.bullets){
   c.fillStyle=['#fa2139','#ffd000','#00e7ff','#8cff24'][q.i%4]
@@ -4100,11 +4111,11 @@ function drawBoss45(b,x,y){
  c.save()
  if(b.immune&&b.mode!=='entry'){
   c.globalAlpha=1-unit(b.age/.8)
-  if(b.hp)for(let j=0;j<34;j++)box(x+Math.cos(j*71)*b.age*200,y-110+Math.sin(j*47)*b.age*180,9,9,j%2?'#ff1328':'#09040f')
+  if(b.hp)for(let j=0;j<34;j++)box(x+Math.cos(j*71)*b.age*200,y-110*size45+Math.sin(j*47)*b.age*180,9,9,j%2?'#ff1328':'#09040f')
  }
  motion4.paint(c,art4,k,x,y,b.d,m,i,b.age,b.mode==='warn',b.hit>.12)
  c.restore()
- if(!b.immune){box(x-90,y-245,180,8,'#280716');box(x-90,y-245,180*b.hp/BAL.bossHp,7,b.mode==='groggy'?'#ffe422':'#ff1642')}
+ if(!b.immune){box(x-90,y-245*size45,180,8,'#280716');box(x-90,y-245*size45,180*b.hp/BAL.bossHp,7,b.mode==='groggy'?'#ffe422':'#ff1642')}
 }
 
 start();if(location.hash==="#motion")$("mode").click();window.addEventListener("load",()=>{render();requestAnimationFrame(loop)})
