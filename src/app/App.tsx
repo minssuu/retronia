@@ -72,6 +72,7 @@ import {
   createStage13Game,
   createStage14Game,
   createStage15Game,
+  createStage16Game,
 } from './stage12Game';
 import {
   createStage21Game,
@@ -1045,6 +1046,8 @@ export function App({
                   ? createStage14Game
                   : locBattleStageId === 'stage_1_5'
                   ? createStage15Game
+                  : locBattleStageId === 'stage_1_6'
+                  ? createStage16Game
                   : locBattleStageId === 'stage_2_1'
                     ? createStage21Game
                     : locBattleStageId === 'stage_2_2'

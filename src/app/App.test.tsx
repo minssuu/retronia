@@ -296,7 +296,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
     });
     await user.click(screen.getByTestId('field-node-stage_1_1'));
-    expect(screen.getByRole('dialog', { name: '1-1 무너지는 외벽' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '인트로 무너지는 외벽' })).toBeInTheDocument();
 
     await user.click(screen.getByTestId('field-deploy-btn'));
     await waitFor(() => {
@@ -473,7 +473,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
 
     // Adventure CTA launches next uncleared stage (1-2)
     const adventureBtn = screen.getByTestId('home-adventure-btn');
-    expect(adventureBtn).toHaveTextContent('1-2 눈 절벽');
+    expect(adventureBtn).toHaveTextContent('1-1 눈 절벽');
     await user.click(adventureBtn);
     await waitFor(() => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
@@ -534,7 +534,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       ...createDefaultSaveData(),
       profile: { realName: '루시', prologueSeen: true },
       story: {
-        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
         seenEventIds: [],
         appliedResultIds: [],
         endings: [],

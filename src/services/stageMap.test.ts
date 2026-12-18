@@ -38,7 +38,7 @@ describe('stageMap service', () => {
     expect(getDefaultActiveZoneId(['stage_1_1', 'stage_1_2'])).toBe('zone_1');
     expect(isZoneUnlocked(ZONE2_STAGE_MAP!, ['stage_1_1', 'stage_1_4'])).toBe(false);
 
-    const allZone1 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'];
+    const allZone1 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'];
     expect(isZoneUnlocked(ZONE2_STAGE_MAP!, allZone1)).toBe(true);
     expect(getDefaultActiveZoneId(allZone1)).toBe('zone_2');
   });
@@ -48,7 +48,7 @@ describe('stageMap service', () => {
     expect(resolved.zoneUnlocked).toBe(true);
     expect(resolved.map.base?.id).toBe('castle');
     expect(resolved.clearedCount).toBe(0);
-    expect(resolved.totalCount).toBe(5);
+    expect(resolved.totalCount).toBe(6);
     expect(resolved.currentStageId).toBe('stage_1_1');
     expect(resolved.focusStageId).toBe('stage_1_1');
 
@@ -65,13 +65,14 @@ describe('stageMap service', () => {
       'stage_1_2->stage_1_3:locked',
       'stage_1_3->stage_1_4:locked',
       'stage_1_4->stage_1_5:locked',
+      'stage_1_5->stage_1_6:locked',
     ]);
   });
 
   it('tracks Zone 1 progression when 1-1 and 1-2 are cleared', () => {
     const resolved = resolveStageMap(['stage_1_1', 'stage_1_2'], ZONE1_STAGE_MAP);
     expect(resolved.clearedCount).toBe(2);
-    expect(resolved.totalCount).toBe(5);
+    expect(resolved.totalCount).toBe(6);
     expect(resolved.currentStageId).toBe('stage_1_3');
 
     const byId = new Map(resolved.nodes.map((n) => [n.stageId, n]));
@@ -87,6 +88,7 @@ describe('stageMap service', () => {
       'stage_1_2->stage_1_3:active',
       'stage_1_3->stage_1_4:locked',
       'stage_1_4->stage_1_5:locked',
+      'stage_1_5->stage_1_6:locked',
     ]);
   });
 
@@ -100,7 +102,7 @@ describe('stageMap service', () => {
     expect(locked.paths.every((p) => p.state === 'locked')).toBe(true);
 
     const unlocked = resolveStageMap(
-      ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+      ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
       ZONE2_STAGE_MAP!,
     );
     expect(unlocked.zoneUnlocked).toBe(true);
@@ -130,7 +132,7 @@ describe('stageMap service', () => {
       ['stage_3_5', '3-5 금서고', 'cache_vault'],
     ]);
 
-    const upTo21 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_2_1'];
+    const upTo21 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6', 'stage_2_1'];
     const locked = resolveStageMap(upTo21, ZONE3_STAGE_MAP!);
     expect(locked.zoneUnlocked).toBe(false);
     expect(locked.lockedToast).toBe('2구역을 먼저 클리어해 주세요');
@@ -178,7 +180,7 @@ describe('stageMap service', () => {
     ]);
   });
 
-  it('safely ignores legacy stage_1_6 and stage_1_7 ids in clearedStages', () => {
+  it('treats stage_1_6 as 1-5 잠든 기사의 성 and ignores unknown legacy stage_1_7', () => {
     const resolved = resolveStageMap([
       'stage_1_1',
       'stage_1_2',
@@ -188,12 +190,12 @@ describe('stageMap service', () => {
       'stage_1_6',
       'stage_1_7',
     ]);
-    expect(resolved.clearedCount).toBe(5);
-    expect(resolved.totalCount).toBe(5);
-    expect(resolved.currentStageId).toBe('stage_1_5');
+    expect(resolved.clearedCount).toBe(6);
+    expect(resolved.totalCount).toBe(6);
+    expect(resolved.currentStageId).toBe('stage_1_6');
     expect(resolved.paths.every((p) => p.state === 'cleared')).toBe(true);
 
-    const legacyOnly = resolveStageMap(['stage_1_6', 'stage_1_7']);
+    const legacyOnly = resolveStageMap(['stage_1_7']);
     expect(legacyOnly.clearedCount).toBe(0);
     expect(legacyOnly.currentStageId).toBe('stage_1_1');
   });

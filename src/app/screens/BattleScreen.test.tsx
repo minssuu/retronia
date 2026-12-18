@@ -492,8 +492,8 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       expect.objectContaining({ stageId: 'stage_1_5', outcome: 'clear' }),
       expect.objectContaining({ currency: 55, ap: 1 }),
     );
-    // 1-5 클리어 후 다음 스테이지(2-1) 버튼이 노출됨
-    expect(screen.getByRole('button', { name: /다음 ▶ 2-1/ })).toBeInTheDocument();
+    // 1-4 동굴(stage_1_5) 클리어 후 다음 스테이지(1-5 잠든 기사의 성) 버튼이 노출됨
+    expect(screen.getByRole('button', { name: /다음 ▶ 1-5/ })).toBeInTheDocument();
   });
 
   it('displays WAVE n / 5 in BattleTopBar for stage_2_1 and hides next-stage button after clearing 2-1', () => {
@@ -503,7 +503,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       ...createDefaultSaveData(),
       story: {
         ...createDefaultSaveData().story,
-        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+        clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
       },
       party: { joined: ['log' as const], featuredCompanion: 'log' as const },
     };
@@ -583,7 +583,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
       });
     });
 
-    const nextBtn = screen.getByRole('button', { name: '다음 ▶ 1-3' });
+    const nextBtn = screen.getByRole('button', { name: '다음 ▶ 1-2' });
     expect(nextBtn).toBeInTheDocument();
     fireEvent.click(nextBtn);
     expect(onSelectStage).toHaveBeenCalledWith('stage_1_3');

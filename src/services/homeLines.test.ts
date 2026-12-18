@@ -175,6 +175,7 @@ describe('homeLines service', () => {
         'stage_1_3',
         'stage_1_4',
         'stage_1_5',
+        'stage_1_6',
         'stage_2_1',
       ]).stageId,
     ).toBe('stage_2_2');

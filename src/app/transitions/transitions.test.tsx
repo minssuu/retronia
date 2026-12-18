@@ -102,7 +102,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
       to: { route: '/field', stageId: null },
       source: 'navigate',
       reducedMotion: false,
-      clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+      clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
     });
     expect(toFieldZone2.gridTitle).toBe('ZONE 02');
     expect(toFieldZone2.gridSubtitle).toBe('크랙의 구역');
@@ -115,7 +115,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
     });
     expect(toBattle12.kind).toBe('grid');
     expect(toBattle12.showGridTitle).toBe(true);
-    expect(toBattle12.gridTitle).toBe('STAGE 1-2');
+    expect(toBattle12.gridTitle).toBe('STAGE 1-1');
     expect(toBattle12.gridSubtitle).toBe('눈 절벽');
     expect(toBattle12.minHoldMs).toBe(GRID_MIN_HOLD_TITLED_MS);
     expect(toBattle12.waitForReady).toBe(true);
@@ -127,7 +127,7 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
       reducedMotion: false,
     });
     expect(prologueToBattle.kind).toBe('grid');
-    expect(prologueToBattle.gridTitle).toBe('STAGE 1-1');
+    expect(prologueToBattle.gridTitle).toBe('INTRO');
   });
 
   it('maps leaving /battle to titleless ② grid shutter with 300ms min hold', () => {

@@ -3,7 +3,7 @@ import { mapBossHud } from '@/app/bossHud';
 
 describe('mapBossHud', () => {
   it('maps 1-5 frost knight with a 50% phase tick', () => {
-    expect(mapBossHud('15', { hp: 600.4, hpMax: 1200, phase: 2, groggy: true })).toEqual({
+    expect(mapBossHud('16', { hp: 600.4, hpMax: 1200, phase: 2, groggy: true })).toEqual({
       name: '서리 기사',
       hp: 600,
       hpMax: 1200,
@@ -23,7 +23,7 @@ describe('mapBossHud', () => {
 
   it('returns null for non-boss stages or missing data', () => {
     expect(mapBossHud('12', { hp: 1, hpMax: 2 })).toBeNull();
-    expect(mapBossHud('15', null)).toBeNull();
-    expect(mapBossHud('15', { hp: 1, hpMax: 0 })).toBeNull();
+    expect(mapBossHud('16', null)).toBeNull();
+    expect(mapBossHud('16', { hp: 1, hpMax: 0 })).toBeNull();
   });
 });

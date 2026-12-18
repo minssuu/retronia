@@ -9,7 +9,7 @@ function createUnlockedZone2Save() {
     ...createDefaultSaveData('2026-12-17T00:00:00.000Z'),
     profile: { realName: '루시', prologueSeen: true },
     story: {
-      clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+      clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
       seenEventIds: [],
       appliedResultIds: [],
       endings: [],
@@ -177,7 +177,7 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
           'stage_1_2',
           'stage_1_3',
           'stage_1_4',
-          'stage_1_5',
+          'stage_1_5', 'stage_1_6',
           'stage_2_1',
           'stage_2_2',
           'stage_2_3',

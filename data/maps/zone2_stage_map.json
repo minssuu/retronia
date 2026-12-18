@@ -4,7 +4,7 @@
   "zoneId": "zone_2",
   "chapter": 2,
   "title": "2구역 · 크랙의 구역",
-  "requiresClearedStage": "stage_1_5",
+  "requiresClearedStage": "stage_1_6",
   "lockedToast": "1구역을 먼저 클리어해 주세요",
   "image": "assets/ui/map/zone2_map.png",
   "imageSize": [1152, 2048],

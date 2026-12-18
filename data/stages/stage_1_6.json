@@ -1,0 +1,35 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage16 · 1-5 잠든 기사의 성: 서리 기사 보스, 2026-12-18 동굴에서 성으로 이사)",
+  "spec": "docs/04_stages/log_zone.md",
+  "stageId": "stage_1_6",
+  "label": "1-5",
+  "title": "1-5 잠든 기사의 성",
+  "length": 1280,
+  "playerStartX": 51,
+  "background": "log_castle_hall",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "rewards": {
+    "currency": 55,
+    "ap": 1,
+    "affection": {
+      "log": 3
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_castle_hall"
+}

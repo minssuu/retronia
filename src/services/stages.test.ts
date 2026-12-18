@@ -21,32 +21,37 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
       'stage_1_3',
       'stage_1_4',
       'stage_1_5',
+      'stage_1_6',
     ]);
-    expect(getAllStages()).toHaveLength(13);
+    expect(getAllStages()).toHaveLength(14);
     expect(getStageById('stage_2_1')?.title).toBe('2-1 크랙의 아지트');
     expect(getStageById('stage_2_1')?.background).toBe('crack_hideout');
     expect(getStageById('stage_2_1')?.rewards.currency).toBe(30);
     expect(getStageById('stage_2_1')?.rewards.affection).toEqual({ crack: 5 });
     expect(getStageById('stage_2_1')?.joinedCompanions).toEqual(['crack']);
-    expect(getStageById('stage_1_6')).toBeNull();
+    // 2026-12-18 1구역 개편: stage_1_6 = 1-5 잠든 기사의 성 (보스). 보이는 번호는 label
+    expect(getStageById('stage_1_6')?.shortLabel).toBe('1-5');
+    expect(getStageById('stage_1_1')?.shortLabel).toBe('인트로');
+    expect(getStageById('stage_1_5')?.shortLabel).toBe('1-4');
     expect(getStageById('stage_1_7')).toBeNull();
 
-    expect(ch1.map((s) => s.rewards.currency)).toEqual([30, 35, 40, 45, 55]);
+    expect(ch1.map((s) => s.rewards.currency)).toEqual([30, 35, 40, 45, 55, 55]);
     expect(ch1.map((s) => s.waveEnemyCounts)).toEqual([
       [1, 2, 3, 4],
       [3, 4, 5],
       [4, 5, 6],
       [4, 6, 6, 7],
       [5, 6, 7, 8],
+      [],
     ]);
     expect(getStageById('stage_1_1')?.background).toBe('log_castle_approach');
-    expect(getStageById('stage_1_2')?.title).toBe('1-2 눈 절벽');
+    expect(getStageById('stage_1_2')?.title).toBe('1-1 눈 절벽');
     expect(getStageById('stage_1_2')?.background).toBe('log_snow_cliffs');
-    expect(getStageById('stage_1_3')?.title).toBe('1-3 오로라 절벽');
+    expect(getStageById('stage_1_3')?.title).toBe('1-2 오로라 절벽');
     expect(getStageById('stage_1_3')?.background).toBe('log_aurora_cliffs');
-    expect(getStageById('stage_1_4')?.title).toBe('1-4 고목의 숲');
+    expect(getStageById('stage_1_4')?.title).toBe('1-3 고목의 숲');
     expect(getStageById('stage_1_4')?.background).toBe('log_deep_forest');
-    expect(getStageById('stage_1_5')?.title).toBe('1-5 얼어붙은 동굴');
+    expect(getStageById('stage_1_5')?.title).toBe('1-4 얼어붙은 동굴');
     expect(getStageById('stage_1_5')?.background).toBe('log_ice_cave');
     expect(getStageThumbnailUrl('log_ice_cave', '/')).toBe(
       '/assets/game/backgrounds/log_ice_cave.jpg',
@@ -61,7 +66,8 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     expect(isStageUnlocked('stage_1_1', [])).toBe(true);
     expect(isStageUnlocked('stage_1_2', [])).toBe(false);
     expect(isStageUnlocked('stage_1_5', [])).toBe(false);
-    expect(isStageUnlocked('stage_1_6', ['stage_1_1', 'stage_1_5'])).toBe(false);
+    expect(isStageUnlocked('stage_1_6', ['stage_1_1', 'stage_1_4'])).toBe(false);
+    expect(isStageUnlocked('stage_1_6', ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'])).toBe(true);
     expect(isStageUnlocked('stage_1_7', ['stage_1_1', 'stage_1_6'])).toBe(false);
 
     // Clearing 1-1 opens 1-2 but not 1-3
@@ -75,16 +81,18 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     const clearedUpTo4 = ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4'];
     expect(isStageUnlocked('stage_1_5', clearedUpTo4)).toBe(true);
     expect(getNextStage('stage_1_4')?.stageId).toBe('stage_1_5');
-    expect(getNextStage('stage_1_5')?.stageId).toBe('stage_2_1');
+    expect(getNextStage('stage_1_5')?.stageId).toBe('stage_1_6');
+    expect(getNextStage('stage_1_6')?.stageId).toBe('stage_2_1');
     expect(getNextStage('stage_2_1')?.stageId).toBe('stage_2_2');
     expect(getNextStage('stage_2_5')?.stageId).toBe('stage_3_1');
     expect(getNextStage('stage_3_1')?.stageId).toBe('stage_3_2');
     expect(getNextStage('stage_3_3')).toBeNull();
     expect(isStageUnlocked('stage_2_1', clearedUpTo4)).toBe(false);
-    expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5'])).toBe(true);
+    expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5'])).toBe(false);
+    expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5', 'stage_1_6'])).toBe(true);
 
     // 3구역 정식 해금 규칙: 2-5 클리어 시 3-1 해금(2-1만으로는 불가), 3-N은 3-(N-1) 클리어 시 해금
-    const clearedUpTo21 = [...clearedUpTo4, 'stage_1_5', 'stage_2_1'];
+    const clearedUpTo21 = [...clearedUpTo4, 'stage_1_5', 'stage_1_6', 'stage_2_1'];
     expect(isStageUnlocked('stage_3_1', clearedUpTo21)).toBe(false);
     const clearedUpTo25 = [...clearedUpTo21, 'stage_2_2', 'stage_2_3', 'stage_2_4', 'stage_2_5'];
     expect(isStageUnlocked('stage_3_1', clearedUpTo25)).toBe(true);

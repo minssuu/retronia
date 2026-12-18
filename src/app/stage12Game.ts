@@ -114,7 +114,7 @@ export function mapStage12StateToHud(s: Stage12StateMessage, useProgress = false
 
 /** 1구역 본편(루시드 + 로그) 공통 설정. 1-2 웨이브, 1-3 균열 3개, 1-4 룬석 점령, 1-5 보스 — 연결 방식은 같다. */
 export interface LogStageConfig {
-  key: '12' | '13' | '14' | '15';
+  key: '12' | '13' | '14' | '15' | '16';
   baseCurrency: number;
   /** 웨이브 대신 progress(0~1)를 진행률로 쓴다 */
   useProgress: boolean;
@@ -297,4 +297,6 @@ export const createStage12Game = createLogStageGame({
 });
 export const createStage13Game = createLogStageGame({ key: '13', baseCurrency: 40, useProgress: true });
 export const createStage14Game = createLogStageGame({ key: '14', baseCurrency: 45, useProgress: true });
+// 2026-12-18 1구역 개편: stage15 = 1-4 얼어붙은 동굴(수정 등불), stage16 = 1-5 잠든 기사의 성(보스)
 export const createStage15Game = createLogStageGame({ key: '15', baseCurrency: 55, useProgress: true });
+export const createStage16Game = createLogStageGame({ key: '16', baseCurrency: 55, useProgress: true });

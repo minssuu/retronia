@@ -57,8 +57,10 @@ function extractWaveEnemyCounts(raw: RawStageJson): number[] {
 
 function normalizeStageDefinition(raw: RawStageJson): StageDefinition {
   const { chapter, stageNumber } = parseStageCoordinates(raw.stageId);
-  const shortLabel =
-    Number.isFinite(chapter) &&
+  // 표시 번호는 json의 label이 있으면 그것을 쓴다 (2026-12-18 1구역 개편: 내부 id는 그대로, 보이는 번호만 당김)
+  const shortLabel = typeof raw.label === 'string' && raw.label.trim()
+    ? raw.label.trim()
+    : Number.isFinite(chapter) &&
     Number.isFinite(stageNumber) &&
     chapter !== Number.MAX_SAFE_INTEGER
       ? `${chapter}-${stageNumber}`
@@ -118,7 +120,11 @@ export function getPreviousStageId(stageId: string): string | null {
   }
   if (chapter === 1 && stageNumber === 1) return null;
   if (stageNumber > 1) return `stage_${chapter}_${stageNumber - 1}`;
-  if (chapter > 1) return `stage_${chapter - 1}_5`;
+  if (chapter > 1) {
+    // 앞 장의 마지막 스테이지 (1장은 2026-12-18 개편으로 6개: 인트로 + 1-1~1-5)
+    const last = getStagesByChapter(chapter - 1).at(-1);
+    return last ? last.stageId : `stage_${chapter - 1}_5`;
+  }
   return null;
 }
 

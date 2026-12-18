@@ -10,10 +10,10 @@
 #play .ready{background:#ffeeaf;color:#15132f;box-shadow:0 0 14px #ffe994}
 #play .ready kbd{color:#644600}
 </style><main><canvas width="1280" height="660"></canvas>
-<header><div><small>RETRONIA　 /　 01 – 02</small><h1>눈 절벽</h1><div id="life"></div><div id="meter"><span><b id="fill"></b></span><strong id="sp"></strong></div><div id="boost"></div></div><i></i><span id="goal"></span><button id="mode">모션 보기</button><button id="pause">Ⅱ</button><button id="reset">↻</button></header>
+<header><div><small>RETRONIA　 /　 01 – 01</small><h1>눈 절벽</h1><div id="life"></div><div id="meter"><span><b id="fill"></b></span><strong id="sp"></strong></div><div id="boost"></div></div><i></i><span id="goal"></span><button id="mode">모션 보기</button><button id="pause">Ⅱ</button><button id="reset">↻</button></header>
 <footer id="play"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ShiftLeft"><kbd>Shift</kbd>대시</button><i></i><button data-k="KeyA"><kbd>A</kbd>회오리 검기</button><button data-k="KeyS"><kbd>S</kbd>지열 검기</button><button hidden data-k="KeyQ"><kbd>Q</kbd>버프</button><button data-k="KeyF"><kbd>F</kbd>필살기</button><button data-k="AltLeft"><kbd>Alt</kbd>점프</button><button class="gold" id="atk" data-k="ControlLeft"></button></footer>
 <footer id="review" hidden><select id="motion"><option>대기</option><option>달리기 · 추격</option><option>점프 · 포효</option><option>로그 횡베기 · 야수 공격</option><option>정화 · 내려찍기</option><option>피격 · 소멸</option></select><button id="flip">방향 전환</button><i></i><span id="number"></span><i></i><button id="slow">1×</button><button id="prev">◀ 이전</button><button id="next">다음 ▶</button></footer>
-<div id="end" hidden><small>STAGE　01 – 02</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
+<div id="end" hidden><small>STAGE　01 – 01</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
 (()=>{const I=window.Image,list=[];window.__retroImages=list
@@ -2342,6 +2342,444 @@ Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTi
   const out=baseStep.call(this,dt)
   catchRefill()
   return out
+ }
+})();
+
+/* 몹·보스 모션 효과음 연결 코드 — 웹 내보내기 전용 (원본 전투 로직·수치·판정 변경 없음).
+   assets/sfx/mobs/*.mp3 실녹음 가공 파일만 재생하며, Web Audio 합성음은 사용하지 않는다.
+   모든 소리는 sfxMaster 버스를 통과해 window.__retroSfxVolume 및 음소거 설정을 따른다. */
+;(()=>{
+ const BANK={"bug_warn":{"url":"assets/mob_bug_warn.mp3","gain":0.27,"tier":"normal","dur":0.26},"bug_hit_player":{"url":"assets/mob_bug_hit_player.mp3","gain":0.3,"tier":"normal","dur":0.26},"bug_hurt_1":{"url":"assets/mob_bug_hurt_1.mp3","gain":0.26,"tier":"normal","dur":0.21},"bug_hurt_2":{"url":"assets/mob_bug_hurt_2.mp3","gain":0.26,"tier":"normal","dur":0.24},"bug_hurt_3":{"url":"assets/mob_bug_hurt_3.mp3","gain":0.26,"tier":"normal","dur":0.21},"bug_death_1":{"url":"assets/mob_bug_death_1.mp3","gain":0.3,"tier":"normal","dur":0.44},"bug_death_2":{"url":"assets/mob_bug_death_2.mp3","gain":0.3,"tier":"normal","dur":0.39},"z1_hurt_1":{"url":"assets/mob_z1_hurt_1.mp3","gain":0.27,"tier":"normal","dur":0.24},"z1_hurt_2":{"url":"assets/mob_z1_hurt_2.mp3","gain":0.27,"tier":"normal","dur":0.26},"z1_hurt_3":{"url":"assets/mob_z1_hurt_3.mp3","gain":0.27,"tier":"normal","dur":0.24},"z1_death_1":{"url":"assets/mob_z1_death_1.mp3","gain":0.3,"tier":"normal","dur":0.39},"z1_death_2":{"url":"assets/mob_z1_death_2.mp3","gain":0.3,"tier":"normal","dur":0.44},"z1_boar_warn":{"url":"assets/mob_z1_boar_warn.mp3","gain":0.3,"tier":"normal","dur":0.39},"z1_boar_rush":{"url":"assets/mob_z1_boar_rush.mp3","gain":0.28,"tier":"normal","dur":0.39},"z1_boar_hit":{"url":"assets/mob_z1_boar_hit.mp3","gain":0.32,"tier":"normal","dur":0.31},"z1_boar_stun":{"url":"assets/mob_z1_boar_stun.mp3","gain":0.28,"tier":"normal","dur":0.34},"z1_bat_flap":{"url":"assets/mob_z1_bat_flap.mp3","gain":0.15,"tier":"flap","dur":0.18},"z1_bat_warn":{"url":"assets/mob_z1_bat_warn.mp3","gain":0.26,"tier":"normal","dur":0.24},"z1_bat_dive":{"url":"assets/mob_z1_bat_dive.mp3","gain":0.27,"tier":"normal","dur":0.29},"z1_bat_hit":{"url":"assets/mob_z1_bat_hit.mp3","gain":0.28,"tier":"normal","dur":0.21},"z1_bear_warn":{"url":"assets/mob_z1_bear_warn.mp3","gain":0.4,"tier":"elite","dur":0.57},"z1_bear_slam":{"url":"assets/mob_z1_bear_slam.mp3","gain":0.44,"tier":"elite","dur":0.52}}
+ const STAGE="12"
+ const BASE_GAIN=typeof SKILL_SFX_GAIN==='number'?SKILL_SFX_GAIN:.38
+ const PRIO={flap:0,normal:1,elite:2,boss:3,boss_big:4}
+ const MAX_VOICES=3
+ const SAME_CD_MS=85
+ const GROUP_CD_MS={hurt:100,death:90,flap:420}
+ const MELEE_THR=STAGE==='11'?.6:.48
+
+ const buffers=new Map()
+ const decoded=new Map()
+ const activeVoices=[]
+ const lastIdAt=new Map()
+ const lastGroupAt=new Map()
+ const lastVar=new Map()
+ const log=[]
+ let wakeVariant='a'
+ try{
+  const w=new URLSearchParams(location.search).get('wake')
+  if(w==='a'||w==='b')wakeVariant=w
+ }catch{}
+
+ function sfxVol(){
+  const v=window.__retroSfxVolume
+  return typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(1,v)):1
+ }
+
+ async function decodeClip(id,url){
+  if(typeof audio==='undefined'||!audio)return null
+  try{
+   const res=await fetch(url)
+   if(!res.ok)return null
+   const buf=await res.arrayBuffer()
+   const clip=await audio.decodeAudioData(buf)
+   if(clip)decoded.set(id,clip)
+   return clip
+  }catch{return null}
+ }
+
+ function preload(){
+  if(typeof audio==='undefined'||!audio)return
+  const entries=Object.entries(BANK)
+  let nextIdx=0
+  const CONC=4
+  const runNext=()=>{
+   if(nextIdx>=entries.length)return
+   const [id,meta]=entries[nextIdx++]
+   if(buffers.has(id)){runNext();return}
+   const p=decodeClip(id,meta.url).finally(runNext)
+   buffers.set(id,p)
+  }
+  for(let i=0;i<Math.min(CONC,entries.length);i++)runNext()
+ }
+ preload()
+
+ const unlock=()=>{try{if(typeof audio!=='undefined'&&audio&&audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+ addEventListener('pointerdown',unlock,{passive:true})
+ addEventListener('keydown',unlock,{passive:true})
+
+ function camSpan(){
+  const c0=typeof cam==='number'&&Number.isFinite(cam)?cam:0
+  const w0=typeof W==='number'&&Number.isFinite(W)?W:1280
+  return [c0,c0+w0]
+ }
+
+ function spatial(x){
+  const [l0,r0]=camSpan()
+  const span=Math.max(1,r0-l0)
+  const cx=(l0+r0)*.5
+  const px=typeof x==='number'&&Number.isFinite(x)?x:cx
+  let dist=0
+  if(px<l0)dist=l0-px
+  else if(px>r0)dist=px-r0
+  const atten=dist<=0?1:dist>=140?0:1-dist/140
+  const pan=Math.max(-.4,Math.min(.4,((px-cx)/(span*.5))*.4))
+  return {atten,pan}
+ }
+
+ function pruneVoices(nowSec,nowPerf){
+  for(let i=activeVoices.length-1;i>=0;i--){
+   const v=activeVoices[i]
+   if(v.endSec<=nowSec||(v.endPerf&&v.endPerf<=nowPerf))activeVoices.splice(i,1)
+  }
+ }
+
+ function record(entry){
+  log.push(entry)
+  if(log.length>500)log.shift()
+ }
+
+ function pickVar(prefix,count){
+  const prev=lastVar.get(prefix)||0
+  const idx=(prev%count)+1
+  lastVar.set(prefix,idx)
+  return prefix+'_'+idx
+ }
+
+ function play(id,x,opts){
+  const meta=BANK[id]
+  const nowPerf=performance.now()
+  const gameT=typeof t==='number'?t:0
+  const group=opts&&opts.group||null
+  if(!meta){
+   record({id,gameT,perfMs:nowPerf,x,played:false,droppedReason:'missing'})
+   return false
+  }
+  const vol=sfxVol()
+  if(vol<=0||typeof audio==='undefined'||!audio||typeof sfxMaster==='undefined'||!sfxMaster){
+   record({id,gameT,perfMs:nowPerf,x,played:false,droppedReason:'muted'})
+   return false
+  }
+  const {atten,pan}=spatial(x)
+  if(atten<=.01){
+   record({id,gameT,perfMs:nowPerf,x,pan,atten:0,played:false,droppedReason:'offscreen'})
+   return false
+  }
+  const prevAt=lastIdAt.get(id)||-1e9
+  if(nowPerf-prevAt<SAME_CD_MS){
+   record({id,gameT,perfMs:nowPerf,x,pan,atten,played:false,droppedReason:'cooldown_id'})
+   return false
+  }
+  if(group&&GROUP_CD_MS[group]){
+   const prevG=lastGroupAt.get(group)||-1e9
+   if(nowPerf-prevG<GROUP_CD_MS[group]){
+    record({id,gameT,perfMs:nowPerf,x,pan,atten,played:false,droppedReason:'cooldown_group'})
+    return false
+   }
+  }
+  const prio=PRIO[meta.tier]??1
+  const nowSec=audio.currentTime
+  pruneVoices(nowSec,nowPerf)
+  if(activeVoices.length>=MAX_VOICES){
+   let lowIdx=-1,lowPrio=99,lowEnd=Infinity
+   for(let i=0;i<activeVoices.length;i++){
+    const v=activeVoices[i]
+    if(v.prio<lowPrio||(v.prio===lowPrio&&v.endSec<lowEnd)){lowPrio=v.prio;lowEnd=v.endSec;lowIdx=i}
+   }
+   if(lowIdx>=0&&prio>lowPrio){
+    const victim=activeVoices.splice(lowIdx,1)[0]
+    try{
+     victim.gainNode.gain.setTargetAtTime(0.0001,nowSec,.006)
+     victim.src.stop(nowSec+.025)
+    }catch{}
+   }else{
+    record({id,gameT,perfMs:nowPerf,x,pan,atten,played:false,droppedReason:'max_voices'})
+    return false
+   }
+  }
+
+  lastIdAt.set(id,nowPerf)
+  if(group)lastGroupAt.set(group,nowPerf)
+  const finalGain=BASE_GAIN*meta.gain*atten
+  const visualMs=opts&&typeof opts.visualMs==='number'?opts.visualMs:nowPerf
+  const voiceSlot={id,prio,endSec:nowSec+(meta.dur||.4),endPerf:nowPerf+(meta.dur||.4)*1000,src:null,gainNode:null}
+  activeVoices.push(voiceSlot)
+
+  const startClip=clip=>{
+   if(!clip||sfxVol()<=0){
+    const idx=activeVoices.indexOf(voiceSlot);if(idx>=0)activeVoices.splice(idx,1)
+    return
+   }
+   try{
+    if(audio.state==='suspended')audio.resume().catch(()=>{})
+    const src=audio.createBufferSource()
+    const g=audio.createGain()
+    src.buffer=clip
+    g.gain.value=finalGain
+    if(typeof audio.createStereoPanner==='function'){
+     const panner=audio.createStereoPanner()
+     panner.pan.value=pan
+     src.connect(g).connect(panner).connect(sfxMaster)
+    }else{
+     src.connect(g).connect(sfxMaster)
+    }
+    const startSec=audio.currentTime
+    voiceSlot.src=src
+    voiceSlot.gainNode=g
+    voiceSlot.endSec=startSec+clip.duration
+    voiceSlot.endPerf=performance.now()+clip.duration*1000
+    src.onended=()=>{
+     const idx=activeVoices.indexOf(voiceSlot)
+     if(idx>=0)activeVoices.splice(idx,1)
+    }
+    src.start(startSec)
+    record({
+     id,tier:meta.tier,roleGain:meta.gain,finalGain:+finalGain.toFixed(4),
+     gameT,visualMs,playMs:performance.now(),deltaMs:+(performance.now()-visualMs).toFixed(2),
+     x:Math.round(x??0),pan:+pan.toFixed(3),atten:+atten.toFixed(3),
+     concurrent:activeVoices.length,played:true,droppedReason:null
+    })
+   }catch{
+    const idx=activeVoices.indexOf(voiceSlot);if(idx>=0)activeVoices.splice(idx,1)
+   }
+  }
+
+  const readyClip=decoded.get(id)
+  if(readyClip){
+   startClip(readyClip)
+  }else{
+   const clipPromise=buffers.get(id)
+   if(!clipPromise){
+    const idx=activeVoices.indexOf(voiceSlot);if(idx>=0)activeVoices.splice(idx,1)
+    return false
+   }
+   Promise.resolve(clipPromise).then(startClip)
+  }
+  return true
+ }
+
+ function listFoes(){
+  try{if(typeof enemies!=='undefined'&&Array.isArray(enemies))return enemies}catch{}
+  return []
+ }
+
+ function getBoss(){
+  try{if(typeof arena!=='undefined'&&arena&&arena.boss)return arena.boss}catch{}
+  return null
+ }
+
+ function zonePrefix(e){
+  if(!e||e.boss)return null
+  const k=e.kind
+  if(k==='boar'||k==='bat'||k==='bear')return 'z1'
+  if(k==='rats'||k==='drone'||k==='vendor')return 'z2'
+  if(k==='book'||k==='page'||k==='ink')return 'z3'
+  return 'bug'
+ }
+
+ /* 피격·사망 트리거: hitEnemy 래핑 (전투 판정·수치 변경 없음) */
+ if(typeof hitEnemy==='function'){
+  const baseHit=hitEnemy
+  hitEnemy=function(e,...a){
+   const alive=!!(e&&e.hp>0),hp0=e?e.hp:0
+   const out=baseHit.call(this,e,...a)
+   if(alive&&e&&e.hp<hp0){
+    const vMs=performance.now()
+    if(e.boss){
+     if(e.hp>0){
+      const id=e.fixed?pickVar('boss25_hurt',2):pickVar('boss16_hurt',2)
+      play(id,e.x,{group:'hurt',visualMs:vMs})
+     }
+    }else if(e.hp<=0){
+     const zp=zonePrefix(e)||'bug'
+     play(pickVar(zp+'_death',2),e.x,{group:'death',visualMs:vMs})
+    }else{
+     const zp=zonePrefix(e)||'bug'
+     play(pickVar(zp+'_hurt',3),e.x,{group:'hurt',visualMs:vMs})
+    }
+   }
+   return out
+  }
+ }
+
+ /* 모션 프레임 변화 감지: step(dt) 전후 상태 스냅샷 비교 (전역 Math.random 미사용) */
+ const flapNext=new WeakMap()
+ let flapSeed=0
+ const nextJitter=()=>((flapSeed=(flapSeed+1)%5)*.11)
+ let bossIntroPlayed=false
+ let rainDroppedRef=null
+
+ function snapEnemy(e){
+  return {
+   hp:e.hp,a:e.a||0,warn:e.warn||0,warning:!!e.warning,
+   rush:e.rush||null,rushHit:!!(e.rush&&e.rush.hit),
+   stun:e.stun||0,slam:e.slam||0,fire:e.fire||0,
+   hanging:!!e.hanging,x:e.x
+  }
+ }
+
+ function snapBoss(b){
+  return {
+   hp:b.hp,mode:b.mode,phase:b.phase,wake:b.wake,broken:!!b.broken,
+   struck:!!b.struck,strike:b.strike,effect:b.effect,x:b.x
+  }
+ }
+
+ if(typeof step==='function'){
+  const baseStep=step
+  step=function(dt){
+   const isPaused=(typeof paused!=='undefined'&&paused)||(typeof review!=='undefined'&&review)
+   if(isPaused)return baseStep.call(this,dt)
+
+   const foes=listFoes()
+   const prevMap=new Map()
+   for(const e of foes)if(e&&!e.boss&&e.hp>0)prevMap.set(e,snapEnemy(e))
+
+   const boss0=getBoss()
+   const prevBoss=boss0?snapBoss(boss0):null
+   const prevIce=(typeof arena!=='undefined'&&arena)?arena.ice:null
+   const prevShock=(typeof arena!=='undefined'&&arena)?arena.shock:null
+   const prevPoolsLen=(typeof arena!=='undefined'&&arena&&Array.isArray(arena.pools))?arena.pools.length:0
+   const prevSodaLen=(typeof p!=='undefined'&&p&&Array.isArray(p.soda))?p.soda.length:0
+   const prevScanHits=(typeof arena!=='undefined'&&arena&&Array.isArray(arena.scanners))
+    ?arena.scanners.map(s=>s.hit||0):null
+
+   const out=baseStep.call(this,dt)
+   const vMs=performance.now()
+   const curT=typeof t==='number'?t:0
+
+   /* 일반·정예 몹 상태 전환 감지 */
+   for(const e of foes){
+    if(!e||e.boss||e.hp<=0)continue
+    const prev=prevMap.get(e)
+    if(!prev)continue
+    const k=e.kind
+    if(!k){
+     if(prev.a===0&&e.a>0)play('bug_warn',e.x,{visualMs:vMs})
+     if(prev.a<MELEE_THR&&e.a>=MELEE_THR)play('bug_hit_player',e.x,{visualMs:vMs})
+    }else if(k==='boar'){
+     if(!prev.warn&&e.warn)play('z1_boar_warn',e.x,{visualMs:vMs})
+     if(!prev.rush&&e.rush)play('z1_boar_rush',e.x,{visualMs:vMs})
+     if(!prev.rushHit&&e.rush&&e.rush.hit)play('z1_boar_hit',e.x,{visualMs:vMs})
+     if(!(prev.stun>curT)&&e.stun>curT)play('z1_boar_stun',e.x,{visualMs:vMs})
+    }else if(k==='bat'){
+     if(!prev.warn&&e.warn)play('z1_bat_warn',e.x,{visualMs:vMs})
+     if(!prev.rush&&e.rush)play('z1_bat_dive',e.x,{visualMs:vMs})
+     if(!prev.rushHit&&e.rush&&e.rush.hit)play('z1_bat_hit',e.x,{visualMs:vMs})
+     if(!e.hanging&&!e.rush&&!e.warn){
+      const nxt=flapNext.get(e)??(curT+.6+nextJitter())
+      if(curT>=nxt){
+       play('z1_bat_flap',e.x,{group:'flap',visualMs:vMs})
+       flapNext.set(e,curT+1.1+nextJitter())
+      }else if(!flapNext.has(e))flapNext.set(e,nxt)
+     }
+    }else if(k==='bear'){
+     if(!prev.warn&&e.warn)play('z1_bear_warn',e.x,{visualMs:vMs})
+     if(!(prev.slam>curT)&&e.slam>curT)play('z1_bear_slam',e.x,{visualMs:vMs})
+    }else if(k==='rats'){
+     if(!(prev.fire>curT)&&e.fire>curT)play('z2_rats_bite',e.x,{visualMs:vMs})
+    }else if(k==='drone'){
+     if(!prev.warn&&e.warn)play('z2_drone_warn',e.x,{visualMs:vMs})
+     if(!(prev.fire>curT)&&e.fire>curT)play('z2_drone_fire',e.x,{visualMs:vMs})
+     if(!e.warn&&!(e.fire>curT)){
+      const nxt=flapNext.get(e)??(curT+.7+nextJitter())
+      if(curT>=nxt){
+       play('z2_drone_hover',e.x,{group:'flap',visualMs:vMs})
+       flapNext.set(e,curT+1.3+nextJitter())
+      }else if(!flapNext.has(e))flapNext.set(e,nxt)
+     }
+    }else if(k==='vendor'){
+     if(!prev.warn&&e.warn)play('z2_vendor_warn',e.x,{visualMs:vMs})
+     if(!(prev.fire>curT)&&e.fire>curT)play('z2_vendor_launch',e.x,{visualMs:vMs})
+    }else if(k==='book'){
+     if(prev.a===0&&e.a>0)play('z3_book_warn',e.x,{visualMs:vMs})
+     if(prev.a<.48&&e.a>=.48)play('z3_book_hit',e.x,{visualMs:vMs})
+    }else if(k==='page'){
+     if(!prev.warning&&e.warning)play('z3_page_warn',e.x,{visualMs:vMs})
+     if(!prev.rush&&e.rush)play('z3_page_dive',e.x,{visualMs:vMs})
+     if(!prev.rushHit&&e.rush&&e.rush.hit)play('z3_page_hit',e.x,{visualMs:vMs})
+     if(!e.rush&&!e.warning){
+      const nxt=flapNext.get(e)??(curT+.6+nextJitter())
+      if(curT>=nxt){
+       play('z3_page_flap',e.x,{group:'flap',visualMs:vMs})
+       flapNext.set(e,curT+1.1+nextJitter())
+      }else if(!flapNext.has(e))flapNext.set(e,nxt)
+     }
+    }else if(k==='ink'){
+     if(!prev.warning&&e.warning)play('z3_ink_warn',e.x,{visualMs:vMs})
+     if(prev.a===0&&e.a>0)play('z3_book_warn',e.x,{visualMs:vMs})
+     if(prev.a<.48&&e.a>=.48)play('z3_book_hit',e.x,{visualMs:vMs})
+    }
+   }
+
+   /* 2구역 자판기 캔 착탄 / 3구역 잉크 웅덩이·스캐너 피격 */
+   if(typeof p!=='undefined'&&p&&Array.isArray(p.soda)&&p.soda.length>prevSodaLen){
+    const last=p.soda[p.soda.length-1]
+    play('z2_vendor_splash',last?last.x:p.x,{visualMs:vMs})
+   }
+   if(typeof arena!=='undefined'&&arena&&Array.isArray(arena.pools)&&arena.pools.length>prevPoolsLen){
+    const last=arena.pools[arena.pools.length-1]
+    play('z3_ink_pool',last?last.x:p.x,{visualMs:vMs})
+   }
+   if(prevScanHits&&typeof arena!=='undefined'&&arena&&Array.isArray(arena.scanners)){
+    for(let i=0;i<arena.scanners.length;i++){
+     const sc=arena.scanners[i]
+     if(sc&&(sc.hit||0)>(prevScanHits[i]||0))play('z3_page_hit',sc.x,{visualMs:vMs})
+    }
+   }
+
+   /* 보스 모션 감지 (1-5 서리 기사 & 2-5 서버 골렘) */
+   const b=getBoss()
+   if(b&&prevBoss){
+    if(!b.fixed){
+     // 1-5 보스 서리 기사 (Stage16)
+     if(prevBoss.wake==null&&b.wake!=null)play('boss16_wake_crack',b.x,{visualMs:vMs})
+     if(!prevBoss.broken&&b.broken)play(wakeVariant==='b'?'boss16_wake_b':'boss16_wake_a',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='raise'&&b.mode==='raise')play('boss16_raise_warn',b.x,{visualMs:vMs})
+     if(!prevIce&&arena.ice)play('boss16_raise_slam',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='lower'&&b.mode==='lower')play('boss16_dash_warn',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='dash'&&b.mode==='dash')play('boss16_dash_go',b.x,{visualMs:vMs})
+     if(!prevBoss.struck&&b.struck)play('boss16_dash_hit',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='rain'&&b.mode==='rain')play('boss16_rain_warn',b.x,{visualMs:vMs})
+     if(arena.rain&&curT>=arena.rain.at&&rainDroppedRef!==arena.rain){
+      rainDroppedRef=arena.rain
+      play('boss16_rain_fall',b.x,{visualMs:vMs})
+     }
+     if(prevBoss.mode!=='groggy'&&b.mode==='groggy')play('boss16_groggy_start',b.x,{visualMs:vMs})
+     if(prevBoss.phase===1&&b.phase===2)play('boss16_phase2',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='fallen'&&b.mode==='fallen')play('boss16_fallen',b.x,{visualMs:vMs})
+    }else{
+     // 2-5 보스 서버 골렘 (Stage25)
+     if(!bossIntroPlayed&&b.mode==='intro'){bossIntroPlayed=true;play('boss25_intro',b.x,{visualMs:vMs})}
+     if(prevBoss.mode!=='slam'&&b.mode==='slam')play('boss25_slam_warn',b.x,{visualMs:vMs})
+     if(!prevShock&&arena.shock)play('boss25_slam_hit',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='discharge'&&b.mode==='discharge')play('boss25_discharge_warn',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='bolt'&&b.mode==='bolt')play('boss25_bolt_warn',b.x,{visualMs:vMs})
+     if(b.strike!=null&&b.strike!==prevBoss.strike){
+      if(b.effect==='discharge')play('boss25_discharge_hit',b.x,{visualMs:vMs})
+      else if(b.effect==='bolt')play('boss25_bolt_hit',b.x,{visualMs:vMs})
+     }
+     if(prevBoss.mode!=='heat'&&b.mode==='heat')play('boss25_heat_warn',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='groggy'&&b.mode==='groggy')play('boss25_groggy_start',b.x,{visualMs:vMs})
+     if(prevBoss.mode==='groggy'&&b.mode==='walk')play('boss25_groggy_end',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='rage'&&b.mode==='rage')play('boss25_phase2',b.x,{visualMs:vMs})
+     if(prevBoss.mode!=='fallen'&&b.mode==='fallen')play('boss25_fallen',b.x,{visualMs:vMs})
+    }
+   }
+
+   return out
+  }
+ }
+
+ window.__mobSfx={
+  stage:STAGE,
+  bank:BANK,
+  log,
+  play,
+  clearLog:()=>{log.length=0},
+  activeCount:()=>{if(typeof audio!=='undefined'&&audio)pruneVoices(audio.currentTime,performance.now());return activeVoices.length},
+  setWakeVariant:v=>{if(v==='a'||v==='b')wakeVariant=v},
+  getWakeVariant:()=>wakeVariant,
  }
 })();
 </script>
