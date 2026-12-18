@@ -43,6 +43,8 @@ export interface Stage12StateMessage {
   crack?: { open?: boolean; done?: boolean; x?: number } | null;
   near?: boolean;
   climb?: 'none' | 'near' | 'on';
+  /** 1-3~1-5: 웨이브 대신 진행률 0~1 (균열 닫은 수, 룬석 점령 수, 보스 깎은 비율) */
+  progress?: number;
 }
 
 export interface Stage12EndMessage {
@@ -57,7 +59,7 @@ type Handler = (event: never) => void;
 const ms = (sec: number | undefined) =>
   Math.max(0, Math.round((Number.isFinite(sec) ? (sec as number) : 0) * 1000));
 
-export function mapStage12StateToHud(s: Stage12StateMessage): HudSnapshot {
+export function mapStage12StateToHud(s: Stage12StateMessage, useProgress = false): HudSnapshot {
   const cdLog = s.up?.cdLog ?? 1;
   const cooldowns: HudSnapshot['cooldowns'] = {
     jump: { remainingMs: 0, totalMs: 0 },
@@ -101,11 +103,21 @@ export function mapStage12StateToHud(s: Stage12StateMessage): HudSnapshot {
     },
     currencyGained: Math.max(0, Math.round(s.kills)) * STAGE12_KILL_CURRENCY,
     activeCompanion: 'log',
-    stageProgress: wave / STAGE12_TOTAL_WAVES,
+    stageProgress: useProgress
+      ? Math.max(0, Math.min(1, Number.isFinite(s.progress) ? (s.progress as number) : 0))
+      : wave / STAGE12_TOTAL_WAVES,
   };
 }
 
-export const createStage12Game: CreateGame = (container, options) => {
+/** 1구역 본편(루시드 + 로그) 공통 설정. 1-2 웨이브, 1-3 균열 3개, 1-4 룬석 점령, 1-5 보스 — 연결 방식은 같다. */
+export interface LogStageConfig {
+  key: '12' | '13' | '14' | '15';
+  baseCurrency: number;
+  /** 웨이브 대신 progress(0~1)를 진행률로 쓴다 */
+  useProgress: boolean;
+}
+
+export const createLogStageGame = (cfg: LogStageConfig): CreateGame => (container, options) => {
   const handlers = new Map<GameEventName, Set<Handler>>();
   const emit = <K extends GameEventName>(name: K, event: GameEventMap[K]) => {
     for (const h of handlers.get(name) ?? []) (h as (e: GameEventMap[K]) => void)(event);
@@ -113,7 +125,7 @@ export const createStage12Game: CreateGame = (container, options) => {
 
   const iframe = document.createElement('iframe');
   iframe.title = '전투 화면';
-  iframe.src = `${import.meta.env.BASE_URL}stage12/index.html?zoom=1`;
+  iframe.src = `${import.meta.env.BASE_URL}stage${cfg.key}/index.html?zoom=1`;
   iframe.tabIndex = -1;
   iframe.setAttribute('allow', 'autoplay; fullscreen');
   Object.assign(iframe.style, {
@@ -151,7 +163,7 @@ export const createStage12Game: CreateGame = (container, options) => {
 
   const hud = (s: Stage12StateMessage) => {
     sp = s.sp;
-    const snapshot = mapStage12StateToHud(s);
+    const snapshot = mapStage12StateToHud(s, cfg.useProgress);
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {
       lastHud = key;
@@ -174,13 +186,13 @@ export const createStage12Game: CreateGame = (container, options) => {
     state = 'finished';
     if (hintShown) emit('hint', { hintId: 'h_purify', target: 'attack', text: '', show: false });
     const base = stage?.rewards ?? {
-      currency: STAGE12_BASE_CURRENCY,
+      currency: cfg.baseCurrency,
       ap: 1,
       affection: {},
       itemIds: [],
     };
     const result: StageResult = {
-      resultId: `s12_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      resultId: `s${cfg.key}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       stageId: options.stageId,
       outcome: end.win ? 'clear' : 'fail',
       elapsedMs: Date.now() - startedAt,
@@ -203,7 +215,7 @@ export const createStage12Game: CreateGame = (container, options) => {
     const d = e.data as
       | ({ source?: string; kind?: string } & Partial<Stage12StateMessage & Stage12EndMessage>)
       | null;
-    if (!d || d.source !== 'retronia-stage12') return;
+    if (!d || d.source !== `retronia-stage${cfg.key}`) return;
     if (d.kind === 'ready' && state === 'loading') {
       state = 'ready';
       syncSfxVolume();
@@ -274,3 +286,12 @@ export const createStage12Game: CreateGame = (container, options) => {
   };
   return game;
 };
+
+export const createStage12Game = createLogStageGame({
+  key: '12',
+  baseCurrency: STAGE12_BASE_CURRENCY,
+  useProgress: false,
+});
+export const createStage13Game = createLogStageGame({ key: '13', baseCurrency: 40, useProgress: true });
+export const createStage14Game = createLogStageGame({ key: '14', baseCurrency: 45, useProgress: true });
+export const createStage15Game = createLogStageGame({ key: '15', baseCurrency: 50, useProgress: true });

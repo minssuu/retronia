@@ -90,6 +90,9 @@ interface ActiveBattleDialogue {
 const WAVE_TOTALS: Record<string, number> = { stage_1_2: 3, stage_2_1: 5, stage_3_1: 3 };
 /** 웨이브가 아닌 스테이지의 진행 표시 (3-2 수집, 3-3 스캔) */
 const PROGRESS_LABELS: Record<string, (p: number) => string> = {
+  stage_1_3: (p) => `CRACK ${Math.round(p * 3)} / 3`,
+  stage_1_4: (p) => `RUNE ${Math.round(p * 4)} / 4`,
+  stage_1_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_3_2: (p) => `DATA ${Math.round(p * 10)} / 10`,
   stage_3_3: (p) => `SCAN ${Math.floor(p * 100)}%`,
 };

@@ -66,7 +66,12 @@ import { UpgradeScreen } from './screens/UpgradeScreen';
 import { BattleScreen } from './screens/BattleScreen';
 import { createPrototypeGame } from './prototypeGame';
 import { createStage11Game } from './stage11Game';
-import { createStage12Game } from './stage12Game';
+import {
+  createStage12Game,
+  createStage13Game,
+  createStage14Game,
+  createStage15Game,
+} from './stage12Game';
 import { createStage21Game } from './stage21Game';
 import { createStage31Game, createStage32Game, createStage33Game } from './stage31Game';
 
@@ -1014,6 +1019,12 @@ export function App({
                 ? createStage11Game
                 : locBattleStageId === 'stage_1_2'
                   ? createStage12Game
+                  : locBattleStageId === 'stage_1_3'
+                  ? createStage13Game
+                  : locBattleStageId === 'stage_1_4'
+                  ? createStage14Game
+                  : locBattleStageId === 'stage_1_5'
+                  ? createStage15Game
                   : locBattleStageId === 'stage_2_1'
                     ? createStage21Game
                     : locBattleStageId === 'stage_3_1'
