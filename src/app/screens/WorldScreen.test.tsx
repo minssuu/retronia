@@ -128,7 +128,7 @@ describe('WorldScreen (세계관 메인 · 잠금 · 상세 · 경고창 · 5.6�
     );
   });
 
-  it('opens warning modal, closes on 돌아가기, plays 5.6s restricted transition on 들어가기, arrives at NULL, and restores BGM on EXIT', () => {
+  it('opens warning modal with beacon & caution tapes, closes on 돌아가기, plays 6.6s restricted transition on 들어가기, arrives at NULL, and restores BGM on EXIT', () => {
     vi.useFakeTimers();
     const bgmModes: RestrictedBgmMode[] = [];
 
@@ -146,37 +146,64 @@ describe('WorldScreen (세계관 메인 · 잠금 · 상세 · 경고창 · 5.6�
       </ToastProvider>,
     );
 
-    // 1) Open warning modal -> 돌아가기 closes it without transitioning
+    // 1) Open warning modal -> beacon + caution tapes rendered, 돌아가기 closes it without transitioning
     fireEvent.click(screen.getByTestId('world-restricted-btn'));
     const modal = screen.getByTestId('world-warn-modal');
     expect(modal).toHaveTextContent('WARNING');
     expect(modal).toHaveTextContent('거대한 스포일러');
+    expect(screen.getByTestId('world-warn-beacon')).toBeInTheDocument();
+    expect(modal.querySelectorAll('.rt-tape')).toHaveLength(4);
     fireEvent.click(screen.getByTestId('world-warn-back'));
     expect(screen.queryByTestId('world-warn-modal')).not.toBeInTheDocument();
     expect(screen.getByTestId('world-main')).toBeInTheDocument();
 
-    // 2) Reopen warning modal -> 들어가기 triggers 5.6s timeline
+    // 2) Reopen warning modal -> 들어가기 triggers 6.6s timeline
     fireEvent.click(screen.getByTestId('world-restricted-btn'));
     fireEvent.click(screen.getByTestId('world-warn-enter'));
 
     expect(screen.queryByTestId('world-warn-modal')).not.toBeInTheDocument();
+    expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute('data-phase', 'rip');
+    expect(bgmModes).toEqual([]);
+
+    // 0.6s -> glitch + BGM 0.8s fadeout
+    act(() => {
+      vi.advanceTimersByTime(RESTRICTED_TRANSITION_MS.ripEnd);
+    });
     expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
       'data-phase',
       'glitch',
     );
     expect(bgmModes).toEqual(['fadeout']);
 
-    // 0.8s -> CRT power-off + silent
-    act(() => {
-      vi.advanceTimersByTime(RESTRICTED_TRANSITION_MS.glitchEnd);
-    });
-    expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute('data-phase', 'crt');
-    expect(bgmModes).toEqual(['fadeout', 'silent']);
-
-    // 1.6s -> Subtitle char-by-char reveal
+    // 1.4s -> VR power-down + silent
     act(() => {
       vi.advanceTimersByTime(
-        RESTRICTED_TRANSITION_MS.blackEnd - RESTRICTED_TRANSITION_MS.glitchEnd,
+        RESTRICTED_TRANSITION_MS.glitchEnd - RESTRICTED_TRANSITION_MS.ripEnd,
+      );
+    });
+    expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
+      'data-phase',
+      'vr-off',
+    );
+    expect(bgmModes).toEqual(['fadeout', 'silent']);
+
+    // 2.0s -> black silence (World main already unmounted and NULL mounted underneath opaque cover)
+    act(() => {
+      vi.advanceTimersByTime(
+        RESTRICTED_TRANSITION_MS.vrOffEnd - RESTRICTED_TRANSITION_MS.glitchEnd,
+      );
+    });
+    expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
+      'data-phase',
+      'black',
+    );
+    expect(screen.queryByTestId('world-main')).not.toBeInTheDocument();
+    expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
+
+    // 2.4s -> Subtitle char-by-char reveal
+    act(() => {
+      vi.advanceTimersByTime(
+        RESTRICTED_TRANSITION_MS.blackEnd - RESTRICTED_TRANSITION_MS.vrOffEnd,
       );
     });
     expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
@@ -185,24 +212,33 @@ describe('WorldScreen (세계관 메인 · 잠금 · 상세 · 경고창 · 5.6�
     );
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('돌');
 
-    // After subtitle fully types out (~3.2s)
+    // After subtitle fully types out (~4.1s)
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(1700);
     });
     expect(screen.getByTestId('world-restricted-subtitle')).toHaveTextContent('돌아올 시간이야');
 
-    // 3.4s -> break, 4.2s -> bloom
+    // 4.4s -> shatter
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(300);
+    });
+    expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
+      'data-phase',
+      'shatter',
+    );
+
+    // 5.0s -> bloom (shockwave rings + white flood)
+    act(() => {
+      vi.advanceTimersByTime(600);
     });
     expect(screen.getByTestId('world-restricted-transition')).toHaveAttribute(
       'data-phase',
       'bloom',
     );
 
-    // 5.6s -> arrives at NULL page cleanly
+    // 6.6s -> arrives at NULL page cleanly
     act(() => {
-      vi.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(1700);
     });
     expect(screen.queryByTestId('world-restricted-transition')).not.toBeInTheDocument();
     const nullPage = screen.getByTestId('world-null-page');
