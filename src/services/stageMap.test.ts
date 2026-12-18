@@ -73,7 +73,6 @@ describe('stageMap service', () => {
       'stage_1_2->stage_1_3:locked',
       'stage_1_3->stage_1_4:locked',
       'stage_1_4->stage_1_5:locked',
-      'stage_1_5->stage_1_6:locked',
     ]);
   });
 
@@ -95,7 +94,6 @@ describe('stageMap service', () => {
       'stage_1_2->stage_1_3:active',
       'stage_1_3->stage_1_4:locked',
       'stage_1_4->stage_1_5:locked',
-      'stage_1_5->stage_1_6:locked',
     ]);
 
     const after14 = resolveStageMap(
@@ -103,9 +101,9 @@ describe('stageMap service', () => {
       ZONE1_STAGE_MAP,
     );
     expect(after14.currentStageId).toBe('stage_1_6');
-    expect(after14.paths.at(-1)?.from).toBe('stage_1_5');
-    expect(after14.paths.at(-1)?.to).toBe('stage_1_6');
-    expect(after14.paths.at(-1)?.state).toBe('active');
+    // 1-4 → 1-5(로그의 성) 사이에는 연결선을 그리지 않는다(인선 2026-12-18).
+    expect(after14.paths.some((p) => p.to === 'stage_1_6')).toBe(false);
+    expect(after14.nodes.find((n) => n.stageId === 'stage_1_6')?.state).toBe('open');
   });
 
   it('resolves Zone 2 locked before 1-5 clear and opens playable 2-1 node after 1-5 clear (2-2~2-5 sequential)', () => {
