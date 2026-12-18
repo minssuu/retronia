@@ -98,8 +98,8 @@ function buildGridLabels(
     const shortLabel = stage?.shortLabel ?? '1-1';
     const subtitle = stage ? stripStagePrefix(stage.title, shortLabel) : '무너지는 외벽';
     return {
-      // 인트로처럼 숫자가 아닌 표시 번호는 STAGE 없이 영문으로
-      title: /^\d/.test(shortLabel) ? `STAGE ${shortLabel}` : shortLabel === '인트로' ? 'INTRO' : shortLabel,
+      // Intro처럼 숫자가 아닌 표시 번호는 STAGE 없이 대문자 영문으로
+      title: /^\d/.test(shortLabel) ? `STAGE ${shortLabel}` : shortLabel.toUpperCase(),
       subtitle,
     };
   }

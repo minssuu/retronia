@@ -29,9 +29,10 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     expect(getStageById('stage_2_1')?.rewards.currency).toBe(30);
     expect(getStageById('stage_2_1')?.rewards.affection).toEqual({ crack: 5 });
     expect(getStageById('stage_2_1')?.joinedCompanions).toEqual(['crack']);
-    // 2026-12-18 1구역 개편: stage_1_6 = 1-5 잠든 기사의 성 (보스). 보이는 번호는 label
+    // 2026-12-18 1구역 개편: stage_1_6 = 1-5 잠든 기사의 성 (보스), stage_1_1 = Intro. 보이는 번호는 label
     expect(getStageById('stage_1_6')?.shortLabel).toBe('1-5');
-    expect(getStageById('stage_1_1')?.shortLabel).toBe('인트로');
+    expect(getStageById('stage_1_1')?.shortLabel).toBe('Intro');
+    expect(getStageById('stage_1_1')?.title).toBe('Intro 무너지는 외벽');
     expect(getStageById('stage_1_5')?.shortLabel).toBe('1-4');
     expect(getStageById('stage_1_7')).toBeNull();
 

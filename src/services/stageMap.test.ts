@@ -47,24 +47,28 @@ describe('stageMap service', () => {
     expect(getDefaultActiveZoneId(allZone1)).toBe('zone_2');
   });
 
-  it('resolves Zone 1 initial entry with only 1-1 open, castle base at bottom, and 0/5 progress', () => {
+  it('resolves Zone 1 initial entry with Intro open, castle merged into 1-5 (base null), no castle->Intro path, and 0/6 progress', () => {
     const resolved = resolveStageMap([], ZONE1_STAGE_MAP);
     expect(resolved.zoneUnlocked).toBe(true);
-    expect(resolved.map.base?.id).toBe('castle');
+    expect(resolved.map.base).toBeNull();
     expect(resolved.clearedCount).toBe(0);
     expect(resolved.totalCount).toBe(6);
     expect(resolved.currentStageId).toBe('stage_1_1');
     expect(resolved.focusStageId).toBe('stage_1_1');
 
     const byId = new Map(resolved.nodes.map((n) => [n.stageId, n]));
+    expect(byId.get('stage_1_1')?.shortLabel).toBe('Intro');
+    expect(byId.get('stage_1_1')?.title).toBe('Intro 무너지는 외벽');
     expect(byId.get('stage_1_1')?.state).toBe('open');
     expect(byId.get('stage_1_1')?.playable).toBe(true);
     expect(byId.get('stage_1_1')?.isCurrent).toBe(true);
     expect(byId.get('stage_1_2')?.state).toBe('locked');
     expect(byId.get('stage_1_5')?.state).toBe('locked');
+    expect(byId.get('stage_1_6')?.x).toBe(736);
+    expect(byId.get('stage_1_6')?.y).toBe(1843);
+    expect(byId.get('stage_1_6')?.state).toBe('locked');
 
     expect(resolved.paths.map((p) => `${p.from}->${p.to}:${p.state}`)).toEqual([
-      'castle->stage_1_1:active',
       'stage_1_1->stage_1_2:locked',
       'stage_1_2->stage_1_3:locked',
       'stage_1_3->stage_1_4:locked',
@@ -73,7 +77,7 @@ describe('stageMap service', () => {
     ]);
   });
 
-  it('tracks Zone 1 progression when 1-1 and 1-2 are cleared', () => {
+  it('tracks Zone 1 progression when 1-1 and 1-2 are cleared, and opens 1-5 castle after 1-4 clear', () => {
     const resolved = resolveStageMap(['stage_1_1', 'stage_1_2'], ZONE1_STAGE_MAP);
     expect(resolved.clearedCount).toBe(2);
     expect(resolved.totalCount).toBe(6);
@@ -87,13 +91,21 @@ describe('stageMap service', () => {
     expect(byId.get('stage_1_4')?.state).toBe('locked');
 
     expect(resolved.paths.map((p) => `${p.from}->${p.to}:${p.state}`)).toEqual([
-      'castle->stage_1_1:cleared',
       'stage_1_1->stage_1_2:cleared',
       'stage_1_2->stage_1_3:active',
       'stage_1_3->stage_1_4:locked',
       'stage_1_4->stage_1_5:locked',
       'stage_1_5->stage_1_6:locked',
     ]);
+
+    const after14 = resolveStageMap(
+      ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5'],
+      ZONE1_STAGE_MAP,
+    );
+    expect(after14.currentStageId).toBe('stage_1_6');
+    expect(after14.paths.at(-1)?.from).toBe('stage_1_5');
+    expect(after14.paths.at(-1)?.to).toBe('stage_1_6');
+    expect(after14.paths.at(-1)?.state).toBe('active');
   });
 
   it('resolves Zone 2 locked before 1-5 clear and opens playable 2-1 node after 1-5 clear (2-2~2-5 sequential)', () => {
