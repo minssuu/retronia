@@ -265,6 +265,16 @@ svg {
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
 }
 
+/* PC 큰 화면 전투 모드: 전투 화면에서만 창 전체를 채운다 (홈·세계관·필드·상점·강화는 모바일 틀 유지) */
+.rt-app-shell--pc-battle {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  box-shadow: none;
+}
+
 /* ===== CyberBackground (DESIGN_TONE.md 공통 배경) ===== */
 .rt-cyber {
   position: absolute;

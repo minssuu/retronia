@@ -8454,3 +8454,918 @@
   background: rgba(224, 79, 240, 0.35);
   border-color: #e04ff0;
 }
+
+/* ═══════════════ PC 큰 화면 전투 + PC 전용 HUD (C안 · DESIGN_TONE v3) ═══════════════ */
+.rt-battle-screen--pc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* 16:9 비율 유지 게임 캔버스 프레임 — 와이드 모니터에서도 HUD가 캔버스 기준 자리에 고정됨 (필터·blur 금지) */
+.rt-battle-stage--pc {
+  --pc-u: clamp(0.62px, 0.0520833cqw, 1px);
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
+  min-height: 0;
+  max-height: none;
+  margin-top: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #060818;
+  box-shadow:
+    0 0 0 1px rgba(61, 242, 255, 0.33),
+    0 0 42px rgba(0, 0, 0, 0.72);
+}
+
+/* PC 대화창: 화면 가운데 아래에 고정 */
+.rt-battle-talk-anchor--pc {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 48px));
+  height: auto;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.rt-battle-talk-anchor--pc .rt-battle-dialogue-layer {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  pointer-events: auto;
+}
+
+.rt-battle-screen--pc .rt-battle-overlay__card {
+  width: min(440px, calc(100vw - 40px));
+}
+
+.rt-battle-overlay__setting {
+  width: 100%;
+  margin-top: 4px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+/* PC HUD 루트: 캔버스 영역 기준 오버레이 */
+.rt-pc-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  font-family: 'Noto Sans KR', var(--rt-font-sans);
+  color: #edebf5;
+}
+
+.rt-pc-holo {
+  background: linear-gradient(110deg, #3df2ff, #8a6bff, #ff3da8, #ffd23f, #3df2ff);
+  background-size: 300% 100%;
+  padding: 2px;
+}
+
+/* 공통 블록 게이지 */
+.rt-pc-gauge {
+  display: flex;
+  gap: calc(3 * var(--pc-u));
+}
+
+.rt-pc-gauge__seg {
+  display: block;
+  flex: 1;
+  height: 100%;
+  background: #1b2347;
+}
+
+/* ── 가운데 위: 보스바 ── */
+.rt-pc-boss {
+  --boss-c: #ff3d5a;
+  --boss-glow: #ff3d5a;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  width: calc(700 * var(--pc-u));
+  pointer-events: none;
+  animation: rt-boss-bar-in 0.5s ease-out both;
+}
+
+.rt-pc-boss--rage {
+  --boss-c: #ff6a3d;
+  --boss-glow: #ff3d2e;
+}
+
+.rt-pc-boss--groggy {
+  --boss-c: #ffd23f;
+  --boss-glow: #ffd23f;
+}
+
+.rt-pc-boss__holo {
+  background: linear-gradient(110deg, #3df2ff, #8a6bff, #ff3da8, #ffd23f, #3df2ff);
+  background-size: 300% 100%;
+  padding: 0 2px 2px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px)
+  );
+}
+
+.rt-pc-boss__inner {
+  background: linear-gradient(180deg, #0a1030f4, #16244cf0);
+  padding: calc(10 * var(--pc-u)) calc(18 * var(--pc-u)) calc(12 * var(--pc-u));
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0 calc(100% - 7px)
+  );
+}
+
+.rt-pc-boss__head {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--pc-u));
+}
+
+.rt-pc-boss__tag {
+  font-size: calc(9 * var(--pc-u));
+  line-height: 1;
+  background: #ff3d3d;
+  color: #ffffff;
+  padding: calc(4 * var(--pc-u)) calc(6 * var(--pc-u));
+}
+
+.rt-pc-boss__name {
+  font-size: calc(17 * var(--pc-u));
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffffff;
+  text-shadow:
+    1px 0 0 #ff3da8aa,
+    -1px 0 0 #3df2ffaa;
+}
+
+.rt-pc-boss__groggy {
+  font-size: calc(9 * var(--pc-u));
+  line-height: 1;
+  color: #ffd23f;
+  animation: rt-hp-low-blink 700ms steps(2) infinite;
+}
+
+.rt-pc-boss__spacer {
+  flex: 1;
+}
+
+.rt-pc-boss__pct {
+  font-size: calc(12 * var(--pc-u));
+  line-height: 1;
+  color: #ff6b6b;
+}
+
+.rt-pc-boss--groggy .rt-pc-boss__pct {
+  color: #ffd23f;
+}
+
+.rt-pc-boss__gauge {
+  margin-top: calc(8 * var(--pc-u));
+  height: calc(10 * var(--pc-u));
+}
+
+.rt-pc-boss__gauge .rt-pc-gauge__seg.is-on {
+  background: var(--boss-c);
+  box-shadow: 0 0 6px var(--boss-glow);
+}
+
+.rt-pc-boss--groggy .rt-pc-boss__gauge .rt-pc-gauge__seg.is-on {
+  animation: rt-hp-low-blink 700ms steps(2) infinite;
+}
+
+.rt-pc-boss__gauge .rt-pc-gauge__seg.is-lost {
+  animation: rt-boss-block-lost 420ms ease-out forwards;
+}
+
+.rt-pc-boss__gauge .rt-pc-gauge__seg.is-tick {
+  position: relative;
+}
+
+.rt-pc-boss__gauge .rt-pc-gauge__seg.is-tick::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 4px #ffffffaa;
+}
+
+.rt-pc-boss__phase-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: -1px;
+}
+
+.rt-pc-boss__phase-tab {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--pc-u));
+  padding: calc(6 * var(--pc-u)) calc(14 * var(--pc-u));
+  background: linear-gradient(180deg, #16244cd8, #0a1030f0);
+  box-shadow: inset 0 0 0 1px #3df2ff55;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 5px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    0 calc(100% - 5px)
+  );
+}
+
+.rt-pc-boss__phase-label {
+  font-size: calc(8 * var(--pc-u));
+  line-height: 1;
+  color: #b9c1e0;
+}
+
+.rt-pc-boss__phase-dot {
+  display: block;
+  width: calc(10 * var(--pc-u));
+  height: calc(10 * var(--pc-u));
+  background: #1b2347;
+  box-shadow: inset 0 0 0 1px #7c86ad;
+}
+
+.rt-pc-boss__phase-dot.is-on {
+  background: var(--boss-c);
+  box-shadow: 0 0 6px var(--boss-glow);
+}
+
+/* ── 왼쪽 위: 활성 버프 아이콘 (52px, 최대 3칸) ── */
+.rt-pc-buffs {
+  position: absolute;
+  left: calc(24 * var(--pc-u));
+  top: calc(20 * var(--pc-u));
+  display: flex;
+  gap: calc(8 * var(--pc-u));
+  pointer-events: none;
+}
+
+.rt-pc-buff {
+  width: calc(52 * var(--pc-u));
+  height: calc(52 * var(--pc-u));
+  padding: 2px;
+  background: var(--buff-c, #ffd23f);
+}
+
+.rt-pc-buff__in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #0a1030;
+  display: grid;
+  place-items: center;
+}
+
+.rt-pc-buff__img {
+  width: calc(34 * var(--pc-u));
+  height: calc(34 * var(--pc-u));
+  image-rendering: pixelated;
+}
+
+.rt-pc-buff__sec {
+  position: absolute;
+  right: calc(4 * var(--pc-u));
+  bottom: calc(4 * var(--pc-u));
+  font-size: calc(8 * var(--pc-u));
+  line-height: 1;
+  color: var(--buff-c, #ffd23f);
+  text-shadow: 0 1px 2px #060818;
+}
+
+/* ── 오른쪽 위: 퀘스트 · 코인 · ESC + 미니맵 ── */
+.rt-pc-topright {
+  position: absolute;
+  right: calc(24 * var(--pc-u));
+  top: calc(20 * var(--pc-u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(10 * var(--pc-u));
+}
+
+.rt-pc-topright__row {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--pc-u));
+}
+
+.rt-pc-chip {
+  padding: calc(10 * var(--pc-u)) calc(14 * var(--pc-u));
+  background: linear-gradient(180deg, #16244cd8, #0a1030f0);
+  box-shadow: inset 0 0 0 1px #3df2ff55;
+  line-height: 1;
+}
+
+.rt-pc-chip--quest {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--pc-u));
+  font-size: calc(13 * var(--pc-u));
+  font-weight: 900;
+  color: #edebf5;
+}
+
+.rt-pc-quest__num {
+  font-size: calc(11 * var(--pc-u));
+  color: #ffd23f;
+}
+
+.rt-pc-quest__timer {
+  font-size: calc(10 * var(--pc-u));
+  color: #3df2ff;
+}
+
+.rt-pc-quest__lost {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 6px;
+  font-size: calc(10 * var(--pc-u));
+  color: #ff4d6a;
+  background: #1a0a12ee;
+  box-shadow: inset 0 0 0 1px #ff4d6a;
+}
+
+.rt-pc-coin {
+  font-size: calc(13 * var(--pc-u));
+  color: #ffd23f;
+  white-space: nowrap;
+}
+
+.rt-pc-coin small {
+  font-size: calc(8 * var(--pc-u));
+  color: #b9c1e0;
+  margin-right: calc(8 * var(--pc-u));
+}
+
+.rt-pc-esc {
+  pointer-events: auto;
+  padding: calc(10 * var(--pc-u)) calc(12 * var(--pc-u));
+  font-size: calc(9 * var(--pc-u));
+  color: #b9c1e0;
+  cursor: pointer;
+  transition: filter 140ms ease, color 140ms ease;
+}
+
+.rt-pc-esc:hover {
+  color: #ffffff;
+  filter: brightness(1.18);
+}
+
+.rt-pc-mm-wrap {
+  pointer-events: none;
+}
+
+.rt-pc-mm {
+  padding: calc(10 * var(--pc-u)) calc(12 * var(--pc-u)) calc(12 * var(--pc-u));
+  background: #0a1030ee;
+  box-shadow: inset 0 0 0 1px #3df2ff55;
+}
+
+.rt-pc-mm__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(12 * var(--pc-u));
+  margin-bottom: calc(8 * var(--pc-u));
+  line-height: 1;
+}
+
+.rt-pc-mm__tag {
+  font-size: calc(8 * var(--pc-u));
+  color: #b9c1e0;
+}
+
+.rt-pc-mm__room {
+  font-size: calc(8 * var(--pc-u));
+  color: #e04ff0;
+}
+
+.rt-pc-mm__stage {
+  font-size: calc(8 * var(--pc-u));
+  color: #3df2ff;
+}
+
+.rt-pc-mm__svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.rt-pc-mm__legend {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--pc-u));
+  margin-top: calc(6 * var(--pc-u));
+  font-size: calc(10 * var(--pc-u));
+  font-weight: 700;
+  color: #b9c1e0;
+}
+
+.rt-pc-mm__dot {
+  display: inline-block;
+  width: calc(8 * var(--pc-u));
+  height: calc(8 * var(--pc-u));
+  margin-right: calc(4 * var(--pc-u));
+  vertical-align: middle;
+}
+
+.rt-pc-mm__dot--me {
+  background: #ffffff;
+}
+
+.rt-pc-mm__dot--portal {
+  width: calc(6 * var(--pc-u));
+  background: #ffd23f;
+}
+
+.rt-pc-mm__legend-lock {
+  color: #ff6b6b;
+}
+
+/* 1~3구역 선형 미니맵 (같은 C안 패널 문법) */
+.rt-pc-mm--linear {
+  width: calc(240 * var(--pc-u));
+}
+
+.rt-pc-mm__track {
+  position: relative;
+  width: 100%;
+  height: calc(40 * var(--pc-u));
+  background: #0f1a3a;
+  box-shadow: inset 0 0 0 1px #7c86ad66;
+  overflow: hidden;
+}
+
+.rt-pc-mm__ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(8 * var(--pc-u));
+  height: 2px;
+  background: #3df2ff55;
+}
+
+.rt-pc-mm__viewport {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: rgba(61, 242, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(61, 242, 255, 0.65);
+}
+
+.rt-pc-mm__marker {
+  position: absolute;
+  top: 4px;
+  bottom: 8px;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.rt-pc-mm__marker--wave {
+  background: #ffd23f88;
+}
+
+.rt-pc-mm__marker--wave.is-cleared {
+  background: #b6f23a66;
+}
+
+.rt-pc-mm__marker--gate {
+  width: 3px;
+  background: #ff3d5a;
+}
+
+.rt-pc-mm__marker--goal {
+  width: 3px;
+  background: #b6f23a;
+  box-shadow: 0 0 6px #b6f23a;
+}
+
+.rt-pc-mm__blip {
+  position: absolute;
+  bottom: calc(10 * var(--pc-u));
+  transform: translateX(-50%);
+}
+
+.rt-pc-mm__blip--enemy {
+  width: calc(5 * var(--pc-u));
+  height: calc(5 * var(--pc-u));
+  background: #ff4d6a;
+}
+
+.rt-pc-mm__blip--companion {
+  width: calc(6 * var(--pc-u));
+  height: calc(6 * var(--pc-u));
+  box-shadow: 0 0 4px currentColor;
+}
+
+.rt-pc-mm__blip--lucid {
+  width: calc(7 * var(--pc-u));
+  height: calc(7 * var(--pc-u));
+  background: #ffffff;
+  box-shadow: 0 0 6px #3df2ff;
+}
+
+/* ── 힌트 말풍선 (튜토리얼·합류 안내용) ── */
+.rt-pc-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(96 * var(--pc-u));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #16244ce8, #0a1030f5);
+  box-shadow: inset 0 0 0 1px #3df2ff88;
+  font-size: calc(13 * var(--pc-u));
+  font-weight: 700;
+  color: #edebf5;
+  white-space: nowrap;
+}
+
+.rt-pc-hint__dot {
+  width: 8px;
+  height: 8px;
+  background: #3df2ff;
+  box-shadow: 0 0 6px #3df2ff;
+}
+
+/* ── 왼쪽 아래: 이동기 + HP/SP + 회복(E) ── */
+.rt-pc-bottomleft {
+  position: absolute;
+  left: calc(28 * var(--pc-u));
+  bottom: calc(28 * var(--pc-u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rt-pc-mobility {
+  display: flex;
+  gap: calc(14 * var(--pc-u));
+  margin-bottom: calc(16 * var(--pc-u));
+  padding-left: calc(4 * var(--pc-u));
+}
+
+.rt-pc-player-wrap {
+  width: calc(470 * var(--pc-u));
+  pointer-events: auto;
+}
+
+.rt-pc-player {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--pc-u));
+  padding: calc(10 * var(--pc-u)) calc(14 * var(--pc-u));
+  background: linear-gradient(180deg, #16244cd8, #0a1030f0);
+  box-shadow: inset 0 0 0 1px #3df2ff55;
+}
+
+.rt-pc-player__bars {
+  flex: 1;
+  min-width: 0;
+}
+
+.rt-pc-player__head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--pc-u));
+  margin-bottom: calc(6 * var(--pc-u));
+}
+
+.rt-pc-player__name {
+  font-size: calc(15 * var(--pc-u));
+  font-weight: 900;
+  line-height: 1.1;
+  color: #edebf5;
+}
+
+.rt-pc-player__lv {
+  font-size: calc(8 * var(--pc-u));
+  line-height: 1;
+  color: #7c86ad;
+}
+
+.rt-pc-player__row {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--pc-u));
+  margin-top: calc(5 * var(--pc-u));
+}
+
+.rt-pc-player__lab {
+  width: calc(22 * var(--pc-u));
+  flex: none;
+  font-size: calc(10 * var(--pc-u));
+  line-height: 1;
+}
+
+.rt-pc-player__lab--hp {
+  color: #3df2ff;
+}
+
+.rt-pc-player__lab--sp {
+  color: #ff3da8;
+}
+
+.rt-pc-gauge--hp {
+  flex: 1;
+  height: calc(14 * var(--pc-u));
+}
+
+.rt-pc-gauge--hp .rt-pc-gauge__seg.is-on {
+  background: #3df2ff;
+  box-shadow: 0 0 6px #3df2ff;
+}
+
+.rt-pc-gauge--sp {
+  flex: 1;
+  height: calc(8 * var(--pc-u));
+}
+
+.rt-pc-gauge--sp .rt-pc-gauge__seg.is-on {
+  background: #ff3da8;
+  box-shadow: 0 0 6px #ff3da8;
+}
+
+.rt-pc-player__num {
+  min-width: calc(86 * var(--pc-u));
+  flex: none;
+  font-size: calc(11 * var(--pc-u));
+  line-height: 1;
+  text-align: right;
+  color: #edebf5;
+}
+
+.rt-pc-player__num.is-max {
+  color: #ff3da8;
+}
+
+/* 회복 버튼 (64px, E 키) */
+.rt-pc-heal {
+  position: relative;
+  flex: none;
+  width: calc(64 * var(--pc-u));
+  height: calc(64 * var(--pc-u));
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.rt-pc-heal__fr {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  background: #45e0c0;
+}
+
+.rt-pc-heal:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.rt-pc-heal:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.rt-pc-heal.is-disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.rt-pc-heal__in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #0a1030;
+  display: grid;
+  place-items: center;
+}
+
+.rt-pc-heal__cross {
+  display: block;
+  width: calc(28 * var(--pc-u));
+  height: calc(28 * var(--pc-u));
+  background: #45e0c0;
+  clip-path: polygon(
+    35% 0,
+    65% 0,
+    65% 35%,
+    100% 35%,
+    100% 65%,
+    65% 65%,
+    65% 100%,
+    35% 100%,
+    35% 65%,
+    0 65%,
+    0 35%,
+    35% 35%
+  );
+}
+
+.rt-pc-heal__key {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  padding: calc(3 * var(--pc-u)) calc(4 * var(--pc-u));
+  font-size: calc(8 * var(--pc-u));
+  line-height: 1;
+  background: #45e0c0;
+  color: #0a1030;
+  z-index: 2;
+}
+
+.rt-pc-heal__cnt {
+  position: absolute;
+  right: calc(4 * var(--pc-u));
+  bottom: calc(4 * var(--pc-u));
+  font-size: calc(9 * var(--pc-u));
+  line-height: 1;
+  color: #edebf5;
+  text-shadow: 0 1px 2px #060818;
+  z-index: 2;
+}
+
+/* ── 오른쪽 아래: 스킬 바 (A/S/D/Q 84px + F 104px) ── */
+.rt-pc-skills {
+  position: absolute;
+  right: calc(56 * var(--pc-u));
+  bottom: calc(40 * var(--pc-u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(16 * var(--pc-u));
+}
+
+.rt-pc-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(84 * var(--pc-u));
+  text-align: center;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.rt-pc-slot:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.rt-pc-slot.is-pressed {
+  transform: scale(0.94);
+}
+
+.rt-pc-slot.is-disabled,
+.rt-pc-slot.is-locked {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.rt-pc-slot__fr {
+  display: block;
+  width: calc(84 * var(--pc-u));
+  height: calc(84 * var(--pc-u));
+  padding: 2px;
+  background: linear-gradient(135deg, var(--slot-c, #3df2ff), #8a6bff);
+}
+
+.rt-pc-slot__in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #0a1030;
+  display: grid;
+  place-items: center;
+}
+
+.rt-pc-slot__img {
+  width: calc(58 * var(--pc-u));
+  height: calc(58 * var(--pc-u));
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px var(--slot-c, #3df2ff));
+}
+
+.rt-pc-slot__img--tilt {
+  object-fit: contain;
+}
+
+.rt-pc-slot__lock {
+  color: #98a8d9;
+  display: grid;
+  place-items: center;
+}
+
+.rt-pc-slot__key {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  z-index: 2;
+  padding: calc(4 * var(--pc-u)) calc(5 * var(--pc-u));
+  font-size: calc(9 * var(--pc-u));
+  line-height: 1;
+  background: var(--slot-c, #3df2ff);
+  color: #0a1030;
+}
+
+.rt-pc-slot__nm {
+  display: block;
+  margin-top: calc(7 * var(--pc-u));
+  font-size: calc(12 * var(--pc-u));
+  font-weight: 900;
+  line-height: 1.1;
+  color: #b9c1e0;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px #060818;
+}
+
+.rt-pc-slot__cool {
+  position: absolute;
+  inset: 0;
+  background: #060818c8;
+  display: grid;
+  place-items: center;
+  font-size: calc(16 * var(--pc-u));
+  line-height: 1;
+  color: #ffffff;
+}
+
+/* 64px 이동기 칸 (SHIFT 대시, ALT 점프) */
+.rt-pc-slot--small {
+  width: calc(64 * var(--pc-u));
+}
+
+.rt-pc-slot--small .rt-pc-slot__fr {
+  width: calc(64 * var(--pc-u));
+  height: calc(64 * var(--pc-u));
+}
+
+.rt-pc-slot--small .rt-pc-slot__img {
+  width: calc(42 * var(--pc-u));
+  height: calc(42 * var(--pc-u));
+}
+
+.rt-pc-slot--small .rt-pc-slot__cool {
+  font-size: calc(13 * var(--pc-u));
+}
+
+/* 104px 필살기 칸 (F) */
+.rt-pc-slot--big {
+  width: calc(104 * var(--pc-u));
+}
+
+.rt-pc-slot--big .rt-pc-slot__fr {
+  width: calc(104 * var(--pc-u));
+  height: calc(104 * var(--pc-u));
+}
+
+.rt-pc-slot--big .rt-pc-slot__img {
+  width: calc(72 * var(--pc-u));
+  height: calc(72 * var(--pc-u));
+}
+
+.rt-pc-slot.is-ready {
+  animation: rt-pc-ult-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes rt-pc-ult-glow {
+  50% {
+    filter: drop-shadow(0 0 14px #ff3da8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-pc-boss,
+  .rt-pc-boss__groggy,
+  .rt-pc-boss--groggy .rt-pc-boss__gauge .rt-pc-gauge__seg.is-on,
+  .rt-pc-boss__gauge .rt-pc-gauge__seg.is-lost,
+  .rt-pc-slot.is-ready {
+    animation: none;
+  }
+}

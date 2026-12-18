@@ -39,6 +39,7 @@ import {
   BattleMinimap,
   BattlePad,
   BattleTopBar,
+  PcBattleHud,
   RoomMinimapQuest,
   useKeyboardControls,
   Button,
@@ -49,6 +50,7 @@ import {
   type DrawAvatarPortraitFn,
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
+import { usePcBattleMode } from '@/app/pcBattleMode';
 import { useScreenReady } from '@/app/transitions';
 import { computeStageStars, type StageStarResult } from '@/app/stageStars';
 import { StageResultModal } from './StageResultModal';
@@ -183,6 +185,7 @@ export function BattleScreen({
   const saveDataRef = useRef(saveData);
   saveDataRef.current = saveData;
 
+  const { isPcEnv, pcBattlePref, isPcBattle, setPcBattlePref } = usePcBattleMode();
   const { markReady, shutterOpen } = useScreenReady();
   const markReadyRef = useRef(markReady);
   markReadyRef.current = markReady;
@@ -566,15 +569,15 @@ export function BattleScreen({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isTutorialDialogue, pauseReason, stageResult, fatalError, handleDialogueNext]);
 
-  const handlePauseClick = () => {
+  const handlePauseClick = useCallback(() => {
     if (stageResult || fatalError || (activeDialogue && !isTutorialDialogue)) return;
     gameRef.current?.pause('user');
     setPauseReason((prev) => prev ?? 'user');
-  };
+  }, [stageResult, fatalError, activeDialogue, isTutorialDialogue]);
 
-  const handleResumeClick = () => {
+  const handleResumeClick = useCallback(() => {
     gameRef.current?.resume();
-  };
+  }, []);
 
   const handleRetry = () => {
     if (onRetryStage) {
@@ -683,8 +686,42 @@ export function BattleScreen({
     (disabledButtons.includes('jump') && disabledButtons.includes('dash'));
   const padActiveHint =
     activeDialogue && !isTutorialCtrlLockDialogue ? null : activeHint;
-  // PC 테스트용 키보드 조작 (화살표·Alt·Ctrl·A/S/D·F)
-  useKeyboardControls(handlePadInput, !padPaused && !isTutorialDialogue);
+  // PC 키보드 조작 (화살표·Alt·Ctrl·A/S/D·F·Shift·Q·E 회복)
+  useKeyboardControls(handlePadInput, !padPaused && !isTutorialDialogue, {
+    onHeal: handleUseHealPack,
+  });
+
+  // Escape 키 → 일시정지 / 재개 토글
+  useEffect(() => {
+    if (stageResult !== null || fatalError !== null || (activeDialogue !== null && !isTutorialDialogue)) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape' || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+        return;
+      }
+      e.preventDefault();
+      if (showPauseOverlay) {
+        handleResumeClick();
+      } else {
+        handlePauseClick();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [stageResult, fatalError, activeDialogue, isTutorialDialogue, showPauseOverlay, handlePauseClick, handleResumeClick]);
+
+  const playerLevel = Math.max(1, (saveData?.story.clearedStages.length ?? 0) + 1);
+  const healPackState = supportsHeal
+    ? {
+        availableUses: availableHealUses,
+        cooldownRemainingMs: healCooldownMs,
+        cooldownTotalMs: HEAL_PACK_COOLDOWN_MS,
+        pending: healPending || isTutorialDialogue,
+      }
+    : null;
 
 
   const displayedCurrency = resultSummary
@@ -705,46 +742,77 @@ export function BattleScreen({
 
   return (
     <main
-      className={`rt-battle-screen ${hasMinimap ? 'rt-battle-screen--with-minimap' : ''}`.trim()}
+      className={`rt-battle-screen ${hasMinimap ? 'rt-battle-screen--with-minimap' : ''} ${isPcBattle ? 'rt-battle-screen--pc' : ''}`.trim()}
       aria-label="전투 화면"
+      data-pc-battle={isPcBattle ? 'true' : 'false'}
     >
       <CyberBackground />
 
-      {/* ① 상단 바 */}
-      <BattleTopBar
-        avatar={avatar}
-        assetBaseUrl={assetBaseUrl}
-        drawAvatarPortraitFn={resolvedPortraitDrawer}
-        statusEffects={hud?.statusEffects ?? []}
-        currencyGained={hud?.currencyGained ?? 0}
-        stageLabel={stageLabelOverride ?? stageDef.shortLabel}
-        waveLabel={waveLabel}
-        activeCompanion={activeCompanion}
-        onPauseClick={handlePauseClick}
-      />
+      {/* ① 상단 바 (모바일 전용) */}
+      {!isPcBattle && (
+        <BattleTopBar
+          avatar={avatar}
+          assetBaseUrl={assetBaseUrl}
+          drawAvatarPortraitFn={resolvedPortraitDrawer}
+          statusEffects={hud?.statusEffects ?? []}
+          currencyGained={hud?.currencyGained ?? 0}
+          stageLabel={stageLabelOverride ?? stageDef.shortLabel}
+          waveLabel={waveLabel}
+          activeCompanion={activeCompanion}
+          onPauseClick={handlePauseClick}
+        />
+      )}
 
-      {/* ② 게임 화면 (좌우 여백 0, 가로 전체, 높이 = 가로÷1.6, 위아래 1px #3DF2FF55 선만 — 필터/장식 금지) */}
+      {/* ② 게임 화면 (모바일: 가로 전체 1.42 비율 / PC: 창 전체 16:9 비율 유지 + PC HUD를 캔버스 기준으로 배치) */}
       <section
-        className={`rt-battle-stage ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
+        className={`rt-battle-stage ${isPcBattle ? 'rt-battle-stage--pc' : ''} ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
         aria-label="전투 게임 화면 영역"
+        data-testid={isPcBattle ? 'pc-battle-frame' : undefined}
       >
         <div
           ref={canvasHostRef}
           className="rt-battle-stage__canvas-host"
           data-testid="battle-canvas-host"
         />
-        {hud?.boss && stageResult === null ? <BossHpBar boss={hud.boss} /> : null}
 
-        {hud?.rooms && hud.rooms.length > 0 && stageResult === null ? (
-          <RoomMinimapQuest
-            room={hud.room}
-            rooms={hud.rooms}
-            quest={hud.quest ?? null}
-            questLost={hud.questLost ?? 0}
-            hasBoss={Boolean(hud.boss)}
+        {isPcBattle ? (
+          <PcBattleHud
+            hud={hud}
+            stageLabel={stageLabelOverride ?? stageDef.shortLabel}
+            waveLabel={waveLabel}
+            playerLevel={playerLevel}
+            activeCompanion={activeCompanion}
+            cooldowns={padCooldowns}
+            disabledButtons={effectiveDisabledButtons}
+            lockedButtons={lockedButtons}
+            buffHidden={buffHidden}
+            ultimateReady={ultimateReady}
+            ultimateDisabled={ultimateDisabled}
+            healPack={healPackState}
+            paused={padPaused}
+            hideStageOverlays={stageResult !== null}
+            activeHint={padActiveHint}
             previewLostFloat={previewLostFloat}
+            onInput={handlePadInput}
+            onHeal={handleUseHealPack}
+            onPauseClick={handlePauseClick}
           />
-        ) : null}
+        ) : (
+          <>
+            {hud?.boss && stageResult === null ? <BossHpBar boss={hud.boss} /> : null}
+
+            {hud?.rooms && hud.rooms.length > 0 && stageResult === null ? (
+              <RoomMinimapQuest
+                room={hud.room}
+                rooms={hud.rooms}
+                quest={hud.quest ?? null}
+                questLost={hud.questLost ?? 0}
+                hasBoss={Boolean(hud.boss)}
+                previewLostFloat={previewLostFloat}
+              />
+            ) : null}
+          </>
+        )}
 
         {activeDialogue && <div className="rt-battle-stage__talk-dim" aria-hidden="true" />}
 
@@ -758,8 +826,8 @@ export function BattleScreen({
 
       </section>
 
-      {/* ②' 대화창: 게임 화면 아래 경계에 걸쳐 띄움 (게임 화면을 가리지 않게) */}
-      <div className="rt-battle-talk-anchor">
+      {/* ②' 대화창: 모바일은 게임 화면 아래 경계, PC는 화면 가운데 하단 */}
+      <div className={`rt-battle-talk-anchor ${isPcBattle ? 'rt-battle-talk-anchor--pc' : ''}`.trim()}>
         {activeDialogue && dialogueLine && dialogueMeta && (
           <div
             className={`rt-battle-dialogue-layer ${dialogueStandeeUrl ? 'rt-battle-dialogue-layer--standee' : ''}`.trim()}
@@ -794,56 +862,49 @@ export function BattleScreen({
         )}
       </div>
 
-      {/* ③ 게이지 띠 (52px) + ③' 필살기 버튼 (SP 100 시 띠 위 가운데 64px) */}
-      <BattleGaugeStrip
-        hp={hp}
-        hpMax={hpMax}
-        spValue={spValue}
-        spMax={spMax}
-        ultimateReady={ultimateReady}
-        ultimateDisabled={ultimateDisabled}
-        activeCompanion={activeCompanion}
-        activeHint={activeDialogue ? null : activeHint}
-        paused={padPaused}
-        onInput={handlePadInput}
-      />
+      {/* ③ 게이지 띠 · ④ 패드 · ⑤ 하단 미니맵 (모바일 전용) */}
+      {!isPcBattle && (
+        <>
+          <BattleGaugeStrip
+            hp={hp}
+            hpMax={hpMax}
+            spValue={spValue}
+            spMax={spMax}
+            ultimateReady={ultimateReady}
+            ultimateDisabled={ultimateDisabled}
+            activeCompanion={activeCompanion}
+            activeHint={activeDialogue ? null : activeHint}
+            paused={padPaused}
+            onInput={handlePadInput}
+          />
 
-      {/* ④ 패드 (남는 높이 전부) */}
-      <section
-        className={`rt-battle-pad-zone ${!hasMinimap ? 'rt-battle-pad-zone--safe-bottom' : ''}`.trim()}
-        aria-label="하단 게임패드 영역"
-      >
-        <BattlePad
-          companionId={activeCompanion}
-          cooldowns={padCooldowns}
-          disabledButtons={[...effectiveDisabledButtons]}
-          lockedButtons={lockedButtons}
-          // 점프는 스틱 위로(모바일)·Alt(PC). 점프 버튼은 없앰 (인선 2026-12-17)
-          hiddenButtons={buffHidden ? ['buff', 'jump'] : ['jump']}
-          stickJump
-          buff={hud?.buff ?? null}
-          tiltBuff={hud?.tilt ?? null}
-          portalNear={hud?.portals?.near ?? null}
-          activeHint={padActiveHint}
-          paused={padPaused}
-          stickDisabled={stickDisabled}
-          healPack={
-            supportsHeal
-              ? {
-                  availableUses: availableHealUses,
-                  cooldownRemainingMs: healCooldownMs,
-                  cooldownTotalMs: HEAL_PACK_COOLDOWN_MS,
-                  pending: healPending || isTutorialDialogue,
-                }
-              : null
-          }
-          onHeal={handleUseHealPack}
-          onInput={handlePadInput}
-        />
-      </section>
+          <section
+            className={`rt-battle-pad-zone ${!hasMinimap ? 'rt-battle-pad-zone--safe-bottom' : ''}`.trim()}
+            aria-label="하단 게임패드 영역"
+          >
+            <BattlePad
+              companionId={activeCompanion}
+              cooldowns={padCooldowns}
+              disabledButtons={[...effectiveDisabledButtons]}
+              lockedButtons={lockedButtons}
+              // 점프는 스틱 위로(모바일)·Alt(PC). 점프 버튼은 없앰 (인선 2026-12-17)
+              hiddenButtons={buffHidden ? ['buff', 'jump'] : ['jump']}
+              stickJump
+              buff={hud?.buff ?? null}
+              tiltBuff={hud?.tilt ?? null}
+              portalNear={hud?.portals?.near ?? null}
+              activeHint={padActiveHint}
+              paused={padPaused}
+              stickDisabled={stickDisabled}
+              healPack={healPackState}
+              onHeal={handleUseHealPack}
+              onInput={handlePadInput}
+            />
+          </section>
 
-      {/* ⑤ 미니맵 (64px, length 0이면 숨김) */}
-      <BattleMinimap minimap={minimap} activeCompanion={activeCompanion} />
+          <BattleMinimap minimap={minimap} activeCompanion={activeCompanion} />
+        </>
+      )}
 
       {showPauseOverlay && (
         <div className="rt-battle-overlay" role="dialog" aria-modal="true" aria-label="일시정지">
@@ -853,6 +914,21 @@ export function BattleScreen({
             </p>
             <h2 className="rt-battle-overlay__title">일시정지</h2>
             <p className="rt-battle-overlay__desc">{describePauseReason(pauseReason)}</p>
+            {isPcEnv && (
+              <div className="rt-setting-row rt-battle-overlay__setting" data-testid="pause-pc-battle-row">
+                <div>
+                  <strong>PC 큰 화면 전투</strong>
+                  <small>{pcBattlePref ? '큰 화면 + PC 전용 HUD' : '모바일 세로 틀 + 가상 패드'}</small>
+                </div>
+                <Button
+                  variant={pcBattlePref ? 'primary' : 'default'}
+                  data-testid="pause-pc-battle-toggle"
+                  onClick={() => setPcBattlePref(!pcBattlePref)}
+                >
+                  {pcBattlePref ? '켜짐' : '꺼짐'}
+                </Button>
+              </div>
+            )}
             <div className="rt-card-stack" style={{ width: '100%', marginTop: 6 }}>
               <Button variant="primary" size="lg" fullWidth sfx="back" onClick={handleResumeClick}>
                 계속하기
