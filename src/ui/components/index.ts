@@ -10,6 +10,7 @@ export { CyberBackground, type CyberBackgroundProps } from './CyberBackground';
 export { DialogBox, type DialogBoxProps, type DialogBoxTone } from './DialogBox';
 export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './GlassPanel';
 export { HealPackIcon } from './HealPackIcon';
+export { PcBattleHud, type PcBattleHudProps } from './PcBattleHud';
 export {
   RoomMinimapQuest,
   formatQuestTimer,
@@ -17,4 +18,9 @@ export {
 } from './RoomMinimapQuest';
 export { TabBar, type TabBarItem, type TabBarProps } from './TabBar';
 export { Toast, ToastProvider, useToast, type ToastProps, type ToastTone } from './Toast';
-export { createKeyboardControls, useKeyboardControls, KEY_BINDINGS } from './battleKeyboard';
+export {
+  createKeyboardControls,
+  useKeyboardControls,
+  KEY_BINDINGS,
+  type KeyboardControlCallbacks,
+} from './battleKeyboard';

@@ -29,6 +29,7 @@ import {
 } from '@/services';
 import { playUiSfx, resolveTabBarSfx } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
+import { usePcBattleMode } from '@/app/pcBattleMode';
 import type { RoutePath } from '@/app/router';
 
 interface SharedScreenProps {
@@ -85,6 +86,7 @@ function SettingsSheet({
   onRequestLogout: () => void;
 }) {
   const { showToast } = useToast();
+  const { isPcEnv, pcBattlePref, setPcBattlePref } = usePcBattleMode();
   const [nameDraft, setNameDraft] = useState(saveData?.profile.realName ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
   const canFullscreen = isFullscreenSupported();
@@ -291,6 +293,26 @@ function SettingsSheet({
             {fullscreenOn ? '켜짐' : '꺼짐'}
           </Button>
         </div>
+
+        {isPcEnv && (
+          <div className="rt-setting-row" data-testid="settings-pc-battle-row">
+            <div>
+              <strong>PC 큰 화면 전투</strong>
+              <small>
+                {pcBattlePref
+                  ? 'PC에서 전투 화면을 창 전체 크기로 넓히고 PC 전용 HUD를 표시해요.'
+                  : 'PC에서도 모바일과 같은 세로 틀과 가상 패드로 전투해요.'}
+              </small>
+            </div>
+            <Button
+              variant={pcBattlePref ? 'primary' : 'default'}
+              data-testid="settings-pc-battle-toggle"
+              onClick={() => setPcBattlePref(!pcBattlePref)}
+            >
+              {pcBattlePref ? '켜짐' : '꺼짐'}
+            </Button>
+          </div>
+        )}
 
         <div className="rt-settings-actions">
           <Button

@@ -41,4 +41,33 @@ describe('PC 키보드 조작', () => {
     expect(e.defaultPrevented).toBe(true);
     stop();
   });
+
+  it('KeyE는 회복 콜백을, Escape는 일시정지 콜백을 호출하고 반복 입력은 무시한다', () => {
+    const input = vi.fn();
+    const onHeal = vi.fn();
+    const onPause = vi.fn();
+    const stop = createKeyboardControls(window, input, { onHeal, onPause });
+
+    const healEv = key('keydown', 'KeyE');
+    window.dispatchEvent(healEv);
+    expect(healEv.defaultPrevented).toBe(true);
+    window.dispatchEvent(key('keydown', 'KeyE', true));
+    expect(onHeal).toHaveBeenCalledTimes(1);
+
+    const escEv = key('keydown', 'Escape');
+    window.dispatchEvent(escEv);
+    expect(escEv.defaultPrevented).toBe(true);
+    window.dispatchEvent(key('keydown', 'Escape', true));
+    expect(onPause).toHaveBeenCalledTimes(1);
+
+    // 입력창 포커스 중에는 KeyE 무시
+    const box = document.createElement('input');
+    document.body.appendChild(box);
+    const typingEv = new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true, cancelable: true });
+    box.dispatchEvent(typingEv);
+    expect(onHeal).toHaveBeenCalledTimes(1);
+    box.remove();
+
+    stop();
+  });
 });

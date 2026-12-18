@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { ButtonId, InputCommand } from '@/shared/game-interface';
 
 /**
- * PC 테스트용 키보드 조작 (인선 요청 2026-12-14).
- * 화살표 = 스틱, Alt = 점프, Ctrl = 기본공격, A/S/D = 광역/원거리/합동, F = 필살기.
- * 정해지지 않은 버튼은 임시: Shift = 대시, Q = 버프.
+ * PC 키보드 조작.
+ * 화살표 = 이동(아래 화살표 포함), Alt = 점프, Ctrl = 기본공격,
+ * A/S/D = 광역/원거리/합동, F = 필살기, Shift = 대시, Q = 버프,
+ * E = 회복팩, Escape = 일시정지.
  */
 export const KEY_BINDINGS: Record<string, ButtonId> = {
   AltLeft: 'jump',
@@ -20,6 +21,11 @@ export const KEY_BINDINGS: Record<string, ButtonId> = {
   KeyQ: 'buff',
 };
 
+export interface KeyboardControlCallbacks {
+  onHeal?: () => void;
+  onPause?: () => void;
+}
+
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -32,7 +38,11 @@ function isTyping(target: EventTarget | null) {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 }
 
-export function createKeyboardControls(target: Window, onInput: (command: InputCommand) => void) {
+export function createKeyboardControls(
+  target: Window,
+  onInput: (command: InputCommand) => void,
+  callbacks?: KeyboardControlCallbacks,
+) {
   const arrows = new Set<string>();
   const held = new Map<string, ButtonId>();
   let axis = { x: 0, y: 0 };
@@ -52,6 +62,20 @@ export function createKeyboardControls(target: Window, onInput: (command: InputC
 
   const down = (e: KeyboardEvent) => {
     if (isTyping(e.target)) return;
+    if (e.code === 'KeyE') {
+      if (!callbacks?.onHeal) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      callbacks.onHeal();
+      return;
+    }
+    if (e.code === 'Escape') {
+      if (!callbacks?.onPause) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      callbacks.onPause();
+      return;
+    }
     if (e.code in ARROWS) {
       e.preventDefault();
       arrows.add(e.code);
@@ -98,11 +122,24 @@ export function createKeyboardControls(target: Window, onInput: (command: InputC
   };
 }
 
-export function useKeyboardControls(onInput: (command: InputCommand) => void, enabled: boolean) {
+export function useKeyboardControls(
+  onInput: (command: InputCommand) => void,
+  enabled: boolean,
+  callbacks?: KeyboardControlCallbacks,
+) {
   const ref = useRef(onInput);
   ref.current = onInput;
+  const cbRef = useRef(callbacks);
+  cbRef.current = callbacks;
   useEffect(() => {
     if (!enabled) return;
-    return createKeyboardControls(window, (command) => ref.current(command));
+    return createKeyboardControls(
+      window,
+      (command) => ref.current(command),
+      {
+        onHeal: () => cbRef.current?.onHeal?.(),
+        onPause: () => cbRef.current?.onPause?.(),
+      },
+    );
   }, [enabled]);
 }

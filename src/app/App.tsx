@@ -36,6 +36,7 @@ import {
 } from '@/services';
 import { ToastProvider } from '@/ui/components';
 import { calculateTotalAp, type SavedSkillTree } from '@/app/upgrade/skillTree';
+import { usePcBattleMode } from '@/app/pcBattleMode';
 import {
   BGM_CROSSFADE_MS,
   BgmPlayer,
@@ -907,6 +908,13 @@ export function App({
     navigate,
   ]);
 
+  const { isPcBattle } = usePcBattleMode();
+  const activeRoute = transition.primaryLocation.route;
+  const isBattleRoute =
+    activeRoute === '/battle' ||
+    (isDev && (activeRoute === '/dev/battle-hud' || activeRoute === '/dev/zone4'));
+  const usePcBattleShell = isPcBattle && isBattleRoute;
+
   const showSaveError =
     session !== null && (syncState.status === 'error' || syncState.status === 'retrying');
 
@@ -1151,8 +1159,9 @@ export function App({
   return (
     <div
       ref={shellRef}
-      className="rt-app-shell"
+      className={`rt-app-shell ${usePcBattleShell ? 'rt-app-shell--pc-battle' : ''}`.trim()}
       data-testid="app-shell"
+      data-pc-battle={usePcBattleShell ? 'true' : undefined}
       data-bgm-track={currentBgmTrack ?? 'none'}
     >
       <ToastProvider>
