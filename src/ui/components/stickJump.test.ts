@@ -43,7 +43,17 @@ describe('스틱 위로 점프', () => {
   it('좌우로 미는 중 살짝 위로 올라간 건 점프가 아님', () => {
     const { sj, events } = setup();
     sj.update(1, -0.3);
-    sj.update(0.8, -0.6);
+    sj.update(0.9, -0.38);
     expect(events).toEqual([]);
+  });
+
+  it('위 대각선으로 밀면 점프 (좌우 이동은 축 입력으로 계속)', () => {
+    const { sj, events } = setup();
+    sj.update(0.7, -0.7);
+    expect(events).toEqual(['press']);
+    sj.update(-0.7, -0.7);
+    expect(events).toEqual(['press']);
+    sj.update(1, 0);
+    expect(events).toEqual(['press', 'release']);
   });
 });
