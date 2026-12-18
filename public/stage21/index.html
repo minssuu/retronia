@@ -378,7 +378,7 @@ function press(k){
  if(k==='KeyR')return start()
  if(k==='Escape'||k==='KeyP')return pause(!paused)
  if(paused||ended||review||!p.hp)return
- if(!['KeyA','KeyS','KeyD','KeyF','KeyQ','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','AltLeft','AltRight','Space','ControlLeft','ControlRight','KeyZ'].includes(k))return
+ if(!['KeyA','KeyS','KeyD','KeyF','KeyQ','ArrowLeft','ArrowRight','ArrowDown','ShiftLeft','ShiftRight','AltLeft','AltRight','Space','ControlLeft','ControlRight','KeyZ'].includes(k))return
  arena.started=true
  keys.add(k)
  if(typeof AudioContext!=='undefined'){
@@ -394,7 +394,7 @@ function press(k){
  if(k==='KeyQ')order(4)
  if(k==='KeyF'&&!gun.joint)order(5)
  if(p.lock>0)return
- if(k.startsWith('Alt')||k==='Space'){p.buffer=.12;if(l.a&&l.j===2&&!l.air&&l.a<.065){l.air=true;l.high=132;l.m=.315;l.back=.43}}
+ if(k.startsWith('Alt')||k==='Space'){if(dropJump())return;p.buffer=.12;if(l.a&&l.j===2&&!l.air&&l.a<.065){l.air=true;l.high=132;l.m=.315;l.back=.43}}
  if(k.startsWith('Shift')&&p.cd<=1e-8){p.dash=.17;p.cd=1.2;castWind();whoosh(270,50,.15,.05)}
 }
 function whoosh(freq,end,len,vol){
@@ -513,13 +513,151 @@ function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false,height=0){
  if(j===0||j===1||j===5)playSkill(j===0?'log_A':j===1?'log_S':'log_F')
  else whoosh(air?95:930,air?530:84,air?.205:.115,.11)
 }
+// BEGIN shared combat
+// Measured in world pixels, facing right. sample_fx.py records alpha >=64.
+// Entries are [left,top,right,bottom] relative to the attack origin.
+const hitbox={"log1": [-29, -97, 145, 5],
+ "log2": [-29, -91, 145, 11],
+ "log3": [-29, -97, 145, 5],
+ "air": [-138, -123, 216, 2],
+ "spin1": [-83, -52, 88, 18],
+ "spin2": [-299, -237, 296, 10],
+ "slash0": [-52, -88, 127, 11],
+ "slash1": [-50, -88, 127, 11],
+ "slash2": [-47, -88, 127, 11],
+ "slash3": [-44, -88, 135, 11],
+ "slash4": [-41, -84, 176, 5],
+ "slash5": [-38, -84, 217, 5],
+ "slash6": [-35, -84, 257, 5],
+ "slash7": [-39, -84, 298, 5],
+ "slash8": [-37, -84, 339, 5],
+ "slash9": [-35, -80, 380, 4],
+ "slash10": [-33, -80, 421, 4],
+ "slash11": [-31, -80, 462, 4],
+ "slash12": [2, -75, 502, -1],
+ "slash13": [2, -75, 543, -1],
+ "slash14": [2, -75, 584, -1],
+ "slash15": [2, -75, 625, -1],
+ "slash16": [2, -83, 684, 8],
+ "bolt0": [-36, -30, 20, 0],
+ "bolt0.06": [-36, -30, 20, 0],
+ "bolt0.3": [-34, -32, 20, -2],
+ "bolt0.54": [-30, -40, 22, -4],
+ "bolt0.78": [-22, -50, 22, -4],
+ "bolt1.02": [-14, -56, 24, -6],
+ "rail": [-56, -144, 686, 28],
+ "chain": [-50, -80, 50, 14],
+ "joint": [-50, -103, 59, 6],
+ "logF": [0, 0, 1280, 660],
+ "crackF": [0, 0, 1280, 660]}
+function attackRect(name,x,y,d){
+ const [a,b,h,k]=hitbox[name],cx=x+d*(a+h)/2,cy=y+(b+k)/2
+ const half=name==='rail'?.375:.45
+ return [cx,cy,(h-a)*half,(k-b)*half]
+}
+function bodyY(e){
+ const base=typeof cubeFloor==='function'?cubeFloor(e):typeof foeY==='function'?foeY(e):ground(e.x)
+ return base-44-(e.gridLocked?gridD.lift(e):0)
+}
+function connects(e,name,x,y,d){
+ const [cx,cy,w,h]=attackRect(name,x,y,d)
+ return abs(e.x-cx)<w+26&&abs(bodyY(e)-cy)<h+36
+}
+function ultBase(e){return e.boss?round(BAL.bossHp*.10):BAL.eliteHp*.55}
+// A cast owns its target set across all contacts, projectiles and beats.
+const spRates={basic:.5,spin:.5,skill:2,joint:1,extra:.0625,kill:.25}
+function credit(cast,e,base){
+ const seen=cast.rewarded??=new Set()
+ if(seen.has(e))return 0
+ seen.add(e)
+ return seen.size===1?base:seen.size<=4?spRates.extra:0
+}
+function splash(f,n,key,beat,damage,d,power,sp){
+ const seen=(f.splash??={})[beat]??=new Set()
+ for(const e of enemies){
+  if(!e.hp||seen.has(e)||f.nodes.some(q=>q.e===e))continue
+  if(!connects(e,key,n.e.x,bodyY(n.e)+44,d))continue
+  seen.add(e)
+  hitEnemy(e,damage,d,power,credit(f,e,sp),false,0,true)
+ }
+}
+function dropJump(){
+ if(p.climb||p.jumps||p.h||!(down('ArrowDown')||p.stick?.y>=.5))return false
+ p.buffer=0
+ if(p.deck>=0){
+  const y=feet()
+  p.skipDeck=p.deck;p.skipUntil=t+.25
+  p.deck=-1;p.floor=baseY(p.x);p.h=p.floor-y;p.v=0;p.jumps=1;p.drop=0
+ }
+ return true
+}
+// Keep the old formation until a turn is sustained. Use a single clock for
+// the stagger instead of adding each actor's vertical trail delay to it.
+function updateFormation(dt){
+ const q=p.team
+ if(p.d!==q.d){
+  q.turn+=dt
+  if(q.turn+1e-8>=.35&&(p.x-q.x)*p.d>=40){
+   q.d=p.d;q.x=p.x;q.turn=0;q.flip=t
+  }
+ }else{
+  q.turn=0
+  if((p.x-q.x)*q.d>=0||!p.run)q.x=p.x
+ }
+}
+function followSlot(a,index,goal,dt){
+ const q=p.team
+ if(t+1e-8>=q.flip+.08*index||a.slot==null)a.slot=goal
+ if(a.climber||a.a||a.action||a.joining){a.vx=0;return 0}
+ if(t-(a.followTime??t)>dt*1.5)a.vx=0
+ a.followTime=t
+ const dx=a.slot-a.x,dist=abs(dx)
+ const desired=Math.sign(dx)*Math.min(dist>160?512:416,4*dist)
+ const v=a.vx||0
+ a.vx=dist<=10?0:v+clamp(desired-v,-1800*dt,1800*dt)
+ const step=clamp(a.vx*dt,-dist,dist)
+ a.x+=step
+ const speed=abs(a.vx),dir=Math.sign(a.vx)
+ a.run=speed>40||!!a.run&&speed>=15
+ if(dir!==a.facing){a.facing=dir;a.faceTime=0}
+ a.faceTime+=dt
+ if(!a.run)a.d=q.d
+ else if(a.faceTime>=.12)a.d=dir
+ return abs(step)
+}
+function ropeInput(d){
+ const s=p.stick
+ // Keyboard axes are summed independently. A circular stick cannot emit (1,-1).
+ const diag=s&&s.y<=-.4&&abs(s.x)>=.45&&!(abs(s.x)===1&&s.y===-1)?Math.sign(s.x):0
+ if(p.ropeDouble){
+  if(diag!==p.ropeDouble.d||p.jumps!==1||p.climb)p.ropeDouble=null
+  else if(t+1e-8>=p.ropeDouble.at){p.buffer=.12;p.ropeDouble=null}
+ }
+ if(!p.climb||!(p.buffer>0||diag))return false
+ const drop=down('ArrowDown')||s?.y>=.5
+ leaveGrip(!drop,diag||d)
+ p.buffer=0
+ if(diag&&!drop){p.cancelStick=true;p.ropeDouble={d:diag,at:t+.22}}
+ return true
+}
+
+// The host sends both an axis and a synthetic jump for upward stick input.
+// The keyboard uses integer axes, while touch can also report exactly (0,-1).
+function ignoreStickJump(){
+ const s=p.stick
+ if(!s||s.y>=0)return false
+ const stick=!Number.isInteger(s.x)||!Number.isInteger(s.y)||matchMedia('(pointer:coarse)').matches
+ if(p.climb)return stick
+ return (p.cancelStick||p.ropeDouble||climbState()!=='none')&&(stick||s.y<=-.5&&!p.jumps)
+}
+// END shared combat
 function hitEnemy(e,base,d,power,sp,ultimate=false,beat=0,chain=false){
  if(!e.hp)return
  const visualBase=ultimate?base:round(base*10/(BAL.atk*BAL.dmgMul))
  const crit=Math.random()<critRate,amount=round(base*(p.buff>0?BAL.buff:1)*(crit?BAL.crit.mul:1))
  e.hp=Math.max(0,e.hp-amount);e.hit=.18;e.a=0;e.cd=.41;e.knock=d*power
  if(!e.hp)arena.kills++/*LOCAL-MOB*/;if(!e.hp&&e.kind==='vendor')arena.kills+=2/*END-MOB*/
- if(!ultimate)gain(sp+(e.hp?0:5))
+ if(!ultimate)gain(sp+(e.hp?0:spRates.kill))
  e.lane=t-(e.lastNumber??-1)<.65?(e.lane+1)%6:0;e.lastNumber=t;e.y=cubeFloor(e)
  hits.push({small:chain&&visualBase===12,target:e,amount,crit,lane:e.lane,time:t,x:e.x,y:e.y-38,dead:!e.hp})
  if(!chain)impact(e.x,e.y-38,visualBase>=30||crit?4:visualBase<15?1.5:2,beat,ultimate||visualBase===22||l.air&&l.j===2)
@@ -544,9 +682,9 @@ const spinDelay=.116
  }else{
   whoosh(198,58,.095,.135);whoosh(368,880,.115,.051)
  }
- for(const e of enemies)if(e.hp&&abs(e.x-w.x)<=cycloneRadius&&overlapsBody(e,w.base-(big?371:100)*skillA,w.base+18*skillA)){
+ for(const e of enemies)if(e.hp&&connects(e,big?'spin2':'spin1',w.x,w.base,w.d)){
   if(big)w.contact=true
-  hitEnemy(e,dmg(BAL.spin[big?1:0]),Math.sign(e.x-w.x),40,big?0:3,false,w.pulse)
+  hitEnemy(e,dmg(BAL.spin[big?1:0]),Math.sign(e.x-w.x),40,credit(w,e,spRates.spin),false,w.pulse)
  }
  }
  }else{
@@ -559,7 +697,7 @@ const spinDelay=.116
   }
  for(let e of enemies){
  let dist=(e.x-w.x)*w.d/skillS
- if(dist>=-50&&dist<=front+22&&overlapsBody(e,w.base-73,w.base-5)&&!w.seen.has(e)){w.seen.add(e);(w.contacts??=[]).push({x:e.x,y:cubeFloor(e)-38,time:t});hitEnemy(e,dmg(BAL.slash),w.d,315,5)}
+ if(e.hp&&connects(e,'slash'+Math.min(16,round(age*120)),w.x,w.base,w.d)&&!w.seen.has(e)){w.seen.add(e);(w.contacts??=[]).push({x:e.x,y:cubeFloor(e)-38,time:t});hitEnemy(e,dmg(BAL.slash),w.d,315,credit(w,e,spRates.skill))}
  }
  }
  }
@@ -574,6 +712,7 @@ function impact(x,y,n,beat=0,v3Hit=false){
  if(!beat){whoosh(162,31,.23,.16);whoosh(1250,120,.09,.07)}
 }
 function strike(){
+ const cast={}
  if(l.j===5)ultimate.flash=true
  if(l.air||l.j===5){
  eruptions.push({x:l.x+(l.air?11*l.d:0),time:t,fin:l.j===5,d:l.d})
@@ -592,22 +731,21 @@ function strike(){
  }
  for(let e of enemies){
  const dist=(e.x-l.x)*l.d
- if(l.j===5){if(e.x>=cam&&e.x<=cam+W)hitEnemy(e,BAL.ultDamage,l.d,315,0,true)}
- else if(dist>=-(l.air?86:36)/*LOCAL-MOB*/&&abs(cubeFloor(e)-ground(p.x))<68/*END-MOB*/&&dist<=(l.air?135:125))hitEnemy(e,dmg(l.air?BAL.air:BAL.log[l.combo-1]),l.d,l.air?310:190,5)
+ if(l.j===5){if(e.x>=cam&&e.x<=cam+W)hitEnemy(e,ultBase(e),l.d,315,0,true)}
+ else if(connects(e,l.air?'air':'log'+l.combo,l.x,ground(l.x)-(l.air?0:l.h),l.d))hitEnemy(e,dmg(l.air?BAL.air:BAL.log[l.combo-1]),l.d,l.air?310:190,credit(cast,e,spRates.basic))
  }
 }
 function heightForLog(v){return l.height?l.height+(l.followH-l.height)*v:0}
 function assist(dt){
  l.cd=l.cd.map(v=>Math.max(0,v-dt))
- let home=clamp(p.x-p.d*76,left-54,right+45)
+ let home=clamp(p.team.x-p.team.d*76,left-54,right+45)
  if(!l.a&&!gun.joint&&!p.lock){
  const next=p.fix?queue.findIndex(q=>q.j!==2):(queue.length?0:-1)
  if(next>=0){const [q]=queue.splice(next,1);order(q.j,q.air,true,q.height)}
 
  }
  if(!l.a){
- const dx=home-l.x,travel=clamp(dx,-465*dt,465*dt)
- l.run=abs(travel)>.01;l.walk+=abs(travel)/28;l.d=l.run?Math.sign(dx):p.d;l.x+=travel;return
+ l.walk+=followSlot(l,0,home,dt)/28;return
  }
  let a=l.a;l.a+=dt
  if(l.j===2&&l.a<(l.air?.15:.075)&&l.target?.hp)l.to=clamp(l.target.x-l.d*58,left-54,right+45)
@@ -634,6 +772,7 @@ function step(dt){
  p.buff=Math.max(0,p.buff-dt);if(p.buff<1e-8)p.buff=0
 
  shake=Math.max(0,shake-dt*36);t+=dt;fx=fx.filter(o=>(o.time-=dt)>0)
+ p.team??={x:p.x,d:p.d,flip:-1,turn:0}
  let d=+down('ArrowRight')-down('ArrowLeft')
  p.inv-=dt;p.hit-=dt;p.cd-=dt;p.land-=dt
  if(p.lock>0){p.run=false}else{
@@ -644,7 +783,7 @@ function step(dt){
  p.x=clamp(p.x,left,right);p.run=!!d
  p.v-=2720*dt;p.h+=p.v*dt;if(p.h<=0){if(p.jumps)p.land=.09;p.h=p.v=p.jumps=0}
  }
- if(windV3.length)sampleWind();followJump(dt);assist(dt);advanceCut(dt);updateWaves()
+ if(windV3.length)sampleWind();updateFormation(dt);followJump(dt);assist(dt);advanceCut(dt);updateWaves()
  updateArena(dt)
  p.lock=Math.max(0,p.lock-dt);if(p.lock<1e-8)p.lock=0
 }
@@ -1844,9 +1983,10 @@ const gridD=(()=>{
  function body(e){return cubeFloor(e)-lift(e)-44}
  function hurt(f,n,amount){
   const e=n.e
-  hitEnemy(e,dmg(BAL.joint[amount===10?0:amount===5?n.marks:4]),f.d,amount===35?315:0,f.paid?0:8,false,0,true)
-  f.paid=true;e.y=cubeFloor(e)-lift(e)
+  hitEnemy(e,dmg(BAL.joint[amount===10?0:amount===5?n.marks:4]),f.d,amount===35?315:0,credit(f,e,spRates.joint),false,0,true)
+  e.y=cubeFloor(e)-lift(e)
   hits.at(-1).gridLabel={small:amount!==35,dx:round(20*rand(193*n.id+31*n.marks)-10)}
+  splash(f,n,'joint',amount===5?'mark'+n.marks:amount,dmg(BAL.joint[amount===10?0:amount===5?n.marks:4]),f.d,amount===35?315:0,spRates.joint)
  }
  function airborne(f,a){
   const up=1-(1-unit((a-.28)/.17))**2,fall=unit((a-.94)/.06)**2
@@ -2109,7 +2249,7 @@ const cubeFloor=e=>e.floorY??ground(e.x)
 function blast(f){f.contacts=[];stopTime=Math.max(stopTime,.060);shake=Math.max(shake,5)
  for(const e of living()){
   const dx=(e.x-f.x)*f.d
-  if(dx>=-36&&dx<=round(978*skillS)&&inRail(e,f.y+55)){f.contacts.push({x:e.x,y:cubeFloor(e)-44});hitEnemy(e,dmg(BAL.rail),f.d,315,5,false,0,true)}
+  if(connects(e,'rail',f.x,f.y+55,f.d)){f.contacts.push({x:e.x,y:cubeFloor(e)-44});hitEnemy(e,dmg(BAL.rail),f.d,315,credit(f,e,spRates.skill),false,0,true)}
  }
  
 }
@@ -2129,7 +2269,8 @@ function chainTick(f,a){
  for(const n of f.nodes){
   if(n.hit||a+1e-8<n.at||!n.e.hp)continue
   n.hit=true;if(n===f.nodes[0])stopTime=Math.max(stopTime,.030)
-  hitEnemy(n.e,dmg(BAL.chain[0]),f.d,0,5,false,1,true)
+  hitEnemy(n.e,dmg(BAL.chain[0]),f.d,0,credit(f,n.e,spRates.skill),false,1,true)
+  splash(f,n,'chain',1,dmg(BAL.chain[0]),f.d,0,spRates.skill)
   whoosh(1650-600*n.at,180,.062,.048)
  }
  if(!f.step&&a+1e-8>=.72){stopTime=Math.max(stopTime,.060);shake=Math.max(shake,9)
@@ -2138,6 +2279,7 @@ function chainTick(f,a){
   for(const n of f.nodes)if(n.hit&&n.e.hp){
    contact=true;n.px=n.e.x;n.py=cubeFloor(n.e)
    hitEnemy(n.e,dmg(BAL.chain[1]),Math.sign(n.e.x-f.x)||f.d,315,0,false,2,true)
+   splash(f,n,'chain',2,dmg(BAL.chain[1]),Math.sign(n.e.x-f.x)||f.d,315,spRates.skill)
   }
   if(contact){rumble(.29);whoosh(2140,143,.12,.115);whoosh(172,31,.28,.21)}
  }
@@ -2153,7 +2295,7 @@ function updateGun(dt){
  }
  gun.v-=2720*dt;gun.h+=gun.v*dt
  if(gun.h<0){if(gun.v< -190)gun.land=.09;gun.h=gun.v=0}
- const home=clamp(p.x-p.d*crackGap,34,W-34)
+ const home=clamp(p.team.x-p.team.d*crackGap,34,W-34)
  const prev=gun.x
  const act=gun.action
  if(act){
@@ -2178,26 +2320,23 @@ function updateGun(dt){
   }
   if(age+1e-8>=(act.kind==='S'?.70:short?.31:.55))gun.action=null
  }else if(!gun.joint){
-  const dx=home-gun.x,limit=(gun.dash?1080:490)*dt
-  const drift=dx*(1-Math.exp(-24*dt))
-  gun.x+=abs(dx)<.25?dx:clamp(drift,-limit,limit)
-  gun.d=abs(dx)>8?Math.sign(dx):p.d
+  followSlot(gun,1,home,dt)
  }
  const distance=abs(gun.x-prev)
  if(distance>dt*38)gun.runUntil=t+.052
- gun.run=t<gun.runUntil
+ if(act||gun.joint||gun.climber)gun.run=t<gun.runUntil
  if(gun.run&&!gun.h&&!gun.action&&!gun.joint)gun.travel+=distance
  else if(!gun.run)gun.travel=0
  const bolts=protoFX.bolts
  for(let i=bolts.length-1;i>=0;i--){
   const b=bolts[i]
   b.x+=b.d*950*Math.cos(b.angle)*dt;b.y+=950*Math.sin(b.angle)*dt
-  const enemy=enemies.find(e=>e.hp&&!b.seen.has(e)&&abs(e.x-b.x)<32&&/*LOCAL-MOB*/(e.kind==="drone"?abs(cubeFloor(e)-46-b.y):/*END-MOB*/abs(floorY-46-b.y)/*LOCAL-MOB*/)/*END-MOB*/<48)
-  if(enemy){
+  const contacts=enemies.filter(e=>e.hp&&!b.seen.has(e)&&connects(e,'bolt'+b.angle,b.x,b.y,b.d))
+  for(const enemy of contacts){
    b.seen.add(enemy)
-   hitEnemy(enemy,dmg(b.air?BAL.jump:BAL.shot),b.d,120,5)
+   hitEnemy(enemy,dmg(b.air?BAL.jump:BAL.shot),b.d,120,credit(b.seen,enemy,spRates.basic))
   }
-  if(enemy||b.x< -60||b.x>W+60||b.y>floorY+40)bolts.splice(i,1)
+  if(contacts.length||b.x< -60||b.x>W+60||b.y>floorY+40)bolts.splice(i,1)
  }
  const list=protoFX.spells
  for(let i=list.length-1;i>=0;i--){
@@ -2291,7 +2430,7 @@ const rave=(()=>{
   }
   if(a>=1500&&!f.fired){
    f.fired=true
-   for(const n of f.nodes)if(n.e.hp)hitEnemy(n.e,BAL.ultDamage-n.paid,f.dirs[0],315,0,true,0,true)
+   for(const n of f.nodes)if(n.e.hp)hitEnemy(n.e,ultBase(n.e)-n.paid,f.dirs[0],315,0,true,0,true)
    shake=12;stopTime=.12
   }
   if(a>=2100){gun.x=f.path[8][0];gun.h=gun.v=0;arena.rave=null}
@@ -3467,7 +3606,8 @@ finish=function(win){
  baseFinish(win)
  if(!was)send({kind:'end',win,kills:arena.kills,wave:arena.wave,hpLeft:p.hp})
 }
-function setAxis(x){
+function setAxis(x,y){
+ p.stick={x:+x||0,y:+y||0}
  const v=x>.3?1:x<-.3?-1:0;if(v===axis)return
  keys.delete('ArrowLeft');keys.delete('ArrowRight');axis=v
  if(v)press(v>0?'ArrowRight':'ArrowLeft')
@@ -3475,9 +3615,9 @@ function setAxis(x){
 addEventListener('message',e=>{
  const d=e.data;if(!d||d.source!=='retronia-host')return
  if(d.kind==='start'){started=true;pause(false)}
- else if(d.kind==='pause'){pause(true);axis=0}
+ else if(d.kind==='pause'){p.stick=null;pause(true);axis=0}
  else if(d.kind==='resume'){pause(false)}
- else if(d.kind==='axis')setAxis(d.x)
+ else if(d.kind==='axis')setAxis(d.x,d.y)
  else if(d.kind==='sfxVolume'){const v=+d.value;window.__retroSfxVolume=Number.isFinite(v)?Math.max(0,Math.min(1,v)):1}
  else if(d.kind==='button'){const k=KEY[d.button];if(!k)return
   if(d.phase==='press')press(k);else keys.delete(k)}
