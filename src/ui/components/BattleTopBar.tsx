@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { AvatarLoadout, StatusEffect } from '@/shared/game-interface';
-import { DEFAULT_APPEARANCE_ID, getAppearanceFaceUrl } from '@/services';
-import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
+import { useState, type CSSProperties } from 'react';
+import type {
+  AvatarLoadout,
+  StageObjectiveSnapshot,
+  StatusEffect,
+} from '@/shared/game-interface';
+import type { CompanionId } from '@/ui/tokens';
+import { StageObjectivePanel } from './StageObjectivePanel';
 
 export type DrawAvatarPortraitFn = (
   canvas: HTMLCanvasElement,
@@ -10,13 +14,14 @@ export type DrawAvatarPortraitFn = (
 ) => void;
 
 export interface BattleTopBarProps {
-  avatar: AvatarLoadout;
+  avatar?: AvatarLoadout;
   assetBaseUrl: string;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
   statusEffects?: StatusEffect[];
   currencyGained?: number;
   stageLabel?: string;
   waveLabel?: string | null;
+  objective?: StageObjectiveSnapshot | null;
   activeCompanion?: CompanionId | null;
   onPauseClick: () => void;
 }
@@ -68,124 +73,59 @@ function StatusEffectIcon({
   );
 }
 
+/**
+ * 모바일 전투 상단 바 (STAGE_OBJECTIVE_HUD v0.2):
+ * - 왼쪽: 루시드 얼굴·이름·스테이지 번호 삭제, 스테이지 목표 칸이 왼쪽 전체 사용
+ * - 오른쪽: COIN + 일시정지 버튼 유지
+ */
 export function BattleTopBar({
-  avatar,
   assetBaseUrl,
-  drawAvatarPortraitFn = null,
   statusEffects = [],
   currencyGained = 0,
-  stageLabel = '1-1',
   waveLabel = null,
-  activeCompanion = 'log',
+  objective = null,
   onPauseClick,
 }: BattleTopBarProps) {
-  const portraitCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const hasPortraitDrawer = typeof drawAvatarPortraitFn === 'function';
-  const [customFaceLoaded, setCustomFaceLoaded] = useState(false);
-  // 옷장 삭제(2026-12-18): 루시드 초상화는 기본 외형 고정
-  const faceUrl = getAppearanceFaceUrl(DEFAULT_APPEARANCE_ID);
-
-  useEffect(() => {
-    setCustomFaceLoaded(false);
-  }, [faceUrl]);
-
-  useEffect(() => {
-    const canvas = portraitCanvasRef.current;
-    if (!canvas || !drawAvatarPortraitFn) return;
-    try {
-      drawAvatarPortraitFn(canvas, avatar, assetBaseUrl);
-    } catch {
-      // Fallback stays safe if canvas context is unavailable in tests
-    }
-  }, [drawAvatarPortraitFn, avatar, assetBaseUrl]);
-
   const visibleEffects = statusEffects
     .filter((eff) => eff.remainingMs > 0)
     .slice(0, MAX_STATUS_ICONS);
 
   const paddedCoins = String(Math.max(0, Math.floor(currencyGained))).padStart(6, '0');
-  const companionName = activeCompanion ? COMPANION_NAMES[activeCompanion] : null;
-  const companionColor = activeCompanion ? COMPANION_COLORS[activeCompanion] : '#7C86AD';
+
+  const resolvedObjective: StageObjectiveSnapshot | null =
+    objective ??
+    (waveLabel
+      ? {
+          id: 'fallback_wave',
+          icon: 'wave',
+          text: waveLabel,
+          step: 1,
+          steps: 1,
+        }
+      : null);
 
   return (
-    <header className="rt-battle-topbar" aria-label="전투 상단 상태 바">
-      <div className="rt-battle-topbar__left">
-        <div className="rt-battle-portrait-drop">
-          <div className="rt-step rt-holo rt-battle-portrait-holo">
-            <div
-              className="rt-step rt-battle-portrait"
-              data-testid="lucid-portrait"
-              data-portrait-mode={
-                customFaceLoaded ? 'face' : hasPortraitDrawer ? 'canvas' : 'silhouette'
-              }
-            >
-              {hasPortraitDrawer ? (
-                <canvas
-                  ref={portraitCanvasRef}
-                  width={48}
-                  height={48}
-                  className="rt-battle-portrait__canvas"
-                  aria-label="루시드 초상화"
-                />
-              ) : (
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="rt-battle-portrait__silhouette"
-                  aria-label="루시드 실루엣"
-                >
-                  <circle cx="12" cy="8.5" r="4.2" />
-                  <path d="M4.5 20c.8-4 3.6-6.2 7.5-6.2s6.7 2.2 7.5 6.2H4.5z" />
-                </svg>
-              )}
-              <img
-                src={faceUrl}
-                alt="루시드 얼굴"
-                className={`rt-battle-portrait__face ${customFaceLoaded ? 'rt-battle-portrait__face--ready' : ''}`.trim()}
-                onLoad={() => setCustomFaceLoaded(true)}
-                onError={() => setCustomFaceLoaded(false)}
-              />
-            </div>
+    <header className="rt-battle-topbar rt-battle-topbar--objective" aria-label="전투 상단 상태 바">
+      <div className="rt-battle-topbar__left rt-battle-topbar__left--objective">
+        {resolvedObjective ? (
+          <StageObjectivePanel objective={resolvedObjective} variant="mobile" />
+        ) : (
+          <div className="rt-step rt-obj rt-obj--mobile rt-obj--idle" data-testid="battle-objective-card">
+            <span className="rt-arcade rt-battle-sync-text">FIELD READY</span>
           </div>
-        </div>
+        )}
 
-        <div className="rt-battle-identity">
-          <div className="rt-battle-identity__name-row">
-            <strong className="rt-battle-identity__name rt-glitch-text">루시드</strong>
-            <span className="rt-holo rt-arcade rt-battle-identity__stage">{stageLabel}</span>
-            {companionName && (
-              <span
-                className="rt-battle-companion-tag"
-                style={{ '--rt-chip-color': companionColor } as CSSProperties}
-                data-testid="gauge-companion-chip"
-              >
-                <span className="rt-battle-companion-tag__dot" aria-hidden="true" />
-                {companionName}
-              </span>
-            )}
+        {visibleEffects.length > 0 && (
+          <div className="rt-battle-status-row rt-battle-status-row--compact" aria-label="상태 효과">
+            {visibleEffects.map((eff) => (
+              <StatusEffectIcon
+                key={`${eff.id}-${eff.kind}`}
+                effect={eff}
+                assetBaseUrl={assetBaseUrl}
+              />
+            ))}
           </div>
-          <div className="rt-battle-status-line">
-            {waveLabel ? (
-              <span className="rt-arcade rt-battle-sync-text" data-testid="battle-wave-label">
-                {waveLabel}
-              </span>
-            ) : visibleEffects.length > 0 ? (
-              <div className="rt-battle-status-row" aria-label="상태 효과">
-                {visibleEffects.map((eff) => (
-                  <StatusEffectIcon
-                    key={`${eff.id}-${eff.kind}`}
-                    effect={eff}
-                    assetBaseUrl={assetBaseUrl}
-                  />
-                ))}
-              </div>
-            ) : (
-              <span className="rt-arcade rt-battle-sync-text">SYNC 98% · FIELD</span>
-            )}
-          </div>
-        </div>
+        )}
       </div>
 
       <div className="rt-battle-topbar__right">

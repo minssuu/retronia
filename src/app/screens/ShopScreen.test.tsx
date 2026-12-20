@@ -75,7 +75,7 @@ describe('ShopScreen (GLITCH MART · 전투 보급 3종 + 선물 코너 14종)',
     expect(onBuyHealPack).not.toHaveBeenCalled();
   });
 
-  it('전투 보급 3종(회복팩·방어 칩·오버클럭 앰플)과 선물 코너 14종(+빈칸 2)을 진열하고 수량 선택 구매를 지원한다', async () => {
+  it('전투 보급 3종(회복팩·방어 칩·오버클럭 앰플)과 선물 코너 16종(도시락·반지 포함)을 진열하고 수량 선택 구매를 지원한다', async () => {
     const onBuyItem = vi.fn().mockResolvedValue(true);
     render(
       <ToastProvider>
@@ -91,10 +91,13 @@ describe('ShopScreen (GLITCH MART · 전투 보급 3종 + 선물 코너 14종)',
       </ToastProvider>,
     );
 
-    // 전투 보급 3칸
+    // 전투 보급 3칸 (회복팩도 새 PNG 사용)
     const pedestals = screen.getByTestId('shop-pedestals');
     expect(pedestals.querySelectorAll('button')).toHaveLength(3);
     expect(screen.getByTestId('shop-pedestal-healPack')).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByTestId('shop-pedestal-healPack').querySelector('img'),
+    ).toHaveAttribute('src', expect.stringContaining('healPack.png'));
     expect(screen.getByTestId('shop-pedestal-shieldChip')).toBeInTheDocument();
     expect(screen.getByTestId('shop-pedestal-overclockAmpule')).toBeInTheDocument();
     expect(screen.getByTestId('shop-holobot')).toBeInTheDocument();
@@ -110,11 +113,12 @@ describe('ShopScreen (GLITCH MART · 전투 보급 3종 + 선물 코너 14종)',
       expect(onBuyItem).toHaveBeenCalledWith('shieldChip', 1);
     });
 
-    // 선물 코너 14칸 + 빈칸 2칸
+    // 선물 코너 4x4 16칸 (도시락·반지 포함, 빈칸 0)
     const giftGrid = screen.getByTestId('shop-gift-grid');
     expect(giftGrid.querySelectorAll('button')).toHaveLength(SHOP_GIFTS.length);
-    expect(screen.getByTestId('shop-gift-empty-0')).toBeInTheDocument();
-    expect(screen.getByTestId('shop-gift-empty-1')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-gift-cell-g_lunchbox')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-gift-cell-g_ring')).toHaveAttribute('data-locked', 'true');
+    expect(screen.getByTestId('shop-ring-lock-badge')).toHaveTextContent('♥ MAX 필요');
 
     // 선물 선택 -> GIFT 배지, 수량 1~9 조절, 합계 가격, 구매
     fireEvent.click(screen.getByTestId('shop-gift-cell-g_coffee'));
@@ -129,6 +133,60 @@ describe('ShopScreen (GLITCH MART · 전투 보급 3종 + 선물 코너 14종)',
     await waitFor(() => {
       expect(onBuyItem).toHaveBeenCalledWith('g_coffee', 3);
       expect(screen.getByTestId('shop-gift-drop-anim')).toBeInTheDocument();
+    });
+  });
+
+  it('결혼반지(g_ring)는 합류 동료 호감도 100 미만이면 자물쇠+♥ MAX 필요로 구매 비활성, 100이면 구매 가능하다', async () => {
+    const onBuyItem = vi.fn().mockResolvedValue(true);
+    const lockedSave: SaveData = {
+      ...makeSave(3000),
+      party: { joined: ['log'], featuredCompanion: 'log' },
+      affection: { log: 99 },
+    };
+    const { rerender } = render(
+      <ToastProvider>
+        <ShopScreen
+          session={null}
+          saveData={lockedSave}
+          onBuyItem={onBuyItem}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId('shop-gift-cell-g_ring'));
+    expect(screen.getByTestId('shop-buy-btn')).toBeDisabled();
+    expect(screen.getByTestId('shop-buy-btn')).toHaveTextContent('♥ MAX 필요');
+    fireEvent.click(screen.getByTestId('shop-buy-btn'));
+    expect(onBuyItem).not.toHaveBeenCalled();
+
+    const unlockedSave: SaveData = {
+      ...lockedSave,
+      affection: { log: 100 },
+    };
+    rerender(
+      <ToastProvider>
+        <ShopScreen
+          session={null}
+          saveData={unlockedSave}
+          onBuyItem={onBuyItem}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByTestId('shop-gift-cell-g_ring')).not.toHaveAttribute('data-locked');
+    expect(screen.getByTestId('shop-buy-btn')).not.toBeDisabled();
+    expect(screen.getByTestId('shop-item-price')).toHaveTextContent('◆ 2,000');
+    fireEvent.click(screen.getByTestId('shop-buy-btn'));
+    await waitFor(() => {
+      expect(onBuyItem).toHaveBeenCalledWith('g_ring', 1);
     });
   });
 

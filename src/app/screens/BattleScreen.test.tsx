@@ -144,9 +144,9 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     expect(screen.queryByRole('button', { name: '전투 나가기' })).not.toBeInTheDocument();
     expect(screen.queryByText(/7-BTN COMMAND PAD/i)).not.toBeInTheDocument();
 
-    // Portrait drawer invoked with canvas, avatar, assetBaseUrl
-    expect(drawPortrait).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('lucid-portrait')).toHaveAttribute('data-portrait-mode', 'canvas');
+    // BattleTopBar v0.2: 루시드 얼굴·이름·스테이지 번호 삭제, 스테이지 목표 칸 표시
+    expect(screen.queryByTestId('lucid-portrait')).not.toBeInTheDocument();
+    expect(screen.getByTestId('battle-objective-card')).toBeInTheDocument();
 
     act(() => {
       ctrl.emit('ready', { stageId: 'stage_1_1' });
@@ -168,7 +168,8 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     );
     const ctrl = controllers[0]!;
 
-    expect(screen.getByTestId('lucid-portrait')).toHaveAttribute('data-portrait-mode', 'silhouette');
+    expect(screen.queryByTestId('lucid-portrait')).not.toBeInTheDocument();
+    expect(screen.getByTestId('battle-objective-card')).toBeInTheDocument();
 
     act(() => {
       ctrl.emit(
@@ -396,7 +397,7 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
 
     expect(screen.getByTestId('hud-hp-value')).toHaveTextContent('025');
     expect(screen.getByText('3.2')).toBeInTheDocument();
-    expect(screen.getByTestId('gauge-companion-chip')).toHaveTextContent('크랙');
+    expect(screen.getByTestId('battle-objective-card')).toHaveTextContent('균열 정화');
     expect(screen.getByTestId('battle-currency-gained')).toHaveTextContent('18');
     // 1~3장에는 버프 버튼이 없다(틸트 합류 전). 버프 남은 시간 배지는 BattlePad 단위 테스트에서 확인
     expect(document.querySelector('[data-action="buff"]')).toBeNull();
@@ -525,7 +526,8 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     act(() => {
       ctrl.emit('hud', makeBaseHud({ stageProgress: 3 / 5, activeCompanion: 'crack' }));
     });
-    expect(screen.getByTestId('battle-wave-label')).toHaveTextContent('WAVE 3 / 5');
+    expect(screen.getByTestId('battle-objective-card')).toHaveTextContent('웨이브 돌파');
+    expect(screen.getByTestId('objective-value')).toHaveTextContent('3 / 5');
 
     act(() => {
       ctrl.emit('result', {

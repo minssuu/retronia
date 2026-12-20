@@ -41,6 +41,7 @@ import {
   BattleTopBar,
   PcBattleHud,
   RoomMinimapQuest,
+  resolveStageObjective,
   useKeyboardControls,
   Button,
   CyberBackground,
@@ -104,23 +105,21 @@ interface ActiveBattleDialogue {
   lineIndex: number;
 }
 
-/** 웨이브 방식 스테이지의 총 웨이브 수(상단 "WAVE n / N" 표시) */
+/** 웨이브 방식 스테이지의 총 웨이브 수 */
 const WAVE_TOTALS: Record<string, number> = { stage_1_2: 3, stage_2_1: 5, stage_3_1: 3 };
-/** 웨이브가 아닌 스테이지의 진행 표시 (3-2 수집, 3-3 스캔) */
+/** objective 미수신 시 폴백 진행 문구 (기획서 2장 한국어 기준) */
 const PROGRESS_LABELS: Record<string, (p: number) => string> = {
-  stage_1_3: (p) => `CRACK ${Math.round(p * 3)} / 3`,
-  stage_1_4: (p) => `RUNE ${Math.round(p * 4)} / 4`,
-  // 1-4 얼어붙은 동굴: 등불 1개당 0.25, 서리 곰 처치 0.9, 정화 1
-  stage_1_5: (p) => (p >= 0.9 ? 'PURIFY THE CRACK' : p >= 0.75 ? 'DEFEAT THE BEAR' : `LAMP ${Math.round(p * 4)} / 3`),
-  stage_1_6: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
-  stage_2_2: (p) => `RELAY ${Math.round(p * 3)} / 3`,
-  stage_2_3: (p) => (p >= 1 ? 'CLEAR THE AREA' : `SURVIVE ${Math.max(0, Math.ceil(80 * (1 - p)))}s`),
-  stage_2_4: (p) => `WAVE ${Math.min(4, Math.round(p * 4) + 1)} / 4`,
-  stage_2_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
-  stage_3_2: (p) => `DATA ${Math.round(p * 10)} / 10`,
-  stage_3_3: (p) => `SCAN ${Math.floor(p * 100)}%`,
-  // 4구역은 방 미니맵·퀘스트 카운터가 진행을 보여 준다. 보스만 남은 체력 %를 위에 띄운다.
-  stage_4_5: (p) => `BOSS ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
+  stage_1_3: (p) => `균열 정화 ${Math.round(p * 3)} / 3`,
+  stage_1_4: (p) => `룬 활성화 ${Math.round(p * 4)} / 4`,
+  stage_1_5: (p) => (p >= 0.9 ? '균열 정화' : p >= 0.75 ? '서리 곰 처치' : `수정 등불 밝히기 ${Math.round(p * 4)} / 3`),
+  stage_1_6: (p) => `잠든 기사 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
+  stage_2_2: (p) => `중계기 파괴 ${Math.round(p * 3)} / 3`,
+  stage_2_3: (p) => (p >= 1 ? '남은 적 처치' : `버티기 ${Math.max(0, Math.ceil(80 * (1 - p)))}초`),
+  stage_2_4: (p) => `웨이브 돌파 ${Math.min(4, Math.round(p * 4) + 1)} / 4`,
+  stage_2_5: (p) => `서버 골렘 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
+  stage_3_2: (p) => `데이터 조각 모으기 ${Math.round(p * 10)} / 10`,
+  stage_3_3: (p) => `스캐너 지키기 ${Math.floor(p * 100)}%`,
+  stage_4_5: (p) => `GAME OVER 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
 };
 
 function resolveDrawAvatarPortrait(
@@ -625,6 +624,10 @@ export function BattleScreen({
   const minimap = hud?.minimap ?? null;
   const hasMinimap = Boolean(minimap && minimap.length > 0);
   const resolvedPortraitDrawer = resolveDrawAvatarPortrait(drawAvatarPortraitFn);
+  const resolvedObjective = useMemo(
+    () => resolveStageObjective(resolvedStageId, hud),
+    [resolvedStageId, hud],
+  );
   const waveTotal = WAVE_TOTALS[resolvedStageId] ?? 0;
   const progressLabel = PROGRESS_LABELS[resolvedStageId];
   const waveLabel = progressLabel
@@ -632,7 +635,7 @@ export function BattleScreen({
       ? progressLabel(hud.stageProgress)
       : null
     : waveTotal > 0 && hud && hud.stageProgress > 0
-      ? `WAVE ${Math.max(1, Math.min(waveTotal, Math.round(hud.stageProgress * waveTotal)))} / ${waveTotal}`
+      ? `웨이브 돌파 ${Math.max(1, Math.min(waveTotal, Math.round(hud.stageProgress * waveTotal)))} / ${waveTotal}`
       : null;
 
   const dialogueLine = activeDialogue
@@ -757,6 +760,7 @@ export function BattleScreen({
           currencyGained={hud?.currencyGained ?? 0}
           stageLabel={stageLabelOverride ?? stageDef.shortLabel}
           waveLabel={waveLabel}
+          objective={resolvedObjective}
           activeCompanion={activeCompanion}
           onPauseClick={handlePauseClick}
         />
@@ -779,6 +783,7 @@ export function BattleScreen({
             hud={hud}
             stageLabel={stageLabelOverride ?? stageDef.shortLabel}
             waveLabel={waveLabel}
+            objective={resolvedObjective}
             activeCompanion={activeCompanion}
             cooldowns={padCooldowns}
             disabledButtons={effectiveDisabledButtons}

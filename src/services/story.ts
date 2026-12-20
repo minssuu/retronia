@@ -1,5 +1,10 @@
 import prologueData from '@data/story/prologue.json';
 import stage11StoryData from '@data/story/stage_1_1.json';
+import weddingCacheData from '@data/story/wedding_cache.json';
+import weddingCrackData from '@data/story/wedding_crack.json';
+import weddingLogData from '@data/story/wedding_log.json';
+import weddingTiltData from '@data/story/wedding_tilt.json';
+import type { CompanionId } from '@/shared/game-interface';
 import { COMPANION_COLORS, TOKENS } from '@/ui/tokens';
 
 export type StorySpeaker =
@@ -89,10 +94,18 @@ export function getSpeakerPortraitUrl(
 const ALL_SCRIPTS: Record<string, StoryScript> = {
   ...(prologueData as unknown as StoryFile).scripts,
   ...(stage11StoryData as unknown as StoryFile).scripts,
+  ...(weddingLogData as unknown as StoryFile).scripts,
+  ...(weddingCrackData as unknown as StoryFile).scripts,
+  ...(weddingCacheData as unknown as StoryFile).scripts,
+  ...(weddingTiltData as unknown as StoryFile).scripts,
 };
 
 export function getStoryScript(scriptId: string): StoryScript | null {
   return ALL_SCRIPTS[scriptId] ?? null;
+}
+
+export function getWeddingScript(companionId: CompanionId): StoryScript | null {
+  return getStoryScript(`wedding_${companionId}`);
 }
 
 export function getPrologueScript(): StoryScript {

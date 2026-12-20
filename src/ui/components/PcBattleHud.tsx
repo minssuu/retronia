@@ -16,17 +16,19 @@ import type {
   InputCommand,
   MinimapSnapshot,
   RoomMinimapNode,
+  StageObjectiveSnapshot,
   TiltBuffKind,
-  Zone4QuestSnapshot,
 } from '@/shared/game-interface';
 import { COMPANION_COLORS, type CompanionId } from '@/ui/tokens';
 import type { BattleHealPackState, BattlePadCooldowns } from './BattlePad';
-import { formatQuestTimer } from './RoomMinimapQuest';
+import { HealPackIcon } from './HealPackIcon';
+import { StageObjectivePanel } from './StageObjectivePanel';
 
 export interface PcBattleHudProps {
   hud: HudSnapshot | null;
   stageLabel: string;
   waveLabel?: string | null;
+  objective?: StageObjectiveSnapshot | null;
   activeCompanion: CompanionId | null;
   cooldowns: BattlePadCooldowns;
   disabledButtons: readonly ButtonId[];
@@ -605,29 +607,11 @@ function PcLinearMinimap({
   );
 }
 
-function renderQuestLabel(quest: Zone4QuestSnapshot): { label: string; value: string; timerText?: string } {
-  switch (quest.kind) {
-    case 'boss':
-      return { label: '보스 추격', value: `${quest.cur}/${quest.goal}` };
-    case 'clearRooms':
-      return { label: '방 정리', value: `${quest.cur}/${quest.goal}` };
-    case 'kills':
-      return { label: '버그', value: `${quest.cur}/${quest.goal}` };
-    case 'keys':
-      return { label: '코인 키', value: `${quest.cur}/${quest.goal}` };
-    case 'floors':
-      return {
-        label: '층',
-        value: `${quest.cur}/${quest.goal}`,
-        timerText: typeof quest.timer === 'number' ? formatQuestTimer(quest.timer) : undefined,
-      };
-  }
-}
-
 export function PcBattleHud({
   hud,
   stageLabel,
   waveLabel = null,
+  objective = null,
   activeCompanion,
   cooldowns,
   disabledButtons,
@@ -773,8 +757,11 @@ export function PcBattleHud({
   const spFull = ultimateReady || (spMax > 0 && spValue >= spMax);
 
   const currencyStr = String(Math.max(0, Math.floor(hud?.currencyGained ?? 0))).padStart(6, '0');
-  const questInfo = hud?.quest ? renderQuestLabel(hud.quest) : null;
-  const showLostBadge = Boolean(questInfo && (lostFloating || previewLostFloat));
+  const resolvedObjective: StageObjectiveSnapshot | null =
+    objective ??
+    hud?.objective ??
+    (waveLabel ? { id: 'fallback_wave', icon: 'wave', text: waveLabel, step: 1, steps: 1 } : null);
+  const showLostBadge = Boolean(resolvedObjective && (lostFloating || previewLostFloat));
 
   const hasRooms = Boolean(hud?.rooms && hud.rooms.length > 0);
   const hasLinearMinimap = Boolean(!hasRooms && hud?.minimap && hud.minimap.length > 0);
@@ -904,26 +891,16 @@ export function PcBattleHud({
         </div>
       )}
 
-      {/* 오른쪽 위: 퀘스트 · 코인 · ESC 한 줄 + 아래 미니맵 */}
+      {/* 오른쪽 위: 스테이지 목표 · 코인 · ESC 한 줄 + 아래 미니맵 */}
       <div className="rt-pc-topright" data-testid="pc-topright">
         <div className="rt-pc-topright__row">
-          {questInfo ? (
-            <div className="rt-step rt-glass rt-pc-chip rt-pc-chip--quest" data-testid="pc-quest-chip">
-              <span className="rt-pc-quest__label">{questInfo.label}</span>
-              <span className="rt-arcade rt-pc-quest__num">{questInfo.value}</span>
-              {questInfo.timerText && (
-                <span className="rt-arcade rt-pc-quest__timer">{questInfo.timerText}</span>
-              )}
-              {showLostBadge && (
-                <span className="rt-arcade rt-pc-quest__lost" data-testid="quest-lost-pop">
-                  -1
-                </span>
-              )}
-            </div>
-          ) : waveLabel ? (
-            <div className="rt-step rt-glass rt-pc-chip rt-pc-chip--quest" data-testid="pc-quest-chip">
-              <span className="rt-arcade rt-pc-quest__num">{waveLabel}</span>
-            </div>
+          {resolvedObjective ? (
+            <StageObjectivePanel
+              objective={resolvedObjective}
+              variant="pc"
+              questLostFloat={showLostBadge}
+              testId="pc-quest-chip"
+            />
           ) : null}
 
           <div className="rt-step rt-glass rt-pc-chip rt-pc-chip--coin" data-testid="pc-coin-chip">
@@ -1028,7 +1005,7 @@ export function PcBattleHud({
               >
                 <span className="rt-step rt-pc-heal__fr" aria-hidden="true">
                   <span className="rt-step rt-pc-heal__in">
-                    <span className="rt-pc-heal__cross" />
+                    <HealPackIcon size={32} className="rt-pc-heal__img" />
                     {healCooling && (
                       <span className="rt-arcade rt-pc-slot__cool" data-testid="pc-heal-cooldown">
                         {formatCooldownSec(healCdMs)}

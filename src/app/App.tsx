@@ -21,10 +21,13 @@ import {
   getDefaultActiveZoneId,
   getShopItemById,
   giveGiftInSave,
+  isCompanionMarried,
+  isRingPurchaseUnlocked,
   isStageUnlocked,
   normalizeBgmVolume,
   normalizeSfxVolume,
   parseRecoveryFromHash,
+  RING_ITEM_ID,
   saveService,
   setFullscreenPreference,
   tryEnterFullscreen,
@@ -32,6 +35,7 @@ import {
   type AuthService,
   type AuthSession,
   type GiveGiftOutcome,
+  type HomeIllustSelection,
   type RecoveryTokens,
   type SaveData,
   type SaveService,
@@ -751,6 +755,9 @@ export function App({
       if (!item) return false;
       if (isGuest || !session) {
         const current = saveDataRef.current ?? createDefaultSaveData();
+        if (item.id === RING_ITEM_ID && !isRingPurchaseUnlocked(current)) {
+          return false;
+        }
         const outcome = buyShopItemInSave(current, item.id, item.price, quantity);
         if (!outcome.ok) return false;
         saveDataRef.current = outcome.save;
@@ -759,6 +766,10 @@ export function App({
       }
       let purchased = false;
       await saves.mutateAndSave(session.user.id, (cur) => {
+        if (item.id === RING_ITEM_ID && !isRingPurchaseUnlocked(cur)) {
+          purchased = false;
+          return cur;
+        }
         const outcome = buyShopItemInSave(cur, item.id, item.price, quantity);
         purchased = outcome.ok;
         return outcome.save;
@@ -773,7 +784,7 @@ export function App({
       if (isGuest || !session) {
         const current = saveDataRef.current ?? createDefaultSaveData();
         const outcome = giveGiftInSave(current, companionId, giftId);
-        if (outcome.ok && !outcome.limited) {
+        if (outcome.ok && !outcome.limited && !outcome.refused) {
           saveDataRef.current = outcome.save;
           setSaveData(outcome.save);
         }
@@ -781,7 +792,7 @@ export function App({
       }
       const previewBase = saves.getCached() ?? saveDataRef.current ?? createDefaultSaveData();
       const preview = giveGiftInSave(previewBase, companionId, giftId);
-      if (!preview.ok || preview.limited) {
+      if (!preview.ok || preview.limited || preview.refused) {
         return preview;
       }
       let finalOutcome: GiveGiftOutcome = preview;
@@ -828,11 +839,19 @@ export function App({
   );
 
   const handleSelectHomeIllust = useCallback(
-    async (companionId: CompanionId, stage: number) => {
+    async (companionId: CompanionId, stage: HomeIllustSelection) => {
       if (!session) {
         setSaveData((cur) => {
           const base = cur ?? createDefaultSaveData();
-          if (!canSelectHomeIllustration(companionId, base.affection[companionId], stage)) {
+          if (
+            !canSelectHomeIllustration(
+              companionId,
+              base.affection[companionId],
+              stage,
+              undefined,
+              isCompanionMarried(base.marriage, companionId),
+            )
+          ) {
             return base;
           }
           return {
@@ -843,7 +862,15 @@ export function App({
         return;
       }
       await saves.mutateAndSave(session.user.id, (cur) => {
-        if (!canSelectHomeIllustration(companionId, cur.affection[companionId], stage)) {
+        if (
+          !canSelectHomeIllustration(
+            companionId,
+            cur.affection[companionId],
+            stage,
+            undefined,
+            isCompanionMarried(cur.marriage, companionId),
+          )
+        ) {
           return cur;
         }
         return {

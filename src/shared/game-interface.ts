@@ -132,6 +132,36 @@ export interface HudSnapshot {
   questLost?: number;
   /** 4구역 틸트 합류·버프·쿨타임 상태 */
   tilt?: TiltHudSnapshot | null;
+  /** 스테이지 상단 목표(있으면 그대로 표시, 없으면 웹 폴백 사용) */
+  objective?: StageObjectiveSnapshot | null;
+}
+
+export type ObjectiveIconId =
+  | 'crack'
+  | 'wave'
+  | 'rune'
+  | 'lamp'
+  | 'bear'
+  | 'boss'
+  | 'relay'
+  | 'timer'
+  | 'key'
+  | 'scanner'
+  | 'room'
+  | 'bug'
+  | 'coin_key'
+  | 'floor';
+
+export interface StageObjectiveSnapshot {
+  id: string;
+  icon: ObjectiveIconId | string;
+  text: string;
+  cur?: number | null;
+  goal?: number | null;
+  timerMs?: number | null;
+  percent?: number | null;
+  step?: number;
+  steps?: number;
 }
 
 export interface RoomMinimapNode {

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   getShopIconUrl,
+  isRingPurchaseUnlocked,
   normalizeInventoryCount,
+  RING_ITEM_ID,
   SHOP_GIFT_BOT_LINES,
   SHOP_GIFT_GRID_SLOTS,
   SHOP_GIFT_MAX_BUY_QTY,
@@ -19,27 +21,6 @@ import type { RoutePath } from '@/app/router';
 import { AppBottomNavigation } from './PlaceholderScreens';
 
 export const SHOP_CATALOG: readonly ShopSupplyItem[] = SHOP_SUPPLIES;
-
-function ShopHealPackSprite({ compact = false }: { compact?: boolean }) {
-  return (
-    <svg
-      width={compact ? '36' : '42'}
-      height={compact ? '46' : '54'}
-      viewBox="0 0 14 18"
-      shapeRendering="crispEdges"
-      className="rt-shop-ped__sprite"
-      aria-hidden="true"
-    >
-      <rect x="4" y="0" width="6" height="2" fill="#ff3fb4" />
-      <rect x="4" y="2" width="6" height="2" fill="#cfe9e0" />
-      <rect x="2" y="4" width="10" height="13" fill="#bff5df" />
-      <rect x="3" y="6" width="8" height="10" fill="#2fe08f" />
-      <rect x="3" y="6" width="2" height="10" fill="#9dffd0" />
-      <rect x="6" y="8" width="2" height="6" fill="#ffffff" />
-      <rect x="4" y="10" width="6" height="2" fill="#ffffff" />
-    </svg>
-  );
-}
 
 function ShopBotByteSprite() {
   return (
@@ -68,6 +49,26 @@ function ShopBotByteSprite() {
       <rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fillOpacity="0.7" />
       <rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fillOpacity="0.4" />
       <rect x="12" y="23" width="4" height="3" fill="#ffe14d" />
+    </svg>
+  );
+}
+
+function ShopLockIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      className="rt-shop-lock-svg"
+      aria-hidden="true"
+    >
+      <rect x="5" y="2" width="6" height="2" fill="#ffd23f" />
+      <rect x="4" y="4" width="2" height="3" fill="#ffd23f" />
+      <rect x="10" y="4" width="2" height="3" fill="#ffd23f" />
+      <rect x="3" y="7" width="10" height="7" fill="#ffd23f" />
+      <rect x="4" y="8" width="8" height="5" fill="#2a1d08" />
+      <rect x="7" y="9" width="2" height="3" fill="#ffd23f" />
     </svg>
   );
 }
@@ -121,6 +122,7 @@ export function ShopScreen({
 }: ShopScreenProps) {
   const { showToast } = useToast();
   const currency = Math.max(0, Math.floor(saveData?.wallet.currency ?? 0));
+  const ringUnlocked = useMemo(() => isRingPurchaseUnlocked(saveData), [saveData]);
 
   const allItems: readonly ShopCatalogItem[] = useMemo(
     () => [...supplies, ...gifts],
@@ -143,19 +145,23 @@ export function ShopScreen({
   const selectedItem =
     allItems.find((entry) => entry.id === selectedItemId) ?? supplies[0] ?? SHOP_SUPPLIES[0]!;
   const isGiftSelected = selectedItem.kind === 'gift';
-  const effectiveQty = isGiftSelected ? giftQty : 1;
+  const isRingSelected = selectedItem.id === RING_ITEM_ID;
+  const isSelectedLocked = isRingSelected && !ringUnlocked;
+  const effectiveQty = isGiftSelected && !isSelectedLocked ? giftQty : 1;
   const totalPrice = selectedItem.price * effectiveQty;
   const ownedCount = normalizeInventoryCount(saveData?.inventory?.[selectedItem.id]);
-  const canAfford = currency >= totalPrice;
+  const canAfford = !isSelectedLocked && currency >= totalPrice;
 
   const activeBotLine =
     botLine ??
-    (isGiftSelected
-      ? (SHOP_GIFT_BOT_LINES[giftBotLineIdx % SHOP_GIFT_BOT_LINES.length] ??
-        SHOP_GIFT_BOT_LINES[0]!)
-      : canAfford
-        ? '전투 보급 3종 풀입고 완료! 챙겨 가~'
-        : '코인이 조금 모자라네~ 전투하고 다시 와!');
+    (isSelectedLocked
+      ? '특별 상품은 깊은 인연이 쌓여야 열려~'
+      : isGiftSelected
+        ? (SHOP_GIFT_BOT_LINES[giftBotLineIdx % SHOP_GIFT_BOT_LINES.length] ??
+          SHOP_GIFT_BOT_LINES[0]!)
+        : canAfford
+          ? '전투 보급 3종 풀입고 완료! 챙겨 가~'
+          : '코인이 조금 모자라네~ 전투하고 다시 와!');
 
   const emptyGiftSlots = Math.max(0, SHOP_GIFT_GRID_SLOTS - gifts.length);
 
@@ -170,6 +176,10 @@ export function ShopScreen({
   };
 
   const handleAdjustQty = (delta: number) => {
+    if (isSelectedLocked) {
+      playUiSfx('deny');
+      return;
+    }
     const next = Math.max(1, Math.min(SHOP_GIFT_MAX_BUY_QTY, giftQty + delta));
     if (next === giftQty) {
       playUiSfx('deny');
@@ -180,7 +190,7 @@ export function ShopScreen({
   };
 
   const handleBuy = async () => {
-    if (!canAfford) {
+    if (isSelectedLocked || !canAfford) {
       playUiSfx('deny');
       return;
     }
@@ -213,146 +223,154 @@ export function ShopScreen({
       <div className="rt-shop3__rain" aria-hidden="true" />
       <div className="rt-shop3__scan" aria-hidden="true" />
 
-      <div className="rt-shop3__stage rt-shop3__stage--flow">
-        {/* 상단 태그 + 지갑 */}
-        <header className="rt-shop3__top rt-shop3__top--flow">
-          <div className="rt-shop3__tag">RETRONiA // GLITCH MART</div>
-          <div className="rt-shop3__wallet" data-testid="shop-currency-box">
-            <span className="rt-shop3__wallet-val" data-testid="shop-currency">
-              <i className="rt-shop3__dia" aria-hidden="true" />
-              <span className="rt-sr-only">◆ </span>
-              {currency.toLocaleString('en-US')}
-            </span>
-          </div>
-        </header>
-
-        {/* 간판 + 상점봇 BYTE + 전광판 */}
-        <section className="rt-step rt-shop-hero" aria-label="GLITCH MART 간판 및 안내">
-          <div className="rt-step rt-shop-hero__sign" aria-label="GLITCH MART">
-            <div className="rt-shop3__neon-t rt-shop-hero__title">
-              GLITCH M<i>A</i>RT
+      <div className="rt-shop3__stage rt-shop3__stage--single" data-testid="shop-single-stage">
+        {/* 머리 (~64px): 왼쪽 작은 GLITCH MART 간판 + 작은 BYTE 얼굴 + 1줄 말풍선, 오른쪽 지갑 (전광판 삭제) */}
+        <header className="rt-shop-head" aria-label="GLITCH MART 상단 안내">
+          <div className="rt-shop-head__top">
+            <div className="rt-step rt-shop-head__sign" aria-label="GLITCH MART">
+              <span className="rt-shop3__neon-t rt-shop-head__title">
+                GLITCH M<i>A</i>RT
+              </span>
             </div>
-            <div className="rt-shop3__neon-s rt-shop-hero__sub">♥ 24H CYBER STORE ♥</div>
+            <div className="rt-shop3__wallet rt-shop-head__wallet" data-testid="shop-currency-box">
+              <span className="rt-shop3__wallet-val" data-testid="shop-currency">
+                <i className="rt-shop3__dia" aria-hidden="true" />
+                <span className="rt-sr-only">◆ </span>
+                {currency.toLocaleString('en-US')}
+              </span>
+            </div>
           </div>
 
-          <div className="rt-shop-hero__bot-row">
-            <div className="rt-shop-hero__holobot" aria-hidden="true" data-testid="shop-holobot">
+          <div className="rt-shop-head__bot">
+            <div className="rt-shop-head__holobot" aria-hidden="true" data-testid="shop-holobot">
               <ShopBotByteSprite />
             </div>
-            <div className="rt-step rt-shop-hero__bub" role="status" data-testid="shop-bot-bubble">
-              <small>&gt; SHOPBOT_BYTE.exe</small>
-              <span>{activeBotLine} </span>
+            <div className="rt-step rt-shop-head__bub" role="status" data-testid="shop-bot-bubble">
+              <small>SHOPBOT_BYTE.exe</small>
+              <span className="rt-shop-head__line">{activeBotLine}</span>
               <span className="rt-shop3__cur" aria-hidden="true" />
             </div>
           </div>
+        </header>
 
-          <div className="rt-shop-hero__ticker" aria-hidden="true">
-            <div className="rt-shop-hero__ticker-track">
-              ★ 선물 코너 오픈 ★ WELCOME TO GLITCH MART ★ 전투 보급 입고 ★
-            </div>
+        {/* 1. 전투 보급 (SUPPLY · 3종 가로 한 줄 ~96px) */}
+        <section className="rt-shop-supply-block" aria-label="전투 보급">
+          <div className="rt-shop-sec-head">
+            <span className="rt-shop-sec-badge rt-shop-sec-badge--cyan">■ SUPPLY</span>
+            <span className="rt-shop-sec-note">전투 보급 3종</span>
           </div>
-        </section>
 
-        {/* 1. 전투 보급 (SUPPLY · 3종 한 줄) */}
-        <div className="rt-shop-sec-head">
-          <span className="rt-shop-sec-badge rt-shop-sec-badge--cyan">■ SUPPLY</span>
-          <span className="rt-shop-sec-note">전투 보급 3종</span>
-        </div>
-
-        <section
-          className="rt-shop-supply-row"
-          aria-label="전투 보급 진열대"
-          data-testid="shop-pedestals"
-        >
-          {supplies.map((item) => {
-            const isSelected = item.id === selectedItem.id;
-            const itemOwned = normalizeInventoryCount(saveData?.inventory?.[item.id]);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`shop-pedestal-${item.id}`}
-                data-sfx="none"
-                aria-pressed={isSelected}
-                className={`rt-step rt-shop-supply-card ${isSelected ? 'is-sel' : ''}`.trim()}
-                onClick={() => handleSelectItem(item)}
-              >
-                {itemOwned > 0 && <span className="rt-shop-qty-tag rt-shop-qty-tag--cyan">×{itemOwned}</span>}
-                <span className="rt-shop-supply-card__art">
-                  {item.useInlineSprite ? (
-                    <ShopHealPackSprite compact />
-                  ) : (
+          <div
+            className="rt-shop-supply-row"
+            role="group"
+            aria-label="전투 보급 진열대"
+            data-testid="shop-pedestals"
+          >
+            {supplies.map((item) => {
+              const isSelected = item.id === selectedItem.id;
+              const itemOwned = normalizeInventoryCount(saveData?.inventory?.[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`shop-pedestal-${item.id}`}
+                  data-sfx="none"
+                  aria-pressed={isSelected}
+                  className={`rt-step rt-shop-supply-card ${isSelected ? 'is-sel' : ''}`.trim()}
+                  onClick={() => handleSelectItem(item)}
+                >
+                  {itemOwned > 0 && (
+                    <span className="rt-shop-qty-tag rt-shop-qty-tag--cyan">×{itemOwned}</span>
+                  )}
+                  <span className="rt-shop-supply-card__art">
                     <img
                       src={getShopIconUrl(item.iconFile ?? item.id)}
                       alt=""
                       className="rt-shop-pixel-icon rt-shop-supply-card__img"
                     />
-                  )}
-                </span>
-                <span className="rt-shop-supply-card__name">{item.name}</span>
-                <span className="rt-shop-supply-card__led">◆{item.price}</span>
-              </button>
-            );
-          })}
-        </section>
-
-        {/* 2. 선물 코너 (♥ GIFT CORNER · 자판기 4열 격자 14 + 빈칸 2) */}
-        <div className="rt-shop-sec-head rt-shop-sec-head--gift">
-          <span className="rt-step rt-shop-sec-badge rt-shop-sec-badge--pink">♥ GIFT CORNER</span>
-          <span className="rt-shop-sec-note">선물 자판기 · {gifts.length}종</span>
-        </div>
-
-        <section
-          className="rt-step rt-shop-vending"
-          aria-label="선물 자판기"
-          data-testid="shop-gift-corner"
-        >
-          <div className="rt-shop-vending__grid" data-testid="shop-gift-grid">
-            {gifts.map((gift) => {
-              const isSelected = gift.id === selectedItem.id;
-              const giftOwned = normalizeInventoryCount(saveData?.inventory?.[gift.id]);
-              return (
-                <button
-                  key={gift.id}
-                  type="button"
-                  data-testid={`shop-gift-cell-${gift.id}`}
-                  data-sfx="none"
-                  aria-pressed={isSelected}
-                  aria-label={`${gift.name} ${gift.price}코인`}
-                  className={`rt-step rt-shop-gcell ${isSelected ? 'is-sel' : ''}`.trim()}
-                  onClick={() => handleSelectItem(gift)}
-                >
-                  {giftOwned > 0 && (
-                    <span className="rt-shop-qty-tag rt-shop-qty-tag--pink">×{giftOwned}</span>
-                  )}
-                  <img
-                    src={getShopIconUrl(gift.iconFile)}
-                    alt=""
-                    className="rt-shop-pixel-icon rt-shop-gcell__img"
-                  />
-                  <span className="rt-shop-gcell__price">◆{gift.price}</span>
+                  </span>
+                  <span className="rt-shop-supply-card__name">{item.name}</span>
+                  <span className="rt-shop-supply-card__led">◆{item.price}</span>
                 </button>
               );
             })}
-            {Array.from({ length: emptyGiftSlots }, (_, idx) => (
-              <div
-                key={`empty-${idx}`}
-                className="rt-step rt-shop-gcell rt-shop-gcell--empty"
-                aria-hidden="true"
-                data-testid={`shop-gift-empty-${idx}`}
-              >
-                EMPTY
-              </div>
-            ))}
+          </div>
+        </section>
+
+        {/* 2. 선물 코너 (♥ GIFT CORNER · 남는 높이 채우는 4×4 16칸) */}
+        <section
+          className="rt-shop-gift-block"
+          aria-label="선물 자판기"
+          data-testid="shop-gift-corner"
+        >
+          <div className="rt-shop-sec-head rt-shop-sec-head--gift">
+            <span className="rt-step rt-shop-sec-badge rt-shop-sec-badge--pink">♥ GIFT CORNER</span>
+            <span className="rt-shop-sec-note">선물 자판기 · {gifts.length}종</span>
           </div>
 
-          <div className="rt-shop-vending__foot">
-            <span>PUSH · GIFT DISPENSER</span>
-            <span>NO HINTS · JUST HEART</span>
+          <div className="rt-step rt-shop-vending rt-shop-vending--fill">
+            <div className="rt-shop-vending__grid rt-shop-vending__grid--fill" data-testid="shop-gift-grid">
+              {gifts.map((gift) => {
+                const isSelected = gift.id === selectedItem.id;
+                const isRing = gift.id === RING_ITEM_ID || gift.special === 'ring';
+                const isLocked = isRing && !ringUnlocked;
+                const giftOwned = normalizeInventoryCount(saveData?.inventory?.[gift.id]);
+                return (
+                  <button
+                    key={gift.id}
+                    type="button"
+                    data-testid={`shop-gift-cell-${gift.id}`}
+                    data-locked={isLocked ? 'true' : undefined}
+                    data-sfx="none"
+                    aria-pressed={isSelected}
+                    aria-label={
+                      isLocked ? `${gift.name} 잠김 ♥ MAX 필요` : `${gift.name} ${gift.price}코인`
+                    }
+                    className={`rt-step rt-shop-gcell ${isRing ? 'rt-shop-gcell--ring' : ''} ${
+                      isLocked ? 'is-locked' : ''
+                    } ${isSelected ? 'is-sel' : ''}`.trim()}
+                    onClick={() => handleSelectItem(gift)}
+                  >
+                    {giftOwned > 0 && (
+                      <span className="rt-shop-qty-tag rt-shop-qty-tag--pink">×{giftOwned}</span>
+                    )}
+                    <img
+                      src={getShopIconUrl(gift.iconFile)}
+                      alt=""
+                      className={`rt-shop-pixel-icon rt-shop-gcell__img ${
+                        isLocked ? 'is-locked-art' : ''
+                      }`.trim()}
+                    />
+                    {isLocked ? (
+                      <span
+                        className="rt-shop-gcell__lock-badge"
+                        data-testid="shop-ring-lock-badge"
+                      >
+                        <ShopLockIcon />
+                        <span>♥ MAX 필요</span>
+                      </span>
+                    ) : (
+                      <span className="rt-shop-gcell__price">◆{gift.price}</span>
+                    )}
+                  </button>
+                );
+              })}
+              {Array.from({ length: emptyGiftSlots }, (_, idx) => (
+                <div
+                  key={`empty-${idx}`}
+                  className="rt-step rt-shop-gcell rt-shop-gcell--empty"
+                  aria-hidden="true"
+                  data-testid={`shop-gift-empty-${idx}`}
+                >
+                  EMPTY
+                </div>
+              ))}
+            </div>
+
             {droppingGift && (
               <span
                 key={droppingGift.key}
-                className="rt-shop-vending__drop"
+                className="rt-shop-vending__drop rt-shop-vending__drop--float"
                 aria-hidden="true"
                 data-testid="shop-gift-drop-anim"
               >
@@ -362,32 +380,34 @@ export function ShopScreen({
           </div>
         </section>
 
-        {/* 3. 하단 상세·구매 패널 */}
+        {/* 3. 하단 상세·구매 패널 (탭바 바로 위 고정 ~112px) */}
         <article
-          className={`rt-step rt-shop-detail ${isGiftSelected ? 'rt-shop-detail--gift' : ''}`.trim()}
+          className={`rt-step rt-shop-detail ${
+            isRingSelected ? 'rt-shop-detail--ring' : isGiftSelected ? 'rt-shop-detail--gift' : ''
+          }`.trim()}
           data-testid={`shop-item-${selectedItem.id}`}
           aria-label={selectedItem.name}
         >
           <div className="rt-step rt-shop-detail__in">
             <div className="rt-shop-detail__top">
               <div className="rt-step rt-shop-detail__thumb" aria-hidden="true">
-                {selectedItem.kind === 'supply' && selectedItem.useInlineSprite ? (
-                  <ShopHealPackSprite compact />
-                ) : (
-                  <img
-                    src={getShopIconUrl(selectedItem.iconFile ?? selectedItem.id)}
-                    alt=""
-                    className="rt-shop-pixel-icon rt-shop-detail__img"
-                  />
-                )}
+                <img
+                  src={getShopIconUrl(selectedItem.iconFile ?? selectedItem.id)}
+                  alt=""
+                  className={`rt-shop-pixel-icon rt-shop-detail__img ${
+                    isSelectedLocked ? 'is-locked-art' : ''
+                  }`.trim()}
+                />
               </div>
 
               <div className="rt-shop-detail__meta">
                 <div className="rt-shop-detail__name-row">
                   <strong className="rt-shop-detail__name">{selectedItem.name}</strong>
-                  {selectedItem.kind === 'gift' && (
+                  {isRingSelected ? (
+                    <span className="rt-shop-badge rt-shop-badge--ring">SPECIAL</span>
+                  ) : selectedItem.kind === 'gift' ? (
                     <span className="rt-shop-badge rt-shop-badge--gift">GIFT</span>
-                  )}
+                  ) : null}
                   {selectedItem.kind === 'supply' && selectedItem.hot && (
                     <span className="rt-shop-badge rt-shop-badge--hot" aria-hidden="true">
                       HOT!
@@ -416,14 +436,14 @@ export function ShopScreen({
                   </>
                 ) : (
                   <p className="rt-shop-detail__desc" data-testid="shop-gift-description">
-                    {selectedItem.description}
+                    {isSelectedLocked ? '♥ MAX 필요' : selectedItem.description}
                   </p>
                 )}
               </div>
             </div>
 
             <div className="rt-shop-detail__bottom">
-              {isGiftSelected && (
+              {isGiftSelected && !isSelectedLocked && (
                 <div className="rt-step rt-shop-stepper" aria-label="구매 수량 조절">
                   <button
                     type="button"
@@ -462,15 +482,17 @@ export function ShopScreen({
 
               <button
                 type="button"
-                disabled={!canAfford}
+                disabled={isSelectedLocked || !canAfford}
                 data-testid={
                   selectedItem.id === 'healPack' ? 'shop-buy-healpack' : 'shop-buy-btn'
                 }
                 data-sfx="none"
-                className={`rt-shop3__buy rt-shop-detail__buy ${canAfford ? '' : 'is-disabled'}`.trim()}
+                className={`rt-shop3__buy rt-shop-detail__buy ${
+                  isSelectedLocked || !canAfford ? 'is-disabled' : ''
+                }`.trim()}
                 onClick={() => void handleBuy()}
               >
-                {canAfford ? '구매 ♥' : '코인 부족'}
+                {isSelectedLocked ? '♥ MAX 필요' : canAfford ? '구매 ♥' : '코인 부족'}
               </button>
             </div>
           </div>

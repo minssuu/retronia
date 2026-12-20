@@ -101,9 +101,13 @@ export function isHomeIllustrationUnlocked(
 export function canSelectHomeIllustration(
   companionId: CompanionId,
   affection: number | undefined,
-  stage: number,
+  stage: number | 'wedding',
   unlockAllForTest: boolean = TEST_UNLOCK_ALL_ILLUST,
+  isMarried: boolean = false,
 ): boolean {
+  if (stage === 'wedding') {
+    return isMarried;
+  }
   if (!hasHomeIllustration(companionId, stage)) {
     return false;
   }
@@ -118,16 +122,20 @@ export function canSelectHomeIllustration(
 export function resolveSelectedHomeIllustStage(
   companionId: CompanionId,
   affection: number | undefined,
-  selectedStage?: number | null,
+  selectedStage?: number | 'wedding' | null,
   unlockAllForTest: boolean = TEST_UNLOCK_ALL_ILLUST,
-): HomeIllustStage | null {
+  isMarried: boolean = false,
+): HomeIllustStage | 'wedding' | null {
+  if (selectedStage === 'wedding' && isMarried) {
+    return 'wedding';
+  }
   if (
     typeof selectedStage === 'number' &&
-    canSelectHomeIllustration(companionId, affection, selectedStage, unlockAllForTest)
+    canSelectHomeIllustration(companionId, affection, selectedStage, unlockAllForTest, isMarried)
   ) {
     return selectedStage as HomeIllustStage;
   }
-  if (canSelectHomeIllustration(companionId, affection, 1, unlockAllForTest)) {
+  if (canSelectHomeIllustration(companionId, affection, 1, unlockAllForTest, isMarried)) {
     return 1;
   }
   return null;
@@ -201,11 +209,22 @@ export function pickHomeLine(
   return pool[idx] ?? formatted[0]!;
 }
 
+export function getWeddingIllustrationUrl(
+  companionId: CompanionId,
+  baseUrl = import.meta.env.BASE_URL || '/',
+): string {
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}assets/ui/home/${companionId}_wedding.png`;
+}
+
 export function getHomeIllustrationUrl(
   companionId: CompanionId,
-  stage: number = 1,
+  stage: number | 'wedding' = 1,
   baseUrl = import.meta.env.BASE_URL || '/',
 ): string | null {
+  if (stage === 'wedding') {
+    return getWeddingIllustrationUrl(companionId, baseUrl);
+  }
   if (!hasHomeIllustration(companionId, stage)) {
     return null;
   }
@@ -216,15 +235,17 @@ export function getHomeIllustrationUrl(
 export function getCompanionIllustStageCards(
   companionId: CompanionId,
   affection: number | undefined,
-  selectedStage?: number | null,
+  selectedStage?: number | 'wedding' | null,
   unlockAllForTest: boolean = TEST_UNLOCK_ALL_ILLUST,
   baseUrl = import.meta.env.BASE_URL || '/',
+  isMarried: boolean = false,
 ): HomeIllustStageCard[] {
   const activeStage = resolveSelectedHomeIllustStage(
     companionId,
     affection,
     selectedStage,
     unlockAllForTest,
+    isMarried,
   );
   return HOME_ILLUST_STAGES.map((stage) => {
     const hasArt = hasHomeIllustration(companionId, stage);

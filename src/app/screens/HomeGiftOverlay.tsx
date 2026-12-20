@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   GIFT_DAILY_LIMIT,
+  RING_ITEM_ID,
   SHOP_GIFTS,
   getDailyGiftRemaining,
   getGiftNotebookProgress,
   getGiftStampUrl,
+  getHomeIllustrationUrl,
   getKnownGiftReaction,
   getShopIconUrl,
+  getSpeakerMeta,
+  getWeddingScript,
+  isCompanionMarried,
   normalizeInventoryCount,
   type GiftReactionTier,
   type GiveGiftOutcome,
   type SaveData,
 } from '@/services';
+import { DialogBox } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import { playUiSfx } from '@/app/audio';
 
@@ -21,6 +27,61 @@ function getCompanionDotUrl(id: CompanionId): string {
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   return `${normalizedBase}assets/ui/dots/${id}.png`;
+}
+
+/** 32x32 도트 화풍의 결혼 도장 (수첩·선물 시트 반지 칸용) */
+export function WeddingRingStamp({
+  className = '',
+  testId,
+}: {
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      className={`rt-shop-pixel-icon ${className}`.trim()}
+      data-testid={testId}
+      data-reaction-tier="married"
+      aria-label="결혼 도장"
+    >
+      {/* 반짝이 */}
+      <rect x="2" y="2" width="1" height="1" fill="#FFF4A3" />
+      <rect x="13" y="2" width="1" height="1" fill="#FFF4A3" />
+      {/* 핑크 다이아몬드 외곽 + 면 */}
+      <rect x="6" y="1" width="4" height="1" fill="#181224" />
+      <rect x="5" y="2" width="1" height="2" fill="#181224" />
+      <rect x="10" y="2" width="1" height="2" fill="#181224" />
+      <rect x="6" y="2" width="4" height="2" fill="#FF3DA8" />
+      <rect x="6" y="2" width="2" height="1" fill="#FFC4E8" />
+      {/* 금반지 고리 외곽 */}
+      <rect x="5" y="4" width="6" height="1" fill="#181224" />
+      <rect x="3" y="5" width="2" height="1" fill="#181224" />
+      <rect x="11" y="5" width="2" height="1" fill="#181224" />
+      <rect x="2" y="6" width="1" height="5" fill="#181224" />
+      <rect x="13" y="6" width="1" height="5" fill="#181224" />
+      <rect x="3" y="11" width="1" height="2" fill="#181224" />
+      <rect x="12" y="11" width="1" height="2" fill="#181224" />
+      <rect x="4" y="13" width="8" height="1" fill="#181224" />
+      {/* 금반지 본체 */}
+      <rect x="5" y="5" width="6" height="1" fill="#FFD23F" />
+      <rect x="4" y="6" width="2" height="1" fill="#FFF2A6" />
+      <rect x="10" y="6" width="2" height="1" fill="#FFD23F" />
+      <rect x="3" y="7" width="2" height="4" fill="#FFD23F" />
+      <rect x="11" y="7" width="2" height="4" fill="#D99316" />
+      <rect x="4" y="11" width="2" height="1" fill="#FFD23F" />
+      <rect x="10" y="11" width="2" height="1" fill="#D99316" />
+      <rect x="5" y="12" width="6" height="1" fill="#E6A822" />
+      {/* 안쪽 빈 테두리 */}
+      <rect x="6" y="6" width="4" height="1" fill="#181224" />
+      <rect x="5" y="7" width="1" height="4" fill="#181224" />
+      <rect x="10" y="7" width="1" height="4" fill="#181224" />
+      <rect x="6" y="11" width="4" height="1" fill="#181224" />
+    </svg>
+  );
 }
 
 export interface HomeGiftSheetProps {
@@ -44,6 +105,7 @@ export function HomeGiftSheet({
 }: HomeGiftSheetProps) {
   const companionName = COMPANION_NAMES[companionId];
   const remainingToday = getDailyGiftRemaining(saveData?.giftLog, companionId);
+  const married = isCompanionMarried(saveData?.marriage, companionId);
 
   const ownedGifts = useMemo(() => {
     return SHOP_GIFTS.map((gift) => ({
@@ -70,6 +132,8 @@ export function HomeGiftSheet({
   if (!open) return null;
 
   const selectedEntry = ownedGifts.find((entry) => entry.gift.id === selectedGiftId) ?? ownedGifts[0];
+  const isRingSelected = selectedEntry?.gift.id === RING_ITEM_ID;
+  const ringAlreadyMarried = isRingSelected && married;
 
   return (
     <div
@@ -163,6 +227,7 @@ export function HomeGiftSheet({
               <div className="rt-hg-grid" data-testid="home-gift-grid">
                 {ownedGifts.map(({ gift, owned }) => {
                   const isSelected = selectedEntry?.gift.id === gift.id;
+                  const isRing = gift.id === RING_ITEM_ID;
                   const knownTier = getKnownGiftReaction(saveData?.giftLog, companionId, gift.id);
                   return (
                     <button
@@ -171,14 +236,21 @@ export function HomeGiftSheet({
                       data-testid={`home-gift-item-${gift.id}`}
                       data-sfx="none"
                       aria-pressed={isSelected}
-                      className={`rt-step rt-hg-card ${isSelected ? 'is-sel' : ''}`.trim()}
+                      className={`rt-step rt-hg-card ${isRing ? 'rt-hg-card--ring' : ''} ${
+                        isSelected ? 'is-sel' : ''
+                      }`.trim()}
                       onClick={() => {
                         playUiSfx('tap');
                         setSelectedGiftId(gift.id);
                       }}
                     >
                       <span className="rt-hg-card__cnt">×{owned}</span>
-                      {knownTier ? (
+                      {isRing && married ? (
+                        <WeddingRingStamp
+                          className="rt-hg-card__stamp"
+                          testId="home-gift-stamp-g_ring"
+                        />
+                      ) : knownTier ? (
                         <img
                           src={getGiftStampUrl(knownTier)}
                           alt=""
@@ -214,18 +286,32 @@ export function HomeGiftSheet({
                   </div>
                   <button
                     type="button"
-                    className={`rt-step rt-hg-give-btn ${remainingToday <= 0 ? 'is-limit' : ''}`.trim()}
+                    disabled={ringAlreadyMarried}
+                    className={`rt-step rt-hg-give-btn ${
+                      ringAlreadyMarried
+                        ? 'is-limit'
+                        : isRingSelected
+                          ? 'is-ring'
+                          : remainingToday <= 0
+                            ? 'is-limit'
+                            : ''
+                    }`.trim()}
                     data-testid="home-gift-give-btn"
+                    data-already-married={ringAlreadyMarried ? 'true' : undefined}
                     data-sfx="none"
                     onClick={() => void onGiveGift(selectedEntry.gift.id)}
                   >
-                    주기 ♥
+                    {ringAlreadyMarried ? '결혼 완료 ♥' : '주기 ♥'}
                   </button>
                 </div>
               )}
 
               <p className="rt-hg-subnote" data-testid="home-gift-subnote">
-                오늘 남은 호감도 변동 {remainingToday} / {GIFT_DAILY_LIMIT} · 자정에 초기화됩니다
+                {ringAlreadyMarried
+                  ? '이미 결혼한 동료에게는 다시 줄 수 없어요.'
+                  : isRingSelected
+                    ? '결혼반지는 하루 횟수 제한과 무관해요.'
+                    : `오늘 남은 호감도 변동 ${remainingToday} / ${GIFT_DAILY_LIMIT} · 자정에 초기화됩니다`}
               </p>
             </>
           )}
@@ -266,7 +352,8 @@ export function HomeGiftNotebookModal({
 
   if (!open) return null;
 
-  const progress = getGiftNotebookProgress(saveData?.giftLog, activeCompId);
+  const married = isCompanionMarried(saveData?.marriage, activeCompId);
+  const progress = getGiftNotebookProgress(saveData?.giftLog, activeCompId, saveData?.marriage);
 
   return (
     <div
@@ -349,16 +436,24 @@ export function HomeGiftNotebookModal({
 
           <div className="rt-hg-nb-grid" data-testid="home-notebook-grid">
             {SHOP_GIFTS.map((gift) => {
+              const isRing = gift.id === RING_ITEM_ID;
               const knownTier = getKnownGiftReaction(saveData?.giftLog, activeCompId, gift.id);
-              const known = knownTier !== null;
+              const known = isRing ? married : knownTier !== null;
               return (
                 <div
                   key={gift.id}
-                  className={`rt-step rt-hg-ncell ${known ? '' : 'is-unknown'}`.trim()}
+                  className={`rt-step rt-hg-ncell ${isRing ? 'rt-hg-ncell--ring' : ''} ${
+                    known ? '' : 'is-unknown'
+                  }`.trim()}
                   data-testid={`home-notebook-cell-${gift.id}`}
                   data-known={known ? 'true' : 'false'}
                 >
-                  {known ? (
+                  {isRing && married ? (
+                    <WeddingRingStamp
+                      className="rt-hg-ncell__stamp"
+                      testId="home-notebook-ring-stamp"
+                    />
+                  ) : known && knownTier ? (
                     <img
                       src={getGiftStampUrl(knownTier)}
                       alt=""
@@ -406,23 +501,108 @@ export function HomeGiftNotebookModal({
   );
 }
 
+export interface HomeWeddingCutsceneProps {
+  companionId: CompanionId | null;
+  onComplete: (companionId: CompanionId) => void | Promise<void>;
+}
+
+/** 결혼반지 이벤트 컷씬 재생기 (data/story/wedding_<id>.json + 기존 DialogBox 사용) */
+export function HomeWeddingCutscene({ companionId, onComplete }: HomeWeddingCutsceneProps) {
+  const [lineIndex, setLineIndex] = useState(0);
+
+  useEffect(() => {
+    setLineIndex(0);
+  }, [companionId]);
+
+  if (!companionId) return null;
+
+  const script = getWeddingScript(companionId);
+  const lines = script?.lines ?? [];
+  const currentLine = lines[lineIndex] ?? lines[lines.length - 1];
+  const companionName = COMPANION_NAMES[companionId];
+  const companionColor = COMPANION_COLORS[companionId];
+  const bgUrl = getHomeIllustrationUrl(companionId, 1);
+
+  if (!currentLine) {
+    return null;
+  }
+
+  const meta = getSpeakerMeta(currentLine.speaker);
+
+  const handleAdvance = () => {
+    playUiSfx('tap');
+    if (lineIndex + 1 >= lines.length) {
+      void onComplete(companionId);
+      return;
+    }
+    setLineIndex((prev) => prev + 1);
+  };
+
+  return (
+    <div
+      className="rt-hg-wedding"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${companionName} 결혼 이벤트`}
+      data-testid="wedding-cutscene"
+      data-line-index={lineIndex}
+      style={{ '--rt-wedding-accent': companionColor } as CSSProperties}
+    >
+      {bgUrl && <img src={bgUrl} alt="" className="rt-hg-wedding__bg" aria-hidden="true" />}
+      <div className="rt-hg-wedding__veil" aria-hidden="true" />
+      <div className="rt-hg-wedding__glow" aria-hidden="true" />
+
+      <header className="rt-hg-wedding__top">
+        <span className="rt-step rt-arcade rt-hg-wedding__badge">♥ WEDDING</span>
+        <span className="rt-step rt-arcade rt-hg-wedding__count" data-testid="wedding-cutscene-count">
+          {lineIndex + 1}/{lines.length}
+        </span>
+      </header>
+
+      <div className="rt-hg-wedding__ring-stage" aria-hidden="true">
+        <div className="rt-step rt-hg-wedding__ring-orb">
+          <img src={getShopIconUrl('g_ring.png')} alt="" className="rt-shop-pixel-icon" />
+        </div>
+      </div>
+
+      <div className="rt-hg-wedding__bottom">
+        <DialogBox
+          key={`wedding-${companionId}-${lineIndex}`}
+          speakerName={meta.name ?? undefined}
+          speakerColor={meta.color}
+          tone={meta.tone}
+          metaLabel={`PROMISE · ${companionId.toUpperCase()}`}
+          text={currentLine.text}
+          onNext={handleAdvance}
+        />
+      </div>
+    </div>
+  );
+}
+
 export interface ActiveGiftReaction {
   id: number;
   giftId: string;
   giftIconUrl: string;
   limited: boolean;
+  refused?: boolean;
   tier?: GiftReactionTier;
   delta: number;
   newlyRecorded: boolean;
 }
 
-export function buildActiveGiftReaction(outcome: Extract<GiveGiftOutcome, { ok: true }>): ActiveGiftReaction {
+export function buildActiveGiftReaction(
+  outcome: Extract<GiveGiftOutcome, { ok: true }>,
+): ActiveGiftReaction {
+  const tier =
+    outcome.limited || outcome.refused ? undefined : outcome.married ? 'love' : outcome.tier;
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
     giftId: outcome.giftId,
     giftIconUrl: getShopIconUrl(`${outcome.giftId}.png`),
     limited: outcome.limited,
-    tier: outcome.limited ? undefined : outcome.tier,
+    refused: Boolean(outcome.refused),
+    tier,
     delta: outcome.delta,
     newlyRecorded: outcome.newlyRecorded,
   };
@@ -433,7 +613,7 @@ export function HomeGiftReactionOverlay({
 }: {
   reaction: ActiveGiftReaction | null;
 }) {
-  if (!reaction) return null;
+  if (!reaction || reaction.refused) return null;
 
   const tier = reaction.tier;
   return (

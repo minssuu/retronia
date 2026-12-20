@@ -8,6 +8,7 @@ import type {
   GameEventName,
   GameInstance,
   HudSnapshot,
+  StageObjectiveSnapshot,
   StageResult,
 } from '@/shared/game-interface';
 
@@ -43,6 +44,7 @@ export interface Stage12StateMessage {
   kills: number;
   crack?: { open?: boolean; done?: boolean; x?: number } | null;
   near?: boolean;
+  objective?: StageObjectiveSnapshot | null;
   climb?: 'none' | 'near' | 'on';
   /** 1-3~1-5: 웨이브 대신 진행률 0~1 (균열 닫은 수, 룬석 점령 수, 보스 깎은 비율) */
   progress?: number;
@@ -109,6 +111,7 @@ export function mapStage12StateToHud(s: Stage12StateMessage, useProgress = false
     stageProgress: useProgress
       ? Math.max(0, Math.min(1, Number.isFinite(s.progress) ? (s.progress as number) : 0))
       : wave / STAGE12_TOTAL_WAVES,
+    ...(s.objective ? { objective: s.objective } : {}),
   };
 }
 

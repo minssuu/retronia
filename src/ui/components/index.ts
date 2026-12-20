@@ -10,6 +10,15 @@ export { CyberBackground, type CyberBackgroundProps } from './CyberBackground';
 export { DialogBox, type DialogBoxProps, type DialogBoxTone } from './DialogBox';
 export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './GlassPanel';
 export { HealPackIcon } from './HealPackIcon';
+export {
+  StageObjectivePanel,
+  computeObjectiveFillRatio,
+  formatObjectiveTimer,
+  formatObjectiveValue,
+  getObjectiveIconUrl,
+  resolveStageObjective,
+  type StageObjectivePanelProps,
+} from './StageObjectivePanel';
 export { PcBattleHud, type PcBattleHudProps } from './PcBattleHud';
 export {
   RoomMinimapQuest,

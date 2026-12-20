@@ -7,6 +7,7 @@ import type {
   GameEventName,
   GameInstance,
   HudSnapshot,
+  StageObjectiveSnapshot,
   StageResult,
 } from "@/shared/game-interface";
 
@@ -36,6 +37,7 @@ const SP_MAX = 100;
 
 export interface Stage31StateMessage {
   hp: number;
+  objective?: StageObjectiveSnapshot | null;
   /** 루시드 최대 체력(강화 반영). 예전 빌드엔 없음 */
   hpMax?: number;
   /** 강화 배율: 재사용 대기(로그·크랙), 버프 추가 초 */
@@ -177,6 +179,7 @@ export function mapStage31StateToHud(
           Math.min(1, Number.isFinite(s.progress) ? (s.progress as number) : 0),
         )
       : clampedWave / STAGE31_TOTAL_WAVES,
+    ...(s.objective ? { objective: s.objective } : {}),
   };
 }
 

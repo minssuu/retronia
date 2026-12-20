@@ -26,7 +26,12 @@ export interface ShopGiftItem {
   price: number;
   description: string;
   iconFile: string;
+  special?: 'ring';
 }
+
+export const LUNCHBOX_ITEM_ID = 'g_lunchbox' as const;
+export const RING_ITEM_ID = 'g_ring' as const;
+export const RING_REQUIRED_AFFECTION = 100;
 
 export type ShopCatalogItem = ShopSupplyItem | ShopGiftItem;
 
@@ -73,4 +78,20 @@ export function getShopGiftById(id: string): ShopGiftItem | undefined {
 
 export function getShopItemById(id: string): ShopCatalogItem | undefined {
   return SHOP_ALL_ITEMS.find((item) => item.id === id);
+}
+
+/**
+ * 결혼반지 구매 해금 조건: 합류한 동료 중 한 명이라도 호감도 100 이상.
+ * (어느 동료가 조건을 충족했는지는 반환하지 않는다.)
+ */
+export function isRingPurchaseUnlocked(
+  save: { party?: { joined?: readonly string[] }; affection?: Partial<Record<string, number>> } | null | undefined,
+): boolean {
+  const joined = save?.party?.joined;
+  if (!Array.isArray(joined) || joined.length === 0) return false;
+  const affection = save?.affection ?? {};
+  return joined.some((id) => {
+    const val = affection[id];
+    return typeof val === 'number' && Number.isFinite(val) && Math.floor(val) >= RING_REQUIRED_AFFECTION;
+  });
 }
