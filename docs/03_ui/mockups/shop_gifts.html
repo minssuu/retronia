@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RETRONiA · 상점 선물 코너 UI 시안 (SHOP_GIFTS v0.2)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230d1330'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #3DF2FF;
+    --violet: #8A6BFF;
+    --pink: #FF3DA8;
+    --pink-soft: #FF8FD2;
+    --yellow: #FFD23F;
+    --lime: #B6F23A;
+    --mint: #45E0C0;
+    --bg: #060818;
+    --panel: #0D1330;
+    --panel2: #151E46;
+    --text: #EDEBF5;
+    --sub: #B9C1E0;
+    --dim: #7C86AD;
+    --px: 'Press Start 2P', monospace;
+    --kr: 'Noto Sans KR', system-ui, sans-serif;
+    --step-clip: polygon(
+      0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0,
+      calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+      100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+      4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)
+    );
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #040610;
+    color: var(--text);
+    font-family: var(--kr);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0;
+  }
+  body.has-bar { padding: 18px 0 28px; gap: 12px; }
+  .px { font-family: var(--px); }
+  .step { clip-path: var(--step-clip); }
+  img.dot { image-rendering: pixelated; }
+
+  /* 미리보기 전환 바 (?clean=1 이면 숨김) */
+  .dev-bar {
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #0d1330;
+    border: 1px solid #3df2ff55;
+    border-radius: 8px;
+    z-index: 50;
+  }
+  .dev-bar a, .dev-bar button {
+    font-family: var(--kr);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub);
+    text-decoration: none;
+    background: #16204a;
+    border: 1px solid #3df2ff33;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .dev-bar .on {
+    color: #060818;
+    background: var(--cyan);
+    border-color: var(--cyan);
+  }
+
+  /* 430x932 모바일 프레임 */
+  .phone {
+    position: relative;
+    width: 430px;
+    height: 932px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 25%, #1d154c 0%, #090d24 58%, #050714 100%);
+    box-shadow: 0 0 48px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 공통 하단 탭바 */
+  .tabbar {
+    position: relative;
+    z-index: 20;
+    flex: none;
+    height: 68px;
+    background: linear-gradient(180deg, #0d1433ee, #060919f8);
+    border-top: 1px solid #3df2ff44;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    padding: 0 4px 6px;
+  }
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7c86ad;
+  }
+  .tab.active { color: var(--cyan); }
+  .tab i {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: 14px;
+  }
+  .tab.active .tab-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    margin-bottom: -2px;
+  }
+
+  /* ═══════════════ VIEW 1: SHOP (GLITCH MART + GIFT CORNER) ═══════════════ */
+  .shop-wrap {
+    position: relative;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 12px 14px;
+    background:
+      linear-gradient(180deg, rgba(61, 242, 255, 0.05) 0%, transparent 25%, rgba(255, 61, 168, 0.08) 70%, #060818 100%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 4px);
+  }
+  .shop-wrap::-webkit-scrollbar { width: 4px; }
+  .shop-wrap::-webkit-scrollbar-thumb { background: #3df2ff55; }
+
+  .shop-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .shop-tag {
+    font-family: var(--px);
+    font-size: 8px;
+    color: var(--cyan);
+    letter-spacing: 0.06em;
+  }
+  .wallet {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: #0a102b;
+    box-shadow: inset 0 0 0 1px #ffd23f88;
+    font-family: var(--px);
+    font-size: 11px;
+    color: var(--yellow);
+  }
+  .dia {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--yellow);
+    transform: rotate(45deg);
+    box-shadow: 0 0 6px var(--yellow);
+  }
+
+  /* 컴팩트 GLITCH MART 간판 + 상점봇 BYTE */
+  .mart-hero {
+    position: relative;
+    padding: 8px 10px 6px;
+    background: linear-gradient(180deg, #161442cc, #0b102cee);
+    box-shadow: inset 0 0 0 1px #3df2ff55;
+    margin-bottom: 10px;
+  }
+  .mart-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .neon-sign {
+    flex: 1;
+    padding: 6px 10px;
+    background: #070b20;
+    border: 1.5px solid var(--pink);
+    box-shadow: 0 0 12px rgba(255, 61, 168, 0.35), inset 0 0 10px rgba(61, 242, 255, 0.16);
+    text-align: center;
+  }
+  .neon-title {
+    font-family: var(--px);
+    font-size: 13px;
+    color: #fff;
+    text-shadow: 1px 0 0 var(--pink), -1px 0 0 var(--cyan), 0 0 10px var(--cyan);
+    letter-spacing: 0.06em;
+  }
+  .neon-title i { font-style: normal; color: var(--pink); }
+  .neon-sub {
+    margin-top: 3px;
+    font-family: var(--px);
+    font-size: 6.5px;
+    color: var(--yellow);
+    letter-spacing: 0.08em;
+  }
+  .bot-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+  }
+  .bot-sprite { flex: none; filter: drop-shadow(0 0 8px rgba(61, 242, 255, 0.45)); }
+  .bot-bub {
+    flex: 1;
+    padding: 6px 9px;
+    background: #071229ee;
+    box-shadow: inset 0 0 0 1px #3df2ff66;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #eaf6ff;
+  }
+  .bot-bub small {
+    display: block;
+    font-family: var(--px);
+    font-size: 6.5px;
+    color: var(--cyan);
+    margin-bottom: 3px;
+  }
+  .ticker {
+    margin-top: 7px;
+    background: #14110a;
+    border-top: 1px solid #ffd23f66;
+    border-bottom: 1px solid #ffd23f66;
+    padding: 3px 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: var(--px);
+    font-size: 7px;
+    color: var(--yellow);
+    letter-spacing: 0.05em;
+  }
+
+  /* 구역 헤더 */
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8px 2px 6px;
+  }
+  .sec-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--px);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  .sec-badge.cyan { color: var(--cyan); text-shadow: 0 0 8px rgba(61, 242, 255, 0.55); }
+  .sec-badge.pink {
+    color: #fff;
+    padding: 4px 10px;
+    background: linear-gradient(90deg, #ff3da833, #ffd23f22);
+    border: 1px solid var(--pink);
+    box-shadow: 0 0 12px rgba(255, 61, 168, 0.35);
+    text-shadow: 0 0 8px var(--pink);
+  }
+  .sec-note { font-size: 10.5px; font-weight: 700; color: var(--dim); }
+
+  /* 전투 보급 3칸 받침대 (시안 계열) */
+  .supply-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ped {
+    position: relative;
+    background: linear-gradient(180deg, #0d1d3eee, #081026f6);
+    box-shadow: inset 0 0 0 1.5px #3df2ff55;
+    padding: 8px 6px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+  .ped.sel {
+    box-shadow: inset 0 0 0 2px var(--cyan), 0 0 14px rgba(61, 242, 255, 0.4);
+    transform: translateY(-2px);
+  }
+  .ped-beam {
+    position: absolute;
+    inset: 4px 12px 24px;
+    background: radial-gradient(ellipse at 50% 80%, rgba(61, 242, 255, 0.24), transparent 72%);
+    pointer-events: none;
+  }
+  .ped img, .ped svg {
+    position: relative;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+  .ped-name { font-size: 11px; font-weight: 900; color: var(--text); }
+  .ped-led {
+    font-family: var(--px);
+    font-size: 8px;
+    color: var(--cyan);
+    background: #060a1c;
+    padding: 2px 6px;
+    box-shadow: inset 0 0 0 1px #3df2ff44;
+  }
+
+  /* ♥ GIFT CORNER 자판기 몸체 (핑크·노랑 네온) */
+  .vending {
+    position: relative;
+    background: linear-gradient(180deg, #211036ee, #110b26f6);
+    border: 2px solid #ff3da8aa;
+    box-shadow: 0 0 18px rgba(255, 61, 168, 0.22), inset 0 0 18px rgba(255, 210, 63, 0.06);
+    padding: 8px 8px 9px;
+    margin-bottom: 10px;
+  }
+  .vending-glass {
+    background: #08091ce6;
+    border: 1px solid #ff8fd244;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .vcell {
+    position: relative;
+    background: linear-gradient(180deg, #161538, #0c0d24);
+    box-shadow: inset 0 0 0 1px #ff8fd238;
+    padding: 5px 3px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: transform 150ms ease;
+  }
+  .vcell img {
+    width: 44px;
+    height: 44px;
+    transition: transform 160ms ease;
+  }
+  .vcell-price {
+    font-family: var(--px);
+    font-size: 7px;
+    color: var(--yellow);
+    background: #060816;
+    padding: 2px 4px;
+    width: 100%;
+    text-align: center;
+  }
+  .vcell-own {
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    font-family: var(--px);
+    font-size: 6.5px;
+    color: #fff;
+    background: rgba(255, 61, 168, 0.82);
+    padding: 1px 3px;
+  }
+  .vcell.sel {
+    box-shadow: inset 0 0 0 2px var(--pink), 0 0 12px rgba(255, 61, 168, 0.55);
+    background: linear-gradient(180deg, #2a1444, #140f32);
+    animation: pinkBlink 1.3s ease-in-out infinite;
+  }
+  .vcell.sel img { transform: translateY(-3px) scale(1.06); }
+  .vcell.empty {
+    background: #0a0b1b;
+    box-shadow: inset 0 0 0 1px #ffffff14;
+    justify-content: center;
+    min-height: 66px;
+    cursor: default;
+  }
+  .vcell.empty span {
+    font-family: var(--px);
+    font-size: 7px;
+    color: #3c436b;
+  }
+  @keyframes pinkBlink {
+    0%, 100% { box-shadow: inset 0 0 0 2px #ff3da8, 0 0 10px rgba(255, 61, 168, 0.45); }
+    50% { box-shadow: inset 0 0 0 2px #ffd23f, 0 0 14px rgba(255, 210, 63, 0.55); }
+  }
+  .vending-chute {
+    margin-top: 6px;
+    height: 16px;
+    background: #050612;
+    border: 1px solid #ff8fd244;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-family: var(--px);
+    font-size: 6.5px;
+    color: #ff8fd2aa;
+  }
+  .drop-box {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 30px;
+    display: none;
+    pointer-events: none;
+    z-index: 15;
+  }
+  .drop-box.anim {
+    display: block;
+    animation: dropGift 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+  }
+  @keyframes dropGift {
+    0% { transform: translate(-50%, -60px) scale(0.85); opacity: 0; }
+    35% { opacity: 1; }
+    80% { transform: translate(-50%, 4px) scale(1.04); opacity: 1; }
+    100% { transform: translate(-50%, 10px) scale(0.92); opacity: 0; }
+  }
+
+  /* 하단 상세 패널 */
+  .detail-card {
+    background: linear-gradient(110deg, #ff3da8, #8a6bff, #3df2ff, #ffd23f);
+    padding: 1.5px;
+  }
+  .detail-in {
+    background: linear-gradient(180deg, #131b40f5, #090e26fa);
+    padding: 10px 12px;
+  }
+  .detail-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .detail-thumb {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    background: #070b20;
+    box-shadow: inset 0 0 0 1px #ff8fd255;
+    display: grid;
+    place-items: center;
+  }
+  .detail-thumb img { width: 42px; height: 42px; }
+  .detail-info { flex: 1; min-width: 0; }
+  .detail-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .detail-name { font-size: 15px; font-weight: 900; }
+  .tag-gift {
+    font-family: var(--px);
+    font-size: 7px;
+    padding: 2px 5px;
+    background: var(--pink);
+    color: #fff;
+  }
+  .tag-supply {
+    font-family: var(--px);
+    font-size: 7px;
+    padding: 2px 5px;
+    background: var(--cyan);
+    color: #060818;
+  }
+  .detail-own {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sub);
+  }
+  .detail-desc {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub);
+  }
+  .detail-bt {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    background: #070b1e;
+    box-shadow: inset 0 0 0 1px #ff8fd266;
+  }
+  .stepper button {
+    width: 28px;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    color: var(--pink-soft);
+    font-family: var(--px);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .stepper span {
+    width: 26px;
+    text-align: center;
+    font-family: var(--px);
+    font-size: 11px;
+    color: #fff;
+  }
+  .detail-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--px);
+    font-size: 13px;
+    color: var(--yellow);
+    margin-left: 2px;
+  }
+  .buy-btn {
+    margin-left: auto;
+    border: 0;
+    padding: 9px 16px;
+    background: linear-gradient(90deg, #ff3da8, #8a6bff);
+    color: #fff;
+    font-family: var(--kr);
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(255, 61, 168, 0.45);
+  }
+
+  /* ═══════════════ HOME BASE (GIFT / REACTION / NOTEBOOK) ═══════════════ */
+  .home-stage {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: #070a1c;
+  }
+  .home-illust {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 14%;
+  }
+  .home-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(5,8,22,0.72) 0%, transparent 22%, transparent 56%, rgba(5,8,22,0.88) 84%);
+  }
+  .home-dim {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 22, 0.56);
+    z-index: 4;
+  }
+  .home-topbar {
+    position: relative;
+    z-index: 3;
+    padding: 16px 14px 0;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .aff-card {
+    flex: 1;
+    background: linear-gradient(180deg, #131c42de, #090e26ee);
+    box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.65);
+    padding: 9px 12px;
+  }
+  .aff-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .npc-tag {
+    font-family: var(--px);
+    font-size: 7px;
+    padding: 3px 5px;
+    background: #F2C14E;
+    color: #060818;
+  }
+  .npc-name { font-size: 15px; font-weight: 900; }
+  .aff-heart-tag {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--pink);
+    text-shadow: 0 0 8px var(--pink);
+  }
+  .aff-bar {
+    height: 10px;
+    background: #171f42;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+  }
+  .aff-bar i {
+    flex: 1;
+    display: block;
+    background: #232d59;
+  }
+  .aff-bar i.on {
+    background: linear-gradient(90deg, #ff3da8, #ffd23f);
+    box-shadow: 0 0 6px #ff3da8;
+  }
+  .aff-bar i.gain {
+    background: #ffd23f;
+    box-shadow: 0 0 10px #ffd23f;
+    animation: gainPulse 0.9s ease-in-out infinite;
+  }
+  @keyframes gainPulse { 50% { opacity: 0.45; } }
+
+  /* ═══════════════ VIEW 2: GIFT BOTTOM SHEET ═══════════════ */
+  .sheet {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 10;
+    background: linear-gradient(110deg, #ff3da8, #8a6bff, #3df2ff);
+    padding: 2px;
+  }
+  .sheet-in {
+    background: linear-gradient(180deg, #131a40fa, #090d24fc);
+    padding: 14px 14px 14px;
+  }
+  .sheet-handle {
+    width: 44px;
+    height: 4px;
+    background: #3df2ff88;
+    margin: 0 auto 10px;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sheet-title { font-size: 16px; font-weight: 900; }
+  .daily-hearts {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 14px;
+    padding: 2px 7px;
+    background: #0a0e28;
+    box-shadow: inset 0 0 0 1px #ff3da855;
+  }
+  .daily-hearts .on { color: var(--pink); text-shadow: 0 0 6px var(--pink); }
+  .daily-hearts .off { color: #47507a; }
+  .notebook-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: #1a1844;
+    box-shadow: inset 0 0 0 1px #ffd23f88;
+    color: var(--yellow);
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    border: 0;
+  }
+  .close-btn {
+    width: 30px;
+    height: 30px;
+    background: #12183b;
+    box-shadow: inset 0 0 0 1px #3df2ff55;
+    color: var(--cyan);
+    font-size: 15px;
+    font-weight: 900;
+    border: 0;
+    cursor: pointer;
+  }
+  .gift-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .gcell {
+    position: relative;
+    background: linear-gradient(180deg, #171e46, #0c112d);
+    box-shadow: inset 0 0 0 1px #3df2ff44;
+    padding: 10px 4px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .gcell.sel {
+    box-shadow: inset 0 0 0 2px var(--pink), 0 0 12px rgba(255, 61, 168, 0.45);
+    background: linear-gradient(180deg, #281544, #140f32);
+  }
+  .gcell img.item { width: 50px; height: 50px; }
+  .gcell .nm { font-size: 10.5px; font-weight: 700; color: var(--sub); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+  .gcell .stamp {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 22px;
+    height: 22px;
+  }
+  .gcell .qmark {
+    position: absolute;
+    right: 5px;
+    top: 4px;
+    font-family: var(--px);
+    font-size: 9px;
+    color: #8b95c4;
+    background: #080c22;
+    padding: 2px 4px;
+    box-shadow: inset 0 0 0 1px #7c86ad55;
+  }
+  .gcell .cnt {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    font-family: var(--px);
+    font-size: 7px;
+    color: var(--cyan);
+    background: #060919cc;
+    padding: 2px 4px;
+  }
+  .give-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #3df2ff2a;
+  }
+  .give-meta { flex: 1; }
+  .give-meta b { display: block; font-size: 14px; font-weight: 900; }
+  .give-meta small { font-size: 11px; color: var(--sub); font-weight: 700; }
+  .give-cta {
+    border: 0;
+    padding: 11px 20px;
+    background: linear-gradient(90deg, #ff3da8, #8a6bff);
+    color: #fff;
+    font-family: var(--kr);
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(255, 61, 168, 0.5);
+  }
+  .sheet-subnote {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--dim);
+    font-weight: 700;
+  }
+
+  /* ═══════════════ VIEW 3: REACTION 연출 ═══════════════ */
+  .rx-toast {
+    position: absolute;
+    left: 50%;
+    top: 94px;
+    transform: translateX(-50%);
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    background: linear-gradient(180deg, #1b1748f0, #0d102cf6);
+    box-shadow: inset 0 0 0 1.5px #ffd23faa, 0 0 16px rgba(255, 210, 63, 0.35);
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--yellow);
+    white-space: nowrap;
+  }
+  .rx-burst {
+    position: absolute;
+    left: 50%;
+    top: 300px;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    width: 240px;
+    height: 220px;
+    pointer-events: none;
+  }
+  .rx-main-heart {
+    position: absolute;
+    left: 50%;
+    top: 34%;
+    transform: translate(-50%, -50%);
+    width: 84px;
+    height: 84px;
+    filter: drop-shadow(0 0 18px rgba(255, 61, 168, 0.85));
+    animation: heartPop 1.4s ease-in-out infinite;
+  }
+  @keyframes heartPop {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -54%) scale(1.08); }
+  }
+  .rx-mini {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    filter: drop-shadow(0 0 8px rgba(255, 61, 168, 0.7));
+  }
+  .rx-gift-fly {
+    position: absolute;
+    left: 50%;
+    top: 520px;
+    transform: translate(-50%, -50%);
+    z-index: 11;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .rx-gift-orb {
+    width: 82px;
+    height: 82px;
+    background: radial-gradient(circle, rgba(255, 61, 168, 0.36), rgba(10, 14, 38, 0.85) 72%);
+    box-shadow: inset 0 0 0 2px var(--pink), 0 0 24px rgba(255, 61, 168, 0.55);
+    display: grid;
+    place-items: center;
+  }
+  .rx-gift-orb img { width: 62px; height: 62px; }
+  .rx-trail {
+    position: absolute;
+    left: 50%;
+    top: 392px;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 84px;
+    background: repeating-linear-gradient(180deg, var(--pink) 0 6px, transparent 6px 14px);
+    opacity: 0.85;
+    z-index: 9;
+  }
+  .rx-dialog {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 18px;
+    z-index: 12;
+    background: linear-gradient(110deg, #F2C14E, #ff3da8, #3df2ff);
+    padding: 2px;
+  }
+  .rx-dialog-in {
+    background: linear-gradient(180deg, #131c42f5, #080c24fa);
+    padding: 14px 16px 16px;
+  }
+  .rx-speaker {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 900;
+    color: #060818;
+    background: #F2C14E;
+    padding: 3px 10px;
+    margin-bottom: 8px;
+  }
+  .rx-text {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: #f4f6ff;
+  }
+  .rx-next {
+    margin-top: 8px;
+    text-align: right;
+    font-family: var(--px);
+    font-size: 10px;
+    color: var(--cyan);
+  }
+
+  /* ═══════════════ VIEW 4: NOTEBOOK (선물 수첩) ═══════════════ */
+  .diary-modal {
+    position: absolute;
+    inset: 22px 12px 18px;
+    z-index: 12;
+    background: linear-gradient(135deg, #ffd23faa, #ff3da888, #3df2ff88);
+    padding: 2px;
+    display: flex;
+  }
+  .diary-body {
+    flex: 1;
+    position: relative;
+    background:
+      linear-gradient(90deg, #1c152e 0 18px, #2a2142 18px 20px, transparent 20px),
+      repeating-linear-gradient(180deg, rgba(255, 210, 63, 0.045) 0 1px, transparent 1px 28px),
+      linear-gradient(180deg, #171631fa, #0f1128fc);
+    padding: 14px 14px 14px 28px;
+    display: flex;
+    flex-direction: column;
+  }
+  .diary-rings {
+    position: absolute;
+    left: 5px;
+    top: 26px;
+    bottom: 26px;
+    width: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .diary-rings i {
+    display: block;
+    width: 10px;
+    height: 10px;
+    background: #0a0c1d;
+    border: 2px solid #b9a47a;
+  }
+  .diary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .diary-title-wrap small {
+    display: block;
+    font-family: var(--px);
+    font-size: 7px;
+    color: var(--yellow);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .diary-title-wrap h2 {
+    font-size: 18px;
+    font-weight: 900;
+    color: #fff6e0;
+  }
+  .comp-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .ctab {
+    position: relative;
+    border: 0;
+    padding: 7px 4px 6px;
+    background: #0d1026;
+    box-shadow: inset 0 0 0 1px #ffffff22;
+    color: var(--dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-family: var(--kr);
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .ctab img { width: 26px; height: 26px; }
+  .ctab.active {
+    color: #fff;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 28%, #121636), #0d1026);
+    box-shadow: inset 0 0 0 2px var(--cc), 0 0 12px color-mix(in srgb, var(--cc) 40%, transparent);
+  }
+  .nb-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: min-content;
+    gap: 7px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .ncell {
+    position: relative;
+    background: #101430;
+    box-shadow: inset 0 0 0 1px #ffd23f30;
+    padding: 12px 4px 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .ncell.unknown {
+    background: #0b0e24;
+    box-shadow: inset 0 0 0 1px #7c86ad33;
+  }
+  .ncell img.item { width: 50px; height: 50px; }
+  .ncell.unknown img.item {
+    filter: brightness(0) invert(0.34) sepia(0.32) saturate(2.1) hue-rotate(195deg);
+    opacity: 0.62;
+  }
+  .ncell .q-overlay {
+    position: absolute;
+    top: 26px;
+    font-family: var(--px);
+    font-size: 13px;
+    color: #b9c1e0;
+    text-shadow: 0 1px 4px #060818;
+  }
+  .diary-note-hint {
+    margin-top: auto;
+    padding: 12px 2px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ba5cc;
+    text-align: center;
+    letter-spacing: 0.02em;
+  }
+  .ncell .stamp {
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    width: 22px;
+    height: 22px;
+  }
+  .ncell .nm {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    text-align: center;
+  }
+  .ncell.unknown .nm { color: #535d85; }
+  .diary-foot {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #ffd23f44;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .diary-prog {
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff6e0;
+  }
+  .diary-prog em {
+    font-style: normal;
+    font-family: var(--px);
+    font-size: 11px;
+    color: var(--yellow);
+    margin-left: 6px;
+  }
+  .legend-stamps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-stamps img { width: 18px; height: 18px; }
+  .complete-seal {
+    font-family: var(--px);
+    font-size: 8px;
+    padding: 4px 8px;
+    background: #ffd23f22;
+    border: 1.5px solid var(--yellow);
+    color: var(--yellow);
+    box-shadow: 0 0 10px rgba(255, 210, 63, 0.35);
+  }
+</style>
+</head>
+<body>
+<div class="dev-bar" id="devBar">
+  <a href="?v=shop" data-v="shop">5-1 상점</a>
+  <a href="?v=gift" data-v="gift">5-2 선물 시트</a>
+  <a href="?v=reaction" data-v="reaction">5-2 반응 연출</a>
+  <a href="?v=notebook" data-v="notebook">5-3 선물 수첩</a>
+</div>
+<div class="phone" id="app"></div>
+
+<script>
+const ICON = (id) => `../../../assets/ui/shop/${id}.png`;
+const DOT = (id) => `../../../public/assets/ui/dots/${id}.png`;
+const HOME_BG = `../../../public/assets/ui/home/log_1.webp`;
+
+const SUPPLIES = [
+  { id: 'healPack', name: '회복팩', price: 60, owned: 3, desc: '체력 30% 회복 · 전투당 3개', svg: true },
+  { id: 'shieldChip', name: '방어 칩', price: 80, owned: 1, desc: '6초간 받는 피해 50% 감소 · 전투당 1개' },
+  { id: 'overclockAmpule', name: '오버클럭 앰플', price: 90, owned: 1, desc: 'SP +40 즉시 충전 · 전투당 1개' },
+];
+
+const GIFTS = [
+  { id: 'g_coffee', name: '블랙커피 캔', price: 20, owned: 2, desc: '쓴맛만 남긴 캔커피.' },
+  { id: 'g_milk', name: '딸기우유', price: 20, owned: 1, desc: '분홍색 종이팩. 빨대 포함.' },
+  { id: 'g_energy', name: '에너지 드링크', price: 25, owned: 3, desc: '번개 마크가 그려진 형광 캔.' },
+  { id: 'g_keyring', name: '버그 조각 열쇠고리', price: 15, owned: 1, desc: '정화된 균열 조각을 굳힌 기념품.' },
+  { id: 'g_popper', name: '파티 폭죽', price: 35, owned: 2, desc: '당기면 펑 소리와 색종이가 터진다.' },
+  { id: 'g_tea', name: '허브티 세트', price: 40, owned: 0, desc: '말린 잎 세 종류와 작은 찻잔.' },
+  { id: 'g_cake', name: '조각 케이크', price: 45, owned: 1, desc: '크림 위에 딸기 하나.' },
+  { id: 'g_plant', name: '작은 화분', price: 50, owned: 0, desc: '손바닥만 한 다육식물.' },
+  { id: 'g_plush', name: '고양이 인형', price: 60, owned: 2, desc: '말랑한 회색 고양이 인형.' },
+  { id: 'g_book', name: '낡은 양장본', price: 70, owned: 1, desc: '제목이 지워진 오래된 책.' },
+  { id: 'g_whetstone', name: '숫돌 세트', price: 80, owned: 1, desc: '날 세우는 숫돌과 기름 천.' },
+  { id: 'g_cartridge', name: '레트로 게임팩', price: 90, owned: 0, desc: '라벨이 반쯤 벗겨진 게임 카트리지.' },
+  { id: 'g_scarf', name: '털목도리', price: 100, owned: 0, desc: '두껍고 긴 겨울 목도리.' },
+  { id: 'g_bouquet', name: '홀로 꽃다발', price: 120, owned: 1, desc: '시들지 않는 빛의 꽃.' },
+];
+
+const BOT_LINES = [
+  '누구 줄 거야? 반응은 직접 봐야 재밌지~',
+  '포장은 서비스야!',
+  '환불은 안 돼. 진심만 받아~',
+];
+
+const COMPANIONS = [
+  { id: 'log', name: '로그', color: '#F2C14E', tried: { g_plush: 'love', g_whetstone: 'love', g_coffee: 'like', g_book: 'like', g_cake: 'neutral', g_popper: 'dislike' } },
+  { id: 'crack', name: '크랙', color: '#B6F23A', tried: { g_energy: 'love', g_cartridge: 'love', g_cake: 'like', g_book: 'dislike' } },
+  { id: 'cache', name: '캐시', color: '#45E0C0', tried: { g_tea: 'love', g_book: 'love', g_plant: 'like', g_energy: 'dislike' } },
+  { id: 'tilt', name: '틸트', color: '#E04FF0', tried: { g_milk: 'love', g_keyring: 'love', g_plush: 'like', g_coffee: 'dislike' } },
+];
+
+const STAMP_MAP = {
+  love: ICON('stamp_love'),
+  like: ICON('stamp_like'),
+  neutral: ICON('stamp_neutral'),
+  dislike: ICON('stamp_dislike'),
+};
+
+const HEAL_SVG = `<svg viewBox="0 0 14 18" shape-rendering="crispEdges"><rect x="4" y="0" width="6" height="2" fill="#ff3fb4"/><rect x="4" y="2" width="6" height="2" fill="#cfe9e0"/><rect x="2" y="4" width="10" height="13" fill="#bff5df"/><rect x="3" y="6" width="8" height="10" fill="#2fe08f"/><rect x="3" y="6" width="2" height="10" fill="#9dffd0"/><rect x="6" y="8" width="2" height="6" fill="#ffffff"/><rect x="4" y="10" width="6" height="2" fill="#ffffff"/></svg>`;
+
+const BYTE_SVG = `<svg class="bot-sprite" viewBox="0 0 28 30" shape-rendering="crispEdges" width="54" height="58"><rect x="13" y="0" width="2" height="4" fill="#7ff4ff"/><rect x="12" y="0" width="4" height="2" fill="#ff3fb4"/><rect x="3" y="4" width="22" height="16" fill="#2ee6ff" fill-opacity="0.55"/><rect x="3" y="4" width="22" height="1" fill="#bff9ff"/><rect x="5" y="6" width="18" height="11" fill="#04131a" fill-opacity="0.88"/><rect x="8" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="9" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="10" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="17" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="18" y="9" width="1" height="1" fill="#ff8fd2"/><rect x="19" y="10" width="1" height="1" fill="#ff8fd2"/><rect x="12" y="13" width="4" height="1" fill="#ffe14d"/><rect x="1" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity="0.7"/><rect x="25" y="9" width="2" height="5" fill="#2ee6ff" fill-opacity="0.7"/><rect x="7" y="21" width="14" height="8" fill="#2ee6ff" fill-opacity="0.4"/><rect x="12" y="23" width="4" height="3" fill="#ffe14d"/></svg>`;
+
+const params = new URLSearchParams(location.search);
+const view = params.get('v') || 'shop';
+const clean = params.get('clean') === '1';
+
+if (clean) {
+  document.getElementById('devBar').style.display = 'none';
+} else {
+  document.body.classList.add('has-bar');
+  document.querySelectorAll('#devBar a').forEach(a => {
+    if (a.dataset.v === view) a.classList.add('on');
+  });
+}
+
+function tabBarHtml(active) {
+  const tabs = [
+    ['home', '홈', '⌂'],
+    ['world', '세계관', '◎'],
+    ['field', '필드', '◈'],
+    ['shop', '상점', '▤'],
+    ['upgrade', '강화', '▲'],
+  ];
+  return `<nav class="tabbar">${tabs.map(([id, label, icon]) => `
+    <div class="tab ${id === active ? 'active' : ''}">
+      ${id === active ? '<span class="tab-dot"></span>' : ''}
+      <i>${icon}</i><span>${label}</span>
+    </div>`).join('')}</nav>`;
+}
+
+const app = document.getElementById('app');
+
+if (view === 'shop') {
+  let selected = { kind: 'gift', item: GIFTS[6] }; // 기본: 조각 케이크 선택
+  let qty = 2;
+  let coins = 480;
+  let lineIdx = 0;
+
+  function renderShop() {
+    const cur = selected.item;
+    const isGift = selected.kind === 'gift';
+    const total = cur.price * (isGift ? qty : 1);
+    app.innerHTML = `
+      <div class="shop-wrap">
+        <div class="shop-top">
+          <span class="shop-tag">RETRONiA // GLITCH MART</span>
+          <span class="step wallet"><i class="dia"></i>${coins.toLocaleString('en-US')}</span>
+        </div>
+
+        <div class="step mart-hero">
+          <div class="mart-hero-top">
+            <div class="step neon-sign">
+              <div class="neon-title">GLITCH M<i>A</i>RT</div>
+              <div class="neon-sub">♥ 24H CYBER STORE ♥</div>
+            </div>
+          </div>
+          <div class="bot-row">
+            ${BYTE_SVG}
+            <div class="step bot-bub">
+              <small>&gt; SHOPBOT_BYTE.exe</small>
+              <span>${isGift ? BOT_LINES[lineIdx % BOT_LINES.length] : '전투 보급 3종 풀입고 완료! 챙겨 가~'}</span>
+            </div>
+          </div>
+          <div class="ticker">★ 선물 코너 오픈 ★ WELCOME TO GLITCH MART ★ 전투 보급 입고 ★</div>
+        </div>
+
+        <div class="sec-head">
+          <span class="sec-badge cyan">■ SUPPLY</span>
+          <span class="sec-note">전투 보급 3종</span>
+        </div>
+        <div class="supply-row">
+          ${SUPPLIES.map(s => `
+            <div class="step ped ${selected.kind === 'supply' && cur.id === s.id ? 'sel' : ''}" data-pick-supply="${s.id}">
+              <span class="ped-beam"></span>
+              ${s.svg ? HEAL_SVG : `<img class="dot" src="${ICON(s.id)}" alt="${s.name}">`}
+              <span class="ped-name">${s.name}</span>
+              <span class="ped-led">◆${s.price}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="sec-head">
+          <span class="step sec-badge pink">♥ GIFT CORNER</span>
+          <span class="sec-note">선물 자판기 · 14종</span>
+        </div>
+        <div class="step vending">
+          <div class="vending-glass">
+            ${GIFTS.map(g => `
+              <div class="step vcell ${isGift && cur.id === g.id ? 'sel' : ''}" data-pick-gift="${g.id}">
+                ${g.owned > 0 ? `<span class="vcell-own">×${g.owned}</span>` : ''}
+                <img class="dot" src="${ICON(g.id)}" alt="${g.name}">
+                <span class="vcell-price">◆${g.price}</span>
+              </div>
+            `).join('')}
+            <div class="step vcell empty"><span>EMPTY</span></div>
+            <div class="step vcell empty"><span>EMPTY</span></div>
+          </div>
+          <div class="vending-chute">
+            <span>PUSH · GIFT DISPENSER</span>
+            <span>NO HINTS · JUST HEART</span>
+          </div>
+          <div class="drop-box" id="dropBox">
+            <img class="dot" src="${ICON(cur.id)}" style="width:30px;height:30px">
+          </div>
+        </div>
+
+        <div class="step detail-card">
+          <div class="step detail-in">
+            <div class="detail-top">
+              <div class="step detail-thumb">
+                ${cur.svg ? HEAL_SVG : `<img class="dot" src="${ICON(cur.id)}" alt="${cur.name}">`}
+              </div>
+              <div class="detail-info">
+                <div class="detail-title-row">
+                  <span class="detail-name">${cur.name}</span>
+                  <span class="${isGift ? 'tag-gift' : 'tag-supply'}">${isGift ? 'GIFT' : 'SUPPLY'}</span>
+                  <span class="detail-own">보유 ${cur.owned}개</span>
+                </div>
+                <div class="detail-desc">${cur.desc}</div>
+              </div>
+            </div>
+            <div class="detail-bt">
+              ${isGift ? `
+                <div class="step stepper">
+                  <button id="qDec">−</button>
+                  <span>${qty}</span>
+                  <button id="qInc">+</button>
+                </div>` : ''}
+              <span class="detail-price"><i class="dia"></i>${total}</span>
+              <button class="step buy-btn" id="buyBtn">구매 ♥</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${tabBarHtml('shop')}
+    `;
+
+    app.querySelectorAll('[data-pick-supply]').forEach(el => {
+      el.onclick = () => {
+        selected = { kind: 'supply', item: SUPPLIES.find(x => x.id === el.dataset.pickSupply) };
+        renderShop();
+      };
+    });
+    app.querySelectorAll('[data-pick-gift]').forEach(el => {
+      el.onclick = () => {
+        selected = { kind: 'gift', item: GIFTS.find(x => x.id === el.dataset.pickGift) };
+        qty = 1;
+        lineIdx++;
+        renderShop();
+      };
+    });
+    const qDec = document.getElementById('qDec');
+    const qInc = document.getElementById('qInc');
+    if (qDec) qDec.onclick = () => { qty = Math.max(1, qty - 1); renderShop(); };
+    if (qInc) qInc.onclick = () => { qty = Math.min(9, qty + 1); renderShop(); };
+    document.getElementById('buyBtn').onclick = () => {
+      if (coins < total) return;
+      coins -= total;
+      cur.owned += isGift ? qty : 1;
+      renderShop();
+      const box = document.getElementById('dropBox');
+      if (box && isGift) {
+        box.classList.add('anim');
+        setTimeout(() => box.classList.remove('anim'), 750);
+      }
+    };
+  }
+  renderShop();
+}
+
+if (view === 'gift') {
+  const comp = COMPANIONS[0]; // 로그
+  const ownedGifts = GIFTS.filter(g => g.owned > 0);
+  let selectedId = 'g_plush';
+
+  function renderGift() {
+    const sel = ownedGifts.find(g => g.id === selectedId) || ownedGifts[0];
+    app.innerHTML = `
+      <div class="home-stage">
+        <img class="home-illust" src="${HOME_BG}" alt="로그">
+        <div class="home-scrim"></div>
+        <div class="home-topbar">
+          <div class="step aff-card">
+            <div class="aff-head">
+              <span class="npc-tag">LOG</span>
+              <span class="npc-name">로그</span>
+              <span class="aff-heart-tag">♥♥♥</span>
+            </div>
+            <div class="aff-bar">
+              ${Array.from({length: 12}, (_, i) => `<i class="${i < 7 ? 'on' : ''}"></i>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="home-dim"></div>
+
+        <div class="step sheet">
+          <div class="step sheet-in">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <span class="sheet-title">로그에게 선물하기</span>
+              <span class="step daily-hearts" title="오늘 남은 횟수 2/3">
+                <span class="on">♥</span><span class="on">♥</span><span class="off">♡</span>
+              </span>
+              <button class="step notebook-btn" onclick="location.search='?v=notebook'">수첩</button>
+              <button class="step close-btn">×</button>
+            </div>
+
+            <div class="gift-grid">
+              ${ownedGifts.map(g => {
+                const reaction = comp.tried[g.id];
+                return `
+                  <div class="step gcell ${g.id === sel.id ? 'sel' : ''}" data-gid="${g.id}">
+                    <span class="cnt">×${g.owned}</span>
+                    ${reaction
+                      ? `<img class="dot stamp" src="${STAMP_MAP[reaction]}" alt="${reaction}">`
+                      : `<span class="qmark">?</span>`}
+                    <img class="dot item" src="${ICON(g.id)}" alt="${g.name}">
+                    <span class="nm">${g.name}</span>
+                  </div>`;
+              }).join('')}
+            </div>
+
+            <div class="give-footer">
+              <div class="give-meta">
+                <b>${sel.name}</b>
+                <small>${sel.desc}</small>
+              </div>
+              <button class="step give-cta" onclick="location.search='?v=reaction'">주기 ♥</button>
+            </div>
+            <div class="sheet-subnote">오늘 남은 호감도 변동 2 / 3 · 자정에 초기화됩니다</div>
+          </div>
+        </div>
+      </div>
+      ${tabBarHtml('home')}
+    `;
+
+    app.querySelectorAll('[data-gid]').forEach(el => {
+      el.onclick = () => { selectedId = el.dataset.gid; renderGift(); };
+    });
+  }
+  renderGift();
+}
+
+if (view === 'reaction') {
+  app.innerHTML = `
+    <div class="home-stage">
+      <img class="home-illust" src="${HOME_BG}" alt="로그">
+      <div class="home-scrim"></div>
+      <div class="home-topbar">
+        <div class="step aff-card">
+          <div class="aff-head">
+            <span class="npc-tag">LOG</span>
+            <span class="npc-name">로그</span>
+            <span class="aff-heart-tag">♥ UP</span>
+          </div>
+          <div class="aff-bar">
+            ${Array.from({length: 12}, (_, i) => `<i class="${i < 7 ? 'on' : i < 9 ? 'gain' : ''}"></i>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="step rx-toast">
+        <img class="dot" src="${ICON('stamp_love')}" style="width:18px;height:18px">
+        <span>수첩에 기록됨</span>
+      </div>
+
+      <div class="rx-burst">
+        <img class="dot rx-main-heart" src="${ICON('stamp_love')}" alt="아주 좋아함">
+        <img class="dot rx-mini" src="${ICON('stamp_like')}" style="left:22px;top:46px;transform:rotate(-16deg)">
+        <img class="dot rx-mini" src="${ICON('stamp_like')}" style="right:20px;top:38px;transform:rotate(14deg)">
+        <img class="dot rx-mini" src="${ICON('stamp_neutral')}" style="left:48px;top:128px">
+        <img class="dot rx-mini" src="${ICON('stamp_neutral')}" style="right:42px;top:120px">
+      </div>
+      <div class="rx-trail"></div>
+      <div class="rx-gift-fly">
+        <div class="step rx-gift-orb">
+          <img class="dot" src="${ICON('g_plush')}" alt="고양이 인형">
+        </div>
+      </div>
+
+      <div class="step rx-dialog">
+        <div class="step rx-dialog-in">
+          <span class="step rx-speaker">로그</span>
+          <div class="rx-text">“…이건 왜. …아니, 돌려주진 않는다.”</div>
+          <div class="rx-next">▼</div>
+        </div>
+      </div>
+    </div>
+    ${tabBarHtml('home')}
+  `;
+}
+
+if (view === 'notebook') {
+  let activeCompId = 'log';
+
+  function renderNotebook() {
+    const comp = COMPANIONS.find(c => c.id === activeCompId) || COMPANIONS[0];
+    const discovered = Object.keys(comp.tried).length;
+    const isComplete = discovered >= GIFTS.length;
+
+    app.innerHTML = `
+      <div class="home-stage">
+        <img class="home-illust" src="${HOME_BG}" alt="홈 배경">
+        <div class="home-dim"></div>
+
+        <div class="step diary-modal">
+          <div class="step diary-body">
+            <div class="diary-rings">${'<i></i>'.repeat(11)}</div>
+            <div class="diary-head">
+              <div class="diary-title-wrap">
+                <small>GIFT NOTEBOOK</small>
+                <h2>선물 수첩</h2>
+              </div>
+              <button class="step close-btn" onclick="location.search='?v=gift'">×</button>
+            </div>
+
+            <div class="comp-tabs">
+              ${COMPANIONS.map(c => `
+                <button class="step ctab ${c.id === comp.id ? 'active' : ''}" style="--cc:${c.color}" data-cid="${c.id}">
+                  <img class="dot" src="${DOT(c.id)}" alt="${c.name}">
+                  <span>${c.name}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="nb-grid">
+              ${GIFTS.map(g => {
+                const reaction = comp.tried[g.id];
+                const known = Boolean(reaction);
+                return `
+                  <div class="step ncell ${known ? '' : 'unknown'}">
+                    ${known
+                      ? `<img class="dot stamp" src="${STAMP_MAP[reaction]}" alt="${reaction}">`
+                      : `<span class="q-overlay">?</span>`}
+                    <img class="dot item" src="${ICON(g.id)}" alt="${known ? g.name : '미발견'}">
+                    <span class="nm">${known ? g.name : '???'}</span>
+                  </div>`;
+              }).join('')}
+            </div>
+
+            <div class="diary-note-hint">직접 건네 본 선물의 반응이 수첩에 도장으로 남습니다.</div>
+
+            <div class="diary-foot">
+              <div class="diary-prog">알아낸 취향 <em>${discovered} / ${GIFTS.length}</em></div>
+              ${isComplete
+                ? `<span class="step complete-seal">★ COMPLETE</span>`
+                : `<div class="legend-stamps" title="큰 하트 / 하트 / 작은 하트 / 금 간 하트">
+                     <img class="dot" src="${ICON('stamp_love')}" alt="아주 좋아함">
+                     <img class="dot" src="${ICON('stamp_like')}" alt="좋아함">
+                     <img class="dot" src="${ICON('stamp_neutral')}" alt="보통">
+                     <img class="dot" src="${ICON('stamp_dislike')}" alt="싫어함">
+                   </div>`}
+            </div>
+          </div>
+        </div>
+      </div>
+      ${tabBarHtml('home')}
+    `;
+
+    app.querySelectorAll('[data-cid]').forEach(el => {
+      el.onclick = () => { activeCompId = el.dataset.cid; renderNotebook(); };
+    });
+  }
+  renderNotebook();
+}
+</script>
+</body>
+</html>
