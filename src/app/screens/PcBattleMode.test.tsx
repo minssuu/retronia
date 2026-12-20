@@ -188,8 +188,8 @@ describe('PC 전투 큰 화면 + PC 전용 HUD (C안)', () => {
     expect(screen.getByTestId('boss-hp-bar')).toHaveAttribute('data-pc-boss', 'true');
     expect(screen.getByTestId('pc-boss-phase').querySelectorAll('.rt-pc-boss__phase-dot')).toHaveLength(3);
     expect(screen.getAllByTestId('pc-buff-item')).toHaveLength(1);
-    expect(screen.getByTestId('pc-quest-chip')).toHaveTextContent('보스 추격');
-    expect(screen.getByTestId('pc-quest-chip')).toHaveTextContent('2/3');
+    expect(screen.getByTestId('pc-quest-chip')).toHaveTextContent('GAME OVER 처치');
+    expect(screen.getByTestId('pc-quest-chip')).toHaveTextContent('2 / 3');
     expect(screen.getByTestId('pc-coin-chip')).toHaveTextContent('000090');
     expect(screen.getByTestId('pc-minimap-rooms')).toBeInTheDocument();
     expect(screen.getByTestId('pc-minimap-room-count')).toHaveTextContent('ROOM 2/3');
@@ -332,7 +332,7 @@ describe('PC 전투 큰 화면 + PC 전용 HUD (C안)', () => {
     });
 
     expect(screen.queryByTestId('boss-hp-bar')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('pc-quest-chip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pc-quest-chip')).toHaveTextContent('균열 정화');
     expect(screen.queryByTestId('pc-buff-bar')).not.toBeInTheDocument();
     expect(screen.getByTestId('pc-minimap-linear')).toBeInTheDocument();
     expect(screen.queryByTestId('pc-minimap-rooms')).not.toBeInTheDocument();

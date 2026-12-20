@@ -8,6 +8,7 @@ import type {
   GameEventName,
   GameInstance,
   HudSnapshot,
+  StageObjectiveSnapshot,
   StageResult,
 } from '@/shared/game-interface';
 
@@ -43,6 +44,7 @@ export interface Stage21StateMessage {
   sp: number;
   buff: number;
   dash: number;
+  objective?: StageObjectiveSnapshot | null;
   /** [A대기, S대기, Q대기, D대기] (초 단위) */
   cd: [number, number, number, number];
   /** true면 다음 A/S 담당이 크랙, false면 로그. 생략 시 크랙 기준 */
@@ -144,6 +146,7 @@ export function mapStage21StateToHud(
     stageProgress: useProgress
       ? Math.max(0, Math.min(1, Number.isFinite(s.progress) ? (s.progress as number) : 0))
       : clampedWave / STAGE21_TOTAL_WAVES,
+    ...(s.objective ? { objective: s.objective } : {}),
   };
 }
 

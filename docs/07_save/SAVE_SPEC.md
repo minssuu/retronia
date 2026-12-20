@@ -50,6 +50,8 @@
 | `wallet` | `currency` | `number` (`0`) | 보유 화폐 |
 | `inventory` | `{ [itemId]: number }` | `{ healPack: 0 }` | 보유 아이템 ID별 수량 (`healPack`, `shieldChip`, `overclockAmpule`, 선물 `g_*`) |
 | `giftLog` | `{ [companionId]: { day, count, tried } }` | `{}` | 동료별 하루 선물 횟수(기기 자정 `YYYY-MM-DD`, 최대 3회) 및 선물 수첩 기록(`tried`) |
+| `marriage` | `{ [companionId]: { at } }` | `{}` | 동료별 결혼 기록 (`at`: ISO 8601 시각). 결혼반지 1회 제한 및 홈 `wedding` 일러스트 해금 |
+| `homeIllust` | `{ [companionId]: 1 \| 2 \| 3 \| 4 \| "wedding" }` | `{}` | 동료별 메인홈 일러스트 선택 단계 |
 | `wardrobe` | `appearanceId` | `string` (`"lucid_01"`) | 선택한 루시드 완성 외형 ID (`data/appearances.json`의 `lucid_01`~`lucid_05`) |
 | `homes` | `{ [companionId]: { furniture } }` | `{}` | 동료별 마이홈 가구 배치 |
 | `updatedAt` | `updatedAt` | `string` (ISO 8601) | 마지막 저장 시각 (다중 기기 LWW 비교 기준) |

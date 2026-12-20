@@ -15,7 +15,7 @@
         { "label": "쿨 10초", "color": "#2ee6ff" },
         { "label": "전투당 3개", "color": "#ff8fd2" }
       ],
-      "useInlineSprite": true
+      "iconFile": "healPack.png"
     },
     {
       "id": "shieldChip",
@@ -156,6 +156,23 @@
       "price": 120,
       "description": "시들지 않는 빛의 꽃.",
       "iconFile": "g_bouquet.png"
+    },
+    {
+      "id": "g_lunchbox",
+      "kind": "gift",
+      "name": "수제 도시락",
+      "price": 300,
+      "description": "누군가를 생각하며 싼 도시락. 반찬이 조금 삐뚤다.",
+      "iconFile": "g_lunchbox.png"
+    },
+    {
+      "id": "g_ring",
+      "kind": "gift",
+      "name": "결혼반지",
+      "price": 2000,
+      "description": "마음이 닿았을 때 건네는 반지.",
+      "iconFile": "g_ring.png",
+      "special": "ring"
     }
   ]
 }

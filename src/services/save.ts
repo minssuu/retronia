@@ -44,6 +44,15 @@ export interface CompanionGiftLog {
 
 export type SaveGiftLog = Partial<Record<CompanionId, CompanionGiftLog>>;
 
+export interface CompanionMarriageRecord {
+  /** 결혼 이벤트 완료 시각 (ISO 8601) */
+  at: string;
+}
+
+export type SaveMarriage = Partial<Record<CompanionId, CompanionMarriageRecord>>;
+
+export type HomeIllustSelection = number | 'wedding';
+
 export function normalizeInventoryCount(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) {
     return 0;
@@ -83,6 +92,21 @@ export function normalizeGiftLog(raw: unknown): SaveGiftLog {
     );
     if (day || count > 0 || tried.length > 0) {
       result[id] = { day, count, tried };
+    }
+  }
+  return result;
+}
+
+export function normalizeMarriage(raw: unknown): SaveMarriage {
+  const result: SaveMarriage = {};
+  if (!raw || typeof raw !== 'object') return result;
+  const allowed: readonly CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
+  for (const id of allowed) {
+    const entry = (raw as Record<string, unknown>)[id];
+    if (!entry || typeof entry !== 'object') continue;
+    const at = (entry as Record<string, unknown>).at;
+    if (typeof at === 'string' && at.length > 0) {
+      result[id] = { at };
     }
   }
   return result;
@@ -191,7 +215,7 @@ export interface SaveData {
     featuredCompanion: CompanionId | null;
   };
   affection: Partial<Record<CompanionId, number>>;
-  homeIllust: Partial<Record<CompanionId, number>>;
+  homeIllust: Partial<Record<CompanionId, HomeIllustSelection>>;
   skills: {
     ap: number;
     equipped: Record<string, string[]>;
@@ -203,6 +227,8 @@ export interface SaveData {
   inventory: SaveInventory;
   /** 동료별 선물 하루 제한(기기 자정) 및 선물 수첩 기록 */
   giftLog: SaveGiftLog;
+  /** 동료별 결혼 기록 (결혼반지 1회 제한 및 웨딩 일러스트 해금) */
+  marriage: SaveMarriage;
   /** 사용 안 함(2026-12-18 옷장 삭제). 이전 세이브 호환 및 되돌리기 대비로 기본값·기존값만 보존 */
   wardrobe: AvatarLoadout;
   homes: Record<string, { furniture: HomeFurniturePlacement[] }>;
@@ -294,6 +320,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
     },
     inventory: { healPack: 0 },
     giftLog: {},
+    marriage: {},
     wardrobe: { ...DEFAULT_AVATAR_LOADOUT },
     homes: {},
     updatedAt: nowIso,
@@ -304,13 +331,15 @@ function uniqueStrings<T extends string>(items: T[]): T[] {
   return Array.from(new Set(items));
 }
 
-function normalizeHomeIllust(raw: unknown): Partial<Record<CompanionId, number>> {
+function normalizeHomeIllust(raw: unknown): Partial<Record<CompanionId, HomeIllustSelection>> {
   if (!raw || typeof raw !== 'object') return {};
   const allowed: readonly CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
-  const result: Partial<Record<CompanionId, number>> = {};
+  const result: Partial<Record<CompanionId, HomeIllustSelection>> = {};
   for (const id of allowed) {
     const val = (raw as Record<string, unknown>)[id];
-    if (typeof val === 'number' && Number.isInteger(val) && val >= 1 && val <= 4) {
+    if (val === 'wedding') {
+      result[id] = 'wedding';
+    } else if (typeof val === 'number' && Number.isInteger(val) && val >= 1 && val <= 4) {
       result[id] = val;
     }
   }
@@ -383,6 +412,7 @@ export function migrateSaveData(raw: unknown): SaveData {
     },
     inventory: normalizeInventory(obj.inventory),
     giftLog: normalizeGiftLog(obj.giftLog),
+    marriage: normalizeMarriage(obj.marriage),
     wardrobe: { appearanceId },
     homes: obj.homes && typeof obj.homes === 'object' ? { ...obj.homes } : {},
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : base.updatedAt,

@@ -9,6 +9,7 @@ import type {
   GameInstance,
   GameStartOptions,
   HudSnapshot,
+  StageObjectiveSnapshot,
   StageResult,
 } from '@/shared/game-interface';
 
@@ -42,6 +43,7 @@ interface StateMessage {
   bugs: Array<[number, boolean]>;
   kills: number;
   near: boolean;
+  objective?: StageObjectiveSnapshot | null;
   tutPhase?: string;
   tutAllowed?: Stage11TutorialAllowed;
   tutHint?: { target: ButtonId; text: string } | null;
@@ -181,6 +183,7 @@ export const createStage11Game: CreateGame = (container, options) => {
       currencyGained: s.kills * STAGE11_KILL_CURRENCY,
       activeCompanion: 'log',
       stageProgress: s.bugs.length ? s.bugs.filter(([, done]) => done).length / s.bugs.length : 0,
+      ...(s.objective ? { objective: s.objective } : {}),
     };
     const key = JSON.stringify(snapshot);
     if (key !== lastHud) {

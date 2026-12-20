@@ -12,11 +12,15 @@ import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens
 import {
   DEFAULT_BGM_VOLUME,
   DEFAULT_SFX_VOLUME,
+  RING_ITEM_ID,
   TEST_OPEN_COMPANIONS,
+  checkRingGiveStatus,
   getAffectionUnlockStatus,
   getCompanionIllustStageCards,
   getHomeIllustrationUrl,
   getNextAdventureStage,
+  getWeddingIllustrationUrl,
+  isCompanionMarried,
   isFullscreenSupported,
   normalizeBgmVolume,
   normalizeSfxVolume,
@@ -25,6 +29,7 @@ import {
   validateRealName,
   type AuthSession,
   type GiveGiftOutcome,
+  type HomeIllustSelection,
   type HomeIllustStage,
   type SaveData,
 } from '@/services';
@@ -36,6 +41,7 @@ import {
   HomeGiftNotebookModal,
   HomeGiftReactionOverlay,
   HomeGiftSheet,
+  HomeWeddingCutscene,
   buildActiveGiftReaction,
   type ActiveGiftReaction,
 } from './HomeGiftOverlay';
@@ -59,7 +65,10 @@ interface SharedScreenProps {
 interface HomeScreenProps extends SharedScreenProps {
   onSelectStage: (stageId: string) => void;
   onSelectFeaturedCompanion: (companionId: CompanionId) => void | Promise<void>;
-  onSelectHomeIllust?: (companionId: CompanionId, stage: number) => void | Promise<void>;
+  onSelectHomeIllust?: (
+    companionId: CompanionId,
+    stage: HomeIllustSelection,
+  ) => void | Promise<void>;
   onGiveGift?: (
     companionId: CompanionId,
     giftId: string,
@@ -512,13 +521,14 @@ export function HomeScreen({
   const [companionSheetOpen, setCompanionSheetOpen] = useState(false);
   const [giftSheetOpen, setGiftSheetOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
+  const [weddingCutsceneCompanion, setWeddingCutsceneCompanion] = useState<CompanionId | null>(null);
   const [activeGiftReaction, setActiveGiftReaction] = useState<ActiveGiftReaction | null>(null);
   const giftRxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const preserveReactionLineRef = useRef(false);
   const lastCompanionRef = useRef<CompanionId>(companion);
-  const [localHomeIllust, setLocalHomeIllust] = useState<Partial<Record<CompanionId, number>>>(
-    () => saveData?.homeIllust ?? {},
-  );
+  const [localHomeIllust, setLocalHomeIllust] = useState<
+    Partial<Record<CompanionId, HomeIllustSelection>>
+  >(() => saveData?.homeIllust ?? {});
   const [missingIllust, setMissingIllust] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -567,20 +577,23 @@ export function HomeScreen({
 
   const companionColor = COMPANION_COLORS[companion];
   const companionName = COMPANION_NAMES[companion];
+  const isMarried = isCompanionMarried(saveData?.marriage, companion);
   const savedIllustStage = saveData?.homeIllust?.[companion] ?? localHomeIllust[companion];
   const activeIllustStage = useMemo(
-    () => resolveSelectedHomeIllustStage(companion, affectionVal, savedIllustStage),
-    [companion, affectionVal, savedIllustStage],
+    () => resolveSelectedHomeIllustStage(companion, affectionVal, savedIllustStage, undefined, isMarried),
+    [companion, affectionVal, savedIllustStage, isMarried],
   );
   const illustUrl = useMemo(
     () => (activeIllustStage ? getHomeIllustrationUrl(companion, activeIllustStage) : null),
     [companion, activeIllustStage],
   );
+  const weddingIllustUrl = useMemo(() => getWeddingIllustrationUrl(companion), [companion]);
   const isIllustMissing = !illustUrl || Boolean(missingIllust[illustUrl]);
+  const isWeddingArtMissing = Boolean(missingIllust[weddingIllustUrl]);
 
   const illustStageCards = useMemo(
-    () => getCompanionIllustStageCards(companion, affectionVal, savedIllustStage),
-    [companion, affectionVal, savedIllustStage],
+    () => getCompanionIllustStageCards(companion, affectionVal, savedIllustStage, undefined, undefined, isMarried),
+    [companion, affectionVal, savedIllustStage, isMarried],
   );
 
   const currency = saveData?.wallet.currency ?? 0;
@@ -607,7 +620,14 @@ export function HomeScreen({
     showToast(`${COMPANION_NAMES[nextId]}을(를) 대표 동료로 선택했어요.`, 'success');
   };
 
-  const handleSelectIllustStage = async (stage: HomeIllustStage) => {
+  const handleSelectIllustStage = async (stage: HomeIllustStage | 'wedding') => {
+    if (stage === 'wedding') {
+      if (!isMarried) return;
+      setLocalHomeIllust((prev) => ({ ...prev, [companion]: 'wedding' }));
+      await onSelectHomeIllust?.(companion, 'wedding');
+      showToast('웨딩 일러스트로 설정했어요', 'success');
+      return;
+    }
     const targetCard = illustStageCards.find((card) => card.stage === stage);
     if (!targetCard || !targetCard.selectable) {
       return;
@@ -617,8 +637,35 @@ export function HomeScreen({
     showToast(`${stage}단계 일러스트로 설정했어요`, 'success');
   };
 
+  const handleCompleteWeddingCutscene = async (marriedCompId: CompanionId) => {
+    setWeddingCutsceneCompanion(null);
+    if (!onGiveGift) return;
+    preserveReactionLineRef.current = true;
+    const outcome = await onGiveGift(marriedCompId, RING_ITEM_ID);
+    preserveReactionLineRef.current = false;
+    if (outcome.ok && outcome.married) {
+      playUiSfx('reward');
+      showToast(`${COMPANION_NAMES[marriedCompId]} 웨딩 일러스트가 해금되었어요!`, 'success');
+    }
+  };
+
   const handleGiveGiftToCompanion = async (giftId: string) => {
     if (!onGiveGift) return;
+    if (giftId === RING_ITEM_ID) {
+      const ringStatus = checkRingGiveStatus(saveData, companion);
+      if (ringStatus === 'already_married') {
+        playUiSfx('deny');
+        showToast('이미 결혼한 동료예요.');
+        return;
+      }
+      if (ringStatus === 'ready') {
+        setGiftSheetOpen(false);
+        playUiSfx('reward');
+        setWeddingCutsceneCompanion(companion);
+        return;
+      }
+    }
+
     preserveReactionLineRef.current = true;
     const outcome = await onGiveGift(companion, giftId);
     if (!outcome.ok) {
@@ -633,9 +680,14 @@ export function HomeScreen({
     setCurrentLine(outcome.line);
     setLineSeed((prev) => prev + 1);
 
+    if (outcome.refused) {
+      playUiSfx('deny');
+      return;
+    }
+
     if (outcome.limited) {
       playUiSfx('tap');
-    } else if (outcome.tier === 'dislike') {
+    } else if (!outcome.married && outcome.tier === 'dislike') {
       playUiSfx('deny');
     } else {
       playUiSfx('reward');
@@ -677,7 +729,9 @@ export function HomeScreen({
         ) : (
           <div className="rt-home__illust-placeholder" data-testid="home-illust-placeholder">
             <span>
-              {companionName} 메인홈 일러스트
+              {activeIllustStage === 'wedding'
+                ? `${companionName} 웨딩 일러스트`
+                : `${companionName} 메인홈 일러스트`}
               <br />
               (준비 중)
             </span>
@@ -917,6 +971,56 @@ export function HomeScreen({
                   </button>
                 );
               })}
+
+              {isMarried && (
+                <button
+                  type="button"
+                  data-testid="affection-stage-card-wedding"
+                  data-stage-state={activeIllustStage === 'wedding' ? 'active' : 'unlocked'}
+                  className={`rt-step rt-glass rt-press rt-companion-card rt-aff-stage-card rt-aff-stage-card--wedding ${
+                    activeIllustStage === 'wedding' ? 'rt-companion-card--active' : ''
+                  }`.trim()}
+                  style={{ '--rt-chip-color': '#FFD23F' } as CSSProperties}
+                  onClick={() => void handleSelectIllustStage('wedding')}
+                >
+                  <span className="rt-step rt-aff-stage__thumb">
+                    {!isWeddingArtMissing ? (
+                      <img
+                        src={weddingIllustUrl}
+                        alt={`${companionName} 웨딩 일러스트`}
+                        className="rt-aff-stage__img"
+                        onError={() =>
+                          setMissingIllust((prev) =>
+                            prev[weddingIllustUrl] ? prev : { ...prev, [weddingIllustUrl]: true },
+                          )
+                        }
+                      />
+                    ) : (
+                      <span className="rt-aff-stage__wip" data-testid="wedding-illust-wip">
+                        준비 중
+                      </span>
+                    )}
+                  </span>
+                  <span className="rt-companion-card__head">
+                    <span className="rt-companion-card__dot" aria-hidden="true" />
+                    <strong>웨딩</strong>
+                    {activeIllustStage === 'wedding' ? (
+                      <span className="rt-arcade rt-companion-card__badge">ON</span>
+                    ) : (
+                      <span className="rt-arcade rt-companion-card__badge rt-companion-card__badge--gold">
+                        ♥
+                      </span>
+                    )}
+                  </span>
+                  <span className="rt-companion-card__meta">
+                    {activeIllustStage === 'wedding'
+                      ? '메인홈 적용 중'
+                      : isWeddingArtMissing
+                        ? '해금됨 · 준비 중'
+                        : '터치하여 설정'}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -979,6 +1083,11 @@ export function HomeScreen({
         unlockedCompanions={selectableCompanions}
         saveData={saveData}
         onClose={() => setNotebookOpen(false)}
+      />
+
+      <HomeWeddingCutscene
+        companionId={weddingCutsceneCompanion}
+        onComplete={handleCompleteWeddingCutscene}
       />
 
       <AppBottomNavigation

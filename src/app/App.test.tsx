@@ -972,7 +972,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await user.click(screen.getByTestId('home-gift-notebook-btn'));
     const notebook = screen.getByTestId('home-gift-notebook');
     expect(within(notebook).getByTestId('home-notebook-progress')).toHaveTextContent(
-      '알아낸 취향 1 / 14',
+      '알아낸 취향 1 / 16',
     );
     expect(within(notebook).getByTestId('home-notebook-cell-g_plush')).toHaveAttribute(
       'data-known',
@@ -991,5 +991,77 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByTestId('home-affection-value')).toHaveTextContent('♥ 20/100');
     });
+  });
+
+  it('plays wedding cutscene when giving g_ring at affection 100, persists marriage, and unlocks wedding illustration & notebook stamp', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    const signed = await auth.signUp('hong-wedding@retronia.local', 'pass1234');
+    if (!signed.ok) throw new Error('signup failed');
+
+    await saves.mutateAndSave(signed.data.user.id, (cur) => ({
+      ...cur,
+      profile: { realName: '홍길동', prologueSeen: true },
+      party: { joined: ['log', 'crack'], featuredCompanion: 'log' },
+      affection: { log: 100, crack: 50 },
+      wallet: { currency: 2500 },
+      inventory: { healPack: 0, g_ring: 1 },
+    }));
+
+    window.location.hash = '#/home';
+    const first = render(<App service={auth} saves={saves} isDev={false} disableTransitions />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('home-gift-btn')).toBeInTheDocument();
+    });
+
+    // 로그(호감도 100)에게 결혼반지 주기 -> 웨딩 컷씬 재생
+    await user.click(screen.getByTestId('home-gift-btn'));
+    await user.click(screen.getByTestId('home-gift-item-g_ring'));
+    await user.click(screen.getByTestId('home-gift-give-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('wedding-cutscene')).toBeInTheDocument();
+      expect(screen.getByTestId('wedding-cutscene-count')).toHaveTextContent('1/7');
+    });
+
+    // 컷씬 7줄 끝까지 진행 (DialogBox 타자 효과 스킵 + 다음 줄 진행)
+    for (let i = 0; i < 16; i++) {
+      const cutscene = screen.queryByTestId('wedding-cutscene');
+      if (!cutscene) break;
+      await user.click(within(cutscene).getByRole('button'));
+    }
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('wedding-cutscene')).not.toBeInTheDocument();
+      expect(screen.getByText('로그 웨딩 일러스트가 해금되었어요!')).toBeInTheDocument();
+    });
+
+    // 호감도 시트에 웨딩 일러스트 선택지 해금 확인 + 선택
+    await user.click(screen.getByTestId('home-affection-btn'));
+    const weddingCard = screen.getByTestId('affection-stage-card-wedding');
+    expect(weddingCard).toBeInTheDocument();
+    await user.click(weddingCard);
+    expect(screen.getByText('웨딩 일러스트로 설정했어요')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    // 수첩 반지 칸에 결혼 도장 확인
+    await user.click(screen.getByTestId('home-gift-btn'));
+    await user.click(screen.getByTestId('home-gift-notebook-btn'));
+    expect(screen.getByTestId('home-notebook-ring-stamp')).toBeInTheDocument();
+
+    // 재마운트 후에도 marriage & homeIllust 'wedding' 유지
+    first.unmount();
+    const freshSaves = new SaveManager(backend);
+    window.location.hash = '#/home';
+    render(<App service={auth} saves={freshSaves} isDev={false} disableTransitions />);
+    await waitFor(() => {
+      expect(screen.getByTestId('home-affection-btn')).toBeInTheDocument();
+    });
+    await user.click(screen.getByTestId('home-affection-btn'));
+    expect(screen.getByTestId('affection-stage-card-wedding')).toHaveAttribute(
+      'data-stage-state',
+      'active',
+    );
   });
 });
