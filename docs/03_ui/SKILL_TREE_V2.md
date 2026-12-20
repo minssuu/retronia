@@ -72,3 +72,21 @@
 ## 7. 인선이 정할 것
 1. 칸 목록·수치(2~4장) 고칠 곳 / 더 넣고 싶은 효과.
 2. 핵심 칸 효과(★) 마음에 드는지 — 특히 연속 시전, 잔상 회피, 잭팟.
+
+## 8. 확정 칸 ID (웹 ↔ 스테이지 약속, v1.0 2026-12-20 인선 승인)
+전투에 보내는 메시지: `{source:'retronia-host', kind:'upgrades', tree:{attack:{id:rank}, defense:{…}, support:{…}}}` (0인 칸은 빠짐).
+열 안에서 아래 칸은 그 열 점수 합이 문턱 이상일 때 열림: 문턱 `[0, 2, 4, 6]`.
+
+| 역할 | 열 | 칸 ID (순서대로) |
+|---|---|---|
+| attack | 기본기 | `atk_base`(5) `atk_power`(5) `atk_speed`(3) `atk_finisher`(1★) |
+| attack | 스킬 | `skl_dmg`(5) `skl_cd`(5) `skl_joint`(3) `skl_reset`(1★) |
+| attack | 치명 | `crt_rate`(5) `crt_dmg`(3) `crt_sp`(3) `crt_execute`(1★) |
+| defense | 체력 | `hp_max`(5) `hp_regen`(3) `hp_last`(1★) |
+| defense | 방어 | `def_reduce`(5) `def_inv`(3) `def_reflect`(1★) |
+| defense | 기동 | `mov_speed`(3) `mov_dash`(3) `mov_ghost`(1★) |
+| support | 배리어 (캐시) | `cache_barrier`(5) `cache_emergency`(3) |
+| support | 드론 (캐시) | `drone_dmg`(5) `drone_rate`(5) `drone_more`(2★) |
+| support | 버프 (틸트) | `tilt_amp`(5) `tilt_cd`(5) `tilt_dur`(3) `tilt_jackpot`(4★) |
+
+수치는 2~4장 표 그대로.
