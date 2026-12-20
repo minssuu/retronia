@@ -228,11 +228,12 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
       expect(screen.getByTestId('field-clear-count')).toHaveTextContent('3/5');
       expect(screen.getByTestId('field-zone-next')).not.toBeDisabled();
 
-      // ▶ 클릭으로 4구역 이동 확인 (마지막 구역이므로 ▶ 비활성)
+      // ▶ 클릭으로 4구역 이동 확인 (뒤에 5구역이 있어 ▶ 활성)
       fireEvent.click(screen.getByTestId('field-zone-next'));
       expect(screen.queryAllByTestId('field-zone-fx')).toHaveLength(0);
       expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('4구역 · 1UP 랜드');
-      expect(screen.getByTestId('field-zone-next')).toBeDisabled();
+      // 5구역(백도어)이 생겨 4구역에서도 ▶가 남는다
+      expect(screen.getByTestId('field-zone-next')).not.toBeDisabled();
 
       // ◀ 클릭으로 3구역 복귀 후 2구역 이동 -> ▶ 클릭으로 3구역 복귀
       fireEvent.click(screen.getByTestId('field-zone-prev'));
@@ -306,7 +307,7 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
 
     expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('4구역 · 1UP 랜드');
     expect(screen.getByTestId('field-clear-count')).toHaveTextContent('0/5');
-    expect(screen.getByTestId('field-zone-next')).toBeDisabled();
+    expect(screen.getByTestId('field-zone-next')).not.toBeDisabled();
 
     fireEvent.click(screen.getByTestId('field-node-stage_4_1'));
     const sheet41 = screen.getByRole('dialog', { name: '4-1 1UP 오락실' });

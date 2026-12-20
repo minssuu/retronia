@@ -1,0 +1,35 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 초안 (public/stage55 · NULL 보스전 · 루시드는 정화만, 동료가 싸움 · 버티기)",
+  "spec": "레트로니아/_dispatch_codex_zone5_r1.md, r2.md",
+  "stageId": "stage_5_5",
+  "title": "5-5 백도어",
+  "length": 3840,
+  "playerStartX": 45,
+  "background": "backdoor_55",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {},
+  "rewards": {
+    "currency": 100,
+    "ap": 1,
+    "affection": {},
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}

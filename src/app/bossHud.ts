@@ -23,6 +23,8 @@ const BOSS_INFO: Record<string, BossInfo> = {
   '25': { name: '서버 골렘', phaseAt: [0.4] },
   // 4-5 GAME OVER: 체력 66%·33%에서 다음 방으로 도망(방마다 패턴 변화)
   '45': { name: '게임 오버', phaseAt: [0.66, 0.33] },
+  // 5-5 NULL: 체력 70% 아래로는 깎이지 않는다(버티기 보스전)
+  '55': { name: 'NULL', phaseAt: [0.7] },
 };
 
 export function mapBossHud(

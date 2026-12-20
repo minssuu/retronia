@@ -30,6 +30,12 @@ export const STAGE_STAR_RULES: Record<string, StageStarRule> = {
   stage_4_4: { hpRatio: 0.4, timeSec: 300 },
   // 보스: 자동 플레이도 체력 10%로 끝남
   stage_4_5: { hpRatio: 0.2, timeSec: 300 },
+  // 5구역 초안: 플레이 테스트 후 조정
+  stage_5_1: { hpRatio: 0.4, timeSec: 240 },
+  stage_5_2: { hpRatio: 0.3, timeSec: 300 },
+  stage_5_3: { hpRatio: 0.3, timeSec: 300 },
+  stage_5_4: { hpRatio: 0.3, timeSec: 300 },
+  stage_5_5: { hpRatio: 0.2, timeSec: 240 },
 };
 
 export function getStageStarRule(stageId: string): StageStarRule {

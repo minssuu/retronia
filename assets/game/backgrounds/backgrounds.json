@@ -214,5 +214,46 @@
     "groundLine": 559,
     "topColor": "#3a2f6a",
     "bottomColor": "#4e505f"
+  },
+  "backdoor_51": {
+    "file": "backdoor_51.jpg",
+    "width": 2986,
+    "height": 640,
+    "groundLine": 582,
+    "topColor": "#121010",
+    "bottomColor": "#1c1719"
+  },
+  "backdoor_52": {
+    "file": "backdoor_52.jpg",
+    "width": 2986,
+    "height": 640,
+    "groundLine": 582,
+    "topColor": "#040202",
+    "bottomColor": "#231618"
+  },
+  "backdoor_53": {
+    "file": "backdoor_53.jpg",
+    "width": 1493,
+    "height": 640,
+    "groundLine": 582,
+    "ceilLine": 56,
+    "topColor": "#1c181a",
+    "bottomColor": "#1d191b"
+  },
+  "backdoor_54": {
+    "file": "backdoor_54.jpg",
+    "width": 2560,
+    "height": 640,
+    "groundLine": 582,
+    "topColor": "#020202",
+    "bottomColor": "#1f1919"
+  },
+  "backdoor_55": {
+    "file": "backdoor_55.jpg",
+    "width": 4480,
+    "height": 640,
+    "groundLine": 580,
+    "topColor": "#000000",
+    "bottomColor": "#161110"
   }
 }

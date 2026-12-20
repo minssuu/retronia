@@ -1,0 +1,132 @@
+{
+  "version": "0.1.0",
+  "spec": "docs/03_ui/STAGE_MAP.md",
+  "zoneId": "zone_5",
+  "chapter": 5,
+  "title": "5구역 · 백도어",
+  "requiresClearedStage": "stage_4_5",
+  "lockedToast": "4구역을 먼저 클리어해 주세요",
+  "image": "assets/ui/map/zone5_map.png",
+  "imageSize": [
+    1512,
+    2688
+  ],
+  "note": "5구역 백도어(1512x2688, 9:16, 별표 제거본). 거점 없음. 5-1 방화벽 틈이 도착 지점.",
+  "base": null,
+  "nodes": [
+    {
+      "stageId": "stage_5_1",
+      "shortLabel": "5-1",
+      "title": "5-1 방화벽 틈",
+      "background": "backdoor_51",
+      "x": 394,
+      "y": 2323
+    },
+    {
+      "stageId": "stage_5_2",
+      "shortLabel": "5-2",
+      "title": "5-2 기억의 데이터 바다",
+      "background": "backdoor_52",
+      "x": 1063,
+      "y": 1654
+    },
+    {
+      "stageId": "stage_5_3",
+      "shortLabel": "5-3",
+      "title": "5-3 거꾸로 된 회랑",
+      "background": "backdoor_53",
+      "x": 525,
+      "y": 1273
+    },
+    {
+      "stageId": "stage_5_4",
+      "shortLabel": "5-4",
+      "title": "5-4 버려진 서버 묘지",
+      "background": "backdoor_54",
+      "x": 1050,
+      "y": 971
+    },
+    {
+      "stageId": "stage_5_5",
+      "shortLabel": "5-5",
+      "title": "5-5 백도어",
+      "background": "backdoor_55",
+      "x": 761,
+      "y": 590
+    }
+  ],
+  "paths": [
+    {
+      "from": "stage_5_1",
+      "to": "stage_5_2",
+      "via": [
+        [
+          604,
+          2152
+        ],
+        [
+          866,
+          1890
+        ],
+        [
+          971,
+          1759
+        ]
+      ]
+    },
+    {
+      "from": "stage_5_2",
+      "to": "stage_5_3",
+      "via": [
+        [
+          866,
+          1575
+        ],
+        [
+          774,
+          1431
+        ],
+        [
+          688,
+          1365
+        ]
+      ]
+    },
+    {
+      "from": "stage_5_3",
+      "to": "stage_5_4",
+      "via": [
+        [
+          709,
+          1194
+        ],
+        [
+          788,
+          1129
+        ],
+        [
+          866,
+          1050
+        ]
+      ]
+    },
+    {
+      "from": "stage_5_4",
+      "to": "stage_5_5",
+      "via": [
+        [
+          945,
+          748
+        ],
+        [
+          879,
+          788
+        ],
+        [
+          800,
+          700
+        ]
+      ]
+    }
+  ]
+}

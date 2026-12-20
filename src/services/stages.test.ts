@@ -23,7 +23,7 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
       'stage_1_5',
       'stage_1_6',
     ]);
-    expect(getAllStages()).toHaveLength(19);
+    expect(getAllStages()).toHaveLength(24);
     expect(getStageById('stage_2_1')?.title).toBe('2-1 크랙의 아지트');
     expect(getStageById('stage_2_1')?.background).toBe('crack_hideout');
     expect(getStageById('stage_2_1')?.rewards.currency).toBe(30);
@@ -88,7 +88,8 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     expect(getNextStage('stage_2_5')?.stageId).toBe('stage_3_1');
     expect(getNextStage('stage_3_1')?.stageId).toBe('stage_3_2');
     expect(getNextStage('stage_3_3')?.stageId).toBe('stage_4_1');
-    expect(getNextStage('stage_4_5')).toBeNull();
+    expect(getNextStage('stage_4_5')?.stageId).toBe('stage_5_1');
+    expect(getNextStage('stage_5_5')).toBeNull();
     expect(isStageUnlocked('stage_2_1', clearedUpTo4)).toBe(false);
     expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5'])).toBe(false);
     expect(isStageUnlocked('stage_2_1', [...clearedUpTo4, 'stage_1_5', 'stage_1_6'])).toBe(true);

@@ -1,0 +1,35 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 초안 (public/stage52 · 움직이는 발판 · 기억 조각 7개 중 5개 회수)",
+  "spec": "레트로니아/_dispatch_codex_zone5_r1.md, r2.md",
+  "stageId": "stage_5_2",
+  "title": "5-2 기억의 데이터 바다",
+  "length": 2986,
+  "playerStartX": 45,
+  "background": "backdoor_52",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {},
+  "rewards": {
+    "currency": 60,
+    "ap": 1,
+    "affection": {},
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  },
+  "map": "log_ice_cave",
+  "mapTiles": 2
+}

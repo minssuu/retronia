@@ -99,6 +99,13 @@ import {
   createStage44Game,
   createStage45Game,
 } from './stage41Game';
+import {
+  createStage51Game,
+  createStage52Game,
+  createStage53Game,
+  createStage54Game,
+  createStage55Game,
+} from './stage51Game';
 
 /** 임시(2026-12-14): 전투 화면(4번 영역)은 이전 프로토타입 게임. 새 게임 모듈은 localStorage 'retronia.engine'='v2' 일 때만. */
 function isNewEngine() {
@@ -1202,6 +1209,16 @@ export function App({
                           ? createStage44Game
                           : locBattleStageId === 'stage_4_5'
                           ? createStage45Game
+                          : locBattleStageId === 'stage_5_1'
+                          ? createStage51Game
+                          : locBattleStageId === 'stage_5_2'
+                          ? createStage52Game
+                          : locBattleStageId === 'stage_5_3'
+                          ? createStage53Game
+                          : locBattleStageId === 'stage_5_4'
+                          ? createStage54Game
+                          : locBattleStageId === 'stage_5_5'
+                          ? createStage55Game
                           : createPrototypeGame)
           }
         />

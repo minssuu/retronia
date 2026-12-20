@@ -18,12 +18,13 @@ import {
 describe('stageMap service', () => {
   it('auto-discovers zone maps from JSON files in chapter order', () => {
     const maps = getAllStageMaps();
-    expect(maps.map((m) => m.zoneId)).toEqual(['zone_1', 'zone_2', 'zone_3', 'zone_4']);
+    expect(maps.map((m) => m.zoneId)).toEqual(['zone_1', 'zone_2', 'zone_3', 'zone_4', 'zone_5']);
     expect(maps.map((m) => m.title)).toEqual([
       '1구역 · 로그의 영지',
       '2구역 · 크랙의 구역',
       '3구역 · 캐시의 아카이브',
       '4구역 · 1UP 랜드',
+      '5구역 · 백도어',
     ]);
     expect(getStageMapByZoneId('zone_1')).toBe(ZONE1_STAGE_MAP);
     expect(getStageMapByZoneId('zone_2')).toBe(ZONE2_STAGE_MAP);
