@@ -1,31 +1,32 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDefaultSaveData, HEAL_PACK_PRICE, type SaveData } from '@/services';
+import { createDefaultSaveData, HEAL_PACK_PRICE, SHOP_GIFTS, type SaveData } from '@/services';
 import { ToastProvider } from '@/ui/components';
 import { ShopScreen } from './ShopScreen';
 
-function makeSave(currency: number, healPack = 0): SaveData {
-  const base = createDefaultSaveData('2026-12-18T00:00:00.000Z');
+function makeSave(currency: number, inventory: Record<string, number> = {}): SaveData {
+  const base = createDefaultSaveData('2026-12-20T00:00:00.000Z');
   return {
     ...base,
+    profile: { realName: '홍길동', prologueSeen: true },
     wallet: { currency },
-    inventory: { ...base.inventory, healPack },
+    inventory: { ...base.inventory, ...inventory },
   };
 }
 
-describe('ShopScreen (상점 · 회복팩 구매)', () => {
+describe('ShopScreen (GLITCH MART · 전투 보급 3종 + 선물 코너 14종)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it('보유 코인이 60 이상이면 구매 버튼이 활성화되고 구매 시 콜백을 호출하며 토스트를 띄운다', async () => {
+  it('보유 코인이 60 이상이면 회복팩 구매 버튼이 활성화되고 구매 시 콜백을 호출하며 토스트를 띄운다', async () => {
     const onBuyHealPack = vi.fn().mockResolvedValue(true);
     render(
       <ToastProvider>
         <ShopScreen
           session={null}
-          saveData={makeSave(120, 2)}
+          saveData={makeSave(120, { healPack: 2 })}
           onBuyHealPack={onBuyHealPack}
           onNavigate={vi.fn()}
           onUpdateRealName={vi.fn()}
@@ -57,7 +58,7 @@ describe('ShopScreen (상점 · 회복팩 구매)', () => {
       <ToastProvider>
         <ShopScreen
           session={null}
-          saveData={makeSave(59, 0)}
+          saveData={makeSave(59, { healPack: 0 })}
           onBuyHealPack={onBuyHealPack}
           onNavigate={vi.fn()}
           onUpdateRealName={vi.fn()}
@@ -74,12 +75,95 @@ describe('ShopScreen (상점 · 회복팩 구매)', () => {
     expect(onBuyHealPack).not.toHaveBeenCalled();
   });
 
+  it('전투 보급 3종(회복팩·방어 칩·오버클럭 앰플)과 선물 코너 14종(+빈칸 2)을 진열하고 수량 선택 구매를 지원한다', async () => {
+    const onBuyItem = vi.fn().mockResolvedValue(true);
+    render(
+      <ToastProvider>
+        <ShopScreen
+          session={null}
+          saveData={makeSave(500, { healPack: 1, shieldChip: 2, g_coffee: 3 })}
+          onBuyItem={onBuyItem}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    // 전투 보급 3칸
+    const pedestals = screen.getByTestId('shop-pedestals');
+    expect(pedestals.querySelectorAll('button')).toHaveLength(3);
+    expect(screen.getByTestId('shop-pedestal-healPack')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('shop-pedestal-shieldChip')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-pedestal-overclockAmpule')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-holobot')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-bot-bubble')).toHaveTextContent('SHOPBOT_BYTE.exe');
+
+    // 방어 칩 선택 및 구매
+    fireEvent.click(screen.getByTestId('shop-pedestal-shieldChip'));
+    expect(screen.getByTestId('shop-item-shieldChip')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-item-owned')).toHaveTextContent('보유 2개');
+    expect(screen.getByTestId('shop-item-price')).toHaveTextContent('◆ 80');
+    fireEvent.click(screen.getByTestId('shop-buy-btn'));
+    await waitFor(() => {
+      expect(onBuyItem).toHaveBeenCalledWith('shieldChip', 1);
+    });
+
+    // 선물 코너 14칸 + 빈칸 2칸
+    const giftGrid = screen.getByTestId('shop-gift-grid');
+    expect(giftGrid.querySelectorAll('button')).toHaveLength(SHOP_GIFTS.length);
+    expect(screen.getByTestId('shop-gift-empty-0')).toBeInTheDocument();
+    expect(screen.getByTestId('shop-gift-empty-1')).toBeInTheDocument();
+
+    // 선물 선택 -> GIFT 배지, 수량 1~9 조절, 합계 가격, 구매
+    fireEvent.click(screen.getByTestId('shop-gift-cell-g_coffee'));
+    expect(screen.getByTestId('shop-gift-description')).toHaveTextContent('쓴맛만 남긴 캔커피.');
+    expect(screen.getByTestId('shop-qty-value')).toHaveTextContent('1');
+    fireEvent.click(screen.getByTestId('shop-qty-plus'));
+    fireEvent.click(screen.getByTestId('shop-qty-plus'));
+    expect(screen.getByTestId('shop-qty-value')).toHaveTextContent('3');
+    expect(screen.getByTestId('shop-item-price')).toHaveTextContent('◆ 60');
+
+    fireEvent.click(screen.getByTestId('shop-buy-btn'));
+    await waitFor(() => {
+      expect(onBuyItem).toHaveBeenCalledWith('g_coffee', 3);
+      expect(screen.getByTestId('shop-gift-drop-anim')).toBeInTheDocument();
+    });
+  });
+
+  it('상점 화면 어디에도 동료별 선호·반응 힌트(아주 좋아함/싫어함/호감도 수치)를 노출하지 않는다', () => {
+    const { container } = render(
+      <ToastProvider>
+        <ShopScreen
+          session={null}
+          saveData={makeSave(500)}
+          onBuyItem={vi.fn()}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    const stage = container.querySelector('.rt-shop3__stage') as HTMLElement;
+    expect(stage).not.toBeNull();
+
+    for (const gift of SHOP_GIFTS) {
+      fireEvent.click(screen.getByTestId(`shop-gift-cell-${gift.id}`));
+      const text = stage.textContent ?? '';
+      expect(text).not.toMatch(/아주 좋아함|싫어함|\+10|\+5|\+2|-5|−5/);
+      expect(text).not.toMatch(/로그|크랙|캐시|틸트/);
+    }
+  });
+
   it('하단 탭에 옷장 대신 상점이 활성 상태로 표시된다', () => {
     render(
       <ToastProvider>
         <ShopScreen
           session={null}
-          saveData={makeSave(60, 1)}
+          saveData={makeSave(60, { healPack: 1 })}
           onBuyHealPack={vi.fn()}
           onNavigate={vi.fn()}
           onUpdateRealName={vi.fn()}
@@ -93,30 +177,5 @@ describe('ShopScreen (상점 · 회복팩 구매)', () => {
     expect(nav).toHaveTextContent('상점');
     expect(nav).not.toHaveTextContent('옷장');
     expect(screen.getByRole('button', { name: '상점' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  it('데이터 기반으로 홀로그램 받침대 6칸(회복팩 1칸 + SOON 5칸)과 상점 봇을 렌더한다', () => {
-    render(
-      <ToastProvider>
-        <ShopScreen
-          session={null}
-          saveData={makeSave(100, 1)}
-          onBuyHealPack={vi.fn()}
-          onNavigate={vi.fn()}
-          onUpdateRealName={vi.fn()}
-          onToggleFullscreen={vi.fn()}
-          onSignOut={vi.fn()}
-        />
-      </ToastProvider>,
-    );
-
-    const pedestals = screen.getByTestId('shop-pedestals');
-    expect(pedestals.querySelectorAll('button')).toHaveLength(6);
-    expect(screen.getByTestId('shop-pedestal-healPack')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('shop-holobot')).toBeInTheDocument();
-    expect(screen.getByTestId('shop-bot-bubble')).toHaveTextContent('SHOPBOT_BYTE.exe');
-
-    fireEvent.click(screen.getByTestId('shop-pedestal-soon-1'));
-    expect(screen.getByText('준비 중인 상품이에요')).toBeInTheDocument();
   });
 });

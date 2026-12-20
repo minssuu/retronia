@@ -1,0 +1,169 @@
+{
+  "version": "0.1.0",
+  "status": "초안 (인선 검토 대기) — 숨은 정보. 상점·설명·툴팁에서 읽지 않는다.",
+  "spec": "docs/03_ui/SHOP_GIFTS.md",
+  "deltas": {
+    "love": 10,
+    "like": 5,
+    "neutral": 2,
+    "dislike": -5
+  },
+  "dailyLimit": 3,
+  "note": "love/dislike 대사는 선물별, like/neutral/limit은 무작위 1줄. {name}은 쓰지 않음.",
+  "reactions": {
+    "log": {
+      "g_coffee": "like",
+      "g_milk": "neutral",
+      "g_energy": "dislike",
+      "g_keyring": "neutral",
+      "g_popper": "dislike",
+      "g_tea": "neutral",
+      "g_cake": "neutral",
+      "g_plant": "neutral",
+      "g_plush": "love",
+      "g_book": "like",
+      "g_whetstone": "love",
+      "g_cartridge": "neutral",
+      "g_scarf": "like",
+      "g_bouquet": "like"
+    },
+    "crack": {
+      "g_coffee": "neutral",
+      "g_milk": "neutral",
+      "g_energy": "love",
+      "g_keyring": "like",
+      "g_popper": "like",
+      "g_tea": "dislike",
+      "g_cake": "like",
+      "g_plant": "neutral",
+      "g_plush": "neutral",
+      "g_book": "dislike",
+      "g_whetstone": "neutral",
+      "g_cartridge": "love",
+      "g_scarf": "neutral",
+      "g_bouquet": "like"
+    },
+    "cache": {
+      "g_coffee": "neutral",
+      "g_milk": "neutral",
+      "g_energy": "dislike",
+      "g_keyring": "dislike",
+      "g_popper": "neutral",
+      "g_tea": "love",
+      "g_cake": "like",
+      "g_plant": "like",
+      "g_plush": "neutral",
+      "g_book": "love",
+      "g_whetstone": "neutral",
+      "g_cartridge": "neutral",
+      "g_scarf": "like",
+      "g_bouquet": "like"
+    },
+    "tilt": {
+      "g_coffee": "dislike",
+      "g_milk": "love",
+      "g_energy": "neutral",
+      "g_keyring": "love",
+      "g_popper": "dislike",
+      "g_tea": "neutral",
+      "g_cake": "neutral",
+      "g_plant": "like",
+      "g_plush": "like",
+      "g_book": "neutral",
+      "g_whetstone": "neutral",
+      "g_cartridge": "like",
+      "g_scarf": "neutral",
+      "g_bouquet": "like"
+    }
+  },
+  "lines": {
+    "log": {
+      "love": {
+        "g_whetstone": "…좋은 숫돌이군. 오늘 밤은 검을 손질하겠다. 고맙다.",
+        "g_plush": "…이건 왜. …아니, 돌려주진 않는다."
+      },
+      "like": [
+        "받아 두지. …나쁘지 않다.",
+        "네가 고른 건가. 기억해 두겠다."
+      ],
+      "neutral": [
+        "…그래. 잘 받았다.",
+        "필요한 데 쓰겠다."
+      ],
+      "dislike": {
+        "g_popper": "시끄럽다. 다신 당기지 마라.",
+        "g_energy": "이런 걸 마시고 싸우면 손이 떨린다. 너도 마시지 마라."
+      },
+      "limit": [
+        "오늘은 이걸로 충분하다. 넣어 둬라.",
+        "그만 줘도 된다. …마음은 받았다."
+      ]
+    },
+    "crack": {
+      "love": {
+        "g_energy": "이거지! 이거 한 캔이면 서버 세 개는 더 날려 먹을 수 있어!",
+        "g_cartridge": "이거 어디서 구했어?! 오늘 밤 새운다, 너도 같이!"
+      },
+      "like": [
+        "오, 센스 있는데? 고마워 루시드!",
+        "이거 나 주는 거 맞지? 무르기 없기다~"
+      ],
+      "neutral": [
+        "오, 고마워! 어디다 쓰지… 일단 받을게!",
+        "음~ 뭔지 몰라도 루시드가 준 거니까 챙겨 둘게."
+      ],
+      "dislike": {
+        "g_book": "…이거 베개야? 아 책이구나. 응, 고마워…",
+        "g_tea": "으, 풀 맛… 캐시 누나한테 줄까? 난 패스!"
+      },
+      "limit": [
+        "오늘 선물 너무 많이 받았다! 내일 또 줘, 기다릴게~",
+        "잠깐잠깐, 오늘은 여기까지! 이러다 내가 빚쟁이 되겠어."
+      ]
+    },
+    "cache": {
+      "love": {
+        "g_book": "어머, 이 판본은 아카이브에도 없어요. 정말 소중히 읽을게요.",
+        "g_tea": "어머, 제가 좋아하는 향이에요. 같이 마셔요, 루시드."
+      },
+      "like": [
+        "고마워요, 루시드. 마음이 따뜻해지네요.",
+        "이런 걸 챙겨 주다니… 잘 간직할게요."
+      ],
+      "neutral": [
+        "고마워요. 잘 쓸게요.",
+        "루시드가 준 거니까 기록해 둘게요."
+      ],
+      "dislike": {
+        "g_energy": "이런 거 자주 마시면 몸 상해요. 이건 제가 압수할게요.",
+        "g_keyring": "버그 조각은… 아직 조금 무서워요. 마음만 받을게요."
+      },
+      "limit": [
+        "오늘은 충분히 받았어요. 루시드도 아껴 써야죠.",
+        "고마워요. 그래도 오늘은 여기까지 해요, 네?"
+      ]
+    },
+    "tilt": {
+      "love": {
+        "g_milk": "…딸기우유. 어떻게 알았어. …고마워.",
+        "g_keyring": "…이거, 귀엽다. 가방에 달 거야. 버리지 마."
+      },
+      "like": [
+        "…받을게. 나쁘지 않아.",
+        "…고마워. 어디 두지는 비밀."
+      ],
+      "neutral": [
+        "…응. 받았어.",
+        "…이걸 왜 나한테. 일단 가질게."
+      ],
+      "dislike": {
+        "g_popper": "…시끄러운 거 싫어. 저리 치워.",
+        "g_coffee": "…써. 이런 거 왜 마셔."
+      },
+      "limit": [
+        "…오늘은 됐어. 내일.",
+        "…그만. 오늘 받을 만큼 받았어."
+      ]
+    }
+  }
+}

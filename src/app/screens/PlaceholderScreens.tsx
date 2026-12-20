@@ -24,6 +24,7 @@ import {
   resolveSelectedHomeIllustStage,
   validateRealName,
   type AuthSession,
+  type GiveGiftOutcome,
   type HomeIllustStage,
   type SaveData,
 } from '@/services';
@@ -31,6 +32,13 @@ import { playUiSfx, resolveTabBarSfx } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
 import { usePcBattleMode } from '@/app/pcBattleMode';
 import type { RoutePath } from '@/app/router';
+import {
+  HomeGiftNotebookModal,
+  HomeGiftReactionOverlay,
+  HomeGiftSheet,
+  buildActiveGiftReaction,
+  type ActiveGiftReaction,
+} from './HomeGiftOverlay';
 
 interface SharedScreenProps {
   session: AuthSession | null;
@@ -52,6 +60,10 @@ interface HomeScreenProps extends SharedScreenProps {
   onSelectStage: (stageId: string) => void;
   onSelectFeaturedCompanion: (companionId: CompanionId) => void | Promise<void>;
   onSelectHomeIllust?: (companionId: CompanionId, stage: number) => void | Promise<void>;
+  onGiveGift?: (
+    companionId: CompanionId,
+    giftId: string,
+  ) => GiveGiftOutcome | Promise<GiveGiftOutcome>;
 }
 
 function SettingsSheet({
@@ -478,6 +490,7 @@ export function HomeScreen({
   onSelectStage,
   onSelectFeaturedCompanion,
   onSelectHomeIllust,
+  onGiveGift,
   onUpdateRealName,
   onToggleFullscreen,
   onToggleSound,
@@ -497,10 +510,22 @@ export function HomeScreen({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [affectionSheetOpen, setAffectionSheetOpen] = useState(false);
   const [companionSheetOpen, setCompanionSheetOpen] = useState(false);
+  const [giftSheetOpen, setGiftSheetOpen] = useState(false);
+  const [notebookOpen, setNotebookOpen] = useState(false);
+  const [activeGiftReaction, setActiveGiftReaction] = useState<ActiveGiftReaction | null>(null);
+  const giftRxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const preserveReactionLineRef = useRef(false);
+  const lastCompanionRef = useRef<CompanionId>(companion);
   const [localHomeIllust, setLocalHomeIllust] = useState<Partial<Record<CompanionId, number>>>(
     () => saveData?.homeIllust ?? {},
   );
   const [missingIllust, setMissingIllust] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    return () => {
+      if (giftRxTimerRef.current) clearTimeout(giftRxTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setCompanion(featuredCompanion);
@@ -521,6 +546,12 @@ export function HomeScreen({
   const [lineSeed, setLineSeed] = useState(0);
 
   useEffect(() => {
+    const companionChanged = lastCompanionRef.current !== companion;
+    lastCompanionRef.current = companion;
+    if (!companionChanged && preserveReactionLineRef.current) {
+      preserveReactionLineRef.current = false;
+      return;
+    }
     setCurrentLine(pickHomeLine(companion, affectionVal));
     setLineSeed((prev) => prev + 1);
   }, [companion, affectionVal]);
@@ -586,6 +617,38 @@ export function HomeScreen({
     showToast(`${stage}단계 일러스트로 설정했어요`, 'success');
   };
 
+  const handleGiveGiftToCompanion = async (giftId: string) => {
+    if (!onGiveGift) return;
+    preserveReactionLineRef.current = true;
+    const outcome = await onGiveGift(companion, giftId);
+    if (!outcome.ok) {
+      preserveReactionLineRef.current = false;
+      playUiSfx('deny');
+      return;
+    }
+    if (outcome.affectionAfter === outcome.affectionBefore) {
+      preserveReactionLineRef.current = false;
+    }
+    setGiftSheetOpen(false);
+    setCurrentLine(outcome.line);
+    setLineSeed((prev) => prev + 1);
+
+    if (outcome.limited) {
+      playUiSfx('tap');
+    } else if (outcome.tier === 'dislike') {
+      playUiSfx('deny');
+    } else {
+      playUiSfx('reward');
+    }
+
+    if (giftRxTimerRef.current) clearTimeout(giftRxTimerRef.current);
+    setActiveGiftReaction(buildActiveGiftReaction(outcome));
+    giftRxTimerRef.current = setTimeout(() => {
+      setActiveGiftReaction(null);
+      giftRxTimerRef.current = null;
+    }, 2400);
+  };
+
   return (
     <main
       className="rt-home"
@@ -630,9 +693,20 @@ export function HomeScreen({
           <div className="rt-home__aff-head">
             <span className="rt-arcade rt-home__npc-tag">NPC</span>
             <strong className="rt-home__npc-name">{companionName}</strong>
-            <span className="rt-arcade rt-home__aff-num" data-testid="home-affection-value">
-              ♥ {affectionStatus.value}/100
-            </span>
+            {activeGiftReaction && !activeGiftReaction.limited && activeGiftReaction.delta !== 0 ? (
+              <span
+                className={`rt-arcade rt-home__aff-mood ${
+                  activeGiftReaction.delta > 0 ? 'is-up' : 'is-down'
+                }`}
+                data-testid="home-gift-affection-mood"
+              >
+                {activeGiftReaction.delta > 0 ? '♥ UP' : '♥ DOWN'}
+              </span>
+            ) : (
+              <span className="rt-arcade rt-home__aff-num" data-testid="home-affection-value">
+                ♥ {affectionStatus.value}/100
+              </span>
+            )}
           </div>
           <div
             className="rt-home__aff-blocks"
@@ -683,9 +757,9 @@ export function HomeScreen({
         <button
           type="button"
           className="rt-step rt-glass rt-press rt-home__side-btn"
-          data-sfx="deny"
           style={{ '--rt-side-color': '#FF3DA8' } as CSSProperties}
-          onClick={() => showToast('준비 중이에요')}
+          data-testid="home-gift-btn"
+          onClick={() => setGiftSheetOpen(true)}
         >
           <img src={`${iconsBaseUrl}buff_attack.png`} alt="" className="rt-home__side-icon" />
           <span>선물</span>
@@ -710,6 +784,9 @@ export function HomeScreen({
           <span>동행</span>
         </button>
       </aside>
+
+      {/* 선물 반응 연출 오버레이 (비행 아이콘 + 하트/금 간 하트 + 첫 기록 토스트) */}
+      <HomeGiftReactionOverlay reaction={activeGiftReaction} />
 
       {/* 하단 대사창 + 모험 계속 버튼 */}
       <div className="rt-home__bottom-stack">
@@ -882,6 +959,27 @@ export function HomeScreen({
           </div>
         </div>
       </BottomSheet>
+
+      <HomeGiftSheet
+        open={giftSheetOpen}
+        companionId={companion}
+        saveData={saveData}
+        onClose={() => setGiftSheetOpen(false)}
+        onOpenNotebook={() => {
+          setGiftSheetOpen(false);
+          setNotebookOpen(true);
+        }}
+        onGoToShop={() => onNavigate('/shop')}
+        onGiveGift={handleGiveGiftToCompanion}
+      />
+
+      <HomeGiftNotebookModal
+        open={notebookOpen}
+        initialCompanionId={companion}
+        unlockedCompanions={selectableCompanions}
+        saveData={saveData}
+        onClose={() => setNotebookOpen(false)}
+      />
 
       <AppBottomNavigation
         activeId="home"

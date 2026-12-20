@@ -48,7 +48,8 @@
 | `skills` | `equipped` | `Record<string, string[]>` (`{}`) | 캐릭터별 장착 스킬 슬롯 |
 | `skills` | `tree` | `Record<string, Record<string, number>>` (`{}`) | 캐릭터별 스킬트리 투자 단계 |
 | `wallet` | `currency` | `number` (`0`) | 보유 화폐 |
-| `inventory` | `{ [itemId]: number }` | `{}` | 보유 아이템 ID별 수량 |
+| `inventory` | `{ [itemId]: number }` | `{ healPack: 0 }` | 보유 아이템 ID별 수량 (`healPack`, `shieldChip`, `overclockAmpule`, 선물 `g_*`) |
+| `giftLog` | `{ [companionId]: { day, count, tried } }` | `{}` | 동료별 하루 선물 횟수(기기 자정 `YYYY-MM-DD`, 최대 3회) 및 선물 수첩 기록(`tried`) |
 | `wardrobe` | `appearanceId` | `string` (`"lucid_01"`) | 선택한 루시드 완성 외형 ID (`data/appearances.json`의 `lucid_01`~`lucid_05`) |
 | `homes` | `{ [companionId]: { furniture } }` | `{}` | 동료별 마이홈 가구 배치 |
 | `updatedAt` | `updatedAt` | `string` (ISO 8601) | 마지막 저장 시각 (다중 기기 LWW 비교 기준) |
@@ -70,7 +71,8 @@
 4. **전투 `result` 이벤트 반영 직후** (`story`, `wallet`, `skills`, `affection`, `party`, `inventory`)
 5. **설정 변경 직후** (본명 변경 `profile.realName`, 전체화면 토글 `settings.fullscreen`)
 6. **옷장 외형 변경 직후** (`wardrobe.appearanceId`)
-7. *(후속 화면 연동 예정)* 대표 동료 변경, 상점 구매/판매, 마이홈 이탈, 자유 필드 귀환, AP 분배
+7. **상점 구매 / 홈 선물 주기 직후** (`wallet`, `inventory`, `affection`, `giftLog`)
+8. *(후속 화면 연동 예정)* 마이홈 이탈, 자유 필드 귀환, AP 분배
 
 ---
 

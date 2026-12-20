@@ -156,9 +156,32 @@
           "minimum": 0,
           "default": 0,
           "description": "전투 중 루시드 최대 체력의 30%를 회복하는 회복팩 보유 개수"
+        },
+        "shieldChip": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "전투 보급 방어 칩 보유 개수"
+        },
+        "overclockAmpule": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "전투 보급 오버클럭 앰플 보유 개수"
         }
       },
       "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "giftLog": {
+      "type": "object",
+      "description": "동료별 하루 선물 횟수(기기 자정 기준) 및 선물 수첩 기록",
+      "additionalProperties": false,
+      "properties": {
+        "log": { "$ref": "#/$defs/companionGiftLog" },
+        "crack": { "$ref": "#/$defs/companionGiftLog" },
+        "tilt": { "$ref": "#/$defs/companionGiftLog" },
+        "cache": { "$ref": "#/$defs/companionGiftLog" }
+      }
     },
     "wardrobe": {
       "type": "object",
@@ -197,6 +220,28 @@
     "updatedAt": {
       "type": "string",
       "format": "date-time"
+    }
+  },
+  "$defs": {
+    "companionGiftLog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day", "count", "tried"],
+      "properties": {
+        "day": {
+          "type": "string",
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tried": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        }
+      }
     }
   }
 }

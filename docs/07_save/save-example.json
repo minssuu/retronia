@@ -32,7 +32,17 @@
   "wallet": {
     "currency": 60
   },
-  "inventory": {},
+  "inventory": {
+    "healPack": 1,
+    "g_coffee": 2
+  },
+  "giftLog": {
+    "log": {
+      "day": "2026-12-20",
+      "count": 1,
+      "tried": ["g_coffee"]
+    }
+  },
   "wardrobe": {
     "appearanceId": "lucid_01"
   },
