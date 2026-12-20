@@ -14,6 +14,7 @@ export type BgmTrackId =
   | 'login'
   | 'world'
   | 'shop'
+  | 'upgrade'
   | 'restricted';
 
 export const BGM_CROSSFADE_MS = 800;
@@ -32,6 +33,7 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   login: 'login.mp3',
   world: 'world.mp3',
   shop: 'shop.mp3',
+  upgrade: 'upgrade.mp3',
   restricted: 'restricted.mp3',
 };
 
@@ -51,6 +53,7 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   login: true,
   world: true,
   shop: true,
+  upgrade: true,
   restricted: true,
 };
 
@@ -77,7 +80,8 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
  * - /battle: stage_2_* → battle_zone2, stage_4_* → battle_zone4, 그 외 battle_zone1
  * - /world: 세계관 곡 'world' (인선 2026-12-19. 나중에 5구역 전체 지도에도 같은 곡)
  * - /shop: 상점 곡 'shop'
- * - /upgrade 및 기타 메뉴 화면: 직전 곡 유지(previousTrack)
+ * - /upgrade: 튜닝 랩 곡 'upgrade' (인선 2026-12-20)
+ * - 기타 메뉴 화면: 직전 곡 유지(previousTrack)
  */
 export function resolveBgmTrack({
   route,
@@ -119,7 +123,11 @@ export function resolveBgmTrack({
     return 'shop';
   }
 
-  // /upgrade, /dev/* 등 메뉴 화면: 직전 곡 유지
+  if (route === '/upgrade') {
+    return 'upgrade';
+  }
+
+  // /dev/* 등 메뉴 화면: 직전 곡 유지
   return previousTrack;
 }
 

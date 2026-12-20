@@ -121,11 +121,11 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_1' })).toBe('battle_zone1');
   });
 
-  it('plays world on /world and shop on /shop, keeps previousTrack on /upgrade, and silences /login, /reset-password, /prologue', () => {
+  it('plays world on /world and shop on /shop, upgrade on /upgrade, and silences /login, /reset-password, /prologue', () => {
     expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log' })).toBe('world');
     expect(resolveBgmTrack({ route: '/world', previousTrack: 'home_log', worldTrackAvailable: false })).toBe('home_log');
     expect(resolveBgmTrack({ route: '/shop', previousTrack: 'home_crack' })).toBe('shop');
-    expect(resolveBgmTrack({ route: '/upgrade', previousTrack: 'home_crack' })).toBe('home_crack');
+    expect(resolveBgmTrack({ route: '/upgrade', previousTrack: 'home_crack' })).toBe('upgrade');
 
     expect(resolveBgmTrack({ route: '/login', previousTrack: 'home_log' })).toBe('login');
     expect(resolveBgmTrack({ route: '/reset-password', previousTrack: 'home_log' })).toBeNull();
@@ -293,7 +293,33 @@ describe('App BGM & Settings integration', () => {
     vi.useRealTimers();
   });
 
-  it('keeps home_log uninterrupted across Home -> Upgrade -> Home, and syncs grid shutter fade-out/fade-in on Home -> Field', () => {
+  it('switches to the tuning lab track on Upgrade and back to home_log on Home', () => {
+    window.location.hash = '#/home';
+    const { auth, saves } = createTestServices();
+    const { factory } = createFakeAudioPool();
+    const bgm = new BgmPlayer({ createAudio: factory, baseUrl: '/' });
+
+    render(<App service={auth} saves={saves} isDev={true} bgmPlayer={bgm} />);
+    expect(bgm.getCurrentTrack()).toBe('home_log');
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', { name: '강화' }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
+    expect(bgm.getCurrentTrack()).toBe('upgrade');
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', { name: '홈' }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(bgm.getCurrentTrack()).toBe('home_log');
+    bgm.destroy();
+  });
+
+  it('syncs grid shutter fade-out/fade-in on Home -> Field', () => {
     window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
     const { created, factory } = createFakeAudioPool();
@@ -304,29 +330,6 @@ describe('App BGM & Settings integration', () => {
     expect(created).toHaveLength(1);
     const homeAudio = created[0]!;
     homeAudio.currentTime = 10;
-
-    // Home -> Upgrade (① scan): home_log MUST stay running with zero restart!
-    const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
-    fireEvent.click(within(nav).getByRole('button', { name: '강화' }));
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-    expect(screen.getByLabelText('강화 화면')).toBeInTheDocument();
-    expect(bgm.getCurrentTrack()).toBe('home_log');
-    expect(created).toHaveLength(1);
-    expect(homeAudio.currentTime).toBe(10);
-
-    // Upgrade -> Home (① scan): still same audio instance!
-    fireEvent.click(
-      within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
-        name: '홈',
-      }),
-    );
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-    expect(bgm.getCurrentTrack()).toBe('home_log');
-    expect(created).toHaveLength(1);
 
     // Home -> Field (② grid shutter): fades out home_log while closing, does NOT start map_zone1 while holding,
     // starts map_zone1 right when shutter opens!
