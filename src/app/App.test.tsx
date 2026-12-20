@@ -831,7 +831,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(screen.getByTestId('upgrade-ap-value')).toHaveTextContent('01/03');
     first.unmount();
     await waitFor(() => {
-      expect(saves.getCached()?.skills.tree).toEqual({ log: { log_atk_0: 2 } });
+      expect(saves.getCached()?.skills.tree).toEqual({ attack: { atk_base: 2 } });
     });
 
     // 새 SaveManager 인스턴스로 새로고침 후 복원 확인
@@ -862,7 +862,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
     });
-    expect(capturedSkillsData).toEqual({ tree: { log: { log_atk_0: 2 } } });
+    expect(capturedSkillsData).toEqual({ tree: { attack: { atk_base: 2 } } });
   });
 
   it('buys heal packs on /shop, persists across reload, and redirects /wardrobe to /shop', async () => {

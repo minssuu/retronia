@@ -4858,6 +4858,49 @@
   bottom: 12px;
   width: 116px;
   height: 124px;
+  /* 도트마다 몸 중심 보정 (크랙: 총 때문에 오른쪽 쏠림) */
+  transform: translateX(var(--shift, 0%));
+}
+
+/* 지원·공격: 두 명 나란히 */
+.rt-lab-bay--duo {
+  width: 168px;
+}
+
+.rt-lab-bay--duo .rt-lab-holo {
+  width: 88px;
+  height: 118px;
+}
+
+.rt-lab-bay--duo .rt-lab-holo--0 {
+  left: 0;
+}
+
+.rt-lab-bay--duo .rt-lab-holo--1 {
+  left: auto;
+  right: 0;
+}
+
+/* 아직 합류 안 한 동료: 어두운 실루엣 + 합류 구역 */
+.rt-lab-holo.is-locked .rt-lab-holo__base {
+  filter: brightness(0) drop-shadow(0 0 1px #1f5a3a);
+  opacity: 0.75;
+  animation: none;
+}
+
+.rt-lab-holo__lock {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 5px;
+  font-family: 'Noto Sans KR', var(--rt-font-sans);
+  font-size: 10px;
+  font-weight: 900;
+  color: #9fdcbc;
+  border: 1px solid #1f5a3a;
+  background: rgba(2, 14, 9, 0.92);
 }
 
 .rt-lab-holo img {
@@ -4961,13 +5004,15 @@
 }
 
 .rt-lab-stats__row span {
-  width: 28px;
+  width: 34px;
+  flex: none;
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-size: 11.5px;
 }
 
 .rt-lab-stats__val {
-  min-width: 14px;
+  min-width: 40px;
+  font-size: 11px;
   text-align: right;
   font-weight: 700;
 }
@@ -5077,8 +5122,25 @@
   opacity: 0.45;
 }
 
-.rt-lab-node.is-wip.is-sel {
+.rt-lab-node.is-lk.is-sel {
   opacity: 0.95;
+}
+
+/* 핵심 칸(★): 테두리를 역할 색으로 살짝 */
+.rt-lab-node.is-core {
+  border-style: double;
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--rt-upgrade-color) 55%, #1f5a3a);
+}
+
+.rt-lab-node.is-core .rt-lab-node__lv {
+  color: var(--rt-upgrade-color);
+  font-size: 10px;
+}
+
+.rt-lab-node--empty {
+  visibility: hidden;
+  cursor: default;
 }
 
 .rt-lab-node__icon {
@@ -11393,5 +11455,38 @@
   .rt-obj.is-step-transition .rt-obj__text,
   .rt-obj.is-purify-flash {
     animation: none;
+  }
+}
+
+/* 튜닝 랩: 낮은 화면(360×740 등)에서 아래 메뉴가 패치 버튼을 가리지 않게 압축 */
+@media (max-height: 780px) {
+  .rt-lab__modules {
+    gap: 8px;
+  }
+
+  .rt-lab-m01__body {
+    margin-top: 6px;
+  }
+
+  .rt-lab-bay {
+    height: 112px;
+  }
+
+  .rt-lab-holo,
+  .rt-lab-bay--duo .rt-lab-holo {
+    height: 96px;
+  }
+
+  .rt-lab-stats__name {
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+
+  .rt-lab-stats__row {
+    margin-top: 4px;
+  }
+
+  .rt-lab-mod--02 {
+    min-height: 132px;
   }
 }

@@ -270,7 +270,7 @@ function traverse(dt,d){
  return true
 }
 
-let critRate=BAL.crit.rate;const hearts=()=>Math.ceil(p.hp/BAL.lucidHp*6),gain=n=>p.sp=Math.min(100,p.sp+n)
+let critRate=BAL.crit.rate;const hearts=()=>Math.ceil(p.hp/BAL.lucidHp*6),gain=n=>p.sp=Math.min(100,p.sp+n*window.__retroUp.sp)
 let stopTime=0,shake=0,audio,queue=[];let p,l,bugs,enemies,t,cam,paused=false,review=false,ended=false,rt=0,dir=1,rate=1,fx=[]
 // BEGIN SKILL SFX
 const SKILL_SFX_GAIN=.38
@@ -711,7 +711,7 @@ function press(k){
  if(Object.hasOwn(logSkills,k))order(logSkills[k])
  if(p.lock>0)return
  if(k.startsWith('Alt')||k==='Space'){if(dropJump())return;p.buffer=.12;if(l.a&&l.j===2&&!l.air&&l.a<.065){l.air=true;l.high=132;l.m=.315;l.back=.43}}
- if(k.startsWith('Shift')&&p.cd<=1e-8){p.dash=.17;p.cd=1.2;castWind();whoosh(270,50,.15,.05)}
+ if(k.startsWith('Shift')&&p.cd<=1e-8){p.dash=.17;p.cd=1.2-window.__retroUp.dashCut;castWind();whoosh(270,50,.15,.05)}
 }
 function whoosh(freq,end,len,vol){
  if(!audio)return
@@ -810,7 +810,7 @@ function order(j,air=j===2&&(p.h>0||p.buffer>0),reserved=false,height=j<2?feet()
  if(j===3)return // Joint attack belongs to stage 2, after meeting Crack.
  if(!reserved){
  if(l.cd[j]>1e-8||queue.some(q=>q.j===j)||j===5&&p.sp<100)return
- l.cd[j]=[6,4,0,15,20,0][j]
+ l.cd[j]=j<2?window.__retroUp.skill(j?4:6):[6,4,0,15,20,0][j]
  if(l.a||p.lock>0){let q={j,air,height};if(j===2)queue.push(q);else queue.unshift(q);return}
  }
  if(j===4){p.buff=8;whoosh(410,1150,.31,.038);return}
@@ -1065,7 +1065,7 @@ function assist(dt){
  if(l.climber)return
  l.walk+=followSlot(l,0,home,dt)/28;return
  }
- let a=l.a;l.a+=dt
+ let a=l.a;l.a+=dt*(l.j===2?window.__retroUp.speed:1)
  if(l.j===2&&l.a<(l.air?.15:.075)&&l.target?.hp)l.to=clamp(l.target.x-l.d*58,left-54,right+45)
  let q=unit(l.a/l.m),v=smooth(unit((l.a-l.back)/.137))
  let u=l.air?1-(1-q)**1.42:1-(1-unit(l.a/(l.j===0?.05:.098)))**2.1
@@ -1079,7 +1079,7 @@ function assist(dt){
 }
 function takeDamage(n){
  if(p.inv>1e-8||p.lock>1e-8||p.dash||!p.hp)return
- p.hp=Math.max(0,p.hp-n);gain(3);p.inv=.8;p.hit=.24;impact(p.x,ground(p.x)-40,1)
+ p.hp=window.__retroUp.health(n);gain(3);p.inv=.8;p.hit=.24;impact(p.x,ground(p.x)-40,1)
  if(!p.hp)p.death=.6
 }
 function step(dt){
@@ -1100,7 +1100,7 @@ function step(dt){
  if(p.buffer>0&&p.jumps<2){p.v=p.jumps?735:800;p.jumps++;p.buffer=0}
  if(p.buffer>0)p.buffer-=dt
  if(p.dash){p.x+=p.d*(1550-680*(.17-p.dash)/.17)*dt;p.dash=Math.max(0,p.dash-dt)}
- else if(p.kick>0){p.x+=p.d*320*dt;p.kick-=dt}else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt}
+ else if(p.kick>0){p.x+=p.d*320*dt;p.kick-=dt}else if(p.hit<=0){if(d)p.d=d;p.x+=d*320*dt*window.__retroUp.move}
  p.x=clamp(p.x,left,right);p.run=!!d
  landCliffs(dt)
  }
@@ -2470,87 +2470,141 @@ Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTi
 
 })()
 
-/* 강화(AP 스킬트리) 패시브 효과 — 웹 내보내기 전용 연결 코드. web_export.py / web_export_21.py 가 BRIDGE 안에 넣는다.
-   원본 전투 HTML·스킬 연출·판정은 건드리지 않고, 원본 수치(BAL)의 시작값에서 매번 다시 계산한다.
-   웹사이트가 ready 직후 {source:'retronia-host', kind:'upgrades', tree:{log:{log_atk_0:2,...}, crack:{...}}} 를 보낸다.
-   강화·핵심 칸(atk_2·atk_4·tec_2·tec_4·def_2·def_4)은 아직 "준비 중"이라 여기서 다루지 않는다. */
+// Tuning Lab v2. upgrades_export.py connects local combat variables at export time.
 ;(()=>{
  const BASE=JSON.parse(JSON.stringify(BAL))
- const U=window.__retroUp={dashCut:0,sp:1,inv:0,heal:0,buff:0,cdLog:1,cdCrack:1,zap:0,hpMax:BAL.lucidHp}
- const rank=(tree,c,id)=>{const v=+(tree&&tree[c]&&tree[c][c+'_'+id]);return Number.isFinite(v)?Math.max(0,Math.min(5,Math.floor(v))):0}
- const scale=(v,m)=>Array.isArray(v)?v.map(x=>x*m):v*m
- const set=(k,m)=>{if(k in BASE)BAL[k]=scale(BASE[k],m)}
+ const U=window.__retroUp={}
  function apply(tree){
-  const L=k=>rank(tree,'log',k),C=k=>rank(tree,'crack',k)
-  // 피해: 로그 기본(log·air)·A 회오리(spin)·S 일섬(slash) / 크랙 기본(shot)·공중 기본(jump)·A 체인(chain)·S 레일건(rail)
-  set('log',1+.04*L('atk_0'));set('air',1+.04*L('atk_0'))
-  set('spin',1+.06*L('atk_1'));set('slash',1+.06*L('atk_3'))
-  set('shot',1+.04*C('atk_0'));set('jump',(1+.04*C('atk_0'))*(1+.08*C('tec_1')))
-  set('chain',1+.06*C('atk_1'));set('rail',1+.06*C('atk_3'))
-  // 루시드 최대 체력 (로그·크랙 수호 1칸 합산)
-  const oldMax=BAL.lucidHp
-  BAL.lucidHp=Math.round(BASE.lucidHp*(1+.05*(L('def_0')+C('def_0'))))
-  U.hpMax=BAL.lucidHp
-  try{if(p&&p.hp>0)p.hp=p.hp>=oldMax-1e-6?BAL.lucidHp:Math.min(BAL.lucidHp,p.hp)}catch{}
-  U.sp=1+.05*(L('tec_3')+C('tec_3'))
-  U.inv=.1*L('def_1')
-  U.heal=L('def_3')+C('def_3')
-  U.buff=0 // 버프(Q)는 틸트 효과 — 로그 트리에서 제외
-  U.dashCut=.1*L('tec_1') // 신속 돌파: 대시 재사용 대기 −0.1초/점 (기본 1.2초)
-  U.cdLog=1-.03*L('tec_0')
-  U.cdCrack=1-.03*C('tec_0')
-  U.zap=.4*C('def_1') // 정전기 반사: 피격 시 주변 적에게 ATK×40%/점
+  const rank=role=>(key,max=5)=>Math.max(0,Math.min(max,Math.trunc(tree?.[role]?.[key])||0))
+  const A=rank('attack'),D=rank('defense'),S=rank('support')
+  const set=(keys,m)=>{for(const k of keys)if(k in BASE)
+   BAL[k]=Array.isArray(BASE[k])?BASE[k].map(x=>x*m):BASE[k]*m}
+  set(['atk'],1+.03*A('atk_power'))
+  set(['log','air','shot','jump'],1+.04*A('atk_base'))
+  set(['spin','slash','chain','rail'],1+.06*A('skl_dmg'))
+  set(['joint'],1+.10*A('skl_joint',3))
+  U.finisher=A('atk_finisher',1)?1.3:1
+  BAL.log[2]*=U.finisher
+  U.speed=1+.04*A('atk_speed',3)
+  U.cdLog=U.cdCrack=1-.03*A('skl_cd')
+  U.reset=A('skl_reset',1)
+  BAL.crit.rate=critRate=BASE.crit.rate+.02*A('crt_rate')
+  BAL.crit.mul=BASE.crit.mul+.10*A('crt_dmg',3)
+  U.sp=1+.05*A('crt_sp',3)
+  U.execute=A('crt_execute',1)
+  const old=BAL.lucidHp
+  U.hpMax=BAL.lucidHp=Math.round(BASE.lucidHp*(1+.05*D('hp_max')))
+  if(old!==BAL.lucidHp&&p?.hp>0)p.hp=p.hp>=old?BAL.lucidHp:Math.min(p.hp,BAL.lucidHp)
+  U.heal=D('hp_regen',3)
+  U.last=D('hp_last',1)
+  U.incoming=1-.03*D('def_reduce')
+  U.inv=.1*D('def_inv',3)
+  U.zap=.4*D('def_reflect',1)
+  U.move=1+.03*D('mov_speed',3)
+  U.dashCut=.1*D('mov_dash',3)
+  U.ghost=D('mov_ghost',1)
+  if('cacheDrone' in BASE){
+   U.absorb=.1*S('cache_barrier')
+   U.emergency=S('cache_emergency',3)
+   set(['cacheDrone'],1+.08*S('drone_dmg'))
+   const previous=U.interval??5
+   U.interval=5*(1-.05*S('drone_rate'))
+   if(cache?.joined&&cache.scan>t&&previous!==U.interval)cache.scan=t+(cache.scan-t)*U.interval/previous
+   U.extra=S('drone_more',2)
+  }
+  U.buff=0
+  if(BASE.tiltBuff){
+   for(const k of ['attack','speed','charge'])BAL.tiltBuff[k]=BASE.tiltBuff[k]+.04*S('tilt_amp')
+   BAL.tiltBuff.cooldown=BASE.tiltBuff.cooldown-S('tilt_cd')
+   U.buff=.5*S('tilt_dur',3)
+   BAL.tiltBuff.duration=BASE.tiltBuff.duration+U.buff
+   U.jackpot=.05*S('tilt_jackpot',4)
+  }
  }
- addEventListener('message',e=>{const d=e.data;if(d&&d.source==='retronia-host'&&d.kind==='upgrades')apply(d.tree||{})})
-
- // 2-1은 living(), 1-1은 enemies 배열
- const foes=()=>{try{return living()}catch{}try{return enemies.filter(e=>e.hp)}catch{}return[]}
-
- // 적에게 맞힐 때: SP 획득 배율, 처치 시 회복
- const baseHit=hitEnemy
- hitEnemy=function(e,...a){
-  const alive=!!(e&&e.hp>0),sp0=p.sp
-  const out=baseHit.call(this,e,...a)
-  if(U.sp!==1&&p.sp>sp0)p.sp=Math.min(100,sp0+(p.sp-sp0)*U.sp)
+ apply({})
+ addEventListener('message',({data:d})=>{
+  if(d?.source==='retronia-host'&&d.kind==='upgrades')apply(d.tree)
+ })
+ U.skill=seconds=>U.reset&&Math.random()<.1?0:seconds*U.cdLog
+ U.shot=()=>{
+  gun.combo=t-gun.lastBasic<=.40000001?gun.combo%3+1:1
+  gun.lastBasic=t
+  return gun.combo===3?U.finisher:1
+ }
+ const hit=hitEnemy
+ hitEnemy=function(e,base,...args){
+  const alive=e.hp>0
+  if(args[3]){ // F bypasses dmg(), including Crack's intermediate hits
+   const max=e.maxHp??e.hpMax??(e.boss?BAL.bossHp:e.elite?BAL.eliteHp:BAL.mobHp)
+   base*=BAL.atk/BASE.atk*(U.execute?(e.hp<=max*.3?1.4:1.2):1)
+   if(U.execute||BAL.atk!==BASE.atk)base=Math.round(base)
+  }
+  const result=hit.call(this,e,base,...args)
   if(alive&&!e.hp&&U.heal&&p.hp>0)p.hp=Math.min(BAL.lucidHp,p.hp+U.heal)
-  return out
+  return result
  }
-
- // 루시드가 맞을 때: 무적 시간 연장, SP 배율, 정전기 반사
- const baseTake=takeDamage
- let zapping=false
+ // The stock shield cancels one hit. Carry its extra absorption into
+ // subsequent hits for the remaining lifetime of this shield.
+ U.block=n=>{
+  if(cache.reserve>0){
+   const left=Math.max(0,n-cache.reserve)
+   cache.reserve=Math.max(0,cache.reserve-n)
+   if(!cache.reserve)cache.barrier=0
+   return left
+  }
+  const duration=cache.barrier
+  blockHit()
+  if(U.absorb){cache.reserve=n*U.absorb;cache.barrier=duration}
+  return 0
+ }
+ U.health=n=>{
+  const hp=Math.max(0,p.hp-n*U.incoming)
+  if(!hp&&U.last&&!p.lastUsed){p.lastUsed=true;return 1}
+  return hp
+ }
+ let dashFrame=false
+ const take=takeDamage
  takeDamage=function(n){
-  const hp0=p.hp,sp0=p.sp
-  const out=baseTake.call(this,n)
-  if(p.hp<hp0){
-   if(U.inv)p.inv+=U.inv
-   if(U.sp!==1&&p.sp>sp0)p.sp=Math.min(100,sp0+(p.sp-sp0)*U.sp)
-   if(U.zap&&p.hp>0&&!zapping){
-    zapping=true
-    try{for(const e of foes())if(e.hp&&Math.abs(e.x-p.x)<=170)hitEnemy(e,dmg(U.zap),Math.sign(e.x-p.x)||1,60,0)}finally{zapping=false}
+  if(U.ghost&&(dashFrame||p.dash))return
+  const hp=p.hp,used=p.lastUsed
+  const result=take.call(this,n)
+  if(p.hp<hp||p.lastUsed!==used){
+   p.inv+=U.inv
+   if(U.zap&&p.hp>0){
+    const foes=typeof living==='function'?living():enemies
+    for(const e of foes)if(e.hp&&Math.abs(e.x-p.x)<=170)
+     hitEnemy(e,dmg(U.zap),Math.sign(e.x-p.x)||1,60,0)
    }
   }
-  return out
+  return result
  }
-
- // 재사용 대기·버프 지속: 값이 새로 채워진 순간을 잡아 배율을 건다
- let prevL=[0,0],prevG={A:0,S:0},prevBuff=0,prevDash=0
- const gunCd=()=>{try{return gun&&gun.cd}catch{return null}}
- // 한 번 늘린 값은 곧바로 기준으로 기록해 두 번 적용되지 않게 한다
- function catchRefill(){
-  if(U.cdLog!==1)for(const j of [0,1])if(l.cd[j]>prevL[j]+.5)l.cd[j]*=U.cdLog
-  const g=gunCd()
-  if(g&&U.cdCrack!==1)for(const k of ['A','S'])if(g[k]>prevG[k]+.5)g[k]*=U.cdCrack
-  if(U.buff&&p.buff>prevBuff+1)p.buff+=U.buff
-  if(U.dashCut&&p.cd>prevDash+.5)p.cd=Math.max(.1,p.cd-U.dashCut)
-  prevL=[l.cd[0],l.cd[1]];if(g)prevG={A:g.A,S:g.S};prevBuff=p.buff;prevDash=p.cd
- }
- const baseStep=step
+ const advance=step
  step=function(dt){
-  catchRefill()
-  const out=baseStep.call(this,dt)
-  catchRefill()
-  return out
+  // The stock dash guard expires before enemy collision on the last tick.
+  dashFrame=p?.dash>0
+  try{return advance.call(this,dt)}finally{dashFrame=false}
+ }
+ U.squad=q=>{
+  const group=[q]
+  for(let i=0;i<U.extra;i++){
+   const target=droneTarget(group)
+   if(!target)break
+   group.push({...q,target,d:Math.sign(target.x-q.x)||p.d,offset:i?64:-64})
+  }
+  if(group.length>1)q.wing=group.slice(1)
+ }
+ U.draw777=(a,u)=>{
+  if(!a.jackpot||!a.buff||u>1.65)return
+  const x=Math.round(a.x)-34,y=Math.round(a.y31)-151-Math.round(10*Math.sin(u*3))
+  c.save()
+  c.globalAlpha=unit((1.65-u)*4)
+  c.shadowColor='#E04FF0';c.shadowBlur=9
+  for(let k=0;k<3;k++)for(const [j,row] of ['11111','10001','00010','00100','00100','01000','01000'].entries())
+   for(let i=0;i<5;i++)if(row[i]==='1'){
+    const X=x+k*24+i*4,Y=y+j*4
+    box(X-1,Y-1,6,7,'#A839CA');box(X,Y,4,4,j<2?'#FFF2FF':'#F694FF')
+   }
+  c.restore()
  }
 })();
 
