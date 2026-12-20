@@ -267,14 +267,21 @@ function drawSpecies(e,x,y){
  if(e.slam>t)iceBurst(e,x,y)
  const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
  const action=e.warn||e.rush||e.fire>t||e.slam>t
- const i=!e.hp||e.stun>t?3:action?2:e.hanging?0:Math.floor(t*(air?6:5))%2
+ const i=!e.hp||e.stun>t?3:action?2:Math.floor((e.stride||0)/(air?12:big?21:16))%2
  const f=art.frames[i],k=art.scale
  c.save();c.translate(round(x),round(y))
  c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
  if(!air)shadow(0,0,big?48:32)
  c.scale((mobMap===21?-1:1)*e.d,1)
- c.translate(0,(air?-44:0)+(e.hanging||i===3?0:i===2?Math.sin(t*55)*2:Math.sin(t*11)*(air?4:2)))
- if(i===2)c.rotate(mobMap===21?-.095:.095)
+ c.translate(0,air?-44:0)
+ if(i===2){
+  const duration=({bat:.4,boar:.6,bear:1,drone:1,vendor:.8})[e.kind]||1
+  const ease=v=>{v=unit(v);return v*v*(3-2*v)}
+  const u=(t-e.warn)/duration
+  const lean=e.warn?-.105*ease(u/.76)+.24*ease((u-.80)/.20):
+   .135*(1-ease((t-(e.releaseTime??e.fire-.22))/.16))
+  c.rotate((mobMap===21?-1:1)*lean)
+ }
  if(e.hit>.10)c.filter='brightness(0) invert(1)'
  c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
  c.restore()
@@ -292,6 +299,13 @@ function factory(e,kind){
  return e
 }
 function factoryStep(e,dt){
+ const x=e.x,y=e.flight??e.floorY??0,ready=e.warn
+ factoryStepAI(e,dt)
+ if(ready&&!e.warn)e.releaseTime=t
+ const travel=Math.hypot(e.x-x,(e.flight??e.floorY??0)-y)
+ e.stride=travel&&!e.rush&&!e.hanging?(e.stride||0)+travel:0
+}
+function factoryStepAI(e,dt){
  if(e.hit>0)return
  const dx=p.x-e.x,dy=feet()-cubeFloor(e)
  if(!e.warn)e.d=Math.sign(dx)||e.d
@@ -2052,7 +2066,7 @@ function fixedHit(e){
 }
 function rest(e){mode(e,'walk',e.phase===1?3:2.2)}
 function finishPattern(e){
- e.effect=e.mode;e.strike=t
+ e.strikeX=e.x;e.effect=e.mode;e.strike=t
  if(++e.index===(e.phase===1?4:6)){e.index=0;mode(e,'heat',1.5)}
  else rest(e)
 }
@@ -2084,7 +2098,7 @@ function updateMap(dt){
   }
   case 'slam':
    if(dx*e.d>=0&&dx*e.d<=160&&feet()>floorY-80)takeDamage(BAL.bossBigAtk)
-   arena.shock={at:t,x:e.x};shake=7;rumble(.27);finishPattern(e);break
+   arena.shockTail=arena.shock={at:t,x:e.x};shake=7;rumble(.27);finishPattern(e);break
   case 'discharge':
    if(Math.hypot(dx,feet()-floorY)<=220)takeDamage(BAL.eliteAtk)
    whoosh(1570,253,.145,.052);finishPattern(e);break
@@ -2106,52 +2120,53 @@ function poseGolem(e){
  if(e.mode==='heat')return 4
  return e.run?1:0
 }
-function arcLine(x,y,h,seed,width){
- c.save();c.translate(x,y);c.shadowColor='#ab45ff';c.shadowBlur=10;c.strokeStyle='#ce76ff'
- c.lineWidth=width;c.beginPath();c.moveTo(0,0)
- for(let i=1;i<17;i++)c.lineTo(12*Math.sin(seed+i*18+Math.floor(t*24)),i*h/17)
- c.lineTo(0,h);c.stroke();c.strokeStyle='#fffaff';c.lineWidth=width*.38;c.stroke();c.restore()
+function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
+ if(!(i>=0&&i<16)||!img.naturalWidth)return
+ const sw=img.naturalWidth/cols,sh=img.naturalHeight*cols/16
+ c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha
+ c.translate(Math.round(x),Math.round(y));c.scale(d,1)
+ c.drawImage(img,i%cols*sw,Math.floor(i/cols)*sh,sw,sh,-w/2,-h/2,w,h)
+ c.restore()
 }
+function bossWarn(x,y,width,age){
+ c.save();c.translate(Math.round(x),Math.round(y))
+ c.fillStyle=Math.floor(age*6)%2?'#ff294aff':'#bb092ab0'
+ for(let i=0;i<width;i+=4)c.fillRect(i,-4-2*Math.abs((i/4)%6-3),Math.min(4,width-i),4)
+ c.restore()
+}
+const shockFX=new Image()
+shockFX.src='assets/704870aa07.webp'
+const ringFX=new Image()
+ringFX.src='assets/9f5c45b198.webp'
+const boltFX=new Image()
+boltFX.src='assets/54afc09c13.webp'
+const heatFX=new Image()
+heatFX.src='assets/a0f1c9c7dd.webp'
 function drawMap(){
  const e=arena.boss,m=e.mode,u=t-e.at,y=floorY
  if(m==='gone')return
  const f=poseGolem(e),a=golemArt.frames[f],k=golemArt.scale
  const x=round(e.x)+(m==='heat'?Math.sin(t*107)*4:0)
- if(m==='slam'){
-  box(x+(e.d<0?-160:0),y-5,160,5,'#fb1c45')
-  box(x+(e.d<0?-160:0),y-8,160*unit(u/.9),2,'#fffac4')
- }
- const age=t-e.strike
- if(m==='discharge'||e.effect==='discharge'&&age<.24){
-  c.save();c.translate(x,y-42);c.shadowBlur=12;c.shadowColor='#dc54ff'
-  c.lineWidth=3;c.strokeStyle='#ce6dff';c.beginPath();c.arc(0,0,220,0,Math.PI*2);c.stroke()
-  for(let i=0;i<16;i++){
-   c.rotate(Math.PI/8)
-   if(m==='discharge'){c.fillStyle='#b74dff77';c.fillRect(-3,-220,6,9+18*u)}
-   else arcLine(0,0,-220,i*7,8*(1-age/.24))
+ const age=t-e.strike,elapsed=t-e.until
+ if(m==='slam')bossWarn(x+(e.d<0?-160:0),y,160,u)
+ if(m==='discharge'||e.effect==='discharge'&&age<.37){
+  const center=m==='discharge'?x:e.strikeX
+  if(m==='discharge'){
+   bossWarn(center-220,y,440,u)
+   bossCel(ringFX,0,center,y,538,538,1,4,.45)
   }
-  c.restore()
+  bossCel(ringFX,Math.floor((m==='discharge'?elapsed:age)*30+5.00001),center,y,450,450)
  }
- if(m==='bolt'||e.effect==='bolt'&&age<.24){
-  for(const xx of e.cables){
-   if(m==='bolt'){
-    c.fillStyle='#990aff3d';c.fillRect(xx-30,0,60,y)
-    arcLine(xx,0,y,xx,1.5+u)
-   }else arcLine(xx,0,y,xx,15*(1-age/.24))
+ const wave=m==='slam'?{at:e.until,x}:arena.shock||arena.shockTail
+ if(wave&&m!=='fallen'&&m!=='rage'&&t-wave.at<.94){
+  for(const d of [-1,1]){
+   c.save();c.translate(wave.x,y);c.scale(d,1);c.beginPath();c.rect(0,-80,500,81);c.clip()
+   for(let j=0;j<=7;j++){
+    const dist=500*j/7
+    bossCel(shockFX,Math.floor((t-wave.at-dist/1000)*30+3.00001),dist,-31,80,64)
+   }
+   c.restore()
   }
- }
- const w=arena.shock
- if(w)for(const d of [-1,1])for(let j=0;j<=25;j++){
-  const v=(t-w.at-j*.02)/.23
-  if(v<0||v>1)continue
-  const a=w.x+d*j*20
-  c.fillStyle='#bf56ff';c.fillRect(a-9,y-7,18,6)
-  arcLine(a,y,-38*Math.sin(Math.PI*v),j,5)
- }
- if(m==='rage'){
-  c.save();c.fillStyle='#ff1234';c.globalAlpha=.11*(1+Math.cos(u*12.56));c.fillRect(0,0,1280,660)
-  for(let i=0;i<16;i++)c.fillRect(640+Math.sin(i*124+Math.floor(t*27))*620,i*42,125,4)
-  c.restore()
  }
  c.save();c.globalAlpha=e.hp?1:unit(1-u/1.2);c.translate(x,y);c.scale(e.d,1)
  shadow(0,0,82)
@@ -2160,7 +2175,7 @@ function drawMap(){
  if(m==='slam'){c.rotate(-.04*unit(u/.9))}
  if(e.hit>.09&&m!=='rage')c.filter='brightness(0) invert(1)'
  const hot=e.phase===2&&f<4&&hotSheet.width===golemImage.width
- if(hot){c.shadowBlur=15;c.shadowColor='#ff1745'}
+
  const paint=()=>c.drawImage(hot?hotSheet:golemImage,a.x,a.y,a.w,a.h,-a.ax*k,-a.ay*k,a.w*k,a.h*k)
  if(m==='slam'){
   // Turn the front cable bundle and fist around the shoulder coupling.
@@ -2172,7 +2187,15 @@ function drawMap(){
   c.clip();paint();c.restore()
  }else paint()
  c.restore()
- if(m==='intro'||m==='fallen'||m==='rage')pixels(x,y-42,unit(u/(e.until-e.at)),'#ff1749')
+ if(m==='bolt'||e.effect==='bolt'&&age<.44){
+  for(const xx of e.cables){
+   if(m==='bolt')bossWarn(xx-30,y,60,u)
+   const i=Math.floor((m==='bolt'?elapsed:age)*30+3.00001)
+   bossCel(boltFX,i<0?0:i,xx,y/2,60,y,1,8,i<0?.65:1)
+  }
+ }
+ if(m==='rage')bossCel(heatFX,Math.floor(u*30+1e-5),x,y-105,346,372)
+ if(m==='intro'||m==='fallen')pixels(x,y-42,unit(u/(e.until-e.at)),'#ff1749')
 }
 const baseY=()=>floorY,feet=()=>p.floor-p.h,foeY=e=>e.deck<0?floorY:decks[e.deck][2]
 const topOf=g=>g.top??decks[g.deck][2]

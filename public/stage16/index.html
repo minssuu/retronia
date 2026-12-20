@@ -162,10 +162,10 @@ function mode(e,name,duration){
 function recover(e){mode(e,'walk',e.phase===1?3:2.2)}
 function knightHit(e){
  if(!e.hp){
-  mode(e,'fallen',1.2);arena.ice=null;arena.rain=null
+  mode(e,'fallen',1.2);arena.iceTail=arena.rainTail=arena.ice=arena.rain=null
   disperse(1.2);rumble(.28);shake=6
  }else if(e.phase===1&&e.hp<=BAL.bossHp/2&&e.mode!=='groggy'){
-  mode(e,'groggy',3);arena.ice=null
+  mode(e,'groggy',3);arena.iceTail=arena.ice=null
   shake=4;rumble(.17)
  }
 }
@@ -221,12 +221,12 @@ function updateMap(dt){
    if(p.deck!==-1&&action!=='rain')return
    e.index++
    mode(e,action,action==='raise'?1:action==='lower'?0.6:1.2)
-   if(action==='rain')arena.rain={at:e.until,drops:Array.from({length:5},(_,i)=>({x:55+234*i+Math.random()*224}))}
+   if(action==='rain')arena.rainTail=arena.rain={at:e.until,drops:Array.from({length:5},(_,i)=>({x:55+234*i+Math.random()*224}))}
    break
   }
   case 'raise':
    if(dx*e.d>=0&&dx*e.d<=180&&feet()>floorY1-88)takeDamage(BAL.bossBigAtk)
-   arena.ice={at:t,x:e.x,d:e.d};shake=7;rumble(.27);e.slam=t+.36
+   arena.iceTail=arena.ice={at:t,x:e.x,d:e.d};shake=7;rumble(.27);e.slam=t+.36
    recover(e);break
   case 'lower':
    mode(e,'dash',.5);e.remaining=500;e.struck=false;whoosh(930,84,.115,.11);break
@@ -246,47 +246,82 @@ function knightFrame(e){
  if(e.slam>t)return 3
  return e.run?1:0
 }
-function crystal(x,y,w,h){
- c.save();c.translate(round(x),round(y))
- for(let i=0;i<2;i++){
-  c.fillStyle=i?'#edffff':'#65ceff';c.beginPath();c.moveTo((i?1:-1)*w,0);c.lineTo(0,-h);c.lineTo(0,0);c.fill()
- }
+function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
+ if(!(i>=0&&i<16)||!img.naturalWidth)return
+ const sw=img.naturalWidth/cols,sh=img.naturalHeight*cols/16
+ c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha
+ c.translate(Math.round(x),Math.round(y));c.scale(d,1)
+ c.drawImage(img,i%cols*sw,Math.floor(i/cols)*sh,sw,sh,-w/2,-h/2,w,h)
  c.restore()
 }
-// Phase 2 has a single broken-armour drawing; lean it per attack until dedicated art lands.
-function brokenPose(e,u){
- if(e.slam>t){const v=1-(e.slam-t)/.36,k=Math.exp(-6*v);c.rotate(.16*k);c.scale(1+.06*k,1-.07*k);return}
- if(e.mode==='raise'){const v=smooth(unit(u/.8));c.translate(0,-7*v);c.rotate(-.12*v);c.scale(1,1+.04*v);return}
- if(e.mode==='lower'){c.rotate(.09*smooth(unit(u/.3)));return}
- if(e.mode==='dash')c.rotate(.15)
+function bossWarn(x,y,width,age){
+ c.save();c.translate(Math.round(x),Math.round(y))
+ c.fillStyle=Math.floor(age*6)%2?'#ff294aff':'#bb092ab0'
+ for(let i=0;i<width;i+=4)c.fillRect(i,-4-2*Math.abs((i/4)%6-3),Math.min(4,width-i),4)
+ c.restore()
+}
+const redDrop=new Image()
+redDrop.src='assets/5fd0304133.webp'
+const dashIce=new Image()
+dashIce.src='assets/da1c84f428.webp'
+const armourPop=new Image()
+armourPop.src='assets/6d26a843ee.webp'
+const knightBroken=new Image(),knightSpike=new Image()
+knightBroken.src='assets/c9552d89e3.webp'
+knightSpike.src='assets/6ed6f2ee42.webp'
+function brokenFrame(e){
+ if(e.phase!==2)return -1
+ if(e.mode==='fallen')return 3
+ if(e.slam>t)return 1
+ if(e.mode==='raise')return 0
+ if(e.mode==='lower'||e.mode==='dash')return 2
+ return -1
+}
+// Each crest meets the 800 px/s leading edge on frame 4.
+function drawKnightWave(e){
+ const ice=e.mode==='raise'?{at:e.until,x:e.x,d:e.d}:arena.ice||arena.iceTail
+ if(!ice||t<ice.at-.1||t>=ice.at+.94)return
+ c.save();c.translate(ice.x,floorY1);c.scale(ice.d,1)
+ c.beginPath();c.rect(0,-84,Math.min(400,ice.d>0?right-ice.x:ice.x-left),86);c.clip()
+ c.imageSmoothingEnabled=false
+ for(let j=0;j<=6;j++){
+  const x=j*400/6,i=Math.floor((t-ice.at-x/800)*30+3.00001)
+  if(i<0||i>=16)continue
+  const h=[72,61,70,64,74,63,70][j]
+  c.drawImage(knightSpike,i%4*64,(i>>2)*64,64,64,round(x)-37,1-h,74,h)
+ }
+ c.restore()
 }
 function drawMap(){
  const e=arena.boss
  if(e.mode==='gone')return
  if(e.mode==='intro')return drawSleep(e)
- const f=knightFrame(e),a=knightArt.frames[f],k=knightArt.scale,u=t-e.at
+ const f=knightFrame(e),pose=brokenFrame(e),broken=pose>=0
+ const image=broken?knightBroken:knightImage
+ const a=broken?{x:pose*256,y:0,w:256,h:256,ax:[155,117,119,128][pose],ay:254}:knightArt.frames[f]
+ const k=broken?.96:knightArt.scale,u=t-e.at
  const alpha=e.hp?1:unit(1-u/1.2)
  c.save();c.translate(round(e.x),floorY1);c.scale(e.d,1);c.globalAlpha=alpha
  shadow(0,0,63)
  if(e.mode==='lower'){
-  c.fillStyle='#ff294661'
-  c.fillRect(0,-5,Math.min(500,e.d>0?right-e.x:e.x-left),5)
-  c.scale(1,.78)
+  bossWarn(0,0,Math.min(500,e.d>0?right-e.x:e.x-left),u)
+  if(!broken)c.scale(1,.78)
  }
- if(e.mode==='lower'||e.mode==='dash'){
-  for(let i=1;i<=3;i++){
-   c.save();c.globalAlpha=.3/i;c.filter='brightness(.6) sepia(1) saturate(10) hue-rotate(-40deg)'
-   c.drawImage(knightImage,a.x,a.y,a.w,a.h,-a.ax*k-22*i,-a.ay*k,a.w*k,a.h*k);c.restore()
-  }
- }
- if(e.phase===2&&e.hp&&e.mode!=='walk'||e.phase===2&&e.slam>t)brokenPose(e,u)
+ if(broken)c.imageSmoothingEnabled=false
  else if(e.run)c.translate(0,-abs(Math.sin(t*9))*5)
  else if(f===0||f===5)c.scale(1,1+.014*Math.sin(t*4))
- if(e.hit>.1||e.burst-t>.26)c.filter='brightness(0) invert(1)'
- c.drawImage(knightImage,a.x,a.y,a.w,a.h,-a.ax*k,-a.ay*k,a.w*k,a.h*k)
+ if(e.hit>.1)c.filter='brightness(0) invert(1)'
+ c.drawImage(image,a.x,a.y,a.w,a.h,-a.ax*k,-a.ay*k,a.w*k,a.h*k)
  c.restore()
  wakeEyes(e)
- if(e.burst>t)iceBurst({slam:e.burst,d:e.d},e.x,floorY1-64)
+ if(e.mode==='dash'||e.mode==='lower'){
+  const i=Math.floor((e.mode==='lower'?t-e.until:u)*30+3.00001)
+  bossCel(dashIce,i,e.x-48*e.d,floorY1-96,220,116,e.d)
+ }
+ if(e.mode==='groggy'||e.burst){
+  const dt=e.mode==='groggy'?t-e.until:t-e.burst+.36
+  bossCel(armourPop,Math.floor(dt*30+3.00001),e.x,floorY1-97,298,298)
+ }
  if(e.phase===2||!e.hp){
   c.save();c.globalAlpha=alpha
   for(let i=0;i<32;i++){
@@ -296,18 +331,15 @@ function drawMap(){
   }
   c.restore()
  }
- const ice=arena.ice
- if(ice)for(let j=1;j<=20;j++){
-  const age=t-ice.at-j*.025,x=ice.x+j*20*ice.d
-  if(age>=0&&age<.3&&x>=left&&x<=right)crystal(x,floorY1,12,(46+j%4*6)*Math.sin(Math.PI*Math.sqrt(age/.3)))
- }
- const rain=arena.rain
+ drawKnightWave(e)
+ const rain=arena.rain||arena.rainTail
  if(rain)for(const q of rain.drops){
-  if(t<rain.at){
-   c.fillStyle='#ff1938aa';c.beginPath();c.ellipse(q.x,64,24,7,0,0,Math.PI*2);c.fill()
-   c.fillStyle='#ff213675';c.fillRect(q.x-24,floorY1-5,48,5)
-   crystal(q.x,44,13,-18*(1.2+t-rain.at))
-  }else crystal(q.x,rainY(rain)-56,12,-56)
+  const age=t-rain.at,impact=Math.sqrt((floorY1-52)/1500)
+  if(age<0){
+   bossWarn(q.x-30,floorY1,60,age+1.2)
+   bossCel(redDrop,0,q.x,30,72,60,1,4,.45+.45*unit(age+1.2))
+  }else if(age<impact)bossCel(redDrop,Math.floor(age*30)%4,q.x,rainY(rain)-32,72,66)
+  else bossCel(redDrop,4+Math.floor((age-impact)*30),q.x,floorY1-32,78,66)
  }
 }
 // The helmet remains inert until the traveller enters the hall's inner circle.
@@ -753,14 +785,21 @@ function drawSpecies(e,x,y){
  if(e.slam>t)iceBurst(e,x,y)
  const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
  const action=e.warn||e.rush||e.fire>t||e.slam>t
- const i=!e.hp||e.stun>t?3:action?2:e.hanging?0:Math.floor(t*(air?6:5))%2
+ const i=!e.hp||e.stun>t?3:action?2:Math.floor((e.stride||0)/(air?12:big?21:16))%2
  const f=art.frames[i],k=art.scale
  c.save();c.translate(round(x),round(y))
  c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
  if(!air)shadow(0,0,big?48:32)
  c.scale((mobMap===21?-1:1)*e.d,1)
- c.translate(0,(air?-44:0)+(e.hanging||i===3?0:i===2?Math.sin(t*55)*2:Math.sin(t*11)*(air?4:2)))
- if(i===2)c.rotate(mobMap===21?-.095:.095)
+ c.translate(0,air?-44:0)
+ if(i===2){
+  const duration=({bat:.4,boar:.6,bear:1,drone:1,vendor:.8})[e.kind]||1
+  const ease=v=>{v=unit(v);return v*v*(3-2*v)}
+  const u=(t-e.warn)/duration
+  const lean=e.warn?-.105*ease(u/.76)+.24*ease((u-.80)/.20):
+   .135*(1-ease((t-(e.releaseTime??e.fire-.22))/.16))
+  c.rotate((mobMap===21?-1:1)*lean)
+ }
  if(e.hit>.10)c.filter='brightness(0) invert(1)'
  c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
  c.restore()
@@ -779,6 +818,13 @@ function winter(e,kind){
 }
 const winterY=e=>mobMap===11?ground(e.x):foeY(e)
 function winterStep(e,dt){
+ const x=e.x,y=e.flight??e.floorY??0,ready=e.warn
+ winterStepAI(e,dt)
+ if(ready&&!e.warn)e.releaseTime=t
+ const travel=Math.hypot(e.x-x,(e.flight??e.floorY??0)-y)
+ e.stride=travel&&!e.rush&&!e.hanging?(e.stride||0)+travel:0
+}
+function winterStepAI(e,dt){
  const dx=p.x-e.x,dy=ground(p.x)-p.h-winterY(e)
  if(e.kind==='bat'){
   e.x=clamp(e.x,left,right)

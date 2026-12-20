@@ -4081,7 +4081,11 @@ function hud45(){
  return {boss:{hp:b.hp,hpMax:BAL.bossHp,phase:b.phase,groggy:b.mode==='groggy',x:round(b.x)},progress:1-b.hp/BAL.bossHp}
 }
 function died4(){}
-function mode45(b,mode){if(mode==='walk')b.walk=0;b.mode=mode;b.age=0;b.struck=false}
+function mode45(b,mode){
+ if(b.mode==='laser'||b.mode==='punch'||b.mode==='rush'){
+  b.afterFX={kind:b.mode,x:b.x,y:b.floorY,d:b.d,at:t,age:b.age}
+ }
+ if(mode==='walk')b.walk=0;b.mode=mode;b.age=0;b.struck=false}
 function escape45(b){
  arena.hp45=b.hp;b.immune=true;b.x=clamp(b.x,wall45,1280-wall45);b.floorY=Math.max(360,b.floorY)
  mode45(b,b.hp?'escape':'fallen')
@@ -4186,25 +4190,67 @@ function progress4(dt){
   if(a>=3-1e-8)mode45(b,'walk')
  }
 }
+function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
+ if(!(i>=0&&i<16)||!img.naturalWidth)return
+ const sw=img.naturalWidth/cols,sh=img.naturalHeight*cols/16
+ c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha
+ c.translate(Math.round(x),Math.round(y));c.scale(d,1)
+ c.drawImage(img,i%cols*sw,Math.floor(i/cols)*sh,sw,sh,-w/2,-h/2,w,h)
+ c.restore()
+}
+function bossWarn(x,y,width,age){
+ c.save();c.translate(Math.round(x),Math.round(y))
+ c.fillStyle=Math.floor(age*6)%2?'#ff294aff':'#bb092ab0'
+ for(let i=0;i<width;i+=4)c.fillRect(i,-4-2*Math.abs((i/4)%6-3),Math.min(4,width-i),4)
+ c.restore()
+}
+const laserFX=new Image()
+laserFX.src='assets/cefc6bc5b0.webp'
+const orbFX=new Image()
+orbFX.src='assets/79f3423c5a.webp'
+const punchFX=new Image()
+punchFX.src='assets/7bc677815f.webp'
+const rushFX=new Image()
+rushFX.src='assets/4c4b255884.webp'
 function drawObjective4(){
  const b=arena.boss
- if(b.mode==='warn'||b.mode==='laser'){
-  const x=b.d>0?b.x:0,w=b.d>0?1280-b.x:b.x
+ if(b.mode==='warn'){
+  const w=b.attack==='punch'?punch45:b.d>0?1280-b.x:b.x
+  const x=b.x-(b.d<0?w:0)
   if(b.attack==='laser'){
-   box(x,b.floorY-beam45.height-beam45.half,w,2*beam45.half,b.mode==='laser'?'#ff003a':'#ff153c55')
-   box(x,b.floorY-beam45.height-1,w,b.mode==='laser'?10:3,'#fff3bb')
-  }else if(b.attack==='rush')box(x,floorY-9,w,9,'#ff1945')
-  else box(b.x+(b.d<0?-punch45:0),floorY-10,punch45,10,'#ff1945')
+   for(const sign of [-1,1])bossWarn(x,b.floorY-beam45.height+sign*beam45.half+5,w,b.age)
+  }else bossWarn(x,b.floorY,w,b.age)
  }
- for(const q of room.bullets){
-  c.fillStyle=['#fa2139','#ffd000','#00e7ff','#8cff24'][q.i%4]
-  c.beginPath();c.arc(q.x,q.y,11,0,Math.PI*2);c.fill()
-  box(q.x-4,q.y-6,5,5,'white')
+ const before=b.mode==='warn'&&b.attack==='rush'
+ if(before||b.mode==='rush'){
+  const j=Math.floor((before?b.age-b.wait:b.age)*30+3.00001)
+  bossCel(rushFX,j<7?j:5+(j%3),b.x-b.d*154,b.floorY-139,330,226,b.d)
  }
+ for(const q of room.bullets)bossCel(orbFX,q.i%4*4+Math.floor(t*30)%4,q.x,q.y,66,66)
+}
+function arcadeImpact(b){
+ const tail=b.afterFX,dt=tail?t-tail.at:Infinity
+ if(b.mode==='laser'||b.mode==='warn'&&b.attack==='laser'){
+  const w=b.d>0?1280-b.x:b.x,y=b.floorY-beam45.height
+  if(b.mode==='warn'){
+   const i=4+Math.floor((b.age-b.wait)*30+1e-5)
+   if(i>=0)bossCel(laserFX,i,b.x+b.d*176,y,400,50,b.d,2)
+  }else bossCel(laserFX,4+Math.floor(b.age*30)%4,b.x+b.d*w/2,y,w,2*beam45.half,b.d,2)
+ }
+ const hit=(x,y,d,i)=>bossCel(punchFX,i,x+d*(punch45-62),y-70,138,140,d)
+ if(b.mode==='punch')hit(b.x,b.floorY,b.d,2+Math.floor(b.age*30+1e-5))
+ if(b.mode==='warn'&&b.attack==='punch')hit(b.x,b.floorY,b.d,2+Math.floor((b.age-b.wait)*30))
+ if(dt>=.3)return
+ const j=Math.floor(dt*30+1e-5)
+ if(tail.kind==='laser'){
+  const w=tail.d>0?1280-tail.x:tail.x
+  bossCel(laserFX,8+j,tail.x+tail.d*w/2,tail.y-beam45.height,w,2*beam45.half,tail.d,2,.65)
+ }else if(tail.kind==='punch')hit(tail.x,tail.y,tail.d,2+Math.floor((tail.age+dt)*30))
+ else bossCel(rushFX,7+j,tail.x-tail.d*154,tail.y-139,330,226,tail.d)
 }
 function drawBoss45(b,x,y){
  const m=motion4.sample('move',b.walk)
- let k='attack',i={punch:1,laser:3,ring:4,rush:6,escape:7}[b.mode]
+ let k='attack',i={punch:1,laser:2,ring:4,rush:6,escape:7}[b.mode]
  if(b.mode==='warn')i={punch:0,laser:2,rush:5}[b.attack]
  if(i==null){k='move';i=b.mode==='groggy'?6:b.mode==='fallen'?7:m.i}
  c.save()
@@ -4213,6 +4259,8 @@ function drawBoss45(b,x,y){
   if(b.hp)for(let j=0;j<34;j++)box(x+Math.cos(j*71)*b.age*200,y-110*size45+Math.sin(j*47)*b.age*180,9,9,j%2?'#ff1328':'#09040f')
  }
  motion4.paint(c,art4,k,x,y,b.d,m,i,b.age,b.mode==='warn',b.hit>.12)
+ // Frame 3 includes a baked beam. Use the emitter pose and paint the beam once.
+ arcadeImpact(b)
  c.restore()
  if(!b.immune){box(x-90,y-245*size45,180,8,'#280716');box(x-90,y-245*size45,180*b.hp/BAL.bossHp,7,b.mode==='groggy'?'#ffe422':'#ff1642')}
 }

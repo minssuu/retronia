@@ -546,14 +546,21 @@ function drawSpecies(e,x,y){
  if(e.slam>t)iceBurst(e,x,y)
  const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
  const action=e.warn||e.rush||e.fire>t||e.slam>t
- const i=!e.hp||e.stun>t?3:action?2:e.hanging?0:Math.floor(t*(air?6:5))%2
+ const i=!e.hp||e.stun>t?3:action?2:Math.floor((e.stride||0)/(air?12:big?21:16))%2
  const f=art.frames[i],k=art.scale
  c.save();c.translate(round(x),round(y))
  c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
  if(!air)shadow(0,0,big?48:32)
  c.scale((mobMap===21?-1:1)*e.d,1)
- c.translate(0,(air?-44:0)+(e.hanging||i===3?0:i===2?Math.sin(t*55)*2:Math.sin(t*11)*(air?4:2)))
- if(i===2)c.rotate(mobMap===21?-.095:.095)
+ c.translate(0,air?-44:0)
+ if(i===2){
+  const duration=({bat:.4,boar:.6,bear:1,drone:1,vendor:.8})[e.kind]||1
+  const ease=v=>{v=unit(v);return v*v*(3-2*v)}
+  const u=(t-e.warn)/duration
+  const lean=e.warn?-.105*ease(u/.76)+.24*ease((u-.80)/.20):
+   .135*(1-ease((t-(e.releaseTime??e.fire-.22))/.16))
+  c.rotate((mobMap===21?-1:1)*lean)
+ }
  if(e.hit>.10)c.filter='brightness(0) invert(1)'
  c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
  c.restore()
@@ -572,6 +579,13 @@ function winter(e,kind){
 }
 const winterY=e=>mobMap===11?ground(e.x):foeY(e)
 function winterStep(e,dt){
+ const x=e.x,y=e.flight??e.floorY??0,ready=e.warn
+ winterStepAI(e,dt)
+ if(ready&&!e.warn)e.releaseTime=t
+ const travel=Math.hypot(e.x-x,(e.flight??e.floorY??0)-y)
+ e.stride=travel&&!e.rush&&!e.hanging?(e.stride||0)+travel:0
+}
+function winterStepAI(e,dt){
  const dx=p.x-e.x,dy=ground(p.x)-p.h-winterY(e)
  if(e.kind==='bat'){
   e.x=clamp(e.x,left,right)
