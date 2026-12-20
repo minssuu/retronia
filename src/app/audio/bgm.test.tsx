@@ -16,6 +16,8 @@ import {
 } from '../transitions';
 import {
   BGM_CROSSFADE_MS,
+  BGM_TRACK_AVAILABLE,
+  BGM_TRACK_FILES,
   BgmPlayer,
   computeBgmGain,
   getBgmTrackUrl,
@@ -99,8 +101,8 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
   it('maps /home by featured companion (crack -> home_crack, log/other -> home_log)', () => {
     expect(resolveBgmTrack({ route: '/home', featuredCompanion: 'log' })).toBe('home_log');
     expect(resolveBgmTrack({ route: '/home', featuredCompanion: 'crack' })).toBe('home_crack');
-    expect(resolveBgmTrack({ route: '/home', featuredCompanion: 'cache' })).toBe('home_log');
-    expect(resolveBgmTrack({ route: '/home', featuredCompanion: 'tilt' })).toBe('home_log');
+    expect(resolveBgmTrack({ route: '/home', featuredCompanion: 'cache' })).toBe('home_cache');
+    expect(resolveBgmTrack({ route: '/home', featuredCompanion: 'tilt' })).toBe('home_tilt');
     expect(resolveBgmTrack({ route: '/home', featuredCompanion: null })).toBe('home_log');
   });
 
@@ -109,16 +111,23 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_2' })).toBe('map_zone2');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: null })).toBe('map_zone1');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_3' })).toBe('map_zone3');
+    expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_4' })).toBe('map_zone4');
   });
 
   it('maps /battle by stage zone prefix (stage_1_* -> battle_zone1, stage_2_* -> battle_zone2)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_1_1' })).toBe('battle_zone1');
-    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_1_5' })).toBe('battle_zone1');
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_1_4' })).toBe('battle_zone1');
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_2_1' })).toBe('battle_zone2');
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_2_4' })).toBe('battle_zone2');
     expect(resolveBgmTrack({ route: '/battle', stageId: null })).toBe('battle_zone1');
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_4_1' })).toBe('battle_zone4');
-    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_1' })).toBe('battle_zone1');
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_1' })).toBe('battle_zone3');
+    for (const boss of ['stage_1_5', 'stage_2_5', 'stage_3_5', 'stage_4_5']) {
+      expect(resolveBgmTrack({ route: '/battle', stageId: boss })).toBe('battle_boss');
+    }
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_4_5', battleResult: 'clear' })).toBe('result_clear');
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_2', battleResult: 'fail' })).toBe('result_fail');
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_2', battleResult: null })).toBe('battle_zone3');
   });
 
   it('plays world on /world and shop on /shop, upgrade on /upgrade, and silences /login, /reset-password, /prologue', () => {
@@ -142,6 +151,15 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(getBgmTrackUrl('world', '/')).toBe('/assets/audio/bgm/world.mp3');
     expect(getBgmTrackUrl('shop', '/')).toBe('/assets/audio/bgm/shop.mp3');
     expect(getBgmTrackUrl('restricted', '/')).toBe('/assets/audio/bgm/restricted.mp3');
+  });
+
+  it('ships an mp3 in public/ for every available track', async () => {
+    const { existsSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    for (const [id, file] of Object.entries(BGM_TRACK_FILES)) {
+      if (!BGM_TRACK_AVAILABLE[id as keyof typeof BGM_TRACK_AVAILABLE]) continue;
+      expect(existsSync(resolve(process.cwd(), 'public/assets/audio/bgm', file)), file).toBe(true);
+    }
   });
 });
 

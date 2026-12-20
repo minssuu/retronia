@@ -526,6 +526,11 @@ export function App({
     [sfx, session, saves],
   );
 
+  const [battleResult, setBattleResult] = useState<'clear' | 'fail' | null>(null);
+  const handleBattleResultChange = useCallback((outcome: 'clear' | 'fail' | null) => {
+    setBattleResult(outcome);
+  }, []);
+
   const handleBattlePauseMenuChange = useCallback(
     (open: boolean) => {
       bgm.setDucked(open);
@@ -717,6 +722,7 @@ export function App({
       activeFieldZoneId: resolvedFieldZoneId,
       stageId: routeStageId,
       previousTrack: bgm.getCurrentTrack(),
+      battleResult: route === '/battle' ? battleResult : null,
     });
     bgm.playTrack(targetTrack, { crossfadeMs: BGM_CROSSFADE_MS });
     setCurrentBgmTrack(targetTrack);
@@ -730,6 +736,7 @@ export function App({
     gridTargetRoute,
     gridTargetStageId,
     worldBgmSuppressed,
+    battleResult,
   ]);
 
   const handleBuyHealPack = useCallback(async (): Promise<boolean> => {
@@ -1144,6 +1151,7 @@ export function App({
           onSelectStage={handleSelectStage}
           onRetryStage={handleRetryStage}
           onPauseMenuChange={handleBattlePauseMenuChange}
+          onResultChange={handleBattleResultChange}
           deferGameMount={
             !createGameFn &&
             !isNewEngine() &&

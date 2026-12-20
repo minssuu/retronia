@@ -89,6 +89,8 @@ export interface BattleScreenProps {
   /** 재도전: 로딩 셔터를 거쳐 같은 스테이지를 새로 띄운다(없으면 화면 안에서 바로 재시작) */
   onRetryStage?: (stageId: string) => void;
   onPauseMenuChange?: (open: boolean) => void;
+  /** 결과창이 뜨거나 닫힐 때 (BGM 클리어/실패 곡 전환용) */
+  onResultChange?: (outcome: 'clear' | 'fail' | null) => void;
   createGameFn?: CreateGame;
   drawAvatarPortraitFn?: DrawAvatarPortraitFn | null;
   deferGameMount?: boolean;
@@ -178,6 +180,7 @@ export function BattleScreen({
   onSelectStage,
   onRetryStage,
   onPauseMenuChange,
+  onResultChange,
   createGameFn = gameModule.createGame,
   drawAvatarPortraitFn,
   deferGameMount = false,
@@ -720,6 +723,20 @@ export function BattleScreen({
     (activeDialogue === null || isTutorialDialogue) &&
     stageResult === null &&
     fatalError === null;
+
+  const resultOutcome: 'clear' | 'fail' | null = stageResult
+    ? stageResult.outcome === 'clear'
+      ? 'clear'
+      : 'fail'
+    : null;
+  useEffect(() => {
+    onResultChange?.(resultOutcome);
+  }, [resultOutcome, onResultChange]);
+  useEffect(() => {
+    return () => {
+      onResultChange?.(null);
+    };
+  }, [onResultChange]);
 
   useEffect(() => {
     onPauseMenuChange?.(showPauseOverlay);
