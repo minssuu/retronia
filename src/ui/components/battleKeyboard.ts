@@ -5,7 +5,7 @@ import type { ButtonId, InputCommand } from '@/shared/game-interface';
  * PC 키보드 조작.
  * 화살표 = 이동(아래 화살표 포함), Alt = 점프, Ctrl = 기본공격,
  * A/S/D = 광역/원거리/합동, F = 필살기, Shift = 대시, Q = 버프,
- * E = 회복팩, Escape = 일시정지.
+ * E = 회복팩, R = 방어 칩, T = 오버클럭 앰플, Escape = 일시정지.
  */
 export const KEY_BINDINGS: Record<string, ButtonId> = {
   AltLeft: 'jump',
@@ -23,8 +23,14 @@ export const KEY_BINDINGS: Record<string, ButtonId> = {
 
 export interface KeyboardControlCallbacks {
   onHeal?: () => void;
+  onSupply?: (item: 'shieldChip' | 'overclockAmpule') => void;
   onPause?: () => void;
 }
+
+const SUPPLY_KEYS: Record<string, 'shieldChip' | 'overclockAmpule'> = {
+  KeyR: 'shieldChip',
+  KeyT: 'overclockAmpule',
+};
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -67,6 +73,14 @@ export function createKeyboardControls(
       e.preventDefault();
       if (e.repeat) return;
       callbacks.onHeal();
+      return;
+    }
+    const supply = SUPPLY_KEYS[e.code];
+    if (supply) {
+      if (!callbacks?.onSupply) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      callbacks.onSupply(supply);
       return;
     }
     if (e.code === 'Escape') {
@@ -138,6 +152,7 @@ export function useKeyboardControls(
       (command) => ref.current(command),
       {
         onHeal: () => cbRef.current?.onHeal?.(),
+        onSupply: (item) => cbRef.current?.onSupply?.(item),
         onPause: () => cbRef.current?.onPause?.(),
       },
     );

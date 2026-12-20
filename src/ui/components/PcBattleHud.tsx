@@ -22,6 +22,8 @@ import type {
 import { COMPANION_COLORS, type CompanionId } from '@/ui/tokens';
 import type { BattleHealPackState, BattlePadCooldowns } from './BattlePad';
 import { HealPackIcon } from './HealPackIcon';
+import { isSupplyDisabled, type BattleSupplyState, type SupplyItemId } from './battleSupplies';
+import { getShopIconUrl } from '@/services';
 import { StageObjectivePanel } from './StageObjectivePanel';
 
 export interface PcBattleHudProps {
@@ -43,6 +45,8 @@ export interface PcBattleHudProps {
   previewLostFloat?: boolean;
   onInput: (command: InputCommand) => void;
   onHeal: () => void;
+  supplies?: readonly BattleSupplyState[];
+  onUseSupply?: (item: SupplyItemId) => void;
   onPauseClick: () => void;
 }
 
@@ -626,6 +630,8 @@ export function PcBattleHud({
   previewLostFloat = false,
   onInput,
   onHeal,
+  supplies = [],
+  onUseSupply,
   onPauseClick,
 }: PcBattleHudProps) {
   const baseUrl = import.meta.env.BASE_URL || '/';
@@ -1021,6 +1027,51 @@ export function PcBattleHud({
                 </span>
               </button>
             )}
+
+            {supplies.map((item) => {
+              const disabled = isSupplyDisabled(item, paused);
+              const active = item.activeRemainingMs > 0;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`rt-pc-heal rt-pc-supply ${disabled && !active ? 'is-disabled' : ''} ${
+                    active ? 'is-active' : ''
+                  }`.trim()}
+                  style={{ '--rt-supply-color': item.color } as CSSProperties}
+                  aria-label={`${item.label} 보급품 (${item.key}, 남은 사용 ${item.availableUses}회)`}
+                  aria-disabled={disabled || undefined}
+                  disabled={disabled}
+                  data-testid={`pc-supply-${item.id}`}
+                  data-sfx="none"
+                  onClick={() => onUseSupply?.(item.id)}
+                >
+                  <span className="rt-step rt-pc-heal__fr" aria-hidden="true">
+                    <span className="rt-step rt-pc-heal__in">
+                      <img
+                        src={getShopIconUrl(item.iconFile)}
+                        alt=""
+                        width={32}
+                        height={32}
+                        className="rt-shop-pixel-icon rt-pc-heal__img"
+                        draggable={false}
+                      />
+                      {active && (
+                        <span className="rt-arcade rt-pc-slot__cool">
+                          {formatCooldownSec(item.activeRemainingMs)}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="rt-arcade rt-pc-heal__key" aria-hidden="true">
+                    {item.key}
+                  </span>
+                  <span className="rt-arcade rt-pc-heal__cnt" aria-hidden="true">
+                    ×{item.availableUses}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

@@ -8,6 +8,8 @@ import {
   DEFAULT_STAGE_ID,
   HEAL_PACK_COOLDOWN_MS,
   HEAL_PACK_MAX_PER_BATTLE,
+  BATTLE_ITEM_MAX_PER_BATTLE,
+  SHIELD_CHIP_DURATION_MS,
   formatStoryLineText,
   getNextStage,
   getSpeakerMeta,
@@ -43,6 +45,9 @@ import {
   RoomMinimapQuest,
   resolveStageObjective,
   useKeyboardControls,
+  SUPPLY_ITEMS,
+  type BattleSupplyState,
+  type SupplyItemId,
   Button,
   CyberBackground,
   DialogBox,
@@ -63,6 +68,9 @@ import {
   serializeSkillTree,
 } from '@/app/upgrade/skillTree';
 
+const EMPTY_SUPPLY_USED: Record<SupplyItemId, number> = { shieldChip: 0, overclockAmpule: 0 };
+const EMPTY_SUPPLY_PENDING: Record<SupplyItemId, boolean> = { shieldChip: false, overclockAmpule: false };
+
 export { DEFAULT_AVATAR_LOADOUT };
 
 export interface BattleScreenProps {
@@ -74,6 +82,8 @@ export interface BattleScreenProps {
   ) => ApplyStageResultOutcome | void;
   /** 전투 중 회복팩 사용 성공(ok:true) 시 보유 -1 및 세이브 반영 */
   onConsumeHealPack?: () => void | Promise<void>;
+  /** 방어 칩·오버클럭 앰플 1개 소모 */
+  onConsumeItem?: (item: SupplyItemId) => void | Promise<void>;
   onNavigate: (route: RoutePath) => void;
   onSelectStage?: (nextStageId: string) => void;
   /** 재도전: 로딩 셔터를 거쳐 같은 스테이지를 새로 띄운다(없으면 화면 안에서 바로 재시작) */
@@ -163,6 +173,7 @@ export function BattleScreen({
   saveData = null,
   onStageResult,
   onConsumeHealPack,
+  onConsumeItem,
   onNavigate,
   onSelectStage,
   onRetryStage,
@@ -181,6 +192,8 @@ export function BattleScreen({
   onStageResultRef.current = onStageResult;
   const onConsumeHealPackRef = useRef(onConsumeHealPack);
   onConsumeHealPackRef.current = onConsumeHealPack;
+  const onConsumeItemRef = useRef(onConsumeItem);
+  onConsumeItemRef.current = onConsumeItem;
   const saveDataRef = useRef(saveData);
   saveDataRef.current = saveData;
 
@@ -223,6 +236,14 @@ export function BattleScreen({
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [starResult, setStarResult] = useState<StageStarResult | null>(null);
   const [usedHealCount, setUsedHealCount] = useState(0);
+  // 방어 칩·오버클럭 앰플 (전투당 1개)
+  const [supplyUsed, setSupplyUsed] = useState<Record<SupplyItemId, number>>(EMPTY_SUPPLY_USED);
+  const [supplyPending, setSupplyPending] = useState<Record<SupplyItemId, boolean>>(EMPTY_SUPPLY_PENDING);
+  const supplyPendingRef = useRef(supplyPending);
+  supplyPendingRef.current = supplyPending;
+  const [shieldLeftMs, setShieldLeftMs] = useState(0);
+  const shieldLeftMsRef = useRef(0);
+  shieldLeftMsRef.current = shieldLeftMs;
   const [healCooldownMs, setHealCooldownMs] = useState(0);
   const [healPending, setHealPending] = useState(false);
   const healPendingRef = useRef(false);
@@ -255,6 +276,9 @@ export function BattleScreen({
     setPauseReason(null);
     setFatalError(null);
     setUsedHealCount(0);
+    setSupplyUsed(EMPTY_SUPPLY_USED);
+    setSupplyPending(EMPTY_SUPPLY_PENDING);
+    setShieldLeftMs(0);
     setHealCooldownMs(0);
     setHealPending(false);
     healPendingRef.current = false;
@@ -392,6 +416,14 @@ export function BattleScreen({
         setResultSummary(outcome);
       }),
       game.on('itemUsed', ({ item, ok }) => {
+        if (item === 'shieldChip' || item === 'overclockAmpule') {
+          setSupplyPending((prev) => ({ ...prev, [item]: false }));
+          if (!ok) return;
+          setSupplyUsed((prev) => ({ ...prev, [item]: prev[item] + 1 }));
+          if (item === 'shieldChip') setShieldLeftMs(SHIELD_CHIP_DURATION_MS);
+          void onConsumeItemRef.current?.(item);
+          return;
+        }
         if (item !== 'healPack') return;
         healPendingRef.current = false;
         setHealPending(false);
@@ -552,6 +584,39 @@ export function BattleScreen({
     game.useItem('healPack');
   }, [supportsHeal, isTutorialDialogue]);
 
+  const supplyStates: BattleSupplyState[] = supportsHeal
+    ? SUPPLY_ITEMS.flatMap((def) => {
+        const owned = normalizeInventoryCount(saveData?.inventory?.[def.id]);
+        const used = supplyUsed[def.id];
+        const active = def.id === 'shieldChip' ? shieldLeftMs : 0;
+        if (owned <= 0 && used <= 0) return [];
+        return [
+          {
+            ...def,
+            availableUses: Math.min(owned, Math.max(0, (BATTLE_ITEM_MAX_PER_BATTLE[def.id] ?? 1) - used)),
+            activeRemainingMs: active,
+            activeTotalMs: def.id === 'shieldChip' ? SHIELD_CHIP_DURATION_MS : 0,
+            pending: supplyPending[def.id] || isTutorialDialogue,
+          },
+        ];
+      })
+    : [];
+  const supplyStatesRef = useRef(supplyStates);
+  supplyStatesRef.current = supplyStates;
+
+  const handleUseSupply = useCallback(
+    (item: SupplyItemId) => {
+      if (!supportsHeal || isTutorialDialogue || supplyPendingRef.current[item]) return;
+      const state = supplyStatesRef.current.find((s) => s.id === item);
+      if (!state || state.availableUses <= 0 || state.activeRemainingMs > 0) return;
+      const game = gameRef.current;
+      if (!game?.useItem) return;
+      setSupplyPending((prev) => ({ ...prev, [item]: true }));
+      game.useItem(item);
+    },
+    [supportsHeal, isTutorialDialogue],
+  );
+
   // 튜토리얼 대화 중 PC Ctrl 키로 대화 넘기기 (일반 대화의 Enter 역할 대체)
   useEffect(() => {
     if (!isTutorialDialogue || pauseReason !== null || stageResult !== null || fatalError !== null) {
@@ -592,6 +657,9 @@ export function BattleScreen({
     setPauseReason(null);
     setFatalError(null);
     setUsedHealCount(0);
+    setSupplyUsed(EMPTY_SUPPLY_USED);
+    setSupplyPending(EMPTY_SUPPLY_PENDING);
+    setShieldLeftMs(0);
     setHealCooldownMs(0);
     setHealPending(false);
     healPendingRef.current = false;
@@ -665,6 +733,15 @@ export function BattleScreen({
     stageResult !== null ||
     fatalError !== null;
 
+  // 방어 칩 6초 지속 카운트다운 (정지 중에는 멈춤)
+  useEffect(() => {
+    if (shieldLeftMs <= 0 || padPaused) return;
+    const id = window.setInterval(() => {
+      setShieldLeftMs((prev) => Math.max(0, prev - 100));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [shieldLeftMs > 0, padPaused]);
+
   // 회복팩 10초 쿨타임 카운트다운 (일시정지·대화·결과창 중에는 멈춤)
   useEffect(() => {
     if (healCooldownMs <= 0 || padPaused) return;
@@ -692,6 +769,7 @@ export function BattleScreen({
   // PC 키보드 조작 (화살표·Alt·Ctrl·A/S/D·F·Shift·Q·E 회복)
   useKeyboardControls(handlePadInput, !padPaused && !isTutorialDialogue, {
     onHeal: handleUseHealPack,
+    onSupply: handleUseSupply,
   });
 
   // Escape 키 → 일시정지 / 재개 토글
@@ -798,6 +876,8 @@ export function BattleScreen({
             previewLostFloat={previewLostFloat}
             onInput={handlePadInput}
             onHeal={handleUseHealPack}
+            supplies={supplyStates}
+            onUseSupply={handleUseSupply}
             onPauseClick={handlePauseClick}
           />
         ) : (
@@ -901,6 +981,8 @@ export function BattleScreen({
               stickDisabled={stickDisabled}
               healPack={healPackState}
               onHeal={handleUseHealPack}
+              supplies={supplyStates}
+              onUseSupply={handleUseSupply}
               onInput={handlePadInput}
             />
           </section>

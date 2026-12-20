@@ -159,7 +159,16 @@ export function consumeHealPackInSave(
   save: SaveData,
   nowIso = new Date().toISOString(),
 ): { save: SaveData; ok: boolean } {
-  const currentOwned = normalizeInventoryCount(save.inventory?.healPack);
+  return consumeInventoryItemInSave(save, HEAL_PACK_ITEM_ID, nowIso);
+}
+
+/** 전투 보급품 1개 소모 (회복팩·방어 칩·오버클럭 앰플) */
+export function consumeInventoryItemInSave(
+  save: SaveData,
+  itemId: string,
+  nowIso = new Date().toISOString(),
+): { save: SaveData; ok: boolean } {
+  const currentOwned = normalizeInventoryCount(save.inventory?.[itemId]);
   if (currentOwned <= 0) {
     return { save, ok: false };
   }
@@ -169,12 +178,20 @@ export function consumeHealPackInSave(
       ...save,
       inventory: {
         ...normalizeInventory(save.inventory),
-        healPack: currentOwned - 1,
+        [itemId]: currentOwned - 1,
       },
       updatedAt: nowIso,
     },
   };
 }
+
+/** 전투당 사용 제한 (상점 설명과 같음) */
+export const BATTLE_ITEM_MAX_PER_BATTLE: Record<string, number> = {
+  [HEAL_PACK_ITEM_ID]: 3,
+  [SHIELD_CHIP_ITEM_ID]: 1,
+  [OVERCLOCK_AMPULE_ITEM_ID]: 1,
+};
+export const SHIELD_CHIP_DURATION_MS = 6_000;
 
 export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
   appearanceId: DEFAULT_APPEARANCE_ID,

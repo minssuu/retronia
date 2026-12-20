@@ -1,6 +1,6 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
 import { mapBossHud, type BossStateRaw } from '@/app/bossHud';
-import { createStageHealBridge, type HealedMessage } from '@/app/stageHealBridge';
+import { createStageHealBridge, isBattleItem, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
   CreateGame,
@@ -230,7 +230,7 @@ export const createLogStageGame = (cfg: LogStageConfig): CreateGame => (containe
     } else if (d.kind === 'state' && state !== 'finished') {
       syncSfxVolume();
       hud(d as Stage12StateMessage);
-    } else if (d.kind === 'healed') {
+    } else if (d.kind === 'healed' || d.kind === 'itemDone') {
       heal.handleMessage(d as HealedMessage);
     } else if (d.kind === 'end') {
       finish(d as Stage12EndMessage);
@@ -270,8 +270,8 @@ export const createLogStageGame = (cfg: LogStageConfig): CreateGame => (containe
       post({ kind: 'button', button: command.button, phase: command.phase });
     },
     useItem(item) {
-      if (state !== 'running' || item !== 'healPack') return;
-      heal.requestHeal();
+      if (state !== 'running' || !isBattleItem(item)) return;
+      heal.requestItem(item);
     },
     dialogueDone() {
       /* 1-2 본편에는 대화가 없다 */

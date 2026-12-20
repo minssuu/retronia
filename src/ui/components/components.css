@@ -1830,3 +1830,36 @@
     transition: none !important;
   }
 }
+
+/* 보급품 줄: 회복 · 방어 칩 · 오버클럭 앰플 (스틱 위) */
+.rt-pad__items {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+
+.rt-pad-supply__ring {
+  background: linear-gradient(135deg, var(--rt-btn-color), color-mix(in srgb, var(--rt-btn-color) 55%, #0a1030));
+}
+
+.rt-pad-btn--supply .rt-pad-heal__icon {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--rt-btn-color) 60%, transparent));
+}
+
+.rt-pad-supply__count {
+  background: var(--rt-btn-color);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--rt-btn-color) 65%, transparent);
+}
+
+.rt-pad-btn--supply.rt-pad-btn--disabled .rt-pad-supply__count {
+  background: #2a335c;
+  color: #9ba6cf;
+  box-shadow: none;
+}
+
+/* 방어 칩 켜짐: 남은 시간만큼 테두리가 줄어든다 */
+.rt-pad-btn--supply-active .rt-pad-supply__ring {
+  background: conic-gradient(var(--rt-btn-color) 0% var(--rt-supply-pct, 0%), rgba(46, 230, 255, 0.2) var(--rt-supply-pct, 0%) 100%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rt-btn-color) 70%, transparent);
+}

@@ -1,5 +1,5 @@
 import { createSfxVolumeSync } from "@/app/stageSfxVolume";
-import { createStageHealBridge, type HealedMessage } from "@/app/stageHealBridge";
+import { createStageHealBridge, isBattleItem, type HealedMessage } from "@/app/stageHealBridge";
 import { extractUpgradeTreeFromBundle } from "@/app/upgrade/skillTree";
 import type {
   CreateGame,
@@ -355,7 +355,7 @@ export const createArchiveStageGame =
       } else if (d.kind === "state" && state !== "finished") {
         syncSfxVolume();
         hud(d as Stage31StateMessage);
-      } else if (d.kind === "healed") {
+      } else if (d.kind === "healed" || d.kind === "itemDone") {
         heal.handleMessage(d as HealedMessage);
       } else if (d.kind === "end") {
         finish(d as Stage31EndMessage);
@@ -399,8 +399,8 @@ export const createArchiveStageGame =
         post({ kind: "button", button: command.button, phase: command.phase });
       },
       useItem(item) {
-        if (state !== "running" || item !== "healPack") return;
-        heal.requestHeal();
+        if (state !== "running" || !isBattleItem(item)) return;
+        heal.requestItem(item);
       },
       dialogueDone() {
         /* 3-1 본편에는 대화가 없다 */

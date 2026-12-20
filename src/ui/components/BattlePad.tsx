@@ -19,6 +19,8 @@ import { COMPANION_COLORS, TOKENS, type CompanionId } from '@/ui/tokens';
 import { computeStickFromPoint, isPointInsideRect } from './battlePadInput';
 import { createStickJump } from './stickJump';
 import { HealPackIcon } from './HealPackIcon';
+import { isSupplyDisabled, type BattleSupplyState, type SupplyItemId } from './battleSupplies';
+import { getShopIconUrl } from '@/services';
 
 export type BattlePadActionId = CooldownButtonId;
 export type BattlePadButtonPhase = 'press' | 'release' | 'cancel';
@@ -79,6 +81,9 @@ export interface BattlePadProps {
   healPack?: BattleHealPackState | null;
   /** 회복팩 버튼 누름 콜백 */
   onHeal?: () => void;
+  /** 방어 칩·오버클럭 앰플 버튼 (보유한 것만) */
+  supplies?: readonly BattleSupplyState[];
+  onUseSupply?: (item: SupplyItemId) => void;
   /** GAME_INTERFACE InputCommand 직접 전달 콜백 */
   onInput?: (command: InputCommand) => void;
   onStickChange?: (axis: StickAxis) => void;
@@ -237,6 +242,8 @@ export function BattlePad({
   stickDisabled = false,
   healPack = null,
   onHeal,
+  supplies = [],
+  onUseSupply,
   onInput,
   onStickChange,
   onAction,
@@ -483,59 +490,117 @@ export function BattlePad({
 
       <div className="rt-pad__controls">
         <div className="rt-pad__left">
-          {showHealBtn && healPack && (
-            <button
-              type="button"
-              className={[
-                'rt-pad-btn',
-                'rt-press',
-                'rt-pad-btn--heal',
-                healDisabled ? 'rt-pad-btn--disabled' : '',
-                healCooling ? 'rt-pad-btn--heal-cooling' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              style={
-                {
-                  '--rt-btn-color': '#3DFF9A',
-                  '--rt-heal-cd-pct': `${healCdPct}%`,
-                } as CSSProperties
-              }
-              aria-label={`회복팩 (남은 사용 ${healAvailable}회)`}
-              aria-disabled={healDisabled || undefined}
-              disabled={healDisabled}
-              data-action="heal"
-              data-testid="battle-heal-btn"
-              data-sfx="none"
-              onPointerDown={handleHealDown}
-            >
-              <span className="rt-step rt-pad-btn__ring rt-pad-heal__ring" aria-hidden="true">
-                <span className="rt-step rt-pad-btn__face">
-                  <HealPackIcon size={24} className="rt-pad-heal__icon" />
-                </span>
-              </span>
-
-              <span
-                className="rt-step rt-arcade rt-pad-heal__count"
-                data-testid="battle-heal-count"
-                aria-hidden="true"
+          <div className="rt-pad__items">
+            {showHealBtn && healPack && (
+              <button
+                type="button"
+                className={[
+                  'rt-pad-btn',
+                  'rt-press',
+                  'rt-pad-btn--heal',
+                  healDisabled ? 'rt-pad-btn--disabled' : '',
+                  healCooling ? 'rt-pad-btn--heal-cooling' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={
+                  {
+                    '--rt-btn-color': '#3DFF9A',
+                    '--rt-heal-cd-pct': `${healCdPct}%`,
+                  } as CSSProperties
+                }
+                aria-label={`회복팩 (남은 사용 ${healAvailable}회)`}
+                aria-disabled={healDisabled || undefined}
+                disabled={healDisabled}
+                data-action="heal"
+                data-testid="battle-heal-btn"
+                data-sfx="none"
+                onPointerDown={handleHealDown}
               >
-                {healAvailable}
-              </span>
-
-              {healCooling && (
-                <span
-                  className="rt-step rt-arcade rt-pad-btn__cd-mask"
-                  data-testid="battle-heal-cooldown"
-                  aria-label={`회복팩 쿨타임 ${(healCdMs / 1000).toFixed(1)}초`}
-                >
-                  {healCdText}
+                <span className="rt-step rt-pad-btn__ring rt-pad-heal__ring" aria-hidden="true">
+                  <span className="rt-step rt-pad-btn__face">
+                    <HealPackIcon size={24} className="rt-pad-heal__icon" />
+                  </span>
                 </span>
-              )}
 
-              <small className="rt-pad-btn__label">회복</small>
-            </button>
-          )}
+                <span
+                  className="rt-step rt-arcade rt-pad-heal__count"
+                  data-testid="battle-heal-count"
+                  aria-hidden="true"
+                >
+                  {healAvailable}
+                </span>
+
+                {healCooling && (
+                  <span
+                    className="rt-step rt-arcade rt-pad-btn__cd-mask"
+                    data-testid="battle-heal-cooldown"
+                    aria-label={`회복팩 쿨타임 ${(healCdMs / 1000).toFixed(1)}초`}
+                  >
+                    {healCdText}
+                  </span>
+                )}
+
+                <small className="rt-pad-btn__label">회복</small>
+              </button>
+            )}
+
+            {supplies.map((item) => {
+              const disabled = isSupplyDisabled(item, paused);
+              const active = item.activeRemainingMs > 0;
+              const pct = active ? Math.min(100, (item.activeRemainingMs / Math.max(1, item.activeTotalMs)) * 100) : 0;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={[
+                    'rt-pad-btn',
+                    'rt-press',
+                    'rt-pad-btn--heal',
+                    'rt-pad-btn--supply',
+                    disabled && !active ? 'rt-pad-btn--disabled' : '',
+                    active ? 'rt-pad-btn--supply-active' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  style={{ '--rt-btn-color': item.color, '--rt-supply-pct': `${pct}%` } as CSSProperties}
+                  aria-label={`${item.label} 보급품 (남은 사용 ${item.availableUses}회)`}
+                  aria-disabled={disabled || undefined}
+                  disabled={disabled}
+                  data-action={item.id}
+                  data-testid={`battle-supply-${item.id}`}
+                  data-sfx="none"
+                  onPointerDown={(event) => {
+                    if (disabled) return;
+                    event.preventDefault();
+                    onUseSupply?.(item.id);
+                  }}
+                >
+                  <span className="rt-step rt-pad-btn__ring rt-pad-supply__ring" aria-hidden="true">
+                    <span className="rt-step rt-pad-btn__face">
+                      <img
+                        src={getShopIconUrl(item.iconFile)}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className="rt-shop-pixel-icon rt-pad-heal__icon"
+                        draggable={false}
+                      />
+                    </span>
+                  </span>
+                  <span className="rt-step rt-arcade rt-pad-heal__count rt-pad-supply__count" aria-hidden="true">
+                    {item.availableUses}
+                  </span>
+                  {active && (
+                    <span className="rt-step rt-arcade rt-pad-btn__cd-mask rt-pad-supply__left">
+                      {Math.ceil(item.activeRemainingMs / 1000)}
+                    </span>
+                  )}
+                  <small className="rt-pad-btn__label">{item.label}</small>
+                </button>
+              );
+            })}
+          </div>
 
           <div
             ref={stickRef}

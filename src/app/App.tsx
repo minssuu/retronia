@@ -13,6 +13,7 @@ import {
   buyShopItemInSave,
   canSelectHomeIllustration,
   consumeHealPackInSave,
+  consumeInventoryItemInSave,
   createDefaultSaveData,
   DEFAULT_BGM_VOLUME,
   DEFAULT_SFX_VOLUME,
@@ -818,6 +819,21 @@ export function App({
     await saves.mutateAndSave(session.user.id, (cur) => consumeHealPackInSave(cur).save);
   }, [isGuest, session, saves]);
 
+  const handleConsumeItem = useCallback(
+    async (itemId: string) => {
+      if (isGuest || !session) {
+        const current = saveDataRef.current ?? createDefaultSaveData();
+        const outcome = consumeInventoryItemInSave(current, itemId);
+        if (!outcome.ok) return;
+        saveDataRef.current = outcome.save;
+        setSaveData(outcome.save);
+        return;
+      }
+      await saves.mutateAndSave(session.user.id, (cur) => consumeInventoryItemInSave(cur, itemId).save);
+    },
+    [isGuest, session, saves],
+  );
+
   const handleSelectFeaturedCompanion = useCallback(
     async (companionId: CompanionId) => {
       if (!session) {
@@ -1123,6 +1139,7 @@ export function App({
           saveData={saveData}
           onStageResult={handleStageResult}
           onConsumeHealPack={handleConsumeHealPack}
+          onConsumeItem={handleConsumeItem}
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
           onRetryStage={handleRetryStage}

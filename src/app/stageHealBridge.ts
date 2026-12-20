@@ -1,63 +1,75 @@
 import { HEAL_PACK_RATIO } from '@/services';
-import type { GameEventMap } from '@/shared/game-interface';
+import type { BattleItemId, GameEventMap } from '@/shared/game-interface';
 
 export const HEAL_RESPONSE_TIMEOUT_MS = 1000;
 
 export interface HealedMessage {
   kind?: string;
   id?: string;
+  item?: string;
   ok?: boolean;
   hp?: number;
 }
 
 export interface StageHealBridge {
+  /** 회복팩 요청 (requestItem('healPack')과 같음) */
   requestHeal: () => void;
+  requestItem: (item: BattleItemId) => void;
   handleMessage: (data: HealedMessage) => void;
   destroy: () => void;
 }
 
-let healSeq = 0;
+const BATTLE_ITEMS: readonly BattleItemId[] = ['healPack', 'shieldChip', 'overclockAmpule'];
+
+export function isBattleItem(item: unknown): item is BattleItemId {
+  return BATTLE_ITEMS.includes(item as BattleItemId);
+}
+
+let itemSeq = 0;
 
 /**
- * 본편 iframe 어댑터(1-1·1-2·2-1·3-1~3-3) 공통 회복팩 요청/응답 브리지.
- * - post({ kind: 'heal', ratio: 0.3, id }) 전송 후 1초 내 일치하는 healed 응답 대기
- * - ok:true면 itemUsed(ok:true), ok:false 또는 1초 타임아웃 시 itemUsed(ok:false) 발행
+ * 본편 iframe 어댑터 공통 보급품 요청/응답 브리지.
+ * - 회복팩: post({ kind: 'heal', ratio: 0.3, id }) → healed 응답
+ * - 방어 칩·오버클럭 앰플: post({ kind: 'item', item, id }) → itemDone 응답
+ * - 1초 안에 같은 id 응답이 없으면 itemUsed(ok:false)
+ * 아이템마다 대기 요청은 1개씩만 둔다.
  */
 export function createStageHealBridge(
   post: (data: object) => void,
   emitItemUsed: (event: GameEventMap['itemUsed']) => void,
 ): StageHealBridge {
-  let pendingId: string | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  const pending = new Map<string, { item: BattleItemId; timer: ReturnType<typeof setTimeout> }>();
 
-  const clearPending = () => {
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
+  const settle = (id: string, ok: boolean) => {
+    const entry = pending.get(id);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    pending.delete(id);
+    emitItemUsed({ item: entry.item, ok });
+  };
+
+  const requestItem = (item: BattleItemId) => {
+    for (const entry of pending.values()) {
+      if (entry.item === item) return;
     }
-    pendingId = null;
+    itemSeq += 1;
+    const id = `${item === 'healPack' ? 'heal' : item}_${Date.now()}_${itemSeq}`;
+    const timer = setTimeout(() => settle(id, false), HEAL_RESPONSE_TIMEOUT_MS);
+    pending.set(id, { item, timer });
+    if (item === 'healPack') post({ kind: 'heal', ratio: HEAL_PACK_RATIO, id });
+    else post({ kind: 'item', item, id });
   };
 
   return {
-    requestHeal() {
-      if (pendingId !== null) return;
-      healSeq += 1;
-      const id = `heal_${Date.now()}_${healSeq}`;
-      pendingId = id;
-      post({ kind: 'heal', ratio: HEAL_PACK_RATIO, id });
-      timer = setTimeout(() => {
-        if (pendingId !== id) return;
-        clearPending();
-        emitItemUsed({ item: 'healPack', ok: false });
-      }, HEAL_RESPONSE_TIMEOUT_MS);
-    },
+    requestHeal: () => requestItem('healPack'),
+    requestItem,
     handleMessage(data) {
-      if (pendingId === null || data.id !== pendingId) return;
-      clearPending();
-      emitItemUsed({ item: 'healPack', ok: Boolean(data.ok) });
+      if (typeof data.id !== 'string') return;
+      settle(data.id, Boolean(data.ok));
     },
     destroy() {
-      clearPending();
+      for (const entry of pending.values()) clearTimeout(entry.timer);
+      pending.clear();
     },
   };
 }

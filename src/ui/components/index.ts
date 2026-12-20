@@ -11,6 +11,13 @@ export { DialogBox, type DialogBoxProps, type DialogBoxTone } from './DialogBox'
 export { GlassPanel, type GlassPanelProps, type GlassPanelVariant } from './GlassPanel';
 export { HealPackIcon } from './HealPackIcon';
 export {
+  SUPPLY_ITEMS,
+  isSupplyDisabled,
+  type BattleSupplyDef,
+  type BattleSupplyState,
+  type SupplyItemId,
+} from './battleSupplies';
+export {
   StageObjectivePanel,
   computeObjectiveFillRatio,
   formatObjectiveTimer,

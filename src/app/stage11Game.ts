@@ -1,5 +1,5 @@
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
-import { createStageHealBridge, type HealedMessage } from '@/app/stageHealBridge';
+import { createStageHealBridge, isBattleItem, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
 import type {
   ButtonId,
@@ -252,7 +252,7 @@ export const createStage11Game: CreateGame = (container, options) => {
       hud(d as StateMessage);
     } else if (d.kind === 'dialogue' && d.requestId && d.scriptId && state !== 'finished') {
       emit('dialogue', { requestId: d.requestId, scriptId: d.scriptId });
-    } else if (d.kind === 'healed') {
+    } else if (d.kind === 'healed' || d.kind === 'itemDone') {
       heal.handleMessage(d as HealedMessage);
     } else if (d.kind === 'end') {
       finish(d as EndMessage);
@@ -300,8 +300,8 @@ export const createStage11Game: CreateGame = (container, options) => {
       post({ kind: 'button', button: command.button, phase: command.phase });
     },
     useItem(item) {
-      if (state !== 'running' || item !== 'healPack' || tutAllowed !== 'all') return;
-      heal.requestHeal();
+      if (state !== 'running' || !isBattleItem(item) || tutAllowed !== 'all') return;
+      heal.requestItem(item);
     },
     dialogueDone(requestId) {
       if (state === 'destroyed') return;

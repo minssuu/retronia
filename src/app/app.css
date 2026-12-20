@@ -11490,3 +11490,13 @@
     min-height: 132px;
   }
 }
+
+/* PC 보급품 (방어 칩 R · 오버클럭 앰플 T) — 회복팩 칸과 같은 틀, 색만 다름 */
+.rt-pc-supply .rt-pc-heal__fr,
+.rt-pc-supply .rt-pc-heal__key {
+  background: var(--rt-supply-color);
+}
+
+.rt-pc-supply.is-active .rt-pc-heal__fr {
+  box-shadow: 0 0 14px var(--rt-supply-color);
+}
