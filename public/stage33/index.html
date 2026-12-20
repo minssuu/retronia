@@ -4140,6 +4140,43 @@ start();if(location.hash==="#motion")$("mode").click();window.addEventListener("
 </script><script>
 /* 웹사이트 연결: 패드 입력 받기, 상태·결과 보내기 (3-3 아레나) */
 (()=>{
+function stageObjective(){
+ const n=33
+ const steps=[11,13,21].includes(n)?1:[14,15,23].includes(n)?3:2
+ const task=(icon,text,cur=null,goal=null,step=1,timerMs=null,percent=null,id=icon)=>
+  ({id,icon,text,cur,goal,timerMs,percent,step,steps})
+ if(n===11||n===13)return task('crack','균열 정화',bugs.filter(b=>b.done).length,bugs.length)
+ if(n===21)return task('wave','웨이브 돌파',arena.wave,5)
+ const crack=arena.crack
+ const purify=()=>task('crack','균열 정화',Number(crack.done),1,steps)
+ if(n===14||n===15){
+  if(n===14&&arena.count<4)return task('rune','룬 활성화',arena.count,4)
+  if(n===15&&arena.count<3)return task('lamp','수정 등불 밝히기',arena.count,3)
+  return blocked()?task('bear','서리 곰 처치',0,1,2):purify()
+ }
+ if(crack.open||crack.done)return purify()
+ const hp=()=>Math.ceil(100*Math.max(0,arena.boss.hp)/BAL.bossHp)
+ switch(n){
+  case 12:return task('wave','몰려오는 적 처치 웨이브',arena.wave,3)
+  case 16:case 25:return task('boss',n===16?'잠든 기사 처치':'서버 골렘 처치',null,null,1,null,hp())
+  case 22:return task('relay','중계기 파괴',arena.relays.filter(e=>!e.hp).length,3)
+  case 23:return t<80-1e-8?task('timer','버티기',null,null,1,Math.ceil((80-t)*1000)):
+   task('wave','남은 적 처치',living().length,null,2,null,null,'remaining')
+  case 24:case 31:return task('wave','웨이브 돌파',arena.wave,n===24?4:3)
+  case 32:return task('key','데이터 조각 모으기',arena.shards,10,1,null,null,'shards')
+  case 33:return task('scanner','스캐너 지키기',null,null,1,null,Math.floor(progress()*100))
+ }
+ const q=quest4()
+ if(q.cur>=q.goal)return purify()
+ const timer=q.timer==null?null:Math.max(0,q.timer)
+ switch(n){
+  case 41:return task('room','방 정리 · 남은 적 '+room.remaining,q.cur,q.goal)
+  case 42:return task('bug','버그 잡기',q.cur,q.goal)
+  case 43:return task('coin_key','코인 키 모으기',q.cur,q.goal,1,timer)
+  case 44:return task('floor','층 돌파',q.cur,q.goal,1,timer)
+  case 45:return task('boss','GAME OVER 처치 방',q.cur,q.goal,1,null,hp())
+ }
+}
 const send=d=>{try{parent.postMessage({source:'retronia-stage33',...d},'*')}catch{}}
 const KEY={jump:'AltLeft',dash:'ShiftLeft',attack:'ControlLeft',skill1:'KeyA',skill2:'KeyS',skill3:'KeyD',ultimate:'KeyF'}
 let started=false,axis=0,vertical=0
@@ -4207,7 +4244,7 @@ render=function(){
 }
 setInterval(()=>{
  if(!started)return
- send({kind:'state',hp:p.hp,hpMax:BAL.lucidHp,up:window.__retroUp&&{cdLog:__retroUp.cdLog,cdCrack:__retroUp.cdCrack,buff:__retroUp.buff,dashCut:__retroUp.dashCut},sp:p.sp,dash:Math.max(0,p.cd),
+ send({kind:'state',objective:stageObjective(),hp:p.hp,hpMax:BAL.lucidHp,up:window.__retroUp&&{cdLog:__retroUp.cdLog,cdCrack:__retroUp.cdCrack,buff:__retroUp.buff,dashCut:__retroUp.dashCut},sp:p.sp,dash:Math.max(0,p.cd),
   cd:[skillWait('A'),skillWait('S'),0,gun.cd.D],nextSkill:!!arena.nextSkill,nextUlt:!!arena.nextUlt,
   cache:{joined:cache.joined,barrier:Math.round(cache.barrier*1000),nextBarrier:cache.joined?Math.max(0,Math.round((cache.nextBarrier-t)*1000)):0,emergencyUsed:cache.emergencyUsed},
   px:p.x,cam:Math.round(vl??cam),W:Math.round(lastVw||W),world,
