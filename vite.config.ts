@@ -83,6 +83,7 @@ export function copyGameAssets(srcDir: string, destDir: string): number {
     const entries = fs.readdirSync(currentSrc, { withFileTypes: true });
     for (const entry of entries) {
       if (entry.name === '.gitkeep') continue;
+      if (entry.isDirectory() && entry.name === 'incoming') continue;
       const srcPath = path.join(currentSrc, entry.name);
       const destPath = path.join(currentDest, entry.name);
       if (entry.isDirectory()) {

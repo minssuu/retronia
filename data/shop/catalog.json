@@ -1,0 +1,161 @@
+{
+  "version": "0.2.0",
+  "spec": "docs/03_ui/SHOP_GIFTS.md",
+  "note": "상점 진열·설명용 공개 데이터. 숨은 취향·반응 정보는 절대 포함하지 않는다.",
+  "supplies": [
+    {
+      "id": "healPack",
+      "kind": "supply",
+      "name": "회복팩",
+      "price": 60,
+      "hot": true,
+      "description": "체력 30% 회복 · 전투당 3개까지",
+      "chips": [
+        { "label": "체력 30% 회복", "color": "#7dffb5" },
+        { "label": "쿨 10초", "color": "#2ee6ff" },
+        { "label": "전투당 3개", "color": "#ff8fd2" }
+      ],
+      "useInlineSprite": true
+    },
+    {
+      "id": "shieldChip",
+      "kind": "supply",
+      "name": "방어 칩",
+      "price": 80,
+      "description": "6초 동안 받는 피해 50% 감소 · 전투당 1개",
+      "chips": [
+        { "label": "피해 50% 감소", "color": "#2ee6ff" },
+        { "label": "6초 지속", "color": "#8a6bff" },
+        { "label": "전투당 1개", "color": "#ff8fd2" }
+      ],
+      "iconFile": "shieldChip.png"
+    },
+    {
+      "id": "overclockAmpule",
+      "kind": "supply",
+      "name": "오버클럭 앰플",
+      "price": 90,
+      "description": "SP +40 즉시 충전 · 전투당 1개",
+      "chips": [
+        { "label": "SP +40 충전", "color": "#ffd23f" },
+        { "label": "즉시 발동", "color": "#2ee6ff" },
+        { "label": "전투당 1개", "color": "#ff8fd2" }
+      ],
+      "iconFile": "overclockAmpule.png"
+    }
+  ],
+  "gifts": [
+    {
+      "id": "g_coffee",
+      "kind": "gift",
+      "name": "블랙커피 캔",
+      "price": 20,
+      "description": "쓴맛만 남긴 캔커피.",
+      "iconFile": "g_coffee.png"
+    },
+    {
+      "id": "g_milk",
+      "kind": "gift",
+      "name": "딸기우유",
+      "price": 20,
+      "description": "분홍색 종이팩. 빨대 포함.",
+      "iconFile": "g_milk.png"
+    },
+    {
+      "id": "g_energy",
+      "kind": "gift",
+      "name": "에너지 드링크",
+      "price": 25,
+      "description": "번개 마크가 그려진 형광 캔.",
+      "iconFile": "g_energy.png"
+    },
+    {
+      "id": "g_keyring",
+      "kind": "gift",
+      "name": "버그 조각 열쇠고리",
+      "price": 15,
+      "description": "정화된 균열 조각을 굳힌 기념품.",
+      "iconFile": "g_keyring.png"
+    },
+    {
+      "id": "g_popper",
+      "kind": "gift",
+      "name": "파티 폭죽",
+      "price": 35,
+      "description": "당기면 펑 소리와 색종이가 터진다.",
+      "iconFile": "g_popper.png"
+    },
+    {
+      "id": "g_tea",
+      "kind": "gift",
+      "name": "허브티 세트",
+      "price": 40,
+      "description": "말린 잎 세 종류와 작은 찻잔.",
+      "iconFile": "g_tea.png"
+    },
+    {
+      "id": "g_cake",
+      "kind": "gift",
+      "name": "조각 케이크",
+      "price": 45,
+      "description": "크림 위에 딸기 하나.",
+      "iconFile": "g_cake.png"
+    },
+    {
+      "id": "g_plant",
+      "kind": "gift",
+      "name": "작은 화분",
+      "price": 50,
+      "description": "손바닥만 한 다육식물.",
+      "iconFile": "g_plant.png"
+    },
+    {
+      "id": "g_plush",
+      "kind": "gift",
+      "name": "고양이 인형",
+      "price": 60,
+      "description": "말랑한 회색 고양이 인형.",
+      "iconFile": "g_plush.png"
+    },
+    {
+      "id": "g_book",
+      "kind": "gift",
+      "name": "낡은 양장본",
+      "price": 70,
+      "description": "제목이 지워진 오래된 책.",
+      "iconFile": "g_book.png"
+    },
+    {
+      "id": "g_whetstone",
+      "kind": "gift",
+      "name": "숫돌 세트",
+      "price": 80,
+      "description": "날 세우는 숫돌과 기름 천.",
+      "iconFile": "g_whetstone.png"
+    },
+    {
+      "id": "g_cartridge",
+      "kind": "gift",
+      "name": "레트로 게임팩",
+      "price": 90,
+      "description": "라벨이 반쯤 벗겨진 게임 카트리지.",
+      "iconFile": "g_cartridge.png"
+    },
+    {
+      "id": "g_scarf",
+      "kind": "gift",
+      "name": "털목도리",
+      "price": 100,
+      "description": "두껍고 긴 겨울 목도리.",
+      "iconFile": "g_scarf.png"
+    },
+    {
+      "id": "g_bouquet",
+      "kind": "gift",
+      "name": "홀로 꽃다발",
+      "price": 120,
+      "description": "시들지 않는 빛의 꽃.",
+      "iconFile": "g_bouquet.png"
+    }
+  ]
+}

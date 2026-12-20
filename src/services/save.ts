@@ -22,6 +22,8 @@ export function normalizeSfxVolume(raw: unknown): number {
 }
 
 export const HEAL_PACK_ITEM_ID = 'healPack' as const;
+export const SHIELD_CHIP_ITEM_ID = 'shieldChip' as const;
+export const OVERCLOCK_AMPULE_ITEM_ID = 'overclockAmpule' as const;
 export const HEAL_PACK_PRICE = 60;
 export const HEAL_PACK_RATIO = 0.3;
 export const HEAL_PACK_MAX_PER_BATTLE = 3;
@@ -30,6 +32,17 @@ export const HEAL_PACK_COOLDOWN_MS = 10_000;
 export type SaveInventory = Record<string, number> & {
   healPack: number;
 };
+
+export interface CompanionGiftLog {
+  /** 마지막으로 선물을 준 기기 로컬 날짜 (YYYY-MM-DD) */
+  day: string;
+  /** 해당 날짜에 호감도 변동을 일으킨 선물 횟수 */
+  count: number;
+  /** 이 동료에게 한 번 이상 줘 본 선물 ID 목록 (선물 수첩용) */
+  tried: string[];
+}
+
+export type SaveGiftLog = Partial<Record<CompanionId, CompanionGiftLog>>;
 
 export function normalizeInventoryCount(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) {
@@ -51,30 +64,71 @@ export function normalizeInventory(raw: unknown): SaveInventory {
   return result;
 }
 
-export function buyHealPackInSave(
+export function normalizeGiftLog(raw: unknown): SaveGiftLog {
+  const result: SaveGiftLog = {};
+  if (!raw || typeof raw !== 'object') return result;
+  const allowed: readonly CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
+  for (const id of allowed) {
+    const entry = (raw as Record<string, unknown>)[id];
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    const day = typeof obj.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(obj.day) ? obj.day : '';
+    const count =
+      typeof obj.count === 'number' && Number.isFinite(obj.count) && obj.count > 0
+        ? Math.floor(obj.count)
+        : 0;
+    const triedRaw = Array.isArray(obj.tried) ? obj.tried : [];
+    const tried = Array.from(
+      new Set(triedRaw.filter((item): item is string => typeof item === 'string' && item.length > 0)),
+    );
+    if (day || count > 0 || tried.length > 0) {
+      result[id] = { day, count, tried };
+    }
+  }
+  return result;
+}
+
+export function buyShopItemInSave(
   save: SaveData,
+  itemId: string,
+  unitPrice: number,
+  quantity = 1,
   nowIso = new Date().toISOString(),
 ): { save: SaveData; ok: boolean } {
-  const currency = Math.max(0, Math.floor(save.wallet.currency));
-  if (currency < HEAL_PACK_PRICE) {
+  if (!itemId || !Number.isFinite(unitPrice) || unitPrice < 0) {
     return { save, ok: false };
   }
-  const currentOwned = normalizeInventoryCount(save.inventory?.healPack);
+  const safeQty = Math.floor(quantity);
+  if (!Number.isFinite(safeQty) || safeQty < 1) {
+    return { save, ok: false };
+  }
+  const totalCost = Math.floor(unitPrice) * safeQty;
+  const currency = Math.max(0, Math.floor(save.wallet.currency));
+  if (currency < totalCost) {
+    return { save, ok: false };
+  }
+  const nextInventory = normalizeInventory(save.inventory);
+  const currentOwned = normalizeInventoryCount(nextInventory[itemId]);
+  nextInventory[itemId] = currentOwned + safeQty;
   return {
     ok: true,
     save: {
       ...save,
       wallet: {
         ...save.wallet,
-        currency: currency - HEAL_PACK_PRICE,
+        currency: currency - totalCost,
       },
-      inventory: {
-        ...normalizeInventory(save.inventory),
-        healPack: currentOwned + 1,
-      },
+      inventory: nextInventory,
       updatedAt: nowIso,
     },
   };
+}
+
+export function buyHealPackInSave(
+  save: SaveData,
+  nowIso = new Date().toISOString(),
+): { save: SaveData; ok: boolean } {
+  return buyShopItemInSave(save, HEAL_PACK_ITEM_ID, HEAL_PACK_PRICE, 1, nowIso);
 }
 
 export function consumeHealPackInSave(
@@ -147,6 +201,8 @@ export interface SaveData {
     currency: number;
   };
   inventory: SaveInventory;
+  /** 동료별 선물 하루 제한(기기 자정) 및 선물 수첩 기록 */
+  giftLog: SaveGiftLog;
   /** 사용 안 함(2026-12-18 옷장 삭제). 이전 세이브 호환 및 되돌리기 대비로 기본값·기존값만 보존 */
   wardrobe: AvatarLoadout;
   homes: Record<string, { furniture: HomeFurniturePlacement[] }>;
@@ -237,6 +293,7 @@ export function createDefaultSaveData(nowIso = new Date().toISOString()): SaveDa
       currency: 0,
     },
     inventory: { healPack: 0 },
+    giftLog: {},
     wardrobe: { ...DEFAULT_AVATAR_LOADOUT },
     homes: {},
     updatedAt: nowIso,
@@ -325,6 +382,7 @@ export function migrateSaveData(raw: unknown): SaveData {
           : 0,
     },
     inventory: normalizeInventory(obj.inventory),
+    giftLog: normalizeGiftLog(obj.giftLog),
     wardrobe: { appearanceId },
     homes: obj.homes && typeof obj.homes === 'object' ? { ...obj.homes } : {},
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : base.updatedAt,

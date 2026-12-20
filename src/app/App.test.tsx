@@ -427,10 +427,15 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await user.click(screen.getByTestId('home-illustration-tap'));
     expect(document.querySelector('.rt-dialog')?.textContent).not.toContain('{name}');
 
-    // Right side buttons: 선물 -> "준비 중이에요", 호감도 -> 일러스트 설정 시트, 동행 -> 대표 동료 선택
+    // Right side buttons: 선물 -> 선물 바텀시트(보유 선물 없으면 상점 안내), 호감도 -> 일러스트 설정 시트, 동행 -> 대표 동료 선택
     const sideActions = screen.getByRole('complementary', { name: '동료 상호작용' });
     await user.click(within(sideActions).getByRole('button', { name: '선물' }));
-    expect(screen.getByText('준비 중이에요')).toBeInTheDocument();
+    const giftSheet = screen.getByTestId('home-gift-sheet');
+    expect(giftSheet).toHaveTextContent('로그에게 선물하기');
+    expect(within(giftSheet).getByTestId('home-gift-empty')).toHaveTextContent(
+      '상점 선물 코너에서 사 올 수 있어요.',
+    );
+    await user.click(within(giftSheet).getByTestId('home-gift-close-btn'));
 
     // Open 호감도 sheet, verify 4단계 is "준비 중" & disabled, select 2단계 -> updates main home illustration
     await user.click(within(sideActions).getByRole('button', { name: '호감도' }));
@@ -898,6 +903,93 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByTestId('shop-currency')).toHaveTextContent('◆ 40');
       expect(screen.getByTestId('shop-healpack-owned')).toHaveTextContent('보유 1개');
+    });
+  });
+
+  it('buys gifts in /shop, gives a gift on /home, records in notebook without leaking numbers, and persists across reload', async () => {
+    const user = userEvent.setup();
+    const { auth, backend, saves } = createTestServices();
+    const signed = await auth.signUp('hong@retronia.local', 'pass1234');
+    if (!signed.ok) throw new Error('signup failed');
+
+    await saves.mutateAndSave(signed.data.user.id, (cur) => ({
+      ...cur,
+      profile: { realName: '홍길동', prologueSeen: true },
+      party: { joined: ['log', 'crack'], featuredCompanion: 'log' },
+      affection: { log: 10 },
+      wallet: { currency: 300 },
+    }));
+
+    window.location.hash = '#/shop';
+    const first = render(<App service={auth} saves={saves} isDev={false} disableTransitions />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('shop-currency')).toHaveTextContent('◆ 300');
+    });
+
+    // 선물 코너에서 고양이 인형(◆60) 2개 구매
+    await user.click(screen.getByTestId('shop-gift-cell-g_plush'));
+    await user.click(screen.getByTestId('shop-qty-plus'));
+    expect(screen.getByTestId('shop-qty-value')).toHaveTextContent('2');
+    expect(screen.getByTestId('shop-item-price')).toHaveTextContent('◆ 120');
+
+    await user.click(screen.getByTestId('shop-buy-btn'));
+    await waitFor(() => {
+      expect(screen.getByTestId('shop-currency')).toHaveTextContent('◆ 180');
+      expect(screen.getByTestId('shop-item-owned')).toHaveTextContent('보유 2개');
+    });
+
+    // 홈으로 이동해 로그에게 선물 주기
+    const nav = screen.getByRole('navigation', { name: '하단 내비게이션' });
+    await user.click(within(nav).getByRole('button', { name: '홈' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('home-gift-btn')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByTestId('home-gift-btn'));
+    const sheet = screen.getByTestId('home-gift-sheet');
+    expect(within(sheet).getByTestId('home-gift-unknown-g_plush')).toHaveTextContent('?');
+
+    await user.click(within(sheet).getByTestId('home-gift-give-btn'));
+
+    // 반응 연출 + 대사 + 수첩 첫 기록 토스트 + 숫자 변동 비노출(♥ UP만)
+    await waitFor(() => {
+      expect(screen.getByTestId('home-gift-reaction')).toHaveAttribute('data-reaction-tier', 'love');
+      expect(screen.getByTestId('gift-notebook-recorded-toast')).toHaveTextContent('수첩에 기록됨');
+      expect(screen.getByTestId('home-gift-affection-mood')).toHaveTextContent('♥ UP');
+      expect(screen.getByTestId('home-gift-affection-mood').textContent).not.toMatch(/\+10/);
+      expect(document.querySelector('.rt-dialog')).toHaveTextContent(
+        '…이건 왜. …아니, 돌려주진 않는다.',
+      );
+    });
+
+    // 다시 선물 시트 -> 수첩 열기 -> 알아낸 취향 1 / 14 확인
+    await user.click(screen.getByTestId('home-gift-btn'));
+    expect(screen.getByTestId('home-gift-stamp-g_plush')).toHaveAttribute(
+      'data-reaction-tier',
+      'love',
+    );
+    await user.click(screen.getByTestId('home-gift-notebook-btn'));
+    const notebook = screen.getByTestId('home-gift-notebook');
+    expect(within(notebook).getByTestId('home-notebook-progress')).toHaveTextContent(
+      '알아낸 취향 1 / 14',
+    );
+    expect(within(notebook).getByTestId('home-notebook-cell-g_plush')).toHaveAttribute(
+      'data-known',
+      'true',
+    );
+    expect(within(notebook).getByTestId('home-notebook-cell-g_coffee')).toHaveAttribute(
+      'data-known',
+      'false',
+    );
+
+    // 새로고침 후에도 선물 수첩 기록·호감도 유지
+    first.unmount();
+    const freshSaves = new SaveManager(backend);
+    window.location.hash = '#/home';
+    render(<App service={auth} saves={freshSaves} isDev={false} disableTransitions />);
+    await waitFor(() => {
+      expect(screen.getByTestId('home-affection-value')).toHaveTextContent('♥ 20/100');
     });
   });
 });

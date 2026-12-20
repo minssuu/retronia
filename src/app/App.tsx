@@ -10,6 +10,7 @@ import {
   applyStageResultToSave,
   authService,
   buyHealPackInSave,
+  buyShopItemInSave,
   canSelectHomeIllustration,
   consumeHealPackInSave,
   createDefaultSaveData,
@@ -18,6 +19,8 @@ import {
   DEFAULT_STAGE_ID,
   exitFullscreenIfActive,
   getDefaultActiveZoneId,
+  getShopItemById,
+  giveGiftInSave,
   isStageUnlocked,
   normalizeBgmVolume,
   normalizeSfxVolume,
@@ -28,6 +31,7 @@ import {
   type ApplyStageResultOutcome,
   type AuthService,
   type AuthSession,
+  type GiveGiftOutcome,
   type RecoveryTokens,
   type SaveData,
   type SaveService,
@@ -741,6 +745,56 @@ export function App({
     return purchased;
   }, [isGuest, session, saves]);
 
+  const handleBuyShopItem = useCallback(
+    async (itemId: string, quantity: number): Promise<boolean> => {
+      const item = getShopItemById(itemId);
+      if (!item) return false;
+      if (isGuest || !session) {
+        const current = saveDataRef.current ?? createDefaultSaveData();
+        const outcome = buyShopItemInSave(current, item.id, item.price, quantity);
+        if (!outcome.ok) return false;
+        saveDataRef.current = outcome.save;
+        setSaveData(outcome.save);
+        return true;
+      }
+      let purchased = false;
+      await saves.mutateAndSave(session.user.id, (cur) => {
+        const outcome = buyShopItemInSave(cur, item.id, item.price, quantity);
+        purchased = outcome.ok;
+        return outcome.save;
+      });
+      return purchased;
+    },
+    [isGuest, session, saves],
+  );
+
+  const handleGiveGift = useCallback(
+    async (companionId: CompanionId, giftId: string): Promise<GiveGiftOutcome> => {
+      if (isGuest || !session) {
+        const current = saveDataRef.current ?? createDefaultSaveData();
+        const outcome = giveGiftInSave(current, companionId, giftId);
+        if (outcome.ok && !outcome.limited) {
+          saveDataRef.current = outcome.save;
+          setSaveData(outcome.save);
+        }
+        return outcome;
+      }
+      const previewBase = saves.getCached() ?? saveDataRef.current ?? createDefaultSaveData();
+      const preview = giveGiftInSave(previewBase, companionId, giftId);
+      if (!preview.ok || preview.limited) {
+        return preview;
+      }
+      let finalOutcome: GiveGiftOutcome = preview;
+      await saves.mutateAndSave(session.user.id, (cur) => {
+        const next = giveGiftInSave(cur, companionId, giftId);
+        finalOutcome = next;
+        return next.save;
+      });
+      return finalOutcome;
+    },
+    [isGuest, session, saves],
+  );
+
   const handleConsumeHealPack = useCallback(async () => {
     if (isGuest || !session) {
       const current = saveDataRef.current ?? createDefaultSaveData();
@@ -977,6 +1031,7 @@ export function App({
           onSelectStage={handleSelectStage}
           onSelectFeaturedCompanion={handleSelectFeaturedCompanion}
           onSelectHomeIllust={handleSelectHomeIllust}
+          onGiveGift={handleGiveGift}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
           onToggleSound={handleToggleSound}
@@ -1108,6 +1163,7 @@ export function App({
           isGuest={isGuest}
           saveData={saveData}
           onBuyHealPack={handleBuyHealPack}
+          onBuyItem={handleBuyShopItem}
           onNavigate={navigate}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
