@@ -4620,12 +4620,148 @@
    튜닝 랩 (/upgrade 새 디자인)
    기준 시안: docs/03_ui/mockups/spaces_v2/spaces.html 오른쪽 끝 화면
    ===================================================================== */
+@property --rt-lab-tone {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4dff9a;
+}
+
+@property --rt-lab-bright {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #7dffb5;
+}
+
+@property --rt-lab-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d9ffe9;
+}
+
+@property --rt-lab-hi {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e9fff2;
+}
+
+@property --rt-lab-sub {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #9fdcbc;
+}
+
+@property --rt-lab-dim {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #5fae86;
+}
+
+@property --rt-lab-kicker {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3fbf7a;
+}
+
+@property --rt-lab-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1f5a3a;
+}
+
+@property --rt-lab-pcb {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1a6b44;
+}
+
+@property --rt-lab-bg-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #04100c;
+}
+
+@property --rt-lab-bg-bot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #020906;
+}
+
+@property --rt-lab-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(6, 26, 18, 0.8);
+}
+
+@property --rt-lab-status-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(3, 18, 11, 0.85);
+}
+
+@property --rt-lab-node-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #03120b;
+}
+
+@property --rt-lab-bar-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0b2a1c;
+}
+
+@property --rt-lab-bar-seg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #123b28;
+}
+
+@property --rt-lab-on-tone {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #03140b;
+}
+
+@property --rt-lab-scan-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #02130c;
+}
+
+@property --rt-lab-scan-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(191, 255, 224, 0.67);
+}
+
 .rt-lab {
+  --rt-lab-tone: #4dff9a;
+  --rt-lab-tone-rgb: 77, 255, 154;
+  --rt-lab-bright: #7dffb5;
+  --rt-lab-ink: #d9ffe9;
+  --rt-lab-hi: #e9fff2;
+  --rt-lab-sub: #9fdcbc;
+  --rt-lab-dim: #5fae86;
+  --rt-lab-kicker: #3fbf7a;
+  --rt-lab-border: #1f5a3a;
+  --rt-lab-pcb: #1a6b44;
+  --rt-lab-bg-top: #04100c;
+  --rt-lab-bg-bot: #020906;
+  --rt-lab-surface: rgba(6, 26, 18, 0.8);
+  --rt-lab-status-bg: rgba(3, 18, 11, 0.85);
+  --rt-lab-node-bg: #03120b;
+  --rt-lab-bar-bg: #0b2a1c;
+  --rt-lab-bar-seg: #123b28;
+  --rt-lab-on-tone: #03140b;
+  --rt-lab-scan-bg: #02130c;
+  --rt-lab-scan-glow: rgba(191, 255, 224, 0.67);
+  --rt-lab-holo-hue: 95deg;
+  --rt-lab-ghost-hue: 140deg;
   --rt-tab-accent: #4dff9a;
   --rt-tab-bg: rgba(2, 10, 6, 0.96);
   --rt-tab-border: #165e39;
   --rt-tab-muted: #3d7a58;
-  --rt-upgrade-color: #f2cf6a;
+  --rt-upgrade-color: #4dff9a;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4634,9 +4770,90 @@
   padding-bottom: calc(var(--safe-bottom) + 76px);
   background:
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
-    radial-gradient(300px 200px at 50% 190px, rgba(26, 255, 138, 0.08), transparent),
-    linear-gradient(#04100c, #020906);
-  color: #d9ffe9;
+    radial-gradient(300px 200px at 50% 190px, color-mix(in srgb, var(--rt-lab-tone) 10%, transparent), transparent),
+    linear-gradient(var(--rt-lab-bg-top), var(--rt-lab-bg-bot));
+  color: var(--rt-lab-ink);
+  transition:
+    color 0.4s ease,
+    --rt-lab-tone 0.4s ease,
+    --rt-lab-bright 0.4s ease,
+    --rt-lab-ink 0.4s ease,
+    --rt-lab-hi 0.4s ease,
+    --rt-lab-sub 0.4s ease,
+    --rt-lab-dim 0.4s ease,
+    --rt-lab-kicker 0.4s ease,
+    --rt-lab-border 0.4s ease,
+    --rt-lab-pcb 0.4s ease,
+    --rt-lab-bg-top 0.4s ease,
+    --rt-lab-bg-bot 0.4s ease,
+    --rt-lab-surface 0.4s ease,
+    --rt-lab-status-bg 0.4s ease,
+    --rt-lab-node-bg 0.4s ease,
+    --rt-lab-bar-bg 0.4s ease,
+    --rt-lab-bar-seg 0.4s ease,
+    --rt-lab-on-tone 0.4s ease,
+    --rt-lab-scan-bg 0.4s ease,
+    --rt-lab-scan-glow 0.4s ease;
+}
+
+.rt-lab[data-role='defense'] {
+  --rt-lab-tone: #4aa8ff;
+  --rt-lab-tone-rgb: 74, 168, 255;
+  --rt-lab-bright: #88ccff;
+  --rt-lab-ink: #dceeff;
+  --rt-lab-hi: #edf6ff;
+  --rt-lab-sub: #9fc8ef;
+  --rt-lab-dim: #699ed1;
+  --rt-lab-kicker: #54a4ec;
+  --rt-lab-border: #1c4775;
+  --rt-lab-pcb: #1a4f84;
+  --rt-lab-bg-top: #040c16;
+  --rt-lab-bg-bot: #02060c;
+  --rt-lab-surface: rgba(6, 20, 38, 0.82);
+  --rt-lab-status-bg: rgba(4, 14, 28, 0.86);
+  --rt-lab-node-bg: #041020;
+  --rt-lab-bar-bg: #0b1f38;
+  --rt-lab-bar-seg: #143254;
+  --rt-lab-on-tone: #030c18;
+  --rt-lab-scan-bg: #030e1c;
+  --rt-lab-scan-glow: rgba(186, 226, 255, 0.68);
+  --rt-lab-holo-hue: 172deg;
+  --rt-lab-ghost-hue: 150deg;
+  --rt-tab-accent: #4aa8ff;
+  --rt-tab-bg: rgba(3, 8, 16, 0.96);
+  --rt-tab-border: #194878;
+  --rt-tab-muted: #46729e;
+  --rt-upgrade-color: #4aa8ff;
+}
+
+.rt-lab[data-role='support'] {
+  --rt-lab-tone: #b48cff;
+  --rt-lab-tone-rgb: 180, 140, 255;
+  --rt-lab-bright: #d4beff;
+  --rt-lab-ink: #eee5ff;
+  --rt-lab-hi: #f6f0ff;
+  --rt-lab-sub: #c8b2f0;
+  --rt-lab-dim: #9a81cc;
+  --rt-lab-kicker: #a47ef2;
+  --rt-lab-border: #482e7a;
+  --rt-lab-pcb: #50338a;
+  --rt-lab-bg-top: #0b0616;
+  --rt-lab-bg-bot: #05030c;
+  --rt-lab-surface: rgba(20, 10, 38, 0.82);
+  --rt-lab-status-bg: rgba(14, 7, 28, 0.86);
+  --rt-lab-node-bg: #100820;
+  --rt-lab-bar-bg: #1f113a;
+  --rt-lab-bar-seg: #321d59;
+  --rt-lab-on-tone: #0d051a;
+  --rt-lab-scan-bg: #0c0618;
+  --rt-lab-scan-glow: rgba(226, 208, 255, 0.68);
+  --rt-lab-holo-hue: 222deg;
+  --rt-lab-ghost-hue: 252deg;
+  --rt-tab-accent: #b48cff;
+  --rt-tab-bg: rgba(10, 5, 18, 0.96);
+  --rt-tab-border: #4a2e80;
+  --rt-tab-muted: #7b60ad;
+  --rt-upgrade-color: #b48cff;
 }
 
 .rt-lab__pcb {
@@ -4644,9 +4861,11 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  color: var(--rt-lab-pcb);
   opacity: 0.35;
   pointer-events: none;
   z-index: 0;
+  transition: color 0.4s ease;
 }
 
 .rt-lab__top {
@@ -4662,8 +4881,9 @@
 .rt-lab__kicker {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: #3fbf7a;
+  color: var(--rt-lab-kicker);
   letter-spacing: 1px;
+  transition: color 0.4s ease;
 }
 
 .rt-lab__title h1 {
@@ -4672,26 +4892,29 @@
   font-weight: 900;
   font-size: 24px;
   line-height: 1.15;
-  color: #d9ffe9;
-  text-shadow: 0 0 10px rgba(77, 255, 154, 0.34);
+  color: var(--rt-lab-ink);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--rt-lab-tone) 34%, transparent);
+  transition: color 0.4s ease, text-shadow 0.4s ease;
 }
 
 .rt-lab__seg {
   flex: none;
   padding: 4px 10px 2px;
   background: #000000;
-  border: 2px solid #1f5a3a;
+  border: 2px solid var(--rt-lab-border);
   border-radius: 4px;
   text-align: right;
-  box-shadow: inset 0 0 10px rgba(77, 255, 154, 0.14);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--rt-lab-tone) 14%, transparent);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab__seg small {
   display: block;
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
-  color: #3fbf7a;
+  color: var(--rt-lab-kicker);
   line-height: 1.1;
+  transition: color 0.4s ease;
 }
 
 .rt-lab__seg strong {
@@ -4700,8 +4923,9 @@
   font-weight: 400;
   font-size: 32px;
   line-height: 0.95;
-  color: #7dffb5;
-  text-shadow: 0 0 8px #4dff9a;
+  color: var(--rt-lab-bright);
+  text-shadow: 0 0 8px var(--rt-lab-tone);
+  transition: color 0.4s ease, text-shadow 0.4s ease;
 }
 
 .rt-lab__status {
@@ -4716,17 +4940,19 @@
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-size: 10px;
   font-weight: 500;
-  color: #6cc495;
-  background: rgba(3, 18, 11, 0.85);
-  border: 1px solid rgba(31, 90, 58, 0.7);
+  color: var(--rt-lab-sub);
+  background: var(--rt-lab-status-bg);
+  border: 1px solid color-mix(in srgb, var(--rt-lab-border) 80%, transparent);
+  transition: color 0.4s ease, background-color 0.4s ease, border-color 0.4s ease;
 }
 
 .rt-lab__status-dot {
   width: 5px;
   height: 5px;
   flex: none;
-  background: #4dff9a;
-  box-shadow: 0 0 6px #4dff9a;
+  background: var(--rt-lab-tone);
+  box-shadow: 0 0 6px var(--rt-lab-tone);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab__modules {
@@ -4742,10 +4968,11 @@
 
 .rt-lab-mod {
   position: relative;
-  border: 1px solid #1f5a3a;
-  background: rgba(6, 26, 18, 0.8);
+  border: 1px solid var(--rt-lab-border);
+  background: var(--rt-lab-surface);
   border-radius: 3px;
   padding: 14px 12px 10px;
+  transition: border-color 0.4s ease, background-color 0.4s ease;
 }
 
 .rt-lab-mod__label {
@@ -4753,12 +4980,13 @@
   top: -8px;
   left: 12px;
   padding: 0 6px;
-  background: #04100c;
+  background: var(--rt-lab-bg-top);
   font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
   font-size: 10px;
-  color: #4dff9a;
+  color: var(--rt-lab-tone);
   letter-spacing: 1px;
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 .rt-lab-mod--01 {
@@ -4776,7 +5004,7 @@
   flex: none;
 }
 
-/* MODULE 01 · 카트리지 4개 + 홀로그램 도트 + 가지 막대 */
+/* MODULE 01 · 카트리지 3개 + 홀로그램 도트 + 가지 막대 */
 .rt-lab-cart {
   display: flex;
   gap: 6px;
@@ -4801,6 +5029,7 @@
   opacity: 0.5;
   cursor: pointer;
   padding: 0;
+  transition: opacity 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .rt-lab-cart__item small {
@@ -4838,8 +5067,11 @@
   bottom: 0;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #4dff9a;
-  box-shadow: 0 0 14px #4dff9a, inset 0 0 10px rgba(77, 255, 154, 0.55);
+  border: 2px solid var(--rt-lab-tone);
+  box-shadow:
+    0 0 14px var(--rt-lab-tone),
+    inset 0 0 10px color-mix(in srgb, var(--rt-lab-tone) 55%, transparent);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab-bay__beam {
@@ -4848,7 +5080,7 @@
   right: 16px;
   bottom: 10px;
   top: 4px;
-  background: linear-gradient(transparent, rgba(77, 255, 154, 0.14));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--rt-lab-tone) 15%, transparent));
   clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
 }
 
@@ -4858,7 +5090,7 @@
   bottom: 12px;
   width: 116px;
   height: 124px;
-  /* 도트마다 몸 중심 보정 (크랙: 총 때문에 오른쪽 쏠림) */
+  /* 도트마다 몸 중심 보정 */
   transform: translateX(var(--shift, 0%));
 }
 
@@ -4872,6 +5104,11 @@
   height: 118px;
 }
 
+/* 로그는 검 가로 폭(228×274) 때문에 88px 칸에서는 키가 줄어들어, 폭만 100px로 넓혀 캐시·틸트·크랙과 키를 맞춘다 */
+.rt-lab-bay--duo .rt-lab-holo--log {
+  width: 100px;
+}
+
 .rt-lab-bay--duo .rt-lab-holo--0 {
   left: 0;
 }
@@ -4879,11 +5116,12 @@
 .rt-lab-bay--duo .rt-lab-holo--1 {
   left: auto;
   right: 0;
+  z-index: 1;
 }
 
 /* 아직 합류 안 한 동료: 어두운 실루엣 + 합류 구역 */
 .rt-lab-holo.is-locked .rt-lab-holo__base {
-  filter: brightness(0) drop-shadow(0 0 1px #1f5a3a);
+  filter: brightness(0) drop-shadow(0 0 1px var(--rt-lab-border));
   opacity: 0.75;
   animation: none;
 }
@@ -4898,9 +5136,10 @@
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-size: 10px;
   font-weight: 900;
-  color: #9fdcbc;
-  border: 1px solid #1f5a3a;
-  background: rgba(2, 14, 9, 0.92);
+  color: var(--rt-lab-sub);
+  border: 1px solid var(--rt-lab-border);
+  background: var(--rt-lab-status-bg);
+  transition: color 0.4s ease, border-color 0.4s ease, background-color 0.4s ease;
 }
 
 .rt-lab-holo img {
@@ -4914,17 +5153,20 @@
 }
 
 .rt-lab-holo__base {
-  filter: sepia(1) hue-rotate(95deg) saturate(2.2) brightness(1.15) drop-shadow(0 0 6px #4dff9a);
+  filter: sepia(1) hue-rotate(var(--rt-lab-holo-hue)) saturate(2.2) brightness(1.15)
+    drop-shadow(0 0 6px var(--rt-lab-tone));
   opacity: 0.88;
   animation: rt-lab-hf 3s infinite;
+  transition: filter 0.4s ease;
 }
 
 .rt-lab-holo__ghost {
-  filter: brightness(0) invert(1) sepia(1) hue-rotate(140deg) saturate(5);
+  filter: brightness(0) invert(1) sepia(1) hue-rotate(var(--rt-lab-ghost-hue)) saturate(5);
   opacity: 0.35;
   transform: translateX(3px);
   mix-blend-mode: screen;
   animation: rt-lab-gl 3s infinite;
+  transition: filter 0.4s ease;
 }
 
 .rt-lab-holo__lines {
@@ -4937,8 +5179,8 @@
   mask-size: contain;
   mask-repeat: no-repeat;
   background:
-    repeating-linear-gradient(0deg, #02130c 0 1px, transparent 1px 3px),
-    linear-gradient(transparent 0 40%, rgba(191, 255, 224, 0.67) 48%, transparent 56%) 0 0 / 100% 200%;
+    repeating-linear-gradient(0deg, var(--rt-lab-scan-bg) 0 1px, transparent 1px 3px),
+    linear-gradient(transparent 0 40%, var(--rt-lab-scan-glow) 48%, transparent 56%) 0 0 / 100% 200%;
   animation: rt-lab-sw 2.4s linear infinite;
   opacity: 0.9;
   pointer-events: none;
@@ -4986,7 +5228,8 @@
   justify-content: center;
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
-  color: #9fdcbc;
+  color: var(--rt-lab-sub);
+  transition: color 0.4s ease;
 }
 
 .rt-lab-stats__name {
@@ -4994,6 +5237,7 @@
   font-weight: 900;
   font-size: 16px;
   margin-bottom: 6px;
+  transition: color 0.4s ease;
 }
 
 .rt-lab-stats__row {
@@ -5020,20 +5264,22 @@
 .rt-lab-bar {
   flex: 1;
   height: 8px;
-  background: #0b2a1c;
+  background: var(--rt-lab-bar-bg);
   display: flex;
   gap: 2px;
   padding: 1px;
+  transition: background-color 0.4s ease;
 }
 
 .rt-lab-bar i {
   flex: 1;
-  background: #123b28;
+  background: var(--rt-lab-bar-seg);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab-bar i.is-f {
-  background: #4dff9a;
-  box-shadow: 0 0 4px #4dff9a;
+  background: var(--rt-lab-tone);
+  box-shadow: 0 0 4px var(--rt-lab-tone);
 }
 
 .rt-lab-stats__reset {
@@ -5068,6 +5314,7 @@
   font-weight: 900;
   font-size: 13px;
   line-height: 1.2;
+  transition: color 0.4s ease;
 }
 
 .rt-lab-mx__hd small {
@@ -5075,7 +5322,8 @@
   font-family: 'JetBrains Mono', monospace;
   font-weight: 500;
   font-size: 10px;
-  color: #5fae86;
+  color: var(--rt-lab-dim);
+  transition: color 0.4s ease;
 }
 
 .rt-lab-mx__scroll {
@@ -5085,7 +5333,7 @@
   overscroll-behavior: contain;
   padding-bottom: 4px;
   scrollbar-width: thin;
-  scrollbar-color: #1f5a3a transparent;
+  scrollbar-color: var(--rt-lab-border) transparent;
 }
 
 .rt-lab-mx__grid {
@@ -5097,8 +5345,8 @@
 .rt-lab-node {
   position: relative;
   height: 52px;
-  border: 1px solid #1f5a3a;
-  background: #03120b;
+  border: 1px solid var(--rt-lab-border);
+  background: var(--rt-lab-node-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5106,36 +5354,60 @@
   gap: 3px;
   padding: 2px 4px 10px;
   cursor: pointer;
+  transition: border-color 0.4s ease, background-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab-node.is-got {
-  border-color: var(--rt-upgrade-color);
-  box-shadow: inset 0 0 10px color-mix(in srgb, var(--rt-upgrade-color) 24%, transparent);
-}
-
-.rt-lab-node.is-sel {
-  border: 2px solid #4dff9a;
-  box-shadow: 0 0 12px rgba(77, 255, 154, 0.5);
+  border-color: var(--rt-lab-tone);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--rt-lab-tone) 24%, transparent);
 }
 
 .rt-lab-node.is-lk {
-  opacity: 0.45;
+  opacity: 0.52;
+  border-color: #2f3842;
+  background: rgba(16, 20, 26, 0.72);
+}
+
+.rt-lab-node.is-lk .rt-lab-node__pips i {
+  background: #353e49;
+}
+
+.rt-lab-node.is-lk .rt-lab-node__lv {
+  color: #7b8794;
+}
+
+.rt-lab-node.is-sel {
+  border: 2px solid var(--rt-lab-tone);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rt-lab-tone) 50%, transparent);
 }
 
 .rt-lab-node.is-lk.is-sel {
   opacity: 0.95;
+  border-color: var(--rt-lab-tone);
 }
 
 /* 핵심 칸(★): 테두리를 역할 색으로 살짝 */
 .rt-lab-node.is-core {
   border-style: double;
   border-width: 3px;
-  border-color: color-mix(in srgb, var(--rt-upgrade-color) 55%, #1f5a3a);
+  border-color: color-mix(in srgb, var(--rt-lab-tone) 55%, var(--rt-lab-border));
+}
+
+.rt-lab-node.is-core.is-lk {
+  border-color: #46505c;
+}
+
+.rt-lab-node.is-core.is-sel {
+  border-color: var(--rt-lab-tone);
 }
 
 .rt-lab-node.is-core .rt-lab-node__lv {
-  color: var(--rt-upgrade-color);
+  color: var(--rt-lab-tone);
   font-size: 10px;
+}
+
+.rt-lab-node.is-core.is-lk .rt-lab-node__lv {
+  color: #8c98a6;
 }
 
 .rt-lab-node--empty {
@@ -5147,6 +5419,7 @@
   width: 20px;
   height: 20px;
   image-rendering: pixelated;
+  transition: fill 0.4s ease;
 }
 
 .rt-lab-node__pips {
@@ -5157,12 +5430,13 @@
 .rt-lab-node__pips i {
   width: 6px;
   height: 3px;
-  background: #123b28;
+  background: var(--rt-lab-bar-seg);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab-node__pips i.on {
-  background: var(--rt-upgrade-color);
-  box-shadow: 0 0 4px var(--rt-upgrade-color);
+  background: var(--rt-lab-tone);
+  box-shadow: 0 0 4px var(--rt-lab-tone);
 }
 
 .rt-lab-node__wip {
@@ -5171,9 +5445,9 @@
   font-weight: 700;
   line-height: 1;
   padding: 1px 4px;
-  color: #77b897;
-  border: 1px solid rgba(77, 255, 154, 0.35);
-  background: rgba(4, 24, 15, 0.95);
+  color: var(--rt-lab-sub);
+  border: 1px solid color-mix(in srgb, var(--rt-lab-tone) 35%, transparent);
+  background: var(--rt-lab-node-bg);
 }
 
 .rt-lab-node__lv {
@@ -5182,16 +5456,18 @@
   right: 5px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
-  color: #5fae86;
+  color: var(--rt-lab-dim);
   line-height: 1;
+  transition: color 0.4s ease;
 }
 
 /* MODULE 03 · 패치 단말기 */
 .rt-lab-term {
   font-family: 'JetBrains Mono', 'Noto Sans KR', monospace;
   font-size: 11.5px;
-  color: #9fdcbc;
+  color: var(--rt-lab-sub);
   line-height: 1.5;
+  transition: color 0.4s ease;
 }
 
 .rt-lab-term__ttl {
@@ -5205,22 +5481,25 @@
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-weight: 900;
   font-size: 16px;
-  color: #e9fff2;
+  color: var(--rt-lab-hi);
+  transition: color 0.4s ease;
 }
 
 .rt-lab-term__ttl small {
   font-family: 'Noto Sans KR', var(--rt-font-sans);
   font-weight: 700;
   font-size: 10px;
-  color: #04100c;
+  color: var(--rt-lab-on-tone);
   padding: 1px 5px;
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 .rt-lab-term__rank {
   margin-left: auto;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
-  color: #5fae86;
+  color: var(--rt-lab-dim);
+  transition: color 0.4s ease;
 }
 
 .rt-lab-term__lines {
@@ -5235,8 +5514,9 @@
 
 .rt-lab-term__line em {
   font-style: normal;
-  color: #e9fff2;
+  color: var(--rt-lab-hi);
   font-weight: 700;
+  transition: color 0.4s ease;
 }
 
 .rt-lab-term__line--bad {
@@ -5244,20 +5524,23 @@
 }
 
 .rt-lab-term__p {
-  color: #4dff9a;
+  color: var(--rt-lab-tone);
+  transition: color 0.4s ease;
 }
 
 .rt-lab-term__dim {
-  color: #5fae86;
+  color: var(--rt-lab-dim);
+  transition: color 0.4s ease;
 }
 
 .rt-lab-cursor {
   display: inline-block;
   width: 7px;
   height: 12px;
-  background: #4dff9a;
+  background: var(--rt-lab-tone);
   vertical-align: -2px;
   animation: rt-blink 1s steps(1) infinite;
+  transition: background-color 0.4s ease;
 }
 
 .rt-lab-tb {
@@ -5269,8 +5552,8 @@
 .rt-lab-tb__btn {
   flex: 1;
   padding: 7px 0;
-  border: 1px solid #1f5a3a;
-  background: rgba(3, 18, 11, 0.85);
+  border: 1px solid var(--rt-lab-border);
+  background: var(--rt-lab-status-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5279,8 +5562,9 @@
   font-weight: 900;
   font-size: 14px;
   line-height: 1.15;
-  color: #7dffb5;
+  color: var(--rt-lab-bright);
   cursor: pointer;
+  transition: color 0.4s ease, background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
 .rt-lab-tb__btn small {
@@ -5291,20 +5575,20 @@
 }
 
 .rt-lab-tb__btn--minus {
-  color: #77b897;
+  color: var(--rt-lab-sub);
 }
 
 .rt-lab-tb__btn--go {
-  background: #4dff9a;
-  color: #03140b;
-  border-color: #4dff9a;
-  box-shadow: 0 0 14px rgba(77, 255, 154, 0.55);
+  background: var(--rt-lab-tone);
+  color: var(--rt-lab-on-tone);
+  border-color: var(--rt-lab-tone);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rt-lab-tone) 55%, transparent);
 }
 
 .rt-lab-tb__btn--wip {
-  background: rgba(8, 30, 20, 0.85);
-  color: #639c7e;
-  border-color: #1f5a3a;
+  background: var(--rt-lab-surface);
+  color: var(--rt-lab-dim);
+  border-color: var(--rt-lab-border);
   cursor: not-allowed;
 }
 
@@ -5330,9 +5614,9 @@
   height: 44px;
   background: linear-gradient(
     transparent,
-    rgba(77, 255, 154, 0.55) 48%,
-    #d9ffe9 50%,
-    rgba(77, 255, 154, 0.45) 52%,
+    color-mix(in srgb, var(--rt-lab-tone) 55%, transparent) 48%,
+    var(--rt-lab-ink) 50%,
+    color-mix(in srgb, var(--rt-lab-tone) 45%, transparent) 52%,
     transparent
   );
   animation: rt-lab-patch-sweep 520ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
@@ -5344,13 +5628,13 @@
   top: 44%;
   transform: translate(-50%, -50%);
   padding: 6px 16px;
-  background: rgba(2, 16, 10, 0.92);
-  border: 2px solid #4dff9a;
-  box-shadow: 0 0 22px rgba(77, 255, 154, 0.75);
+  background: var(--rt-lab-status-bg);
+  border: 2px solid var(--rt-lab-tone);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--rt-lab-tone) 75%, transparent);
   font-family: 'Press Start 2P', 'JetBrains Mono', monospace;
   font-size: 13px;
   letter-spacing: 2px;
-  color: #7dffb5;
+  color: var(--rt-lab-bright);
   animation: rt-lab-patch-ok 900ms ease-out forwards;
 }
 
@@ -5393,6 +5677,11 @@
   .rt-lab-cursor,
   .rt-lab__patch-beam {
     animation: none !important;
+  }
+
+  .rt-lab,
+  .rt-lab * {
+    transition: none !important;
   }
 }
 

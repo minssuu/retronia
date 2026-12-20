@@ -63,6 +63,7 @@ export interface RoleSkillTreeDef {
   id: SkillRoleId;
   name: string;
   color: string;
+  toneRgb: string;
   figures: readonly HoloFigureId[];
   branches: readonly SkillBranchDef[];
 }
@@ -105,7 +106,8 @@ export const SKILL_TREES: Record<SkillRoleId, RoleSkillTreeDef> = {
   attack: {
     id: 'attack',
     name: '공격',
-    color: '#F2C14E',
+    color: '#4dff9a',
+    toneRgb: '77, 255, 154',
     figures: ['log', 'crack'],
     branches: [
       {
@@ -161,7 +163,8 @@ export const SKILL_TREES: Record<SkillRoleId, RoleSkillTreeDef> = {
   defense: {
     id: 'defense',
     name: '방어',
-    color: '#4FD8F0',
+    color: '#4aa8ff',
+    toneRgb: '74, 168, 255',
     figures: ['lucid'],
     branches: [
       {
@@ -214,7 +217,8 @@ export const SKILL_TREES: Record<SkillRoleId, RoleSkillTreeDef> = {
   support: {
     id: 'support',
     name: '지원',
-    color: '#A98BFF',
+    color: '#b48cff',
+    toneRgb: '180, 140, 255',
     figures: ['cache', 'tilt'],
     branches: [
       {

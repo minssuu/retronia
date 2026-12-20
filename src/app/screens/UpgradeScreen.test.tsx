@@ -294,4 +294,39 @@ describe('UpgradeScreen (튜닝 랩 v2 · 역할별)', () => {
     });
     expect(screen.queryByTestId('upgrade-patch-ok')).not.toBeInTheDocument();
   });
+
+  it('역할 탭 전환 시 튜닝 랩 색 변수(--rt-lab-tone, --rt-lab-tone-rgb)가 초록·파랑·보라로 바뀐다', () => {
+    renderLab(createProgressSave({ joined: ['log', 'crack', 'cache', 'tilt'] }));
+    const lab = screen.getByTestId('upgrade-tuning-lab');
+
+    expect(lab).toHaveAttribute('data-role', 'attack');
+    expect(lab.style.getPropertyValue('--rt-lab-tone')).toBe('#4dff9a');
+    expect(lab.style.getPropertyValue('--rt-lab-tone-rgb')).toBe('77, 255, 154');
+    expect(screen.getByAltText('로그 홀로그램 도트')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/dots/log_lab.png'),
+    );
+    expect(screen.getByAltText('크랙 홀로그램 도트')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/dots/crack_lab.png'),
+    );
+
+    fireEvent.click(screen.getByTestId('upgrade-tab-defense'));
+    expect(lab).toHaveAttribute('data-role', 'defense');
+    expect(lab.style.getPropertyValue('--rt-lab-tone')).toBe('#4aa8ff');
+    expect(lab.style.getPropertyValue('--rt-lab-tone-rgb')).toBe('74, 168, 255');
+
+    fireEvent.click(screen.getByTestId('upgrade-tab-support'));
+    expect(lab).toHaveAttribute('data-role', 'support');
+    expect(lab.style.getPropertyValue('--rt-lab-tone')).toBe('#b48cff');
+    expect(lab.style.getPropertyValue('--rt-lab-tone-rgb')).toBe('180, 140, 255');
+    expect(screen.getByAltText('캐시 홀로그램 도트')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/dots/cache.png'),
+    );
+    expect(screen.getByAltText('틸트 홀로그램 도트')).toHaveAttribute(
+      'src',
+      expect.stringContaining('assets/ui/dots/tilt.png'),
+    );
+  });
 });

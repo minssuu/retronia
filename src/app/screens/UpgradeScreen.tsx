@@ -51,10 +51,10 @@ const FIGURE_NAMES: Record<HoloFigureId, string> = {
 
 /**
  * 도트 그림마다 몸 중심이 이미지 가운데와 달라서 받침 원 중심에 맞추는 보정값(가로).
- * 크랙은 왼쪽으로 뻗은 총 때문에 몸이 오른쪽으로 쏠려 보였다.
+ * 로그는 오른쪽으로 뻗은 검, 크랙은 왼쪽으로 뻗은 총 때문에 중심을 살짝 보정한다.
  */
 const FIGURE_SHIFT: Partial<Record<HoloFigureId, string>> = {
-  crack: '-8%',
+  crack: '-2%',
 };
 
 export interface UpgradeScreenProps {
@@ -78,6 +78,9 @@ function resolveFigureAsset(figure: HoloFigureId): string {
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   if (figure === 'lucid') return `${normalizedBase}assets/ui/appearance/lucid_01_standing.png`;
+  if (figure === 'log' || figure === 'crack') {
+    return `${normalizedBase}assets/ui/dots/${figure}_lab.png`;
+  }
   return `${normalizedBase}assets/ui/dots/${figure}.png`;
 }
 
@@ -94,7 +97,7 @@ function HoloFigure({
   const name = FIGURE_NAMES[figure];
   return (
     <div
-      className={`rt-lab-holo rt-lab-holo--${slot} ${locked ? 'is-locked' : ''}`.trim()}
+      className={`rt-lab-holo rt-lab-holo--${slot} rt-lab-holo--${figure} ${locked ? 'is-locked' : ''}`.trim()}
       data-testid={`upgrade-holo-${figure}`}
       data-locked={locked ? 'true' : 'false'}
       style={{ '--shift': FIGURE_SHIFT[figure] ?? '0%' } as CSSProperties}
@@ -379,18 +382,24 @@ export function UpgradeScreen({
       aria-label="강화 화면"
       data-testid="upgrade-tuning-lab"
       data-role={activeRole}
-      style={{ '--rt-upgrade-color': activeColor } as CSSProperties}
+      style={
+        {
+          '--rt-upgrade-color': activeColor,
+          '--rt-lab-tone': activeColor,
+          '--rt-lab-tone-rgb': activeTree.toneRgb,
+        } as CSSProperties
+      }
     >
       {/* 회로기판 배선 SVG */}
       <svg className="rt-lab__pcb" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
-        <g fill="none" stroke="#1a6b44" strokeWidth="2">
+        <g fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M0 120h60l20 20v80" />
           <path d="M390 300h-40l-20-20v-60" />
           <path d="M20 844v-80l30-30h60" />
           <path d="M390 640h-50l-20 20v80" />
           <path d="M200 0v40l-20 20h-60" />
         </g>
-        <g fill="#1a6b44">
+        <g fill="currentColor">
           <circle cx="80" cy="220" r="4" />
           <circle cx="330" cy="220" r="4" />
           <circle cx="110" cy="734" r="4" />
@@ -559,12 +568,12 @@ export function UpgradeScreen({
                   const isCore = node.kind === '핵심';
                   const isSelected = bIdx === selectedBranch && tIdx === selectedTier;
                   const iconColor = isSelected
-                    ? '#7dffb5'
+                    ? 'var(--rt-lab-bright)'
                     : rank > 0
                       ? activeColor
                       : open
-                        ? '#4dff9a'
-                        : '#2f6d4f';
+                        ? activeColor
+                        : '#64707d';
 
                   return (
                     <button
