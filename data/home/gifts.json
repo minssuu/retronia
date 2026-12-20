@@ -25,7 +25,8 @@
       "g_whetstone": "love",
       "g_cartridge": "neutral",
       "g_scarf": "like",
-      "g_bouquet": "like"
+      "g_bouquet": "like",
+      "g_lunchbox": "love"
     },
     "crack": {
       "g_coffee": "neutral",
@@ -41,7 +42,8 @@
       "g_whetstone": "neutral",
       "g_cartridge": "love",
       "g_scarf": "neutral",
-      "g_bouquet": "like"
+      "g_bouquet": "like",
+      "g_lunchbox": "love"
     },
     "cache": {
       "g_coffee": "neutral",
@@ -57,7 +59,8 @@
       "g_whetstone": "neutral",
       "g_cartridge": "neutral",
       "g_scarf": "like",
-      "g_bouquet": "like"
+      "g_bouquet": "like",
+      "g_lunchbox": "love"
     },
     "tilt": {
       "g_coffee": "dislike",
@@ -73,14 +76,16 @@
       "g_whetstone": "neutral",
       "g_cartridge": "like",
       "g_scarf": "neutral",
-      "g_bouquet": "like"
+      "g_bouquet": "like",
+      "g_lunchbox": "love"
     }
   },
   "lines": {
     "log": {
       "love": {
         "g_whetstone": "…좋은 숫돌이군. 오늘 밤은 검을 손질하겠다. 고맙다.",
-        "g_plush": "…이건 왜. …아니, 돌려주진 않는다."
+        "g_plush": "…이건 왜. …아니, 돌려주진 않는다.",
+        "g_lunchbox": "…네가 직접 싼 건가. 계란이 삐뚤군. …전부 먹겠다."
       },
       "like": [
         "받아 두지. …나쁘지 않다.",
@@ -97,12 +102,14 @@
       "limit": [
         "오늘은 이걸로 충분하다. 넣어 둬라.",
         "그만 줘도 된다. …마음은 받았다."
-      ]
+      ],
+      "ringRefuse": "…그건 아직 이르다. 넣어 둬라."
     },
     "crack": {
       "love": {
         "g_energy": "이거지! 이거 한 캔이면 서버 세 개는 더 날려 먹을 수 있어!",
-        "g_cartridge": "이거 어디서 구했어?! 오늘 밤 새운다, 너도 같이!"
+        "g_cartridge": "이거 어디서 구했어?! 오늘 밤 새운다, 너도 같이!",
+        "g_lunchbox": "도시락?! 루시드 수제?! 사진 찍고 먹을래, 아니 그냥 먹을래!"
       },
       "like": [
         "오, 센스 있는데? 고마워 루시드!",
@@ -119,12 +126,14 @@
       "limit": [
         "오늘 선물 너무 많이 받았다! 내일 또 줘, 기다릴게~",
         "잠깐잠깐, 오늘은 여기까지! 이러다 내가 빚쟁이 되겠어."
-      ]
+      ],
+      "ringRefuse": "어, 어?! 잠깐, 그건 좀 더 친해지고 나서…!"
     },
     "cache": {
       "love": {
         "g_book": "어머, 이 판본은 아카이브에도 없어요. 정말 소중히 읽을게요.",
-        "g_tea": "어머, 제가 좋아하는 향이에요. 같이 마셔요, 루시드."
+        "g_tea": "어머, 제가 좋아하는 향이에요. 같이 마셔요, 루시드.",
+        "g_lunchbox": "어머, 정성이 가득하네요. 다음엔 제가 싸 올게요, 같이 먹어요."
       },
       "like": [
         "고마워요, 루시드. 마음이 따뜻해지네요.",
@@ -141,12 +150,14 @@
       "limit": [
         "오늘은 충분히 받았어요. 루시드도 아껴 써야죠.",
         "고마워요. 그래도 오늘은 여기까지 해요, 네?"
-      ]
+      ],
+      "ringRefuse": "어머… 그건 조금 더 아껴 두세요, 루시드."
     },
     "tilt": {
       "love": {
         "g_milk": "…딸기우유. 어떻게 알았어. …고마워.",
-        "g_keyring": "…이거, 귀엽다. 가방에 달 거야. 버리지 마."
+        "g_keyring": "…이거, 귀엽다. 가방에 달 거야. 버리지 마.",
+        "g_lunchbox": "…문어 소시지. …맛있어. 또 싸 줘."
       },
       "like": [
         "…받을게. 나쁘지 않아.",
@@ -163,7 +174,15 @@
       "limit": [
         "…오늘은 됐어. 내일.",
         "…그만. 오늘 받을 만큼 받았어."
-      ]
+      ],
+      "ringRefuse": "…아직. 그건 아직이야."
     }
+  },
+  "ring": {
+    "id": "g_ring",
+    "price": 2000,
+    "requires": "any joined companion affection 100",
+    "give": "only to companion with affection 100, once per companion",
+    "noDailyLimit": true
   }
 }

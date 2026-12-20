@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0",
+  "status": "초안 (인선 검토 대기)",
+  "spec": "docs/03_ui/SHOP_GIFTS.md#7-2",
+  "scripts": {
+    "wedding_cache": {
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "아카이브의 가장 안쪽, 오래된 책들 사이."
+        },
+        {
+          "speaker": "cache",
+          "text": "어머… 루시드, 이건…",
+          "expression": "surprised"
+        },
+        {
+          "speaker": "cache",
+          "text": "저는 이 세계의 모든 기록을 지켜 왔어요. 그런데 가장 지키고 싶은 기록은 처음이에요.",
+          "expression": "default"
+        },
+        {
+          "speaker": "cache",
+          "text": "오늘을, 지우지 않고 가장 앞 장에 적어 둘게요.",
+          "expression": "smile"
+        },
+        {
+          "speaker": "cache",
+          "text": "앞으로의 모든 날도 같이 적어요. 네?",
+          "expression": "smile"
+        },
+        {
+          "speaker": "narration",
+          "text": "먼지 낀 책장 사이로, 새 페이지가 하나 펼쳐진다."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "status": "초안 (인선 검토 대기)",
+  "spec": "docs/03_ui/SHOP_GIFTS.md#7-2",
+  "scripts": {
+    "wedding_log": {
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "성의 가장 높은 창가. 눈이 그친 밤이다."
+        },
+        {
+          "speaker": "log",
+          "text": "…이걸 나한테 주는 건가.",
+          "expression": "surprised"
+        },
+        {
+          "speaker": "log",
+          "text": "반지의 뜻 정도는 안다. 북부에서도 똑같으니까.",
+          "expression": "default"
+        },
+        {
+          "speaker": "narration",
+          "text": "로그는 한참 반지를 내려다보다가, 장갑을 벗는다."
+        },
+        {
+          "speaker": "log",
+          "text": "네가 처음 깨어났을 때부터 정해져 있었다. 지키는 건 나다.",
+          "expression": "serious"
+        },
+        {
+          "speaker": "log",
+          "text": "그러니… 이제 평생 내 옆에 있어라, 루시드. 명령이 아니라 부탁이다.",
+          "expression": "smile"
+        },
+        {
+          "speaker": "narration",
+          "text": "차가운 성 안에, 처음으로 따뜻한 불이 켜진다."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "status": "초안 (인선 검토 대기)",
+  "spec": "docs/03_ui/SHOP_GIFTS.md#7-2",
+  "scripts": {
+    "wedding_tilt": {
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "불 꺼진 오락실. 화면 하나만 켜져 있다."
+        },
+        {
+          "speaker": "tilt",
+          "text": "…이거 뭐야.",
+          "expression": "surprised"
+        },
+        {
+          "speaker": "tilt",
+          "text": "…반지. 알아. 모르는 척한 거 아니야.",
+          "expression": "default"
+        },
+        {
+          "speaker": "narration",
+          "text": "틸트는 반지를 받아 들고 한참 말이 없다."
+        },
+        {
+          "speaker": "tilt",
+          "text": "…나, 말 잘 못 하는 거 알지. 그러니까 한 번만 말할게.",
+          "expression": "serious"
+        },
+        {
+          "speaker": "tilt",
+          "text": "…좋아해. 계속 옆에 있어. 버리지 마.",
+          "expression": "smile"
+        },
+        {
+          "speaker": "narration",
+          "text": "켜져 있던 화면에 글자가 뜬다. 「CONTINUE?  ▶ YES」"
+        }
+      ]
+    }
+  }
+}

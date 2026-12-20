@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0",
+  "status": "초안 (인선 검토 대기)",
+  "spec": "docs/03_ui/SHOP_GIFTS.md#7-2",
+  "scripts": {
+    "wedding_crack": {
+      "lines": [
+        {
+          "speaker": "narration",
+          "text": "네온 광장 꼭대기 옥상. 아래로 도시의 불빛이 흐른다."
+        },
+        {
+          "speaker": "crack",
+          "text": "어? 잠깐, 이거… 반지야? 진짜로?",
+          "expression": "surprised"
+        },
+        {
+          "speaker": "crack",
+          "text": "와, 나 지금 심장 서버 다운될 것 같은데. 백업도 없어.",
+          "expression": "smile"
+        },
+        {
+          "speaker": "crack",
+          "text": "…장난 아니고. 난 늘 앞만 보고 달렸잖아. 근데 뒤돌아보면 항상 네가 있더라.",
+          "expression": "serious"
+        },
+        {
+          "speaker": "crack",
+          "text": "좋아, 접수! 오늘부터 우리 팀 이름은 영원히 루시드랑 나야. 무르기 없기다!",
+          "expression": "smile"
+        },
+        {
+          "speaker": "narration",
+          "text": "도시 전광판이 한꺼번에 하트 모양으로 반짝인다."
+        }
+      ]
+    }
+  }
+}
