@@ -240,10 +240,10 @@ function updateMap(dt){
 function knightFrame(e){
  if(e.mode==='fallen')return 7
  if(e.mode==='groggy')return 6
+ if(e.phase===2)return 5 // Armour is gone: never fall back to the armoured attack art.
  if(e.mode==='raise')return 2
  if(e.mode==='dash'||e.mode==='lower')return 4
  if(e.slam>t)return 3
- if(e.phase===2)return 5
  return e.run?1:0
 }
 function crystal(x,y,w,h){
@@ -252,6 +252,13 @@ function crystal(x,y,w,h){
   c.fillStyle=i?'#edffff':'#65ceff';c.beginPath();c.moveTo((i?1:-1)*w,0);c.lineTo(0,-h);c.lineTo(0,0);c.fill()
  }
  c.restore()
+}
+// Phase 2 has a single broken-armour drawing; lean it per attack until dedicated art lands.
+function brokenPose(e,u){
+ if(e.slam>t){const v=1-(e.slam-t)/.36,k=Math.exp(-6*v);c.rotate(.16*k);c.scale(1+.06*k,1-.07*k);return}
+ if(e.mode==='raise'){const v=smooth(unit(u/.8));c.translate(0,-7*v);c.rotate(-.12*v);c.scale(1,1+.04*v);return}
+ if(e.mode==='lower'){c.rotate(.09*smooth(unit(u/.3)));return}
+ if(e.mode==='dash')c.rotate(.15)
 }
 function drawMap(){
  const e=arena.boss
@@ -272,7 +279,8 @@ function drawMap(){
    c.drawImage(knightImage,a.x,a.y,a.w,a.h,-a.ax*k-22*i,-a.ay*k,a.w*k,a.h*k);c.restore()
   }
  }
- if(e.run)c.translate(0,-abs(Math.sin(t*9))*5)
+ if(e.phase===2&&e.hp&&e.mode!=='walk'||e.phase===2&&e.slam>t)brokenPose(e,u)
+ else if(e.run)c.translate(0,-abs(Math.sin(t*9))*5)
  else if(f===0||f===5)c.scale(1,1+.014*Math.sin(t*4))
  if(e.hit>.1||e.burst-t>.26)c.filter='brightness(0) invert(1)'
  c.drawImage(knightImage,a.x,a.y,a.w,a.h,-a.ax*k,-a.ay*k,a.w*k,a.h*k)

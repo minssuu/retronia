@@ -2102,6 +2102,7 @@ function poseGolem(e){
  if(e.mode==='rage')return 5
  if(e.mode==='groggy')return 6
  if(t-e.strike<.24)return e.effect==='slam'?2:3
+ if(e.mode==='discharge'||e.mode==='bolt')return 3 // Charging: show the arcing pose during the warning, not idle.
  if(e.mode==='heat')return 4
  return e.run?1:0
 }
