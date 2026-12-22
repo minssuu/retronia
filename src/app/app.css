@@ -1783,13 +1783,25 @@
   position: absolute;
   left: 50.3%;
   top: 50.6%;
-  width: 24%;
-  aspect-ratio: 1.5;
+  width: 46%;
+  aspect-ratio: 1.25;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  background: radial-gradient(closest-side, rgba(255, 40, 55, 0.5), rgba(255, 40, 55, 0));
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 40, 55, 0.600) 0%,
+    rgba(255, 40, 55, 0.567) 11%,
+    rgba(255, 40, 55, 0.479) 22%,
+    rgba(255, 40, 55, 0.361) 33%,
+    rgba(255, 40, 55, 0.243) 44%,
+    rgba(255, 40, 55, 0.145) 56%,
+    rgba(255, 40, 55, 0.075) 67%,
+    rgba(255, 40, 55, 0.033) 78%,
+    rgba(255, 40, 55, 0.011) 89%,
+    rgba(255, 40, 55, 0.000) 100%
+  );
   mix-blend-mode: screen;
-  animation: rt-world-core 3.6s ease-in-out infinite;
+  animation: rt-world-core 4.8s ease-in-out infinite;
 }
 
 @keyframes rt-world-core {
@@ -1803,23 +1815,44 @@
   padding: 0;
   border: 0;
   cursor: pointer;
-  background: radial-gradient(
-    ellipse 30% 13% at var(--glow-x) var(--glow-y),
-    rgba(var(--glow-rgb), 0.5),
-    rgba(var(--glow-rgb), 0)
-  );
-  opacity: 0;
-  transition: opacity 0.18s ease-out;
+  background: none;
+  outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.rt-world-map__area:active,
-.rt-world-map__area:focus-visible {
+/* 고른 구역에 번지는 빛: 끝이 보이지 않게 서서히 옅어진다 */
+.rt-world-map__glow {
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1.15;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    closest-side,
+    rgba(var(--glow-rgb), 0.550) 0%,
+    rgba(var(--glow-rgb), 0.520) 11%,
+    rgba(var(--glow-rgb), 0.439) 22%,
+    rgba(var(--glow-rgb), 0.331) 33%,
+    rgba(var(--glow-rgb), 0.222) 44%,
+    rgba(var(--glow-rgb), 0.133) 56%,
+    rgba(var(--glow-rgb), 0.069) 67%,
+    rgba(var(--glow-rgb), 0.030) 78%,
+    rgba(var(--glow-rgb), 0.010) 89%,
+    rgba(var(--glow-rgb), 0.000) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.45s ease-out;
+}
+
+.rt-world-map__area:active + .rt-world-map__glow,
+.rt-world-map__area:focus-visible + .rt-world-map__glow {
   opacity: 1;
+  transition-duration: 0.18s;
 }
 
 @media (hover: hover) {
-  .rt-world-map__area:hover { opacity: 1; }
+  .rt-world-map__area:hover + .rt-world-map__glow { opacity: 1; }
 }
 
 .rt-world-map__tag {

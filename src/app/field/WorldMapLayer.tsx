@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from 'react';
+import { Fragment, type CSSProperties, type RefObject } from 'react';
 import { isZoneUnlocked, type StageMapDefinition } from '@/services';
 import { toClipPath, WORLD_MAP_TITLE, WORLD_ZONE_SPOTS } from './worldMap';
 
@@ -62,24 +62,30 @@ export function WorldMapLayer({
       <div className="rt-field__scanline" aria-hidden="true" />
 
       {spots.map(({ spot, zone, state, count }) => (
-        <button
-          key={zone.zoneId}
-          type="button"
-          className="rt-world-map__area"
-          style={
-            {
-              clipPath: toClipPath(spot.area),
-              '--glow-x': `${spot.glow[0]}%`,
-              '--glow-y': `${spot.glow[1]}%`,
-              '--glow-rgb': spot.tint,
-            } as CSSProperties
-          }
-          aria-label={`${zone.title} (${state === 'locked' ? '잠김' : count})`}
-          data-testid={`world-zone-${zone.zoneId}`}
-          data-zone-state={state}
-          data-sfx="none"
-          onClick={() => onPick(zone)}
-        />
+        <Fragment key={zone.zoneId}>
+          <button
+            type="button"
+            className="rt-world-map__area"
+            style={{ clipPath: toClipPath(spot.area) }}
+            aria-label={`${zone.title} (${state === 'locked' ? '잠김' : count})`}
+            data-testid={`world-zone-${zone.zoneId}`}
+            data-zone-state={state}
+            data-sfx="none"
+            onClick={() => onPick(zone)}
+          />
+          {/* 빛은 누르는 자리 모양에 잘리지 않게 따로 둔다 */}
+          <span
+            className="rt-world-map__glow"
+            style={
+              {
+                left: `${spot.glow[0]}%`,
+                top: `${spot.glow[1]}%`,
+                '--glow-rgb': spot.tint,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          />
+        </Fragment>
       ))}
 
       {spots.map(({ spot, zone, state, name, count }) => (
