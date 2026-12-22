@@ -9,3 +9,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** 빌드마다 바뀌는 값(vite.config.ts define) */
+declare const __BUILD_ID__: string;

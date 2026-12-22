@@ -182,6 +182,8 @@ function serveAndCopyGameAssets(): Plugin {
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), copyPrototypeToDist(), serveAndCopyGameAssets()],
+  // 배포마다 바뀌는 값. 전투 iframe 주소에 붙여 브라우저가 예전 본편(최대 10분 캐시)을 쓰지 않게 한다.
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

@@ -1,3 +1,4 @@
+import { BUILD_QS } from "./buildId";
 import { releaseIframe } from "./releaseIframe";
 import type {
   CooldownButtonId,
@@ -40,7 +41,7 @@ export const createPrototypeGame: CreateGame = (container, options) => {
   };
   const iframe = document.createElement('iframe');
   iframe.title = '전투 화면';
-  iframe.src = `${import.meta.env.BASE_URL}adventure/index.html?embed=1`;
+  iframe.src = `${import.meta.env.BASE_URL}adventure/index.html?embed=1${BUILD_QS}`;
   iframe.tabIndex = -1;
   iframe.setAttribute('allow', 'autoplay; fullscreen');
   Object.assign(iframe.style, { width: '100%', height: '100%', border: '0', display: 'block', pointerEvents: 'none' });

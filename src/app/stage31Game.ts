@@ -1,3 +1,4 @@
+import { BUILD_QS } from "./buildId";
 import { releaseIframe } from "./releaseIframe";
 import { createSfxVolumeSync } from "@/app/stageSfxVolume";
 import { createStageHealBridge, isBattleItem, type HealedMessage } from "@/app/stageHealBridge";
@@ -212,7 +213,7 @@ export const createArchiveStageGame =
     const iframe = document.createElement("iframe");
     iframe.title = "전투 화면";
     // 확대 배율 1.0: 스킬 범위가 화면에 다 들어오게 (2026-12-17 인선 결정, 기존 1.5)
-    iframe.src = `${import.meta.env.BASE_URL}stage${cfg.key}/index.html?zoom=1`;
+    iframe.src = `${import.meta.env.BASE_URL}stage${cfg.key}/index.html?zoom=1${BUILD_QS}`;
     iframe.tabIndex = -1;
     iframe.setAttribute("allow", "autoplay; fullscreen");
     Object.assign(iframe.style, {

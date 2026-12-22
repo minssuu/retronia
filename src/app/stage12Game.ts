@@ -1,3 +1,4 @@
+import { BUILD_QS } from "./buildId";
 import { releaseIframe } from "./releaseIframe";
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
 import { mapBossHud, type BossStateRaw } from '@/app/bossHud';
@@ -132,7 +133,7 @@ export const createLogStageGame = (cfg: LogStageConfig): CreateGame => (containe
 
   const iframe = document.createElement('iframe');
   iframe.title = '전투 화면';
-  iframe.src = `${import.meta.env.BASE_URL}stage${cfg.key}/index.html?zoom=1`;
+  iframe.src = `${import.meta.env.BASE_URL}stage${cfg.key}/index.html?zoom=1${BUILD_QS}`;
   iframe.tabIndex = -1;
   iframe.setAttribute('allow', 'autoplay; fullscreen');
   Object.assign(iframe.style, {
