@@ -16,7 +16,7 @@
 <div id="end" hidden><small>STAGE　01 – 04</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["1b1e282108.webp", "2d19bc824a.webp", "d047f3e923.webp", "63ea1a93c1.webp", "81105f2a20.webp", "946944ebb5.webp", "9a1a9ba890.webp", "9e7a704130.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp"];
+window.__preloadList=["1b1e282108.webp", "2d19bc824a.webp", "d047f3e923.webp", "63ea1a93c1.webp", "81105f2a20.webp", "946944ebb5.webp", "9a1a9ba890.webp", "9e7a704130.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "a2f5bd8878.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -273,7 +273,7 @@ function silhouette(e){
   c.scale(e.d,1)
   c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k-(air?44:0),f.w*k,f.h*k)
  }else{
-  actor(2,beastFrame(e),0,0,e.d,.68,c);c.scale(e.d,1)
+  beastDraw(e,0,0,true);c.scale(e.d,1)
  }
  c.filter='none'
  if(e.hp){
@@ -2353,6 +2353,26 @@ function waveArt(front){
 
 function lucidFrame(){return p.fix?fix(p.time):p.lock>0?13:p.hit>0?3:p.h?2:p.dash?6:p.land>0?11:p.run?run(t):idle(t)}
 function beastFrame(e){if(newUlt()&&ultimate.age<1.3&&e.still!==undefined)return e.still;return e.dead?Math.min(15,12+Math.floor(e.dead*7)):e.hit>0?12:e.a?paw(e.a):e.run?run(t):Math.floor(t*1.6)%2}
+/*WOLF-MID*/
+// In-between wolf cells (approved 2026-12-23). Hit shapes keep using beastFrame; only the drawing changes.
+const wolfMid=new Image()
+wolfMid.src='assets/a2f5bd8878.webp'
+const wolfCells=[[0,214,128,107,127],[314,214,136,107,135],[628,205,136,102,135],[942,203,142,101,141]]
+function beastMid(e,f){
+ if(e.dead||e.hit>0)return -1
+ if(f===4&&e.run&&!e.a)return t*10%1>=.5?0:-1
+ if(f===6&&e.run&&!e.a)return t*10%1>=.5?1:-1
+ if(f===8&&e.a>=.26)return 2
+ if(f===3&&e.a>=.525)return 3
+ return -1
+}
+function beastDraw(e,x,y,plain){
+ const f=beastFrame(e),i=wolfMid.naturalWidth?beastMid(e,f):-1
+ if(i<0)return plain?actor(2,f,x,y,e.d,.68,c):pose(2,f,x,y,e.d,.68)
+ const [sx,w,h,ax,ay]=wolfCells[i]
+ c.save();c.translate(round(x),round(y));c.scale(e.d,1);c.imageSmoothingEnabled=true
+ c.drawImage(wolfMid,sx,0,w,h,-ax*.5,-ay*.5,w*.5,h*.5);c.restore()
+}
 function beastX(e){
  let progress=unit((e.a-.6)/(.98-.6))
  return e.x+e.d*abs(anchors[2][4][0]*.56*.68)*Math.sin(Math.PI*Math.sqrt(progress))
@@ -2398,7 +2418,7 @@ function game(){
  lighting();cues12()
  for(let e of enemies)if(e.dead<.76){if(inShade(e)){silhouette(e);continue}/*LOCAL-MOB*/if(e.kind){drawSpecies(e,e.x,winterY(e));continue}/*END-MOB*/
  let y=foeY(e);c.globalAlpha=Math.min(1,(.76-e.dead)*3);shadow(e.x,y,49);if(e.hit>.13)c.filter=waves.some(w=>t-w.start<.61)?"brightness(1.6)":"brightness(3)"
- pose(2,beastFrame(e),beastX(e),y,e.d,.68);c.filter="none"
+ beastDraw(e,beastX(e),y);c.filter="none"
  if(e.hp){c.fillStyle='#26091b';c.fillRect(e.x-34,y-98,68,6);c.fillStyle='#ff2042';c.fillRect(e.x-33,y-97,66*e.hp/BAL.mobHp,4)}
  c.globalAlpha=1
  }
