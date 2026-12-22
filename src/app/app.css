@@ -1753,6 +1753,22 @@
   animation: rt-field-scan 9s linear infinite;
 }
 
+/* 백도어(5구역)는 격자와 스캔선도 붉은색 */
+[data-active-zone='zone_5'] .rt-field__holo-grid {
+  background-image:
+    linear-gradient(rgba(255, 60, 60, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 60, 60, 0.06) 1px, transparent 1px);
+}
+
+[data-active-zone='zone_5'] .rt-field__scanline::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 60, 60, 0) 0%,
+    rgba(255, 60, 60, 0.13) 55%,
+    rgba(255, 60, 60, 0) 100%
+  );
+}
+
 /* ── 대륙 전체 지도 (필드 첫 화면) ── */
 .rt-field__world-btn {
   position: absolute;

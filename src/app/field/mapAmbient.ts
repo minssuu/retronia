@@ -706,11 +706,266 @@ function makeZone4(): AmbientDraw {
   };
 }
 
+/* ───────── 5구역 · 백도어 ───────── */
+/** 꺾인 선 위에서 시작점부터 k(0..1)만큼 간 자리 */
+function alongPath(pts: readonly Pt[]) {
+  const acc = [0];
+  for (let i = 1; i < pts.length; i++) {
+    acc.push(acc[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+  }
+  const len = acc[acc.length - 1]!;
+  const at = (k: number): Pt => {
+    const d = Math.max(0, Math.min(1, k)) * len;
+    let i = 1;
+    while (i < pts.length - 1 && acc[i]! < d) i++;
+    const f = (d - acc[i - 1]!) / (acc[i]! - acc[i - 1]! || 1);
+    const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!;
+    return [ax + (bx - ax) * f, ay + (by - ay) * f];
+  };
+  return { len, at };
+}
+
+/** 색은 검정·빨강만, 움직임은 느리고 부드럽게 (흰 번쩍임·청록 없음) */
+function makeZone5(): AmbientDraw {
+  const HOT: RGB = [255, 120, 105];
+  const DIM: RGB = [150, 52, 56];
+  // 균열을 타고 문에서 바깥으로 흐르는 빛
+  const cracks = [
+    [[477, 290], [429, 246], [390, 258], [350, 227], [314, 216], [274, 171], [235, 119]],
+    [[429, 246], [425, 191], [374, 147], [354, 103], [306, 32]],
+    [[390, 258], [350, 318], [278, 370]],
+    [[676, 262], [716, 238], [743, 219], [795, 253], [835, 231], [890, 195], [958, 199]],
+    [[676, 207], [716, 163], [783, 127], [803, 80], [823, 28]],
+    [[783, 127], [843, 111], [914, 36]],
+    // 방화벽
+    [[356, 1558], [280, 1535], [228, 1562]],
+    [[346, 1510], [318, 1470], [286, 1430], [272, 1370]],
+    [[500, 1648], [548, 1626], [580, 1680], [638, 1712]],
+    [[505, 1580], [552, 1545], [572, 1480]],
+    // 5-1 땅
+    [[215, 1793], [150, 1795]],
+    [[430, 1825], [470, 1845], [548, 1852], [580, 1885]],
+  ].map((pts, i) => ({ ...alongPath(pts as unknown as Pt[]), off: i * 0.37 }));
+  // 문 앞을 도는 붉은 조각
+  const orbit = Array.from({ length: 34 }, () => ({ p: rnd(0, TAU), v: rnd(0.07, 0.13), k: rnd(0.86, 1.12), dy: rnd(-22, 22), s: rnd(4, 11), ph: rnd(0, TAU) }));
+  // 5-4 서버 불빛
+  const servers: Pt[] = [[801, 590], [849, 556], [889, 560], [929, 574], [970, 587], [1057, 624], [845, 608], [763, 632], [809, 648], [929, 632], [971, 644], [1016, 656], [884, 672], [930, 689], [974, 708], [660, 664]];
+  const leds = servers.flatMap(([x, y]) => [0, 1, 2].map((i) => ({ x: x - 9 + i * 6, y: y + (i % 2) * 6, sp: rnd(0.5, 1.5), p: rnd(0, TAU) })));
+  const windows: Pt[] = [[134, 879], [213, 847], [292, 813], [368, 779], [213, 1105], [296, 1129]];
+  // 5-2 데이터 폭포
+  const falls = [
+    { clip: [[618, 1290], [667, 1312], [667, 1476], [616, 1476]], x0: 620, x1: 664, y0: 1285, y1: 1476, n: 20 },
+    { clip: [[986, 1304], [1034, 1288], [1034, 1580], [986, 1580]], x0: 988, x1: 1032, y0: 1285, y1: 1580, n: 28 },
+    { clip: [[855, 1101], [915, 1113], [907, 1200], [855, 1176]], x0: 857, x1: 911, y0: 1095, y1: 1200, n: 14 },
+  ].map((f) => ({
+    ...f,
+    drops: Array.from({ length: f.n }, () => ({ x: rnd(f.x0, f.x1), y: rnd(f.y0, f.y1), l: rnd(8, 22), v: rnd(60, 115) })),
+  }));
+  const rivers = [
+    [[883, 1190], [800, 1200], [728, 1232], [690, 1268], [642, 1292]],
+    [[883, 1190], [925, 1222], [965, 1262], [1010, 1290]],
+  ].map((pts) => alongPath(pts as unknown as Pt[]));
+  const flow = Array.from({ length: 26 }, (_, i) => ({ r: i % 2, k: rnd(0, 1), v: rnd(24, 44), side: rnd(-14, 14), w: rnd(6, 13) }));
+  const cubes: Pt[] = [[1033, 1202], [1053, 1077], [819, 1026], [628, 1227], [583, 1371], [1077, 1378], [925, 1475], [1089, 1139]];
+  // 공중에 뜬 액정 틀 안을 훑는 빛
+  const frames: Pt[][] = [
+    [[908, 946], [998, 978], [998, 1070], [908, 1038]],
+    [[708, 1054], [750, 1035], [750, 1088], [708, 1104]],
+  ];
+  // 5-2 섬 양옆 빈 곳에서만 떠오른다
+  const wireX = () => (Math.random() < 0.5 ? rnd(545, 590) : rnd(1090, 1128));
+  const wires = Array.from({ length: 7 }, () => ({ x: wireX(), y: rnd(900, 1560), s: rnd(8, 16), v: rnd(6, 12), ph: rnd(0, TAU) }));
+  // 방화벽 육각 무늬를 지나가는 빛
+  const walls: Pt[][] = [
+    [[191, 1358], [382, 1420], [350, 1500], [342, 1545], [382, 1662], [191, 1626]],
+    [[509, 1487], [672, 1530], [672, 1805], [481, 1733], [505, 1654], [493, 1550]],
+  ];
+  const debris = Array.from({ length: 24 }, () => ({ life: rnd(0, 7), max: rnd(5, 8), x: rnd(405, 480), s: rnd(4, 10), sway: rnd(8, 26), ph: rnd(0, TAU) }));
+  // 배경의 희미한 코드 글자 줄
+  const GLYPHS = '01<>/{}[]#=+*;:?NULL';
+  const code = ([
+    [48, 255, 520], [74, 320, 715], [121, 320, 670], [167, 320, 720], [208, 530, 670],
+    [998, 260, 470], [1032, 225, 555], [1091, 210, 500], [1095, 830, 1110], [1066, 950, 1090],
+    [48, 1145, 1350], [64, 1205, 1540], [90, 1235, 1490],
+  ] as const).map(([x, y0, y1]) => ({ x, y0, y1, v: rnd(22, 40), off: rnd(0, 400), seed: Math.floor(rnd(0, 97)) }));
+  const ash = Array.from({ length: 46 }, () => ({ x: rnd(0, MAP_W), y: rnd(0, MAP_H), v: rnd(8, 22), s: rnd(2, 4), ph: rnd(0, TAU), a: rnd(0.25, 0.6) }));
+  const pads: Pt[] = [[576, 469], [777, 768], [401, 998], [808, 1290], [330, 1829]];
+  // 가끔 스르르 어긋났다 돌아오는 검정·빨강 띠
+  let tear: { x: number; y: number; age: number; bars: { dx: number; dy: number; w: number; h: number; red: boolean }[] } | null = null;
+  let nextTear = 3;
+
+  return (ctx, t, dt) => {
+    // 배경 코드: 어두운 붉은 글자가 천천히 내려간다
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    for (const c of code) {
+      const span = c.y1 - c.y0 + 130;
+      const head = c.y0 + ((t * c.v + c.off) % span);
+      for (let i = 0; i < 9; i++) {
+        const y = Math.floor((head - i * 14) / 14) * 14;
+        if (y < c.y0 || y > c.y1) continue;
+        ctx.fillStyle = rgba(i ? DIM : C.red, 0.62 * (1 - i / 9));
+        ctx.fillText(GLYPHS[(c.seed + Math.floor(y / 14) * 7) % GLYPHS.length]!, c.x, y);
+      }
+    }
+
+    ctx.globalCompositeOperation = 'screen';
+    // 문틈의 붉은 빛: 천천히 숨쉬고 발판으로 번진다
+    const breath = 0.5 + 0.5 * Math.sin((t * TAU) / 5.2);
+    glow(ctx, 576, 255, 210, C.red, 0.16 + 0.2 * breath, 1.25);
+    glow(ctx, 576, 255, 60, HOT, 0.12 + 0.2 * breath, 2.9);
+    glow(ctx, 576, 430, 230, C.red, 0.1 + 0.16 * breath, 0.42);
+    // 균열을 타고 흐르는 빛
+    for (const c of cracks) {
+      const k = ((t * 0.16 + c.off) % 1.5);
+      for (let i = 0; i < 4; i++) {
+        const q = k - (i * 16) / c.len;
+        if (q < 0 || q > 1) continue;
+        const [x, y] = c.at(q);
+        glow(ctx, x, y, 26 - i * 3, i ? C.red : HOT, (0.62 - i * 0.12) * Math.min(1, q * 6, (1 - q) * 4));
+      }
+    }
+    // 스테이지 발판 테두리 빛
+    pads.forEach(([x, y], i) => glow(ctx, x, y, 105, C.red, 0.13 + 0.12 * Math.sin(t * 1.1 - i * 1.2), 0.4));
+    // 5-4 서버 불빛: 제각각 천천히 켜졌다 꺼진다
+    for (const l of leds) {
+      const a = Math.max(0, Math.sin(t * l.sp + l.p));
+      ctx.fillStyle = rgba(HOT, a * 0.95);
+      ctx.fillRect(l.x, l.y, 4, 3);
+    }
+    servers.forEach(([x, y], i) => {
+      if (i % 2 === 0) glow(ctx, x, y, 26, C.red, 0.16 + 0.14 * Math.sin(t * 0.8 + i));
+    });
+    // 5-3 회랑 창문: 안쪽으로 차례로 밝아진다
+    windows.forEach(([x, y], i) => {
+      const a = Math.max(0, Math.sin(t * 0.9 - i * 0.7)) ** 2;
+      glow(ctx, x, y, 30, C.red, 0.14 + 0.5 * a, 1.8);
+    });
+    // 5-2 데이터 폭포와 물길
+    ctx.lineCap = 'butt';
+    for (const f of falls) {
+      ctx.save();
+      clipPoly(ctx, f.clip as unknown as Pt[]);
+      ctx.lineWidth = 3;
+      for (const d of f.drops) {
+        d.y += d.v * dt;
+        if (d.y > f.y1) { d.y = f.y0 - d.l; d.x = rnd(f.x0, f.x1); }
+        const k = (d.y - f.y0) / (f.y1 - f.y0);
+        ctx.strokeStyle = rgba(HOT, 0.75 * Math.min(1, (1 - k) * 1.8));
+        polyline(ctx, [[d.x, d.y], [d.x, d.y + d.l]]);
+      }
+      ctx.restore();
+    }
+    for (const p of flow) {
+      const r = rivers[p.r]!;
+      p.k += (p.v * dt) / r.len;
+      if (p.k > 1) { p.k = 0; p.side = rnd(-14, 14); }
+      const [x, y] = r.at(p.k);
+      ctx.fillStyle = rgba(HOT, 0.7 * Math.min(1, p.k * 6, (1 - p.k) * 6));
+      ctx.fillRect(x, y + p.side * 0.6, p.w, 2.5);
+    }
+    glow(ctx, 850, 1215, 230, C.red, 0.1 + 0.07 * Math.sin(t * 0.9), 0.4);
+    cubes.forEach(([x, y], i) => glow(ctx, x, y, 54, C.red, 0.16 + 0.16 * Math.sin(t * 0.8 + i * 1.3)));
+    // 액정 틀 안을 훑는 빛
+    frames.forEach((pts, i) => {
+      const top = Math.min(...pts.map((p) => p[1])), bot = Math.max(...pts.map((p) => p[1]));
+      const y = top - 30 + ((t * 26 + i * 60) % (bot - top + 60));
+      ctx.save();
+      clipPoly(ctx, pts);
+      const g = ctx.createLinearGradient(0, y - 26, 0, y + 26);
+      g.addColorStop(0, rgba(C.red, 0));
+      g.addColorStop(0.5, rgba(C.red, 0.42));
+      g.addColorStop(1, rgba(C.red, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(pts[0]![0], y - 26, pts[1]![0] - pts[0]![0], 52);
+      ctx.restore();
+    });
+    // 5-1 방화벽: 육각 무늬를 비스듬히 지나가는 빛 + 틈새 숨쉬기
+    const sweep = 100 + ((t * 85) % 900);
+    for (const w of walls) {
+      ctx.save();
+      clipPoly(ctx, w);
+      const g = ctx.createLinearGradient(sweep - 95, 1500, sweep + 95, 1560);
+      g.addColorStop(0, rgba(C.red, 0));
+      g.addColorStop(0.5, rgba(C.red, 0.34));
+      g.addColorStop(1, rgba(C.red, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(180, 1350, 500, 470);
+      ctx.restore();
+    }
+    glow(ctx, 440, 1650, 130, C.red, 0.2 + 0.18 * Math.sin((t * TAU) / 4.4), 1.3);
+
+    ctx.globalCompositeOperation = 'source-over';
+    // 문 앞을 천천히 도는 조각 (문 뒤로 갈 때는 옅어진다)
+    for (const o of orbit) {
+      o.p += o.v * dt;
+      const s = Math.sin(o.p);
+      const a = Math.min(1, Math.max(0, (s + 0.75) * 1.6)) * (0.65 + 0.25 * Math.sin(t * 1.3 + o.ph));
+      if (a <= 0.02) continue;
+      const x = 576 + Math.cos(o.p) * 305 * o.k, y = 440 + s * 150 * o.k + o.dy;
+      const z = o.s * (0.8 + 0.3 * s);
+      ctx.fillStyle = rgba([120, 18, 24], a);
+      ctx.fillRect(x + 2, y + 2, z, z);
+      ctx.fillStyle = rgba(C.red, a);
+      ctx.fillRect(x, y, z, z);
+    }
+    // 방화벽 틈에서 떠오르는 조각
+    for (const d of debris) {
+      d.life += dt;
+      if (d.life > d.max) { d.life = 0; d.max = rnd(5, 8); d.x = rnd(405, 480); }
+      const k = d.life / d.max;
+      const a = Math.min(1, k * 5, (1 - k) * 2.5);
+      const x = d.x + Math.sin(d.life * 0.8 + d.ph) * d.sway, y = 1690 - k * 390;
+      ctx.fillStyle = rgba(d.ph > 4.4 ? C.black : C.red, 0.85 * a);
+      ctx.fillRect(x, y, d.s * (1 - k * 0.4), d.s * (1 - k * 0.4));
+    }
+    // 천천히 떠오르는 네모 틀
+    ctx.lineWidth = 2;
+    for (const w of wires) {
+      w.y -= w.v * dt;
+      if (w.y < 880) { w.y = 1570; w.x = wireX(); }
+      const a = Math.min(1, (w.y - 880) / 120, (1570 - w.y) / 120);
+      const x = w.x + Math.sin(t * 0.5 + w.ph) * 10, d = w.s * 0.4;
+      ctx.strokeStyle = rgba(C.red, 0.6 * a);
+      ctx.strokeRect(x, w.y, w.s, w.s);
+      ctx.strokeStyle = rgba(C.red, 0.3 * a);
+      ctx.strokeRect(x + d, w.y - d, w.s, w.s);
+    }
+    // 허공에 떠다니는 붉은 재
+    for (const p of ash) {
+      p.y -= p.v * dt;
+      if (p.y < -6) { p.y = MAP_H + 6; p.x = rnd(0, MAP_W); }
+      ctx.fillStyle = rgba(C.red, p.a * (0.6 + 0.4 * Math.sin(t * 0.9 + p.ph)));
+      ctx.fillRect(p.x + Math.sin(t * 0.35 + p.ph) * 16, p.y, p.s, p.s);
+    }
+    // 화면 어긋남: 몇 초에 한 번 부드럽게 나타났다 사라진다
+    nextTear -= dt;
+    if (!tear && nextTear <= 0) {
+      const [x, y] = pads[Math.floor(rnd(0, pads.length))]!;
+      tear = {
+        x, y: y - 70, age: 0,
+        bars: Array.from({ length: 7 }, (_, i) => ({ dx: rnd(-130, 40), dy: rnd(-90, 90), w: rnd(50, 150), h: rnd(3, 9), red: i % 2 === 0 })),
+      };
+    }
+    if (tear) {
+      tear.age += dt;
+      const k = tear.age / 1.3;
+      const a = Math.sin(Math.min(1, k) * Math.PI);
+      for (const b of tear.bars) {
+        ctx.fillStyle = rgba(b.red ? C.red : C.black, (b.red ? 0.45 : 0.75) * a);
+        ctx.fillRect(tear.x + b.dx + a * 14, tear.y + b.dy, b.w, b.h);
+      }
+      if (k >= 1) { tear = null; nextTear = rnd(5, 9); }
+    }
+  };
+}
+
 const FACTORIES: Record<string, () => AmbientDraw> = {
   zone_1: makeZone1,
   zone_2: makeZone2,
   zone_3: makeZone3,
   zone_4: makeZone4,
+  zone_5: makeZone5,
 };
 
 /** 존 ID에 맞는 앰비언트 그리기 함수. 없는 존이면 null(정지 이미지만). */
