@@ -31,6 +31,7 @@ export interface FieldMapScreenProps {
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
   onSelectStage: (stageId: string) => void;
+  /** 지금 보이는 지도. 대륙 전체 지도면 'world', 아니면 구역 id */
   onActiveZoneChange?: (zoneId: string) => void;
   onUpdateRealName: (realName: string) => void | Promise<void>;
   onToggleFullscreen: (enabled: boolean) => void | Promise<void>;
@@ -161,8 +162,8 @@ export function FieldMapScreen({
   );
 
   useEffect(() => {
-    onActiveZoneChange?.(resolved.map.zoneId);
-  }, [resolved.map.zoneId, onActiveZoneChange]);
+    onActiveZoneChange?.(view === 'world' ? 'world' : resolved.map.zoneId);
+  }, [view, resolved.map.zoneId, onActiveZoneChange]);
 
   const [imgW, imgH] = resolved.map.imageSize;
   const mapImageUrl = getStageMapImageUrl(view === 'world' ? WORLD_MAP_IMAGE : resolved.map.image);

@@ -108,7 +108,7 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
  * 라우트 · 대표 동행 · 필드 구역 · 전투 스테이지 → BGM 트랙 매핑.
  * - /login: login 곡 / /reset-password, /prologue: 무음(null)
  * - /home: 대표 동행 크랙/캐시/틸트 → home_crack/home_cache/home_tilt, 그 외(로그) home_log
- * - /field: zone_2/3/4/5 → map_zone2/3/4/5, 그 외(zone_1) map_zone1
+ * - /field: 대륙 전체 지도 → 'world'(세계관 페이지와 같은 곡, 인선 2026-12-23), zone_2/3/4/5 → map_zone2/3/4/5, 그 외(zone_1) map_zone1
  * - /battle: 결과창 → result_clear/result_fail, 보스(X-5) → battle_boss,
  *   stage_2_* → battle_zone2, stage_3_* → battle_zone3, stage_4_* → battle_zone4,
  *   stage_5_5(NULL) → battle_final, stage_5_* → battle_zone5, 그 외 battle_zone1 (5구역 곡: 인선 2026-12-23)
@@ -142,6 +142,7 @@ export function resolveBgmTrack({
   }
 
   if (route === '/field') {
+    if (activeFieldZoneId === 'world') return 'world';
     if (activeFieldZoneId === 'zone_2') return 'map_zone2';
     if (activeFieldZoneId === 'zone_3') return 'map_zone3';
     if (activeFieldZoneId === 'zone_4') return 'map_zone4';

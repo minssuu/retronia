@@ -624,7 +624,9 @@ export function App({
 
   const featuredCompanion =
     saveData?.party.featuredCompanion ?? saveData?.party.joined[0] ?? 'log';
-  const resolvedFieldZoneId = activeFieldZoneId ?? getDefaultActiveZoneId(clearedStages);
+  // 필드가 열리기 전: 전투에서 돌아오면 구역 지도, 그 외에는 대륙 지도부터 뜬다
+  const resolvedFieldZoneId =
+    activeFieldZoneId ?? (lastBattleStageId ? getDefaultActiveZoneId(clearedStages) : 'world');
   const gridActive = transition.active?.plan.kind === 'grid' ? transition.active : null;
   const gridPhase = gridActive?.gridPhase ?? null;
   const gridTargetRoute = gridActive?.to.route ?? null;

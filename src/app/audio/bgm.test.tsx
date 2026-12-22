@@ -113,6 +113,7 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_3' })).toBe('map_zone3');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_4' })).toBe('map_zone4');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_5' })).toBe('map_zone5');
+    expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'world' })).toBe('world');
   });
 
   it('maps /battle by stage zone prefix (stage_1_* -> battle_zone1, stage_2_* -> battle_zone2)', () => {
@@ -342,7 +343,7 @@ describe('App BGM & Settings integration', () => {
     bgm.destroy();
   });
 
-  it('syncs grid shutter fade-out/fade-in on Home -> Field', () => {
+  it('syncs grid shutter fade-out/fade-in on Home -> Field', async () => {
     window.location.hash = '#/home';
     const { auth, saves } = createTestServices();
     const { created, factory } = createFakeAudioPool();
@@ -354,14 +355,14 @@ describe('App BGM & Settings integration', () => {
     const homeAudio = created[0]!;
     homeAudio.currentTime = 10;
 
-    // Home -> Field (② grid shutter): fades out home_log while closing, does NOT start map_zone1 while holding,
-    // starts map_zone1 right when shutter opens!
+    // Home -> Field (② grid shutter): fades out home_log while closing, does NOT start the continent song while holding,
+    // starts it right when shutter opens!
     fireEvent.click(
       within(screen.getByRole('navigation', { name: '하단 내비게이션' })).getByRole('button', {
         name: '필드',
       }),
     );
-    // During close (420ms), home_log is fading out and map_zone1 hasn't been created yet
+    // During close (420ms), home_log is fading out and the continent song hasn't been created yet
     act(() => {
       vi.advanceTimersByTime(300);
     });
@@ -379,13 +380,25 @@ describe('App BGM & Settings integration', () => {
     });
     expect(created).toHaveLength(1);
 
-    // When shutter begins opening (minHold 900ms + READY 220ms), map_zone1 starts fading in!
+    // When shutter begins opening (minHold 900ms + READY 220ms), the continent song starts fading in!
     act(() => {
       vi.advanceTimersByTime(GRID_MIN_HOLD_TITLED_MS + GRID_READY_HOLD_TITLED_MS + 100);
     });
-    expect(bgm.getCurrentTrack()).toBe('map_zone1');
+    expect(bgm.getCurrentTrack()).toBe('world');
     expect(created).toHaveLength(2);
-    expect(created[1]!.src).toBe('/assets/audio/bgm/map_zone1.mp3');
+    expect(created[1]!.src).toBe('/assets/audio/bgm/world.mp3');
+
+    // 구역으로 들어가면 그 구역 곡, 대륙으로 돌아오면 다시 세계관 곡
+    fireEvent.click(screen.getByTestId('world-zone-zone_1'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000); // 지도 그림 대기 상한 4초 + 셔터
+    });
+    expect(bgm.getCurrentTrack()).toBe('map_zone1');
+    fireEvent.click(screen.getByTestId('field-world-btn'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000); // 지도 그림 대기 상한 4초 + 셔터
+    });
+    expect(bgm.getCurrentTrack()).toBe('world');
 
     bgm.destroy();
   });
