@@ -16,7 +16,7 @@
 <div id="end" hidden><small>STAGE　01 – 05</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["2d19bc824a.webp", "63ea1a93c1.webp", "6ed6f2ee42.webp", "81105f2a20.webp", "85868e68bb.webp", "946944ebb5.webp", "98131cb7a3.webp", "9a1a9ba890.webp", "a2f5bd8878.webp", "a804b6ef8f.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "ccc5640deb.webp", "d047f3e923.webp", "da1c84f428.webp"];
+window.__preloadList=["2d19bc824a.webp", "63ea1a93c1.webp", "6ed6f2ee42.webp", "81105f2a20.webp", "85868e68bb.webp", "946944ebb5.webp", "98131cb7a3.webp", "9a1a9ba890.webp", "a2f5bd8878.webp", "edabb18e41.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "ccc5640deb.webp", "d047f3e923.webp", "da1c84f428.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -151,7 +151,7 @@ main>canvas:first-of-type{display:none!important}
 const BAL={"atk":10,"dmgMul":1.08,"party":1,"mobHp":75,"eliteHp":209,"bossHp":3367,"ultDamage":209,"lucidHp":100,"mobAtk":7,"mobTelegraphAtk":12,"eliteAtk":13,"bossBigAtk":28,"crit":{"rate":0.1,"mul":1.5},"buff":1.3,"log":[1,1,1.6],"air":1.6,"spin":[0.8,2.4],"slash":2.2,"shot":1,"jump":3,"chain":[1.2,3.4],"rail":4.2,"joint":[1,0.5,0.5,0.5,3.5]};
 const dmg=k=>BAL.atk*BAL.dmgMul*k;
 const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),abs=Math.abs
-const images=['assets/a804b6ef8f.webp','assets/ab68247627.webp','assets/b34954b80d.webp','assets/9e7a704130.webp','assets/946944ebb5.webp'].map(src=>{let im=new Image;im.src=globalThis.actorData?.[src]||src;return im})
+const images=['assets/edabb18e41.webp','assets/ab68247627.webp','assets/b34954b80d.webp','assets/9e7a704130.webp','assets/946944ebb5.webp'].map(src=>{let im=new Image;im.src=globalThis.actorData?.[src]||src;return im})
 // Local pelvis anchors and ground lines, in source pixels
 const anchors=[
 [[166,304],[165,304],[153,262],[187,304],[142,607],[148,609],[146,611],[148,614],[119,917],[130,917],[132,922],[139,922],[154,1243],[145,1243],[127,1241],[126,1240]],
@@ -167,15 +167,15 @@ function actor(k,f,x,y,d,size=1,c=g){
 }
 function shadow(x,y,w){c.fillStyle='#07162f66';c.beginPath();c.ellipse(x,y,w,8,0,0,7);c.fill()}
 const keys=new Set,down=(...ks)=>ks.some(k=>keys.has(k))
-const world=1874,left=38,right=1836
+const mapZ=1.5,world=2811,left=57,right=2754 // the hall is drawn 1.5x; people, reach and timing are not
 // Walkable planes in the 1280 x 660 canvas. Platforms collide only on descent.
 const baseY=()=>floorY1
 const hallMap={"version":"0.1.0","status":"테스트 전용 (Claude 눈대중 측정, 원본 1493x640 px 기준)","spec":"docs/04_stages/MAP_RULES.md","background":"log_castle_hall","scale":0.75,"sourceWidth":1493,"sourceHeight":640,"spawn":{"x":60,"y":595},"platforms":[{"x1":0,"x2":1493,"y":595,"solid":true},{"x1":410,"x2":510,"y":487},{"x1":960,"x2":1070,"y":487},{"x1":0,"x2":1493,"y":400},{"x1":250,"x2":345,"y":327},{"x1":1135,"x2":1230,"y":327},{"x1":0,"x2":1493,"y":222}],"climbs":[{"kind":"ladder","x":470,"top":400,"bottom":595},{"kind":"ladder","x":1045,"top":400,"bottom":595},{"kind":"ladder","x":123,"top":222,"bottom":400},{"kind":"ladder","x":1370,"top":222,"bottom":400}]}
 // Measured in the original 1493 x 640 painting. Preserve its vertical coordinates.
-const floorY1=598,startX=190,riftScale=1
-function hallX(x){return x+381}
-const decks=[[410,521,485],[972,1083,485],[-166,1493,400],[246,360,324],[1136,1251,324],[-381,660,222],[835,1493,222],[-381,-287,400]].map(([a,b,h])=>[hallX(a),hallX(b),h])
-const grips=hallMap.climbs.map((g,i)=>({name:['west','east','upperwest','uppereast'][i]+'-ladder',x:hallX([473,1056,123,1370][i]),deck:[2,2,5,6][i],lower:i<2?undefined:2,end:(i<2?floorY1:g.bottom)-76}))
+const floorY1=598*mapZ,startX=1100,riftScale=1
+function hallX(x){return (x+381)*mapZ}
+const decks=[[410,521,485],[972,1083,485],[-166,1493,400],[246,360,324],[1136,1251,324],[-381,660,222],[835,1493,222],[-381,-287,400]].map(([a,b,h])=>[hallX(a),hallX(b),h*mapZ])
+const grips=hallMap.climbs.map((g,i)=>({name:['west','east','upperwest','uppereast'][i]+'-ladder',x:hallX([473,1056,123,1370][i]),deck:[2,2,5,6][i],lower:i<2?undefined:2,end:(i<2?floorY1:g.bottom*mapZ)-76}))
 const knightArt={
   "frames": [
     {
@@ -290,6 +290,11 @@ function knightHit(e){
 }
 // The 1280 px stretch of the hall around the player. Hazards stay inside it.
 function viewX(){return clamp(p.x-640,0,world-1280)}
+// First and second storeys share one view; only the third floor lifts the camera.
+function viewY(){
+ const stand=p.climb?feet():p.floor
+ return clamp(Math.min(stand-240,feet()-110),0,floorY1-598)
+}
 function summon(){
  const count=Math.min(2,3-living().filter(m=>!m.boss).length-arena.warnings.length)
  let made=0
@@ -316,7 +321,7 @@ function hazards(){
   if(y>floorY1+70)arena.rain=null
  }
 }
-function rainY(r){return 52+1500*(t-r.at)**2}
+function rainY(r){return (52+1500*(t-r.at)**2)*mapZ}
 function updateMap(dt){
  const e=arena.boss,dx=p.x-e.x
  if(e.mode==='intro')return wakeKnight(e)
@@ -462,10 +467,10 @@ function drawMap(){
  drawKnightWave(e)
  const rain=arena.rain||arena.rainTail
  if(rain)for(const q of rain.drops){
-  const age=t-rain.at,impact=Math.sqrt((floorY1-52)/1500)
+  const age=t-rain.at,impact=Math.sqrt((598-52)/1500)
   if(age<0){
    bossWarn(q.x-30,floorY1,60,age+1.2)
-   bossCel(redDrop,0,q.x,30,72,60,1,4,.45+.45*unit(age+1.2))
+   bossCel(redDrop,0,q.x,camY+30,72,60,1,4,.45+.45*unit(age+1.2))
   }else if(age<impact)bossCel(redDrop,Math.floor(age*30)%4,q.x,rainY(rain)-32,72,66)
   else bossCel(redDrop,4+Math.floor((age-impact)*30),q.x,floorY1-32,78,66)
  }
@@ -907,7 +912,7 @@ function iceBurst(e,x,y){
  hits.length=waves.length=eruptions.length=0;queue=[];shake=stopTime=0;p={x:274,h:0,v:0,d:1,hp:BAL.lucidHp,sp:0,buff:0,lock:0,death:0,inv:0,jumps:0,dash:0,cd:0,hit:0,land:0}
  l={followH:0,followV:0,jumps:[],x:198,walk:0,h:0,d:1,a:0,combo:0,last:-1,cd:[0,0,0,0,0,0]}
  t=0;resetCliffs()
- t=cam=camY=rt=0;fx=[];ended=false;$('end').hidden=true;pause(false);keys.clear()
+ t=rt=0;cam=viewX();camY=viewY();fx=[];ended=false;$('end').hidden=true;pause(false);keys.clear()
 }
 function pause(v){paused=v;$('pause').textContent=v?'▶':'Ⅱ';keys.clear()}
 function finish(win){
@@ -1472,7 +1477,7 @@ function step(dt){
  }
  for(let e of enemies)/*LOCAL-MOB*/if(!e.kind&&!e.boss)/*END-MOB*/if(e.hp&&touches(e))takeDamage(BAL.mobAtk)
  p.lock=Math.max(0,p.lock-dt);if(p.lock<1e-8)p.lock=0
- if(!newUlt()||ultimate.age>1.3)cam+=(viewX()-cam)*(1-Math.exp(-6*dt))
+ if(!newUlt()||ultimate.age>1.3){const k=1-Math.exp(-6*dt);cam+=(viewX()-cam)*k;camY+=(viewY()-camY)*k}
  progressCliffs(dt)
 }
 function glitch(x,y,z,q=0){
@@ -2636,7 +2641,7 @@ function gallery(){
 function render(){
  let z=review?rt:t;c.save();c.translate(review?0:-Math.round(cam),review?0:-Math.round(camY))
  if(!review&&shake>0)c.translate(Math.sin(last*.11)*shake,Math.cos(last*.16)*shake*.65);if(review)c.drawImage(images[0],0,-113,2090,896)
- else {c.drawImage(images[0],0,0,world,640);c.drawImage(images[0],0,639,world,1,0,640,world,20)}
+ else {c.drawImage(images[0],0,0,world,960);c.drawImage(images[0],0,959,world,1,0,960,world,20)}
  c.fillStyle='#ffffffa8';for(let i=0;i<280;i++){let s=1+i%3;c.fillRect((i*253+z*s*13)%world,(i*191+z*s*24)%660+(review?0:camY),s,s)}
  if(review)gallery();else {game();ultimate.flash=false}c.restore()
 }
