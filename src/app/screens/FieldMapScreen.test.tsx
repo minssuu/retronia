@@ -317,4 +317,22 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
     );
     expect(screen.getByTestId('field-deploy-btn')).toBeEnabled();
   });
+  it('전투에서 돌아오면 그 스테이지가 있는 구역 지도를 연다', () => {
+    render(
+      <ToastProvider>
+        <FieldMapScreen
+          session={null}
+          saveData={createDefaultSaveData('2026-12-22T00:00:00.000Z')}
+          onNavigate={vi.fn()}
+          onSelectStage={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+          animateZoneSwitch={false}
+          returnStageId="stage_5_1"
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('5구역 · 백도어');
+  });
 });

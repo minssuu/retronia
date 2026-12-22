@@ -39,6 +39,10 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 window.__perfLazy=(()=>{
  const Native=window.Image, pending=new Set(), requests=new WeakMap(), urls=new Set()
  let live=false
+ const all=[]
+ // PC(정밀 포인터)는 메모리가 넉넉하니 로딩 중에 그림을 전부 받고 디코딩까지 끝내 첫 스킬 버벅임을 없앤다.
+ // 휴대폰은 메모리 한계 때문에 필요할 때 불러오고, 시작 뒤 파일만 미리 받아 둔다.
+ const full=(()=>{try{return matchMedia('(pointer: fine)').matches&&!matchMedia('(pointer: coarse)').matches}catch(e){return false}})()
  const proto=Native.prototype, src=Object.getOwnPropertyDescriptor(proto,'src')
  const draw=CanvasRenderingContext2D.prototype.drawImage
  window.__retroImages=[]
@@ -57,6 +61,7 @@ window.__perfLazy=(()=>{
  }
  window.Image=function(...args){
   const im=new Native(...args)
+  all.push(im)
   Object.defineProperty(im,'src',{configurable:true,get(){return requests.get(im)||src.get.call(im)},
    set(url){requests.set(im,url);if(url)urls.add(url)}})
   for(const key of ['naturalWidth','naturalHeight','width','height']){
@@ -105,16 +110,25 @@ window.__perfLazy=(()=>{
   }
   entry.reset=()=>{for(const clear of entry.outputs)clear();im.removeAttribute('src');im.src=url}
  }
- setInterval(()=>{
+ if(!full)setInterval(()=>{
   for(const e of entries)if(performance.now()-e.last>8000){e.reset();entries.delete(e)}
  },2000)
+ let warmed=false
+ // 받은 그림을 한 번씩 작은 캔버스에 그려 디코딩을 미리 끝낸다.
+ function warm(){
+  const cv=document.createElement('canvas');cv.width=cv.height=2
+  const x=cv.getContext('2d')
+  for(const im of all)if(im.naturalWidth)try{draw.call(x,im,0,0,2,2)}catch(e){}
+ }
  function ready(){
   return new Promise(resolve=>window.addEventListener('load',()=>{
+   if(full)for(const im of all)need(im)
    function check(){
     if(pending.size){setTimeout(check,16);return}
+    if(full&&!warmed){warmed=true;warm();setTimeout(check,16);return}
     render()
     if(pending.size)setTimeout(check,16)
-    else{live=true;prefetch();resolve()}
+    else{live=true;if(!full)prefetch();resolve()}
    }
    check()
   },{once:true}))

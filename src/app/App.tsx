@@ -262,6 +262,8 @@ export function App({
   saveDataRef.current = saveData;
   const [syncState, setSyncState] = useState<SaveSyncState>(() => saves.getSyncState());
   const [activeFieldZoneId, setActiveFieldZoneId] = useState<string | null>(null);
+  /** 마지막으로 들어간 전투 스테이지. 필드로 나오면 그 스테이지의 구역 지도를 연다. */
+  const [lastBattleStageId, setLastBattleStageId] = useState<string | null>(null);
   const [bgmPreviewVolume, setBgmPreviewVolume] = useState<number | null>(null);
   const [sfxPreviewVolume, setSfxPreviewVolume] = useState<number | null>(null);
   const [currentBgmTrack, setCurrentBgmTrack] = useState<BgmTrackId | null>(null);
@@ -303,6 +305,9 @@ export function App({
     disableTransitions,
   });
   const { route, stageId: routeStageId, navigate } = transition;
+  useEffect(() => {
+    if (route === '/battle' && routeStageId) setLastBattleStageId(routeStageId);
+  }, [route, routeStageId]);
 
   useEffect(() => {
     const unsubStatus = saves.subscribeStatus(setSyncState);
@@ -1132,6 +1137,7 @@ export function App({
           onNavigate={navigate}
           onSelectStage={handleSelectStage}
           onActiveZoneChange={setActiveFieldZoneId}
+          returnStageId={lastBattleStageId}
           animateZoneSwitch={!disableTransitions}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}

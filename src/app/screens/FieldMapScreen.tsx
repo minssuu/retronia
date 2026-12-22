@@ -22,6 +22,8 @@ import { AppBottomNavigation } from './PlaceholderScreens';
 import { MapAmbientLayer } from '../field/MapAmbientLayer';
 
 export interface FieldMapScreenProps {
+  /** 전투에서 돌아왔을 때 그 스테이지가 있는 구역을 먼저 보여 준다 */
+  returnStageId?: string | null;
   session: AuthSession | null;
   isGuest?: boolean;
   saveData: SaveData | null;
@@ -103,6 +105,7 @@ export function FieldMapScreen({
   onSignOut,
   animateZoneSwitch = true,
   isDev,
+  returnStageId = null,
 }: FieldMapScreenProps) {
   const { showToast } = useToast();
   const { markReady } = useScreenReady();
@@ -117,16 +120,23 @@ export function FieldMapScreen({
   const zones = useMemo(() => getAllStageMaps(), []);
   const clearedStages = useMemo(() => saveData?.story.clearedStages ?? [], [saveData]);
 
-  const [activeZoneId, setActiveZoneId] = useState<string>(() =>
-    getDefaultActiveZoneId(clearedStages, zones),
+  const returnZoneId = useMemo(
+    () =>
+      returnStageId
+        ? (zones.find((z) => z.nodes.some((n) => n.stageId === returnStageId))?.zoneId ?? null)
+        : null,
+    [returnStageId, zones],
+  );
+  const [activeZoneId, setActiveZoneId] = useState<string>(
+    () => returnZoneId ?? getDefaultActiveZoneId(clearedStages, zones),
   );
 
   // 비동기 saveData 로드 직후(사용자가 수동 전환하기 전) 진행 중인 구역으로 자동 맞춤
   useEffect(() => {
-    if (!saveData || hasSyncedSaveZoneRef.current || hasUserPickedZoneRef.current) return;
+    if (!saveData || hasSyncedSaveZoneRef.current || hasUserPickedZoneRef.current || returnZoneId) return;
     hasSyncedSaveZoneRef.current = true;
     setActiveZoneId(getDefaultActiveZoneId(saveData.story.clearedStages, zones));
-  }, [saveData, zones]);
+  }, [saveData, zones, returnZoneId]);
   const [zoneSheetOpen, setZoneSheetOpen] = useState(false);
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [lucidHeadMissing, setLucidHeadMissing] = useState(false);
