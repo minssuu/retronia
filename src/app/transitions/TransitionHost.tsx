@@ -49,7 +49,6 @@ export interface TransitionNavigateOptions extends NavigateOptions {
 
 export interface UseTransitionNavigationOptions {
   isDev: boolean;
-  clearedStages: readonly string[];
   disableTransitions?: boolean;
 }
 
@@ -148,7 +147,6 @@ function setRgbOffset(
 
 export function useTransitionNavigation({
   isDev,
-  clearedStages,
   disableTransitions = false,
 }: UseTransitionNavigationOptions) {
   const [primaryLocation, setPrimaryLocation] = useState<RouteLocation>(() =>
@@ -158,8 +156,6 @@ export function useTransitionNavigation({
 
   const primaryRef = useRef<RouteLocation>(primaryLocation);
   primaryRef.current = primaryLocation;
-  const clearedStagesRef = useRef<readonly string[]>(clearedStages);
-  clearedStagesRef.current = clearedStages;
   const disableRef = useRef(disableTransitions);
   disableRef.current = disableTransitions;
 
@@ -484,7 +480,6 @@ export function useTransitionNavigation({
         to,
         source,
         reducedMotion: getReducedMotionPreferred(),
-        clearedStages: clearedStagesRef.current,
       });
 
       if (plan.kind === 'none') {

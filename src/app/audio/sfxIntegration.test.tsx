@@ -210,6 +210,19 @@ describe('App UI SFX Stage 2 integration', () => {
       vi.advanceTimersByTime(GRID_OPEN_MS + 60);
     });
 
+    // 3-1) 대륙 지도에서 1구역 선택 -> select(C) + 스캔 두 번(덮기·걷기)
+    played.length = 0;
+    fireEvent.click(screen.getByTestId('world-zone-zone_1'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(420);
+    });
+    fireEvent.load(screen.getByAltText(/월드맵/));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4600);
+    });
+    expect(played.map((r) => `${r.id}:${r.variant}`)).toEqual(['select:C', 'tr_scan:C', 'tr_scan:C']);
+    expect(screen.queryByTestId('field-zone-fx')).toBeNull();
+
     // 4) Field: locked node -> deny(C), open node -> select(C), close sheet -> back(B)
     played.length = 0;
     fireEvent.click(screen.getByTestId('field-node-stage_1_2'));

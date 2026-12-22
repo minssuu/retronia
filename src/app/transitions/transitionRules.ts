@@ -1,10 +1,8 @@
 import {
   DEFAULT_STAGE_ID,
-  getDefaultActiveZoneId,
   getStageById,
-  getStageMapByZoneId,
-  ZONE1_STAGE_MAP,
 } from '@/services';
+import { WORLD_MAP_TITLE } from '../field/worldMap';
 import type { RoutePath } from '../router';
 
 export type TransitionKind = 'none' | 'scan' | 'grid' | 'boot' | 'fade';
@@ -38,7 +36,6 @@ export interface ResolveTransitionInput {
   to: RouteLocation;
   source: NavigationSource;
   reducedMotion: boolean;
-  clearedStages?: readonly string[];
 }
 
 export const SCAN_DURATION_MS = 480;
@@ -81,18 +78,7 @@ function stripStagePrefix(fullTitle: string, shortLabel: string): string {
   return fullTitle.trim();
 }
 
-function stripZonePrefix(fullTitle: string): string {
-  const idx = fullTitle.indexOf('·');
-  if (idx >= 0) {
-    return fullTitle.slice(idx + 1).trim();
-  }
-  return fullTitle.trim();
-}
-
-function buildGridLabels(
-  to: RouteLocation,
-  clearedStages: readonly string[],
-): { title: string; subtitle: string } {
+function buildGridLabels(to: RouteLocation): { title: string; subtitle: string } {
   if (to.route === '/battle') {
     const stage = getStageById(to.stageId ?? DEFAULT_STAGE_ID) ?? getStageById(DEFAULT_STAGE_ID);
     const shortLabel = stage?.shortLabel ?? '1-1';
@@ -105,13 +91,8 @@ function buildGridLabels(
   }
 
   if (to.route === '/field') {
-    const zoneId = getDefaultActiveZoneId(clearedStages);
-    const map = getStageMapByZoneId(zoneId) ?? ZONE1_STAGE_MAP;
-    const paddedChapter = String(map.chapter).padStart(2, '0');
-    return {
-      title: `ZONE ${paddedChapter}`,
-      subtitle: stripZonePrefix(map.title),
-    };
+    // 필드는 대륙 전체 지도부터 열린다 (전투에서 돌아올 때는 제목 없는 셔터)
+    return { title: 'RETRONIA', subtitle: WORLD_MAP_TITLE };
   }
 
   return { title: '', subtitle: '' };
@@ -136,7 +117,6 @@ export function resolveTransitionPlan({
   to,
   source,
   reducedMotion,
-  clearedStages = [],
 }: ResolveTransitionInput): TransitionPlan {
   const noTransition: TransitionPlan = {
     kind: 'none',
@@ -212,7 +192,7 @@ export function resolveTransitionPlan({
 
   // ② 그리드 셔터 + 로딩 대기: /field 진입, /battle 진입 (어디서든)
   if (to.route === '/battle' || to.route === '/field') {
-    const { title, subtitle } = buildGridLabels(to, clearedStages);
+    const { title, subtitle } = buildGridLabels(to);
     return {
       kind: 'grid',
       scanDir: 1,

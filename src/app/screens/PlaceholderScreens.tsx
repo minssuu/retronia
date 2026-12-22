@@ -382,6 +382,7 @@ function SettingsSheet({
 
 export function AppBottomNavigation({
   activeId,
+  onReselect,
   isGuest = false,
   saveData,
   onNavigate,
@@ -398,6 +399,8 @@ export function AppBottomNavigation({
   isDev = import.meta.env.DEV,
 }: {
   activeId: 'home' | 'world' | 'field' | 'shop' | 'upgrade';
+  /** 지금 있는 탭을 다시 눌렀을 때 */
+  onReselect?: () => void;
   isGuest?: boolean;
   saveData: SaveData | null;
   onNavigate: (route: RoutePath) => void;
@@ -432,7 +435,10 @@ export function AppBottomNavigation({
     if (tabSfx) {
       playUiSfx(tabSfx);
     }
-    if (id === activeId) return;
+    if (id === activeId) {
+      onReselect?.();
+      return;
+    }
     const routeMap: Record<string, RoutePath> = {
       home: '/home',
       world: '/world',

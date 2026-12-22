@@ -20,9 +20,11 @@ import type { RoutePath } from '../router';
 import { getReducedMotionPreferred, useScreenReady } from '../transitions';
 import { AppBottomNavigation } from './PlaceholderScreens';
 import { MapAmbientLayer } from '../field/MapAmbientLayer';
+import { WorldMapLayer } from '../field/WorldMapLayer';
+import { WORLD_MAP_IMAGE, WORLD_MAP_SIZE, WORLD_MAP_TITLE } from '../field/worldMap';
 
 export interface FieldMapScreenProps {
-  /** 전투에서 돌아왔을 때 그 스테이지가 있는 구역을 먼저 보여 준다 */
+  /** 전투에서 돌아왔을 때 그 스테이지가 있는 구역을 먼저 보여 준다. 없으면 대륙 전체 지도부터. */
   returnStageId?: string | null;
   session: AuthSession | null;
   isGuest?: boolean;
@@ -120,13 +122,14 @@ export function FieldMapScreen({
   const zones = useMemo(() => getAllStageMaps(), []);
   const clearedStages = useMemo(() => saveData?.story.clearedStages ?? [], [saveData]);
 
-  const returnZoneId = useMemo(
-    () =>
-      returnStageId
-        ? (zones.find((z) => z.nodes.some((n) => n.stageId === returnStageId))?.zoneId ?? null)
-        : null,
-    [returnStageId, zones],
+  // 처음 열 때 한 번만 정한다 (나가는 연출 중에 값이 지워져도 화면이 바뀌지 않게)
+  const [returnZoneId] = useState<string | null>(() =>
+    returnStageId
+      ? (zones.find((z) => z.nodes.some((n) => n.stageId === returnStageId))?.zoneId ?? null)
+      : null,
   );
+  const [view, setView] = useState<'world' | 'zone'>(returnZoneId ? 'zone' : 'world');
+  const [enteringZoneId, setEnteringZoneId] = useState<string | null>(null);
   const [activeZoneId, setActiveZoneId] = useState<string>(
     () => returnZoneId ?? getDefaultActiveZoneId(clearedStages, zones),
   );
@@ -141,6 +144,11 @@ export function FieldMapScreen({
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [lucidHeadMissing, setLucidHeadMissing] = useState(false);
 
+  const worldTotalCount = zones.reduce((sum, z) => sum + z.nodes.length, 0);
+  const worldClearedCount = zones.reduce(
+    (sum, z) => sum + z.nodes.filter((n) => clearedStages.includes(n.stageId)).length,
+    0,
+  );
   const activeZoneIndex = Math.max(
     0,
     zones.findIndex((z) => z.zoneId === activeZoneId),
@@ -157,7 +165,7 @@ export function FieldMapScreen({
   }, [resolved.map.zoneId, onActiveZoneChange]);
 
   const [imgW, imgH] = resolved.map.imageSize;
-  const mapImageUrl = getStageMapImageUrl(resolved.map.image);
+  const mapImageUrl = getStageMapImageUrl(view === 'world' ? WORLD_MAP_IMAGE : resolved.map.image);
   // 옷장 삭제(2026-12-18): 루시드는 기본 외형 고정
   const lucidStandingUrl = getAppearanceStandingUrl(DEFAULT_APPEARANCE_ID);
 
@@ -196,6 +204,12 @@ export function FieldMapScreen({
     const el = scrollRef.current;
     if (!el) return;
 
+    if (view === 'world') {
+      lastCenteredZoneRef.current = null;
+      el.scrollTop = Math.round(Math.max(0, el.scrollHeight - el.clientHeight) / 2);
+      return;
+    }
+
     const focusNode = resolved.nodes.find((n) => n.stageId === resolved.focusStageId);
     if (!focusNode) return;
 
@@ -217,7 +231,7 @@ export function FieldMapScreen({
       return () => window.cancelAnimationFrame(raf);
     }
     return undefined;
-  }, [resolved.map.zoneId, resolved.focusStageId, resolved.nodes, imgW, imgH]);
+  }, [view, resolved.map.zoneId, resolved.focusStageId, resolved.nodes, imgW, imgH]);
 
   // 구역 전환 연출: 스캔선이 지도를 덮고(out) → 새 지도 로딩 대기(hold, 구역 이름 표시) → 스캔선이 걷히며 새 지도(in)
   const [zoneFx, setZoneFx] = useState<ZoneFx | null>(null);
@@ -237,17 +251,28 @@ export function FieldMapScreen({
     [clearZoneFxTimers],
   );
 
+  /** 구역 지도 또는 대륙 전체 지도('world')로 이동 */
   const handleSelectZone = (zoneId: string) => {
     setSelectedStageId(null);
     setZoneSheetOpen(false);
-    if (zoneId === activeZoneId || zoneFxBusyRef.current) return;
+    const toWorld = zoneId === 'world';
+    const alreadyThere = toWorld ? view === 'world' : view === 'zone' && zoneId === activeZoneId;
+    if (alreadyThere || zoneFxBusyRef.current) return;
     hasUserPickedZoneRef.current = true;
     const targetIndex = zones.findIndex((z) => z.zoneId === zoneId);
-    const target = zones[targetIndex];
+    const target = toWorld
+      ? { image: WORLD_MAP_IMAGE, title: WORLD_MAP_TITLE }
+      : zones[targetIndex];
+    const showTarget = () => {
+      if (!toWorld) setActiveZoneId(zoneId);
+      setView(toWorld ? 'world' : 'zone');
+      setEnteringZoneId(null);
+    };
     if (!target || !animateZoneSwitch || getReducedMotionPreferred()) {
-      setActiveZoneId(zoneId);
+      showTarget();
       return;
     }
+    if (view === 'world') setEnteringZoneId(zoneId);
 
     const runId = ++zoneFxRunIdRef.current;
     clearZoneFxTimers();
@@ -276,14 +301,14 @@ export function FieldMapScreen({
 
     const fx: ZoneFx = {
       key: runId,
-      dir: targetIndex > activeZoneIndex ? 1 : -1,
+      dir: view === 'world' || targetIndex > activeZoneIndex ? 1 : -1,
       title: target.title,
       phase: 'out',
     };
     playUiSfx('tr_scan');
     setZoneFx(fx);
     later(() => {
-      setActiveZoneId(zoneId);
+      showTarget();
       setZoneFx({ ...fx, phase: 'hold' });
       // 구역 이름을 최소 시간 보여준 뒤, 새 지도 로딩까지 끝나면 걷힘
       const minHold = new Promise<void>((resolve) => later(resolve, ZONE_FX_MIN_HOLD_MS));
@@ -304,6 +329,16 @@ export function FieldMapScreen({
     const nextIndex = activeZoneIndex + delta;
     if (nextIndex < 0 || nextIndex >= zones.length) return;
     handleSelectZone(zones[nextIndex]!.zoneId);
+  };
+
+  const handlePickWorldZone = (zone: (typeof zones)[number]) => {
+    if (!isZoneUnlocked(zone, clearedStages)) {
+      playUiSfx('deny');
+      showToast(zone.lockedToast ?? '아직 갈 수 없는 구역이에요');
+      return;
+    }
+    playUiSfx('select');
+    handleSelectZone(zone.zoneId);
   };
 
   const handleNodeClick = (node: ResolvedStageMapNode) => {
@@ -335,63 +370,93 @@ export function FieldMapScreen({
     <main
       className="rt-screen rt-field-screen"
       aria-label="필드 지도 화면"
-      data-active-zone={resolved.map.zoneId}
+      data-active-zone={view === 'world' ? 'world' : resolved.map.zoneId}
     >
       {/* 지도 위 상단 구역 전환 배지 + 진행도 */}
       <header className="rt-field__header">
-        <div className="rt-field__zone-switcher" role="group" aria-label="구역 전환">
-          <button
-            type="button"
-            className="rt-step rt-glass rt-press rt-field__zone-arrow"
-            aria-label="이전 구역"
-            data-testid="field-zone-prev"
-            disabled={activeZoneIndex <= 0}
-            onClick={() => handleStepZone(-1)}
-          >
-            ◀
-          </button>
-
-          <button
-            type="button"
-            className={`rt-step rt-glass rt-press rt-field__zone-badge${
-              !resolved.zoneUnlocked ? ' rt-field__zone-badge--locked' : ''
-            }`}
-            aria-label={`현재 구역: ${resolved.map.title} (탭하여 구역 선택)`}
-            data-testid="field-zone-badge"
-            onClick={() => setZoneSheetOpen(true)}
-          >
+        {view === 'world' ? (
+          <>
+            <h1 className="rt-step rt-glass rt-field__zone-badge" data-testid="world-title">
+              <span className="rt-field__zone-dot" aria-hidden="true" />
+              <span>{WORLD_MAP_TITLE}</span>
+            </h1>
             <span
-              className={`rt-field__zone-dot${
-                !resolved.zoneUnlocked ? ' rt-field__zone-dot--locked' : ''
-              }`}
-              aria-hidden="true"
-            />
-            <span>{resolved.map.title}</span>
-            <span className="rt-field__zone-caret" aria-hidden="true">
-              ▾
+              className="rt-step rt-glass rt-arcade rt-field__progress-badge"
+              data-testid="world-clear-count"
+            >
+              {worldClearedCount}/{worldTotalCount}
             </span>
-          </button>
+          </>
+        ) : (
+          <>
+            <div className="rt-field__zone-switcher" role="group" aria-label="구역 전환">
+              <button
+                type="button"
+                className="rt-step rt-glass rt-press rt-field__zone-arrow"
+                aria-label="이전 구역"
+                data-testid="field-zone-prev"
+                disabled={activeZoneIndex <= 0}
+                onClick={() => handleStepZone(-1)}
+              >
+                ◀
+              </button>
 
-          <button
-            type="button"
-            className="rt-step rt-glass rt-press rt-field__zone-arrow"
-            aria-label="다음 구역"
-            data-testid="field-zone-next"
-            disabled={activeZoneIndex >= zones.length - 1}
-            onClick={() => handleStepZone(1)}
-          >
-            ▶
-          </button>
-        </div>
+              <button
+                type="button"
+                className={`rt-step rt-glass rt-press rt-field__zone-badge${
+                  !resolved.zoneUnlocked ? ' rt-field__zone-badge--locked' : ''
+                }`}
+                aria-label={`현재 구역: ${resolved.map.title} (탭하여 구역 선택)`}
+                data-testid="field-zone-badge"
+                onClick={() => setZoneSheetOpen(true)}
+              >
+                <span
+                  className={`rt-field__zone-dot${
+                    !resolved.zoneUnlocked ? ' rt-field__zone-dot--locked' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{resolved.map.title}</span>
+                <span className="rt-field__zone-caret" aria-hidden="true">
+                  ▾
+                </span>
+              </button>
 
-        <span
-          className={`rt-step rt-glass rt-arcade rt-field__progress-badge${
-            !resolved.zoneUnlocked ? ' rt-field__progress-badge--locked' : ''
-          }`}
-          data-testid="field-clear-count"
-        >
-          {resolved.clearedCount}/{resolved.totalCount}
-        </span>
+              <button
+                type="button"
+                className="rt-step rt-glass rt-press rt-field__zone-arrow"
+                aria-label="다음 구역"
+                data-testid="field-zone-next"
+                disabled={activeZoneIndex >= zones.length - 1}
+                onClick={() => handleStepZone(1)}
+              >
+                ▶
+              </button>
+            </div>
+
+            <span
+              className={`rt-step rt-glass rt-arcade rt-field__progress-badge${
+                !resolved.zoneUnlocked ? ' rt-field__progress-badge--locked' : ''
+              }`}
+              data-testid="field-clear-count"
+            >
+              {resolved.clearedCount}/{resolved.totalCount}
+            </span>
+
+            <button
+              type="button"
+              className="rt-step rt-glass rt-press rt-field__world-btn"
+              data-testid="field-world-btn"
+              data-sfx="none"
+              onClick={() => {
+                playUiSfx('select');
+                handleSelectZone('world');
+              }}
+            >
+              ◀ 대륙 지도
+            </button>
+          </>
+        )}
       </header>
 
       {/* 세로 스크롤 월드맵 */}
@@ -415,178 +480,195 @@ export function FieldMapScreen({
         <div
           ref={canvasRef}
           className="rt-field__canvas"
-          style={{ aspectRatio: `${imgW} / ${imgH}` }}
+          style={{ aspectRatio: (view === 'world' ? WORLD_MAP_SIZE : [imgW, imgH]).join(' / ') }}
           data-testid="field-map-canvas"
         >
-          <img
-            ref={mapImgRef}
-            src={mapImageUrl}
-            alt={`${resolved.map.title} 월드맵`}
-            className="rt-field__map-img"
-            draggable={false}
-            onLoad={(e) => notifyMapReady(e.currentTarget, mapImageUrl)}
-            onError={() => {
-              markedReadyUrlRef.current = mapImageUrl;
-              markReady();
-            }}
-          />
-          <MapAmbientLayer key={resolved.map.zoneId} zoneId={resolved.map.zoneId} />
-
-          {/* 디자인 톤 v3: 아주 옅은 홀로그램 격자 + 느린 스캔선 */}
-          <div className="rt-field__holo-grid" aria-hidden="true" />
-          <div className="rt-field__scanline" aria-hidden="true" />
-
-          {/* 노드 사이 곡선 경로 SVG — 1512×2688 등 다른 원본 크기도 기준 1152×2048 좌표계로 정규화해 선 굵기·점선 간격을 통일한다 */}
-          <svg
-            className="rt-field__paths"
-            viewBox={`0 0 ${MAP_SVG_REF_SIZE[0]} ${MAP_SVG_REF_SIZE[1]}`}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {resolved.paths.map((segment) => {
-              const key = `${resolved.map.zoneId}-${segment.from}-${segment.to}`;
-              const pathD = segment.dNormalized;
-              if (segment.state === 'locked') {
-                return (
-                  <path
-                    key={key}
-                    d={pathD}
-                    className="rt-field__path rt-field__path--locked"
-                    data-path-state="locked"
-                  />
-                );
-              }
-              return (
-                <g key={key} data-path-state={segment.state}>
-                  <path d={pathD} className="rt-field__path rt-field__path--glow" />
-                  <path
-                    d={pathD}
-                    className={`rt-field__path ${
-                      segment.state === 'cleared'
-                        ? 'rt-field__path--cleared'
-                        : 'rt-field__path--active'
-                    }`}
-                  />
-                  <path d={pathD} className="rt-field__path rt-field__path--flow" />
-                </g>
-              );
-            })}
-          </svg>
-
-          {/* 거점 노드 (1구역: 로그의 성 등 — 2구역은 base=null) */}
-          {resolved.map.base && (
-            <div
-              className="rt-field__node-anchor"
-              style={{
-                left: `${(resolved.map.base.x / imgW) * 100}%`,
-                top: `${(resolved.map.base.y / imgH) * 100}%`,
-              }}
-            >
-              <button
-                type="button"
-                className="rt-step rt-glass rt-press rt-field__base-btn"
-                aria-label={`${resolved.map.base.title} (홈으로 이동)`}
-                data-testid={`field-base-${resolved.map.base.id}`}
-                data-sfx="none"
-                onClick={() => {
-                  if (getReducedMotionPreferred()) {
-                    playUiSfx('select');
-                  }
-                  onNavigate('/home');
+          {view === 'world' ? (
+            <WorldMapLayer
+              imageUrl={mapImageUrl}
+              imgRef={mapImgRef}
+              zones={zones}
+              clearedStages={clearedStages}
+              currentZoneId={getDefaultActiveZoneId(clearedStages, zones)}
+              lucidImageUrl={lucidStandingUrl}
+              enteringZoneId={enteringZoneId}
+              onImageReady={(img) => notifyMapReady(img, mapImageUrl)}
+              onImageError={() => notifyMapReady(null, mapImageUrl)}
+              onPick={handlePickWorldZone}
+            />
+          ) : (
+            <>
+              <img
+                ref={mapImgRef}
+                src={mapImageUrl}
+                alt={`${resolved.map.title} 월드맵`}
+                className="rt-field__map-img"
+                draggable={false}
+                onLoad={(e) => notifyMapReady(e.currentTarget, mapImageUrl)}
+                onError={() => {
+                  markedReadyUrlRef.current = mapImageUrl;
+                  markReady();
                 }}
+              />
+              <MapAmbientLayer key={resolved.map.zoneId} zoneId={resolved.map.zoneId} />
+
+              {/* 디자인 톤 v3: 아주 옅은 홀로그램 격자 + 느린 스캔선 */}
+              <div className="rt-field__holo-grid" aria-hidden="true" />
+              <div className="rt-field__scanline" aria-hidden="true" />
+
+              {/* 노드 사이 곡선 경로 SVG — 1512×2688 등 다른 원본 크기도 기준 1152×2048 좌표계로 정규화해 선 굵기·점선 간격을 통일한다 */}
+              <svg
+                className="rt-field__paths"
+                viewBox={`0 0 ${MAP_SVG_REF_SIZE[0]} ${MAP_SVG_REF_SIZE[1]}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
               >
-                <CastlePixelIcon />
-              </button>
-              <span className="rt-step rt-field__node-label rt-field__node-label--base">
-                {resolved.map.base.title}
-              </span>
-            </div>
-          )}
+                {resolved.paths.map((segment) => {
+                  const key = `${resolved.map.zoneId}-${segment.from}-${segment.to}`;
+                  const pathD = segment.dNormalized;
+                  if (segment.state === 'locked') {
+                    return (
+                      <path
+                        key={key}
+                        d={pathD}
+                        className="rt-field__path rt-field__path--locked"
+                        data-path-state="locked"
+                      />
+                    );
+                  }
+                  return (
+                    <g key={key} data-path-state={segment.state}>
+                      <path d={pathD} className="rt-field__path rt-field__path--glow" />
+                      <path
+                        d={pathD}
+                        className={`rt-field__path ${
+                          segment.state === 'cleared'
+                            ? 'rt-field__path--cleared'
+                            : 'rt-field__path--active'
+                        }`}
+                      />
+                      <path d={pathD} className="rt-field__path rt-field__path--flow" />
+                    </g>
+                  );
+                })}
+              </svg>
 
-          {/* 구역 스테이지 노드 */}
-          {resolved.nodes.map((node) => {
-            const leftPct = (node.x / imgW) * 100;
-            const topPct = (node.y / imgH) * 100;
-            const ariaState =
-              node.state === 'cleared'
-                ? '클리어'
-                : node.state === 'open'
-                  ? node.playable
-                    ? '도전 가능'
-                    : '준비 중'
-                  : '잠김';
-
-            return (
-              <div
-                key={node.stageId}
-                className="rt-field__node-anchor"
-                style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                data-node-id={node.stageId}
-                data-node-state={node.state}
-                data-node-playable={node.playable ? 'true' : 'false'}
-                data-current={node.isCurrent ? 'true' : 'false'}
-              >
-                {/* 현재 진행 노드 위 통통 튀는 루시드 머리 아이콘 */}
-                {node.isCurrent && (
-                  <div
-                    className="rt-field__lucid-marker"
-                    data-testid="field-lucid-marker"
-                    aria-hidden="true"
-                  >
-                    <div className="rt-step rt-holo rt-field__lucid-frame">
-                      <div className="rt-step rt-field__lucid-inner">
-                        {!lucidHeadMissing ? (
-                          <img
-                            src={lucidStandingUrl}
-                            alt=""
-                            className="rt-field__lucid-img"
-                            onError={() => setLucidHeadMissing(true)}
-                          />
-                        ) : (
-                          <span className="rt-arcade rt-field__lucid-fallback">L</span>
-                        )}
-                      </div>
-                    </div>
-                    <span className="rt-field__lucid-pointer" />
-                  </div>
-                )}
-
-                {node.state === 'open' ? (
-                  <div className="rt-field__node-holo-drop">
-                    <button
-                      type="button"
-                      className="rt-step rt-holo rt-press rt-field__node-btn rt-field__node-btn--open"
-                      aria-label={`${node.title} (${ariaState})`}
-                      data-testid={`field-node-${node.stageId}`}
-                      data-sfx="none"
-                      onClick={() => handleNodeClick(node)}
-                    >
-                      <span className="rt-step rt-field__node-btn-core">
-                        <span className="rt-arcade rt-field__node-play">▶</span>
-                      </span>
-                    </button>
-                  </div>
-                ) : (
+              {/* 거점 노드 (1구역: 로그의 성 등 — 2구역은 base=null) */}
+              {resolved.map.base && (
+                <div
+                  className="rt-field__node-anchor"
+                  style={{
+                    left: `${(resolved.map.base.x / imgW) * 100}%`,
+                    top: `${(resolved.map.base.y / imgH) * 100}%`,
+                  }}
+                >
                   <button
                     type="button"
-                    className={`rt-step rt-press rt-field__node-btn rt-field__node-btn--${node.state}`}
-                    aria-label={`${node.title} (${ariaState})`}
-                    data-testid={`field-node-${node.stageId}`}
+                    className="rt-step rt-glass rt-press rt-field__base-btn"
+                    aria-label={`${resolved.map.base.title} (홈으로 이동)`}
+                    data-testid={`field-base-${resolved.map.base.id}`}
                     data-sfx="none"
-                    onClick={() => handleNodeClick(node)}
+                    onClick={() => {
+                      if (getReducedMotionPreferred()) {
+                        playUiSfx('select');
+                      }
+                      onNavigate('/home');
+                    }}
                   >
-                    {node.state === 'cleared' ? <CheckPixelIcon /> : <LockPixelIcon />}
+                    <CastlePixelIcon />
                   </button>
-                )}
+                  <span className="rt-step rt-field__node-label rt-field__node-label--base">
+                    {resolved.map.base.title}
+                  </span>
+                </div>
+              )}
 
-                <span
-                  className={`rt-step rt-arcade rt-field__node-label rt-field__node-label--${node.state}`}
-                >
-                  {node.shortLabel}
-                </span>
-              </div>
-            );
-          })}
+              {/* 구역 스테이지 노드 */}
+              {resolved.nodes.map((node) => {
+                const leftPct = (node.x / imgW) * 100;
+                const topPct = (node.y / imgH) * 100;
+                const ariaState =
+                  node.state === 'cleared'
+                    ? '클리어'
+                    : node.state === 'open'
+                      ? node.playable
+                        ? '도전 가능'
+                        : '준비 중'
+                      : '잠김';
+
+                return (
+                  <div
+                    key={node.stageId}
+                    className="rt-field__node-anchor"
+                    style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                    data-node-id={node.stageId}
+                    data-node-state={node.state}
+                    data-node-playable={node.playable ? 'true' : 'false'}
+                    data-current={node.isCurrent ? 'true' : 'false'}
+                  >
+                    {/* 현재 진행 노드 위 통통 튀는 루시드 머리 아이콘 */}
+                    {node.isCurrent && (
+                      <div
+                        className="rt-field__lucid-marker"
+                        data-testid="field-lucid-marker"
+                        aria-hidden="true"
+                      >
+                        <div className="rt-step rt-holo rt-field__lucid-frame">
+                          <div className="rt-step rt-field__lucid-inner">
+                            {!lucidHeadMissing ? (
+                              <img
+                                src={lucidStandingUrl}
+                                alt=""
+                                className="rt-field__lucid-img"
+                                onError={() => setLucidHeadMissing(true)}
+                              />
+                            ) : (
+                              <span className="rt-arcade rt-field__lucid-fallback">L</span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="rt-field__lucid-pointer" />
+                      </div>
+                    )}
+
+                    {node.state === 'open' ? (
+                      <div className="rt-field__node-holo-drop">
+                        <button
+                          type="button"
+                          className="rt-step rt-holo rt-press rt-field__node-btn rt-field__node-btn--open"
+                          aria-label={`${node.title} (${ariaState})`}
+                          data-testid={`field-node-${node.stageId}`}
+                          data-sfx="none"
+                          onClick={() => handleNodeClick(node)}
+                        >
+                          <span className="rt-step rt-field__node-btn-core">
+                            <span className="rt-arcade rt-field__node-play">▶</span>
+                          </span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`rt-step rt-press rt-field__node-btn rt-field__node-btn--${node.state}`}
+                        aria-label={`${node.title} (${ariaState})`}
+                        data-testid={`field-node-${node.stageId}`}
+                        data-sfx="none"
+                        onClick={() => handleNodeClick(node)}
+                      >
+                        {node.state === 'cleared' ? <CheckPixelIcon /> : <LockPixelIcon />}
+                      </button>
+                    )}
+
+                    <span
+                      className={`rt-step rt-arcade rt-field__node-label rt-field__node-label--${node.state}`}
+                    >
+                      {node.shortLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
       </div>
 
@@ -760,6 +842,7 @@ export function FieldMapScreen({
 
       <AppBottomNavigation
         activeId="field"
+        onReselect={() => handleSelectZone('world')}
         isGuest={isGuest}
         saveData={saveData}
         onNavigate={onNavigate}

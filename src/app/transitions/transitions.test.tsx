@@ -83,29 +83,18 @@ describe('resolveTransitionPlan (TRANSITIONS.md 표 1)', () => {
   });
 
   it('maps /field and /battle entry to ② grid shutter with title/subtitle and 900ms min hold', () => {
-    const toFieldZone1 = resolveTransitionPlan({
+    const toField = resolveTransitionPlan({
       from: { route: '/home', stageId: null },
       to: { route: '/field', stageId: null },
       source: 'navigate',
       reducedMotion: false,
-      clearedStages: [],
     });
-    expect(toFieldZone1.kind).toBe('grid');
-    expect(toFieldZone1.showGridTitle).toBe(true);
-    expect(toFieldZone1.gridTitle).toBe('ZONE 01');
-    expect(toFieldZone1.gridSubtitle).toBe('로그의 영지');
-    expect(toFieldZone1.minHoldMs).toBe(GRID_MIN_HOLD_TITLED_MS);
-    expect(toFieldZone1.waitForReady).toBe(true);
-
-    const toFieldZone2 = resolveTransitionPlan({
-      from: { route: '/home', stageId: null },
-      to: { route: '/field', stageId: null },
-      source: 'navigate',
-      reducedMotion: false,
-      clearedStages: ['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5', 'stage_1_6'],
-    });
-    expect(toFieldZone2.gridTitle).toBe('ZONE 02');
-    expect(toFieldZone2.gridSubtitle).toBe('크랙의 구역');
+    expect(toField.kind).toBe('grid');
+    expect(toField.showGridTitle).toBe(true);
+    expect(toField.gridTitle).toBe('RETRONIA');
+    expect(toField.gridSubtitle).toBe('레트로니아 대륙');
+    expect(toField.minHoldMs).toBe(GRID_MIN_HOLD_TITLED_MS);
+    expect(toField.waitForReady).toBe(true);
 
     const toBattle12 = resolveTransitionPlan({
       from: { route: '/world', stageId: null },
@@ -352,7 +341,7 @@ describe('Transition integration (BattleScreen delayed start, input blocking & q
     const visited: RoutePath[] = [];
 
     function Harness() {
-      const nav = useTransitionNavigation({ isDev: true, clearedStages: [] });
+      const nav = useTransitionNavigation({ isDev: true });
       return (
         <div>
           <TransitionLayer

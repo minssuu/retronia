@@ -30,6 +30,7 @@ function renderFieldMap() {
         onToggleFullscreen={vi.fn()}
         onSignOut={vi.fn()}
         animateZoneSwitch={true}
+        returnStageId="stage_2_1"
       />
     </ToastProvider>,
   );
@@ -219,6 +220,7 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
             onToggleFullscreen={vi.fn()}
             onSignOut={vi.fn()}
             animateZoneSwitch={true}
+            returnStageId="stage_3_1"
           />
         </ToastProvider>,
       );
@@ -301,6 +303,7 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
           onToggleFullscreen={vi.fn()}
           onSignOut={vi.fn()}
           animateZoneSwitch={false}
+          returnStageId="stage_4_1"
         />
       </ToastProvider>,
     );
@@ -334,5 +337,45 @@ describe('FieldMapScreen 구역 전환 스캔 연출(ZONE LINK)', () => {
       </ToastProvider>,
     );
     expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('5구역 · 백도어');
+  });
+
+  it('필드를 누르면 대륙 전체 지도가 먼저 나오고, 구역을 누르면 그 구역 지도로 들어갔다가 돌아올 수 있다', () => {
+    render(
+      <ToastProvider>
+        <FieldMapScreen
+          session={null}
+          saveData={createUnlockedZone2Save()}
+          onNavigate={vi.fn()}
+          onSelectStage={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+          animateZoneSwitch={false}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByTestId('world-map')).toBeInTheDocument();
+    expect(screen.queryByTestId('field-zone-badge')).toBeNull();
+    expect(screen.getByTestId('world-clear-count')).toHaveTextContent('6/26');
+    expect(screen.getByRole('button', { name: '1구역 · 로그의 영지 (6/6)' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('world-lucid-marker')).toHaveLength(1);
+
+    // 잠긴 구역은 안내만 띄우고 그대로
+    fireEvent.click(screen.getByTestId('world-zone-zone_3'));
+    expect(screen.getByText('2구역을 먼저 클리어해 주세요')).toBeInTheDocument();
+    expect(screen.getByTestId('world-map')).toBeInTheDocument();
+
+    // 진행 중인 구역(이미 골라져 있는 값)도 바로 들어간다
+    fireEvent.click(screen.getByTestId('world-zone-zone_2'));
+    expect(screen.queryByTestId('world-map')).toBeNull();
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('2구역 · 크랙의 구역');
+
+    fireEvent.click(screen.getByTestId('field-world-btn'));
+    fireEvent.click(screen.getByTestId('world-zone-zone_1'));
+    expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('1구역 · 로그의 영지');
+
+    // 필드 탭을 다시 눌러도 대륙 지도로
+    fireEvent.click(screen.getByRole('button', { name: '필드' }));
+    expect(screen.getByTestId('world-map')).toBeInTheDocument();
   });
 });

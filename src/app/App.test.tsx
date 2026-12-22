@@ -272,6 +272,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
     });
+    await user.click(screen.getByTestId('world-zone-zone_1'));
     expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('1구역 · 로그의 영지');
     expect(screen.queryByText('자유 전투 필드 (준비 중)')).not.toBeInTheDocument();
 
@@ -499,6 +500,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
     });
+    await user.click(screen.getByTestId('world-zone-zone_1'));
     expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('1구역 · 로그의 영지');
     expect(screen.getByTestId('field-zone-prev')).toBeDisabled();
     expect(screen.getByTestId('field-zone-next')).not.toBeDisabled();
@@ -554,6 +556,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('필드 지도 화면')).toBeInTheDocument();
     });
+    await user.click(screen.getByTestId('world-zone-zone_2'));
     expect(screen.getByTestId('field-zone-badge')).toHaveTextContent('2구역 · 크랙의 구역');
     expect(screen.getByTestId('field-lucid-marker')).toBeInTheDocument();
 

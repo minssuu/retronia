@@ -301,12 +301,13 @@ export function App({
 
   const transition = useTransitionNavigation({
     isDev,
-    clearedStages,
     disableTransitions,
   });
   const { route, stageId: routeStageId, navigate } = transition;
   useEffect(() => {
     if (route === '/battle' && routeStageId) setLastBattleStageId(routeStageId);
+    // 전투에서 바로 필드로 나온 때만 그 구역을 열고, 다른 화면을 거치면 대륙 지도부터 보여 준다
+    else if (route !== '/battle' && route !== '/field') setLastBattleStageId(null);
   }, [route, routeStageId]);
 
   useEffect(() => {
