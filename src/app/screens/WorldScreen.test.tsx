@@ -223,8 +223,8 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     expect(sirenPlay!.gainScale).toBeCloseTo(0.25, 4);
 
     // 돌아가기 -> smooth 0.8s reverse exit
-    // PC 바깥 그리드: 경고창 검정 → 돌아가기 남색
-    expect(document.documentElement.dataset.pcTone).toBe('dark');
+    // PC 바깥 그리드: 경고창이 떠 있어도, 돌아가도 남색
+    expect(document.documentElement.dataset.pcTone).toBe('navy');
     fireEvent.click(screen.getByTestId('world-warn-back'));
     expect(document.documentElement.dataset.pcTone).toBe('navy');
     expect(screen.getByTestId('world-warn-modal')).toHaveAttribute('data-warn-state', 'exiting');
