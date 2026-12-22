@@ -83,8 +83,14 @@ export function StageResultModal(props: StageResultModalProps) {
   ) as Array<[string, number]>;
   const firstAffection = affectionEntries[0];
 
-  const conds = [
-    { ok: star.cleared, label: '스테이지 클리어', value: null as string | null },
+  const cleared = { ok: star.cleared, label: '스테이지 클리어', value: null as string | null };
+  const maxCracks = star.rule.maxCracks;
+  const conds = maxCracks ? [
+    cleared,
+    { ok: star.hpOk, label: `균열 ${maxCracks[0]}개 넘기지 않기`, value: `최대 ${star.cracksMax ?? 0}개` },
+    { ok: star.timeOk, label: `균열 ${maxCracks[1]}개 넘기지 않기`, value: `최대 ${star.cracksMax ?? 0}개` },
+  ] : [
+    cleared,
     {
       ok: star.hpOk,
       label: `남은 체력 ${Math.round(star.rule.hpRatio * 100)}% 이상`,
@@ -118,7 +124,7 @@ export function StageResultModal(props: StageResultModalProps) {
 
           {!clear && (
             <>
-              <p className="rt-sr__sub">루시드가 쓰러졌어요</p>
+              <p className="rt-sr__sub">{maxCracks ? '균열이 너무 많이 열렸어요' : '루시드가 쓰러졌어요'}</p>
               <div className="rt-sr__time">
                 {props.progressLabel ? <span>{props.progressLabel}</span> : null}
                 <span>
@@ -179,7 +185,7 @@ export function StageResultModal(props: StageResultModalProps) {
             </>
           )}
 
-          {!clear && <p className="rt-sr__hint">강화 탭에서 스킬을 올리고 다시 도전해 보세요</p>}
+          {!clear && <p className="rt-sr__hint">{maxCracks ? '균열이 열리면 다가가서 공격 버튼으로 정화해 주세요' : '강화 탭에서 스킬을 올리고 다시 도전해 보세요'}</p>}
 
           <div className="rt-sr__btns">
             {clear ? (

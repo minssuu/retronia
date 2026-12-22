@@ -81,6 +81,8 @@ export interface Stage31EndMessage {
   kills: number;
   wave: number;
   hpLeft: number;
+  /** 5-5만 보낸다. */
+  cracksMax?: number;
 }
 
 type Handler = (event: never) => void;
@@ -328,6 +330,7 @@ export const createArchiveStageGame =
         seenEventIds: [],
         joinedCompanions: end.win ? (stage?.joinedCompanions ?? ["cache"]) : [],
       };
+      if (typeof end.cracksMax === "number") result.cracksMax = end.cracksMax;
       if (end.win) {
         result.rewards = {
           currency:

@@ -271,6 +271,8 @@ export interface StageResult {
   joinedCompanions: CompanionId[];
   /** 별점(0~3). 웹앱 전투 화면이 체력·전투 시간으로 계산해 넣는다. */
   stars?: 0 | 1 | 2 | 3;
+  /** 5-5 전용: 동시에 열려 있던 균열의 최고치(별점 계산용). */
+  cracksMax?: number;
 }
 
 export interface GameEventMap {

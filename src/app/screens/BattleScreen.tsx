@@ -409,6 +409,7 @@ export function BattleScreen({
           result.outcome === 'clear',
           result.outcome === 'clear' ? hpRatio : 0,
           activeMsRef.current,
+          result.cracksMax,
         );
         const scored: StageResult = { ...result, stars: star.stars };
         const outcome = onStageResultRef.current?.(scored, stageDef.rewards) ?? null;

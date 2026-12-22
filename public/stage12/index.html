@@ -666,7 +666,7 @@ const crouch=(()=>{
  function cancel(k){
   if(!/^(Control|Key[ZASDFQ]$|Shift|Alt|Space$|Purify$)/.test(k))return
   const s=state()
-  s.until=s.time+.08
+  s.hold=0;s.until=s.time+.08
   if(s.active){s.events.push([s.time,false]);s.active=false}
   s.pose[0]=0
  }
@@ -677,6 +677,15 @@ const crouch=(()=>{
    (typeof held!=='undefined'&&held)||down('ControlLeft','ControlRight','KeyZ')
   const climbing=p.climb||(typeof nearGrip==='function'&&p.deck>=0&&nearGrip()?.deck===p.deck)
   const active=!!(downHeld()&&!climbing&&!p.h&&!p.jumps&&!busy&&s.time>=s.until)
+  const eligible=active&&p.deck>=0&&!(p.hit>0)&&!(typeof room!=='undefined'&&room?.command)
+  s.hold=eligible?(s.deck===p.deck?s.hold||0:0)+dt:0
+  s.deck=p.deck
+  if(s.hold>=1.5-1e-8&&dropJump(true)){
+   s.hold=0;s.pose[0]=0
+   if(s.active)s.events.push([s.time,false])
+   s.active=false
+   return 0
+  }
   if(s.active!==active){s.active=active;s.events.push([s.time,active])}
   while(s.events.length>1&&s.events[1][0]<=s.time-.24)s.events.shift()
   for(let i=0;i<5;i++){
@@ -708,6 +717,15 @@ const crouch=(()=>{
   return abs(vx*center-vy*dx)<=abs(vx)*height()/2+abs(vy)*22+norm*4
  }
  function draw(i,x,y,d){
+  if(!i&&p.duck?.hold>=1&&p.deck>=0){
+   c.save();c.fillStyle='#e6d9bf'
+   for(let j=0;j<8;j++){
+    const v=(p.duck.hold*4+j*.37)%1
+    c.globalAlpha=.8*(1-v)
+    c.fillRect(x+(j%2?1:-1)*(9+24*v),y-12*v,4,3)
+   }
+   c.restore()
+  }
   const u=amount(i)
   if(!u||review||!p.hp||p.fix||p.lock>0||p.climb||p.jumps||p.h)return false
   if(i===1&&l.a||i===2&&gun.action||i===3&&!cache.joined||i===4&&(!tilt.joined||t-tilt.cast<.4))return false

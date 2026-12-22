@@ -13,6 +13,13 @@ describe('stage stars', () => {
     expect(formatClock(108_000)).toBe('1:48');
   });
 
+  it('scores 5-5 by the highest number of open cracks', () => {
+    const at = (n?: number, clear = true) => computeStageStars('stage_5_5', clear, 1, 260_000, n).stars;
+    expect([at(10), at(11), at(13), at(14)]).toEqual([3, 2, 2, 1]);
+    expect(at(16, false)).toBe(0);
+    expect(at(undefined)).toBe(3);
+  });
+
   it('keeps best stars and grants bonus AP only on first 3 stars', () => {
     let save = createDefaultSaveData('2026-12-17T00:00:00.000Z');
     const base = { currency: 35, ap: 1 };

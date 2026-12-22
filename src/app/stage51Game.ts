@@ -6,7 +6,7 @@ import type { HudSnapshot, StageObjectiveSnapshot } from "@/shared/game-interfac
  * 5구역 「백도어」 전투(5-1~5-5): 본편(public/stage51~55, Log-Sprites/web_export_5N.py)을
  * 4구역과 같은 iframe + postMessage 방식으로 띄운다.
  * - 5-1 터미널 명령 입력(A·S·D·Q = attack·skill1·skill2·buff), 공격 버튼 = 터미널 시작·정화
- * - 5-5 NULL 보스전: 루시드는 이동·점프·정화(공격 버튼)만, 동료가 자동으로 싸운다.
+ * - 5-5 NULL 보스전: 루시드는 이동·점프·대시·정화(공격 버튼)만, 동료가 자동으로 싸운다.
  * 결말 장면(scene: 'null_final')은 아직 웹에 연결하지 않았다 — 일반 클리어 결과창으로 끝난다.
  */
 
@@ -20,8 +20,8 @@ const ICON_FALLBACK: Record<string, string> = {
   survive: "timer",
 };
 
-/** 5-5에서 잠그는 버튼. attack은 정화로 쓰이므로 살린다. */
-export const STAGE55_LOCKED = ["skill1", "skill2", "skill3", "ultimate", "buff", "dash"];
+/** 5-5에서 잠그는 버튼. attack은 정화로 쓰이고, 대시는 쓸 수 있다. */
+export const STAGE55_LOCKED = ["skill1", "skill2", "skill3", "ultimate", "buff"];
 
 interface Zone5StateExtra extends Zone4StateExtra {
   objective?: StageObjectiveSnapshot | null;

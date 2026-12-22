@@ -9,6 +9,11 @@ export interface StageStarRule {
   hpRatio: number;
   /** 기준 시간(초) */
   timeSec: number;
+  /**
+   * 버티기 스테이지(5-5): 체력·시간 대신 동시에 열려 있던 균열 수의 최고치로 매긴다.
+   * [★2 상한, ★3 상한]
+   */
+  maxCracks?: readonly [number, number];
 }
 
 const DEFAULT_RULE: StageStarRule = { hpRatio: 0.4, timeSec: 180 };
@@ -35,7 +40,8 @@ export const STAGE_STAR_RULES: Record<string, StageStarRule> = {
   stage_5_2: { hpRatio: 0.3, timeSec: 300 },
   stage_5_3: { hpRatio: 0.3, timeSec: 300 },
   stage_5_4: { hpRatio: 0.3, timeSec: 300 },
-  stage_5_5: { hpRatio: 0.2, timeSec: 240 },
+  // 루시드는 다치지 않고 180초를 버티면 끝나므로 균열 관리로 매긴다(15개 초과 = 패배)
+  stage_5_5: { hpRatio: 0, timeSec: 0, maxCracks: [13, 10] },
 };
 
 export function getStageStarRule(stageId: string): StageStarRule {
@@ -49,6 +55,8 @@ export interface StageStarResult {
   timeOk: boolean;
   hpRatio: number;
   activeMs: number;
+  /** 균열 규칙 스테이지에서만. 전투 중 동시에 열려 있던 균열의 최고치. */
+  cracksMax?: number;
   rule: StageStarRule;
 }
 
@@ -57,9 +65,18 @@ export function computeStageStars(
   cleared: boolean,
   hpRatio: number,
   activeMs: number,
+  cracksMax?: number,
 ): StageStarResult {
   const rule = getStageStarRule(stageId);
   const ratio = Math.max(0, Math.min(1, Number.isFinite(hpRatio) ? hpRatio : 0));
+  if (rule.maxCracks) {
+    // 값이 오지 않으면 별을 깎지 않는다(구버전 스테이지 파일이 캐시된 경우)
+    const cracks = Number.isFinite(cracksMax) ? Math.max(0, Math.round(cracksMax as number)) : 0;
+    const hpOk = cleared && cracks <= rule.maxCracks[0];
+    const timeOk = cleared && cracks <= rule.maxCracks[1];
+    const stars = (cleared ? 1 + (hpOk ? 1 : 0) + (timeOk ? 1 : 0) : 0) as 0 | 1 | 2 | 3;
+    return { stars, cleared, hpOk, timeOk, hpRatio: ratio, activeMs, cracksMax: cracks, rule };
+  }
   const hpOk = cleared && ratio + 1e-9 >= rule.hpRatio;
   const timeOk = cleared && activeMs <= rule.timeSec * 1000;
   const stars = (cleared ? 1 + (hpOk ? 1 : 0) + (timeOk ? 1 : 0) : 0) as 0 | 1 | 2 | 3;
