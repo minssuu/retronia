@@ -37,7 +37,8 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
- const Native=window.Image, pending=new Set(), requests=new WeakMap()
+ const Native=window.Image, pending=new Set(), requests=new WeakMap(), urls=new Set()
+ let live=false
  const proto=Native.prototype, src=Object.getOwnPropertyDescriptor(proto,'src')
  const draw=CanvasRenderingContext2D.prototype.drawImage
  window.__retroImages=[]
@@ -57,7 +58,7 @@ window.__perfLazy=(()=>{
  window.Image=function(...args){
   const im=new Native(...args)
   Object.defineProperty(im,'src',{configurable:true,get(){return requests.get(im)||src.get.call(im)},
-   set(url){requests.set(im,url)}})
+   set(url){requests.set(im,url);if(url)urls.add(url)}})
   for(const key of ['naturalWidth','naturalHeight','width','height']){
    const d=Object.getOwnPropertyDescriptor(proto,key)
    Object.defineProperty(im,key,{get(){need(im);return d.get.call(im)},set:d.set})
@@ -113,12 +114,23 @@ window.__perfLazy=(()=>{
     if(pending.size){setTimeout(check,16);return}
     render()
     if(pending.size)setTimeout(check,16)
-    else resolve()
+    else{live=true;prefetch();resolve()}
    }
    check()
   },{once:true}))
  }
- return {crop,need,register,ready,pending}
+ // 전투 시작 뒤 남은 그림 파일을 하나씩 미리 받아 둔다(디코딩은 안 해서 메모리는 거의 안 늘어난다).
+ // 그래야 첫 스킬·동료 합류 때 네트워크를 기다리지 않는다.
+ function prefetch(){
+  const list=[...urls].filter(u=>typeof u==='string'&&!u.startsWith('data:'))
+  let i=0
+  const next=()=>{
+   if(i>=list.length)return
+   fetch(list[i++],{cache:'force-cache'}).catch(()=>{}).finally(()=>setTimeout(next,30))
+  }
+  next()
+ }
+ return {crop,need,register,ready,pending,get live(){return live}}
 })()
 </script>
 <style>
@@ -3659,7 +3671,7 @@ for(let b of document.querySelectorAll('[data-k]')){
 }
 let last=0
 function loop(ms){
- if(__perfLazy.pending.size){last=ms;requestAnimationFrame(loop);return}
+ if(!__perfLazy.live&&__perfLazy.pending.size){last=ms;requestAnimationFrame(loop);return}
  let dt=Math.min(.05,(ms-last)/1000);last=ms
  if(!paused&&!ended){if(review)rt+=dt*rate;else if(stopTime>0){let spent=Math.min(stopTime,dt);stopTime-=spent;advanceCut(spent);dt-=spent}if(!review)while(dt>0&&!ended&&!stopTime){step(Math.min(dt,1/120));dt-=1/120}}
  render();requestAnimationFrame(loop)
@@ -4508,7 +4520,7 @@ render=function(){
  const fullCut=(typeof ultimate!=='undefined'&&ultimate.active&&ultimate.age<.91)||rave.fullFrame()
  __perfLazy.crop(cv,...(fullCut?[0,0,1280,660]:[vl-cam,vt-camY,vw,vh]))
  baseRender()
- if(__perfLazy.pending.size)return
+ if(!__perfLazy.live&&__perfLazy.pending.size)return
  if(fullCut){
   vc.fillStyle='#060d16';vc.fillRect(0,0,cw,ch)
   const scale=Math.min(cw/1280,ch/660),dw=1280*scale,dh=660*scale
