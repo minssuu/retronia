@@ -3336,16 +3336,6 @@
   color: #f3efe4;
 }
 
-.rt-world__subtitle {
-  margin-top: 2px;
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-weight: 300;
-  font-size: 12px;
-  letter-spacing: 10px;
-  text-indent: 10px;
-  color: #b3ad9d;
-}
-
 /* 메인 제목: 밝은 하늘과 별 위에서도 읽히게 뒤를 옅게 눌러 준다 */
 .rt-world__header {
   position: relative;
@@ -3365,8 +3355,7 @@
   text-shadow: 0 1px 2px rgba(6, 26, 66, 0.9), 0 0 12px rgba(6, 26, 66, 0.7);
 }
 
-.rt-world__header > .rt-world__kicker,
-.rt-world__header > .rt-world__subtitle {
+.rt-world__header > .rt-world__kicker {
   font-weight: 500;
 }
 
@@ -3477,45 +3466,6 @@
 
 .rt-world-char {
   height: 100%;
-}
-
-.rt-world-card__img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.85);
-}
-
-.rt-world-card__img--px {
-  object-fit: contain;
-  image-rendering: pixelated;
-  height: 80%;
-  margin-top: 10%;
-  filter: none;
-}
-
-.rt-world-card__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 40%, rgba(0, 0, 0, 0.87));
-  pointer-events: none;
-}
-
-.rt-world-card__lock {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  z-index: 2;
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-weight: 700;
-  font-size: 9px;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  padding: 2px 6px;
-  background: rgba(0, 0, 0, 0.42);
 }
 
 /* 출입 금지 구역 버튼 */
@@ -3641,12 +3591,7 @@
   letter-spacing: 2px;
 }
 
-/* 인물 상세 (detB 톤) */
-.rt-world-detail {
-  --rt-world-char-color: #f2cf6a;
-  background: #050505;
-}
-
+/* 레트로니아 소개 뒤로 가기 */
 .rt-world-detail__back {
   position: absolute;
   top: calc(var(--safe-top) + 30px);
@@ -3663,194 +3608,701 @@
   cursor: pointer;
 }
 
-.rt-world-detail__scroll {
-  position: relative;
-  z-index: 4;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
+/* =====================================================================
+   세계관 페이지 · PC통신 픽셀 글꼴 (Neo둥근모, SIL OFL 1.1)
+   16px 배수로 써야 도트가 또렷하다.
+   ===================================================================== */
+@font-face {
+  font-family: 'NeoDunggeunmo';
+  src: url('../ui/fonts/neodgm.woff2') format('woff2');
+  font-display: swap;
 }
 
-.rt-world-detail__scroll::-webkit-scrollbar {
-  display: none;
+.rt-world--cinema {
+  --rt-font-pc: 'NeoDunggeunmo', 'Noto Sans KR', monospace;
+  -webkit-font-smoothing: none;
 }
 
-.rt-world-detail__hero {
+.rt-world--cinema .rt-world__kicker,
+.rt-world--cinema .rt-world__title,
+.rt-world--cinema .rt-world-card__en,
+.rt-world--cinema .rt-world-card__ko,
+.rt-world--cinema .rt-world-card__go,
+.rt-world--cinema .rt-world-forbid__text,
+.rt-world--cinema .rt-world-forbid__text small,
+.rt-world--cinema .rt-world-detail__back,
+.rt-world--cinema .rt-world-intro__title,
+.rt-world--cinema .rt-world-intro__box {
+  font-family: var(--rt-font-pc);
+  font-weight: 400;
+}
+
+.rt-world--cinema .rt-world__kicker {
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 6px;
+  text-indent: 6px;
+}
+
+.rt-world--cinema .rt-world__title {
+  margin-top: 4px;
+  font-size: 64px;
+  line-height: 0.95;
+  letter-spacing: 0;
+  text-indent: 0;
+  text-shadow: 3px 3px 0 #0a2c68, 0 0 16px rgba(6, 26, 66, 0.55);
+}
+
+.rt-world--cinema .rt-world-banner {
+  margin-top: 12px;
+  height: 48px;
+}
+
+.rt-world--cinema .rt-world-card__en,
+.rt-world--cinema .rt-world-card__go {
+  font-size: 16px;
+  letter-spacing: 0;
+  color: #cfc7b0;
+}
+
+.rt-world--cinema .rt-world-banner .rt-world-card__ko {
+  font-size: 16px;
+}
+
+.rt-world--cinema .rt-world-forbid__text {
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.rt-world--cinema .rt-world-forbid__text small {
+  font-size: 16px;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+
+.rt-world--cinema .rt-world-intro__title {
+  font-size: 32px;
+  letter-spacing: 0;
+}
+
+.rt-world--cinema .rt-world-intro__box,
+.rt-world--cinema .rt-world-detail__back {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+/* 인물 카드: 가로로 긴 띠 4장 */
+.rt-world--cinema .rt-world__grid {
+  max-height: 560px;
+  margin-top: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(94px, 1fr);
+  gap: 9px;
+}
+
+.rt-world-char {
+  --cut: 14px;
   position: relative;
+  display: block;
   width: 100%;
-  height: 452px;
+  height: 100%;
+  padding: 2px;
+  border: 0;
+  text-align: left;
+  background: #05070c;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.rt-world-char:active {
+  transform: scale(0.985);
+}
+
+.rt-world-char:focus-visible {
+  outline: none;
+  background: #ffffff;
+}
+
+.rt-world-char__in {
+  position: absolute;
+  inset: 2px;
+  display: block;
   overflow: hidden;
-  background: #080808;
+  clip-path: inherit;
+  background: #0a0a0c;
+  font-family: var(--rt-font-pc);
+  color: var(--ink);
 }
 
-.rt-world-detail__hero--dot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rt-world-detail__hero-img {
+.rt-world-char__img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.85);
 }
 
-.rt-world-detail__hero-dot {
-  width: 240px;
-  height: 240px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  margin-bottom: 36px;
-}
-
-.rt-world-detail__hero-fade {
+/* 모니터 주사선: 왼쪽 글자 칸에서만 진하고 얼굴 쪽으로 사라진다 */
+.rt-world-char__lines {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    rgba(0, 0, 0, 0.55) 0%,
-    transparent 26%,
-    transparent 52%,
-    #050505 97%
-  );
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  -webkit-mask-image: linear-gradient(90deg, #000 0 22%, transparent 52%);
+  mask-image: linear-gradient(90deg, #000 0 22%, transparent 52%);
   pointer-events: none;
 }
 
-.rt-world-detail__name {
+.rt-world-char__sweep {
   position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: 6px;
-  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.24) 50%, transparent);
+  transform: translateX(-110%);
+  pointer-events: none;
+  animation: rt-world-char-sweep 7s ease-in-out infinite;
+  animation-delay: var(--sweep-delay, 0s);
 }
 
-.rt-world-detail__en {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-weight: 500;
-  font-size: 60px;
-  letter-spacing: 12px;
+@keyframes rt-world-char-sweep {
+  0%,
+  62% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+.rt-world-char__no {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  font-size: 16px;
   line-height: 1;
-  color: var(--rt-world-char-color);
+  white-space: nowrap;
 }
 
-.rt-world-detail__en--compact {
-  font-size: 54px;
-  letter-spacing: 8px;
+/* 번호 아래 눈금: 바코드처럼 굵기가 다른 막대 */
+.rt-world-char__rule {
+  position: absolute;
+  left: 11px;
+  top: 30px;
+  width: 66px;
+  height: 6px;
+  color: var(--ink);
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 22px 2px no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px, currentColor 3px 5px, transparent 5px 8px)
+      26px 0 / 40px 6px no-repeat;
+  opacity: 0.8;
 }
 
-.rt-world-detail__ko {
-  margin-top: 4px;
-  font-family: 'Nanum Myeongjo', Georgia, serif;
-  font-weight: 700;
-  font-size: 18px;
+.rt-world-char__name {
+  position: absolute;
+  left: 11px;
+  bottom: 9px;
+  font-size: 32px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 오른쪽 위 모서리 조준 표시 */
+.rt-world-char__corner {
+  position: absolute;
+  right: 8px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  border-top: 2px solid var(--tone);
+  border-right: 2px solid var(--tone);
+}
+
+.rt-world-char__go,
+.rt-world-char__lock {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 5px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--tone);
+  background: rgba(5, 6, 10, 0.86);
+}
+
+.rt-world-char__go {
+  right: 0;
+  bottom: 0;
+  padding: 3px 7px;
+}
+
+.rt-world-char--locked .rt-world-char__lines {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.rt-world-char__lock {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(var(--tone-rgb), 0.75);
+}
+
+/* =====================================================================
+   인물 상세: NULL 페이지 구성에 인물별 색(--tone)
+   ===================================================================== */
+.rt-wchar {
+  background: #060606;
+  color: #f5f5f5;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--rt-font-pc);
+  font-size: 16px;
+}
+
+.rt-wchar__grid,
+.rt-wchar__aura,
+.rt-wchar__scanlines,
+.rt-wchar__pixels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rt-wchar__grid {
+  background:
+    repeating-linear-gradient(0deg, rgba(var(--tone-rgb), 0.06) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(var(--tone-rgb), 0.06) 0 1px, transparent 1px 24px);
+}
+
+.rt-wchar__aura {
+  background:
+    radial-gradient(260px 280px at 50% 44%, rgba(var(--tone-rgb), 0.17), transparent 72%),
+    radial-gradient(320px 180px at 50% 0%, rgba(var(--tone-rgb), 0.1), transparent 70%);
+}
+
+.rt-wchar__scanlines {
+  z-index: 4;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px);
+}
+
+.rt-wchar__streak {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  z-index: 5;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone) 28%, #ffffff 52%, var(--tone) 74%, transparent);
+  box-shadow: 0 0 12px rgba(var(--tone-rgb), 0.8);
+  opacity: 0;
+  pointer-events: none;
+  animation: rt-null-streak 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.rt-wchar__pixels {
+  z-index: 1;
+}
+
+.rt-wchar__px {
+  position: absolute;
+  background: var(--tone);
+  box-shadow: 0 0 8px rgba(var(--tone-rgb), 0.65);
+  animation: rt-null-px-drift 5.6s ease-in-out infinite;
+}
+
+.rt-wchar__scroll {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--safe-top) + 12px) 20px 16px;
+  scrollbar-width: none;
+}
+
+.rt-wchar__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rt-wchar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rt-wchar__back {
+  border: 1px solid rgba(var(--tone-rgb), 0.5);
+  background: rgba(8, 8, 8, 0.72);
+  padding: 6px 10px;
+  font: 400 16px/1 var(--rt-font-pc);
+  color: #ffffff;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.rt-wchar__back:hover,
+.rt-wchar__back:focus-visible {
+  border-color: var(--tone);
+  background: rgba(var(--tone-rgb), 0.2);
+}
+
+.rt-wchar__k {
+  line-height: 1;
+  color: var(--tone);
+  text-shadow: 0 0 8px rgba(var(--tone-rgb), 0.45);
+}
+
+.rt-wchar__hd {
+  position: relative;
+  margin-top: 14px;
+}
+
+.rt-wchar__file {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  padding: 3px 6px;
+  line-height: 1;
+  color: #060606;
+  background: var(--tone);
+}
+
+.rt-wchar__t {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  font-weight: 400;
+  font-size: 64px;
+  line-height: 0.95;
+  color: #ffffff;
+  text-shadow:
+    3px 0 rgba(var(--tone-rgb), 0.75),
+    -3px 0 rgba(var(--tone-rgb), 0.35),
+    0 0 18px rgba(var(--tone-rgb), 0.35);
+}
+
+.rt-wchar__t::before,
+.rt-wchar__t::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.rt-wchar__t::before {
+  color: var(--tone);
+  clip-path: inset(16% 0 56% 0);
+  animation: rt-null-title-glitch-a 4.8s steps(2) infinite;
+}
+
+.rt-wchar__t::after {
+  color: #ffffff;
+  clip-path: inset(62% 0 14% 0);
+  animation: rt-null-title-glitch-b 4.8s steps(2) infinite;
+}
+
+.rt-wchar__ko-wrap {
+  position: relative;
+  display: table;
+  margin-top: 6px;
+  padding: 2px 6px 2px 2px;
+  overflow: hidden;
+}
+
+.rt-wchar__ko {
+  position: relative;
+  z-index: 1;
+  font-size: 32px;
+  line-height: 1;
   color: #ffffff;
 }
 
-.rt-world-detail__ko small {
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-weight: 300;
-  font-size: 12px;
-  color: #bbbbbb;
-  margin-left: 8px;
+.rt-wchar__ko-bar {
+  position: absolute;
+  inset: 1px 0;
+  z-index: 2;
+  background: var(--tone);
+  box-shadow: 0 0 10px rgba(var(--tone-rgb), 0.7);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: rt-wchar-name-reveal 0.9s cubic-bezier(0.45, 0, 0.55, 1) 0.15s both;
 }
 
-.rt-world-detail__content {
-  padding: 10px 22px 26px;
+/* NULL 은 이름이 계속 가려지지만 동료는 들어올 때 한 번만 해독된다 */
+@keyframes rt-wchar-name-reveal {
+  0% {
+    transform-origin: right center;
+    transform: scaleX(1);
+  }
+  100% {
+    transform-origin: right center;
+    transform: scaleX(0);
+  }
 }
 
-.rt-world-detail__quote {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-style: italic;
-  font-weight: 500;
-  font-size: 18px;
-  color: #e9e4d6;
+.rt-wchar__intro {
+  margin-top: 6px;
+  line-height: 1.3;
+  color: #c9c9c9;
+  word-break: keep-all;
 }
 
-.rt-world-detail__quote span {
-  font-family: 'Nanum Myeongjo', Georgia, serif;
-  font-style: normal;
-  font-weight: 700;
-  font-size: 14px;
+.rt-wchar__art-stage {
+  position: relative;
+  margin: 12px auto 0;
+  width: 100%;
+  height: 292px;
 }
 
-.rt-world-detail__chips {
-  margin-top: 16px;
+.rt-wchar__art-stage--illust {
+  height: 340px;
+}
+
+.rt-wchar__art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: rt-wchar-art-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rt-wchar-art-in {
+  0% {
+    clip-path: inset(100% 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.rt-wchar__art-img {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rt-wchar__art-stage--illust .rt-wchar__art-img {
+  -webkit-mask-image: linear-gradient(#000 72%, transparent 99%);
+  mask-image: linear-gradient(#000 72%, transparent 99%);
+}
+
+.rt-wchar__art-stage--dot .rt-wchar__art {
+  animation:
+    rt-wchar-art-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both,
+    rt-null-art-breathe 4.4s ease-in-out 0.8s infinite;
+}
+
+.rt-wchar__art-stage--dot .rt-wchar__art-img {
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 16px rgba(var(--tone-rgb), 0.45));
+}
+
+.rt-wchar__art-ghost {
+  z-index: 3;
+  opacity: 0;
+  clip-path: inset(18% 0 66% 0);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: rt-null-art-slice-a 5.2s steps(2) 1.2s infinite;
+}
+
+.rt-wchar__art-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--tone) 20%, #ffffff 50%, var(--tone) 80%, transparent);
+  box-shadow: 0 0 16px rgba(var(--tone-rgb), 0.9);
+  opacity: 0;
+  pointer-events: none;
+  animation: rt-null-art-scan-rise 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rt-wchar__art-floor {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 190px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(var(--tone-rgb), 0.4), transparent 72%);
+  pointer-events: none;
+}
+
+.rt-wchar__art-stage--illust .rt-wchar__art-floor {
+  display: none;
+}
+
+/* 네 모서리 조준 틀 */
+.rt-wchar__art-frame {
+  --l: 18px;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--tone), var(--tone)) 0 0 / var(--l) 2px,
+    linear-gradient(var(--tone), var(--tone)) 0 0 / 2px var(--l),
+    linear-gradient(var(--tone), var(--tone)) 100% 0 / var(--l) 2px,
+    linear-gradient(var(--tone), var(--tone)) 100% 0 / 2px var(--l),
+    linear-gradient(var(--tone), var(--tone)) 0 100% / var(--l) 2px,
+    linear-gradient(var(--tone), var(--tone)) 0 100% / 2px var(--l),
+    linear-gradient(var(--tone), var(--tone)) 100% 100% / var(--l) 2px,
+    linear-gradient(var(--tone), var(--tone)) 100% 100% / 2px var(--l);
+  background-repeat: no-repeat;
+}
+
+.rt-wchar__data {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: rgba(10, 10, 10, 0.86);
+  border: 1px solid rgba(var(--tone-rgb), 0.35);
+  box-shadow: inset 0 0 18px rgba(var(--tone-rgb), 0.08);
+}
+
+.rt-wchar__quote {
+  margin: 0;
+  line-height: 1.4;
+  color: #ffffff;
+  word-break: keep-all;
+}
+
+.rt-wchar__spec {
+  margin: 12px 0 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 6px;
 }
 
-.rt-world-detail__chips span {
-  padding: 4px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.27);
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-size: 11px;
-  color: #dddddd;
-}
-
-.rt-world-detail__chips b {
-  color: var(--rt-world-char-color);
-  font-weight: 700;
-}
-
-.rt-world-detail__stabs {
-  margin-top: 18px;
+.rt-wchar__spec > div {
   display: flex;
-  gap: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  gap: 12px;
+  padding: 3px 0 3px 8px;
+  line-height: 1.2;
+  background: linear-gradient(90deg, rgba(var(--tone-rgb), 0.14), transparent 80%);
+  border-left: 3px solid var(--tone);
 }
 
-.rt-world-detail__stab {
-  border: 0;
-  background: transparent;
-  padding: 0 0 8px;
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-weight: 500;
-  font-size: 13px;
-  color: #777777;
+.rt-wchar__spec dt {
+  width: 34px;
+  flex: none;
+  color: #a9a9a9;
+}
+
+.rt-wchar__spec dd {
+  margin: 0;
+  color: var(--tone);
+}
+
+.rt-wchar__tabs {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.rt-wchar__tab {
+  padding: 10px 2px;
+  border: 1px solid rgba(var(--tone-rgb), 0.28);
+  background: rgba(9, 9, 9, 0.82);
+  color: rgba(245, 245, 245, 0.66);
+  font: 400 16px/1 var(--rt-font-pc);
   cursor: pointer;
-  border-bottom: 1px solid transparent;
-  margin-bottom: -1px;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
 }
 
-.rt-world-detail__stab.is-on {
+.rt-wchar__tab.is-on {
+  border-color: var(--tone);
+  background: rgba(var(--tone-rgb), 0.18);
   color: #ffffff;
-  border-bottom-color: var(--rt-world-char-color);
+  box-shadow: 0 0 12px rgba(var(--tone-rgb), 0.28), inset 0 -2px 0 var(--tone);
 }
 
-.rt-world-detail__panel {
-  padding-top: 8px;
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-weight: 300;
-  font-size: 13px;
-  line-height: 1.7;
-  color: #dddddd;
+.rt-wchar__panel {
+  margin-top: 10px;
+  min-height: 150px;
+  padding: 16px;
+  background: rgba(9, 9, 9, 0.9);
+  border: 1px solid rgba(var(--tone-rgb), 0.28);
+  line-height: 1.5;
+  color: #ececec;
+  word-break: keep-all;
 }
 
-.rt-world-detail__panel h4 {
-  margin: 10px 0 4px;
-  font-family: 'Cinzel', Georgia, serif;
-  font-weight: 600;
-  font-size: 10px;
-  letter-spacing: 3px;
-  color: var(--rt-world-char-color);
+.rt-wchar__panel-code {
+  margin-bottom: 10px;
+  line-height: 1;
+  color: rgba(var(--tone-rgb), 0.85);
 }
 
-.rt-world-detail__panel p {
+.rt-wchar__panel p {
   margin: 0;
 }
 
-.rt-world-detail__wip {
-  margin-top: 10px;
-  padding: 26px 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.02);
+.rt-wchar__panel h4 {
+  margin: 14px 0 4px;
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--tone);
+}
+
+.rt-wchar__panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rt-wchar__panel li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.rt-wchar__panel li::before {
+  content: '>';
+  position: absolute;
+  left: 0;
+  color: var(--tone);
+}
+
+.rt-wchar__wip {
+  padding: 24px 12px;
+  border: 1px dashed rgba(var(--tone-rgb), 0.45);
   text-align: center;
-  font-family: 'Noto Sans KR', var(--rt-font-sans);
-  font-weight: 500;
-  font-size: 12.5px;
-  color: #9e998c;
+  color: #c9c9c9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-world-char__sweep,
+  .rt-wchar__streak,
+  .rt-wchar__px,
+  .rt-wchar__t::before,
+  .rt-wchar__t::after,
+  .rt-wchar__ko-bar,
+  .rt-wchar__art,
+  .rt-wchar__art-ghost,
+  .rt-wchar__art-scan {
+    animation: none !important;
+  }
 }
 
 /* 경고창 (wm) — 앱 틀 안에서만 렌더링 */

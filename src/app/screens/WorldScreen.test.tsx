@@ -154,6 +154,16 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     expect(tiltCard).toHaveTextContent('???');
     expect(screen.getByTestId('world-card-lock-tilt')).toHaveTextContent('4구역에서 합류');
 
+    // 카드 표기 "01. LOG / 로그", 합류 전에는 이름과 얼굴을 숨긴 실루엣
+    expect(screen.getByTestId('world-card-log')).toHaveTextContent('01. LOG');
+    expect(screen.getByTestId('world-card-log')).toHaveTextContent('로그');
+    expect(tiltCard).toHaveTextContent('04. ? ? ?');
+    expect(tiltCard).not.toHaveTextContent('TILT');
+    expect(within(tiltCard).getByRole('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('card_tilt_locked.webp'),
+    );
+
     fireEvent.click(tiltCard);
     expect(screen.getByText('아직 만나지 못한 동료예요')).toBeInTheDocument();
     expect(screen.getByTestId('world-main')).toBeInTheDocument();

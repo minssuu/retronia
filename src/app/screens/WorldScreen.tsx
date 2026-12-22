@@ -86,9 +86,22 @@ export type RestrictedTransitionPhase = CutsceneStageId | ReducedCutsceneStageId
 export interface WorldArtSpec {
   kind: 'illust' | 'dot';
   path: string;
+  /** 합류 전 카드에 쓰는 검은 실루엣 그림 */
+  lockedPath?: string;
   objectPosition?: string;
   glowColor?: string;
   bgGradient?: string;
+}
+
+export interface WorldCharacterTheme {
+  /** 카드·상세에 쓰는 번호 (01 ~ 04) */
+  no: string;
+  /** 상세 페이지 대표색 */
+  tone: string;
+  /** 같은 색의 "r, g, b" (투명도 조절용) */
+  toneRgb: string;
+  /** 카드 바탕색 위에 올리는 글자색 */
+  ink: string;
 }
 
 export interface WorldCharacterEntry {
@@ -97,6 +110,7 @@ export interface WorldCharacterEntry {
   nameKo: string;
   color: string;
   joinZone: number;
+  theme: WorldCharacterTheme;
   cardArt: WorldArtSpec;
   heroArt: WorldArtSpec;
   intro: string;
@@ -114,7 +128,6 @@ interface WorldDataFile {
   worldIntro: {
     kicker: string;
     title: string;
-    subtitle: string;
     bannerEn: string;
     bannerKo: string;
     bannerAction: string;
@@ -277,11 +290,11 @@ const HOLO_FLOAT_PARTICLES: ReadonlyArray<{
   { left: '92%', top: '60%', size: '1px', dur: '5.8s', delay: '-2.4s', tone: 'red' },
 ];
 
-const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string }> = [
-  { id: 'profile', label: '프로필' },
-  { id: 'combat', label: '전투' },
-  { id: 'relations', label: '관계' },
-  { id: 'fragments', label: '기록 조각' },
+const DETAIL_TABS: ReadonlyArray<{ id: CharacterDetailTab; label: string; code: string }> = [
+  { id: 'profile', label: '프로필', code: 'PROFILE // DECRYPTED' },
+  { id: 'combat', label: '전투', code: 'COMBAT // DECRYPTED' },
+  { id: 'relations', label: '관계', code: 'RELATIONS // DECRYPTED' },
+  { id: 'fragments', label: '기록', code: 'MEMORY FRAGMENTS // LOCKED' },
 ];
 
 const NULL_TABS: ReadonlyArray<{ id: NullDetailTab; label: string; code: string }> = [
@@ -1312,7 +1325,6 @@ export function WorldScreen({
                 <header className="rt-world__header">
                   <div className="rt-world__kicker">{WORLD_DATA.worldIntro.kicker}</div>
                   <h1 className="rt-world__title">{WORLD_DATA.worldIntro.title}</h1>
-                  <div className="rt-world__subtitle">{WORLD_DATA.worldIntro.subtitle}</div>
                 </header>
 
                 <button
@@ -1324,9 +1336,7 @@ export function WorldScreen({
                 >
                   <span className="rt-world-banner__bg" aria-hidden="true" />
                   <span className="rt-world-card__lab rt-world-banner__lab">
-                    <span className="rt-world-card__en" style={{ color: '#cfc7b0' }}>
-                      {WORLD_DATA.worldIntro.bannerEn}
-                    </span>
+                    <span className="rt-world-card__en">{WORLD_DATA.worldIntro.bannerEn}</span>
                     <span className="rt-world-card__ko">{WORLD_DATA.worldIntro.bannerKo}</span>
                   </span>
                   <span className="rt-world-card__go" aria-hidden="true">
@@ -1335,60 +1345,61 @@ export function WorldScreen({
                 </button>
 
                 <section className="rt-world__grid" aria-label="동료 목록">
-                  {WORLD_DATA.characters.map((entry) => {
+                  {WORLD_DATA.characters.map((entry, idx) => {
                     const unlocked = unlockedSet.has(entry.id);
-                    const artSrc = resolvePublicAsset(entry.cardArt.path);
-                    const isDot = entry.cardArt.kind === 'dot';
-                    const glowColor = entry.cardArt.glowColor ?? entry.color;
+                    const artPath =
+                      !unlocked && entry.cardArt.lockedPath
+                        ? entry.cardArt.lockedPath
+                        : entry.cardArt.path;
 
                     return (
                       <button
                         key={entry.id}
                         type="button"
-                        className={`rt-world-card rt-world-char ${unlocked ? '' : 'rt-world-char--locked'}`.trim()}
+                        className={`rt-world-char ${unlocked ? '' : 'rt-world-char--locked'}`.trim()}
                         data-testid={`world-card-${entry.id}`}
                         data-locked={unlocked ? 'false' : 'true'}
                         data-sfx="none"
                         style={
-                          isDot && entry.cardArt.bgGradient
-                            ? { background: entry.cardArt.bgGradient }
-                            : undefined
+                          {
+                            '--tone': entry.theme.tone,
+                            '--tone-rgb': entry.theme.toneRgb,
+                            '--ink': unlocked ? entry.theme.ink : entry.theme.tone,
+                            '--sweep-delay': `${idx * -1.7}s`,
+                          } as CSSProperties
                         }
                         onClick={() => handleSelectCharacter(entry)}
                       >
-                        <img
-                          src={artSrc}
-                          alt={unlocked ? `${entry.nameKo} 카드` : '잠긴 동료 실루엣'}
-                          className={`rt-world-card__img ${isDot ? 'rt-world-card__img--px' : ''}`.trim()}
-                          style={{
-                            ...(entry.cardArt.objectPosition
-                              ? { objectPosition: entry.cardArt.objectPosition }
-                              : undefined),
-                            ...(!unlocked
-                              ? { filter: `brightness(0) drop-shadow(0 0 6px ${glowColor})` }
-                              : undefined),
-                          }}
-                        />
-                        <span className="rt-world-card__shade" aria-hidden="true" />
-                        {!unlocked && (
-                          <span
-                            className="rt-world-card__lock"
-                            data-testid={`world-card-lock-${entry.id}`}
-                          >
-                            {entry.joinZone}구역에서 합류
+                        <span className="rt-world-char__in">
+                          <img
+                            src={resolvePublicAsset(artPath)}
+                            alt={unlocked ? `${entry.nameKo} 카드` : '잠긴 동료 실루엣'}
+                            className="rt-world-char__img"
+                            style={{ objectPosition: entry.cardArt.objectPosition }}
+                          />
+                          <span className="rt-world-char__lines" aria-hidden="true" />
+                          <span className="rt-world-char__sweep" aria-hidden="true" />
+                          <span className="rt-world-char__no">
+                            {entry.theme.no}. {unlocked ? entry.nameEn : '? ? ?'}
                           </span>
-                        )}
-                        <span className="rt-world-card__lab">
-                          <span className="rt-world-card__en" style={{ color: entry.color }}>
-                            {unlocked ? entry.nameEn : '? ? ?'}
+                          <span className="rt-world-char__rule" aria-hidden="true" />
+                          <span className="rt-world-char__name">
+                            {unlocked ? entry.nameKo : '???'}
                           </span>
-                          <span className="rt-world-card__ko">{unlocked ? entry.nameKo : '???'}</span>
+                          <span className="rt-world-char__corner" aria-hidden="true" />
+                          {unlocked ? (
+                            <span className="rt-world-char__go" aria-hidden="true">
+                              &gt;
+                            </span>
+                          ) : (
+                            <span
+                              className="rt-world-char__lock"
+                              data-testid={`world-card-lock-${entry.id}`}
+                            >
+                              {entry.joinZone}구역에서 합류
+                            </span>
+                          )}
                         </span>
-                        {unlocked && (
-                          <span className="rt-world-card__go" aria-hidden="true">
-                            ›
-                          </span>
-                        )}
                       </button>
                     );
                   })}
@@ -1448,144 +1459,149 @@ export function WorldScreen({
         </div>
       )}
 
-      {/* ───── 3. 인물 상세 (detB 톤) ───── */}
+      {/* ───── 3. 인물 상세 (NULL 페이지와 같은 구성, 색만 인물별) ───── */}
       {view === 'character' && (
         <div
-          className="rt-world__stage rt-world-detail"
+          className="rt-world__stage rt-wchar"
           data-testid={`world-detail-${selectedCharacter.id}`}
-          style={{ '--rt-world-char-color': selectedCharacter.color } as CSSProperties}
+          style={
+            {
+              '--tone': selectedCharacter.theme.tone,
+              '--tone-rgb': selectedCharacter.theme.toneRgb,
+            } as CSSProperties
+          }
         >
-          <div className="rt-world__letterbox rt-world__letterbox--top" aria-hidden="true" />
-          <button
-            type="button"
-            className="rt-world-detail__back"
-            data-testid="world-detail-back"
-            data-sfx="none"
-            onClick={handleBackToMain}
-          >
-            ‹ BACK
-          </button>
-
-          <div className="rt-world-detail__scroll">
-            <div
-              className={`rt-world-detail__hero ${
-                selectedCharacter.heroArt.kind === 'dot' ? 'rt-world-detail__hero--dot' : ''
-              }`.trim()}
-              style={
-                selectedCharacter.heroArt.kind === 'dot' && selectedCharacter.heroArt.bgGradient
-                  ? { background: selectedCharacter.heroArt.bgGradient }
-                  : undefined
-              }
-            >
-              <img
-                src={resolvePublicAsset(selectedCharacter.heroArt.path)}
-                alt={`${selectedCharacter.nameKo} 상세 이미지`}
-                className={
-                  selectedCharacter.heroArt.kind === 'dot'
-                    ? 'rt-world-detail__hero-dot'
-                    : 'rt-world-detail__hero-img'
-                }
+          <div className="rt-wchar__grid" aria-hidden="true" />
+          <div className="rt-wchar__aura" aria-hidden="true" />
+          <div className="rt-wchar__streak" aria-hidden="true" />
+          <div className="rt-wchar__pixels" aria-hidden="true">
+            {NULL_EDGE_PIXELS.map((px, idx) => (
+              <span
+                key={idx}
+                className="rt-wchar__px"
                 style={
-                  selectedCharacter.heroArt.kind === 'illust' &&
-                  selectedCharacter.heroArt.objectPosition
-                    ? { objectPosition: selectedCharacter.heroArt.objectPosition }
-                    : selectedCharacter.heroArt.kind === 'dot'
-                      ? {
-                          filter: `drop-shadow(0 0 18px ${selectedCharacter.heroArt.glowColor ?? selectedCharacter.color})`,
-                        }
-                      : undefined
+                  {
+                    [px.side]: px.offset,
+                    top: px.top,
+                    width: px.size,
+                    height: px.size,
+                    animationDuration: px.dur,
+                    animationDelay: px.delay,
+                  } as CSSProperties
                 }
               />
-              <div className="rt-world-detail__hero-fade" aria-hidden="true" />
-
-              <div className="rt-world-detail__name">
-                <div
-                  className={`rt-world-detail__en ${
-                    selectedCharacter.nameEn.length >= 5 ? 'rt-world-detail__en--compact' : ''
-                  }`.trim()}
-                >
-                  {selectedCharacter.nameEn}
-                </div>
-                <div className="rt-world-detail__ko">
-                  {selectedCharacter.nameKo}
-                  <small>{selectedCharacter.intro}</small>
-                </div>
-              </div>
-            </div>
-
-            <div className="rt-world-detail__content">
-              <div className="rt-world-detail__quote">
-                <span>“{selectedCharacter.quote}”</span>
-              </div>
-
-              <div className="rt-world-detail__chips">
-                <span>
-                  역할 <b>{selectedCharacter.role}</b>
-                </span>
-                <span>
-                  색 <b>{selectedCharacter.colorLabel}</b>
-                </span>
-                <span>
-                  합류 <b>{selectedCharacter.joinChapter}</b>
-                </span>
-              </div>
-
-              <div className="rt-world-detail__stabs" role="tablist" aria-label="인물 정보 탭">
-                {DETAIL_TABS.map((tab) => {
-                  const active = detailTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      data-testid={`world-detail-tab-${tab.id}`}
-                      className={`rt-world-detail__stab ${active ? 'is-on' : ''}`.trim()}
-                      onClick={() => setDetailTab(tab.id)}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="rt-world-detail__panel" data-testid="world-detail-panel">
-                {detailTab === 'profile' && (
-                  <>
-                    <h4>PERSONALITY</h4>
-                    <p>{selectedCharacter.personality}</p>
-                    <h4>TMI</h4>
-                    <p>{selectedCharacter.tmi.join(' / ')}</p>
-                  </>
-                )}
-                {detailTab === 'combat' && (
-                  <>
-                    <h4>COMBAT STYLE</h4>
-                    <p>{selectedCharacter.combat}</p>
-                  </>
-                )}
-                {detailTab === 'relations' && (
-                  <>
-                    <h4>RELATIONS</h4>
-                    <p>{selectedCharacter.relations}</p>
-                  </>
-                )}
-                {detailTab === 'fragments' && (
-                  <>
-                    <h4>MEMORY FRAGMENTS</h4>
-                    <div
-                      className="rt-world-detail__wip"
-                      data-testid="world-detail-fragments-wip"
-                    >
-                      호감도로 열리는 이야기 — 준비 중
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
+            ))}
           </div>
 
-          <div className="rt-world__grain" aria-hidden="true" />
+          <div className="rt-wchar__scroll">
+            <div className="rt-wchar__top">
+              <button
+                type="button"
+                className="rt-wchar__back"
+                data-testid="world-detail-back"
+                data-sfx="none"
+                onClick={handleBackToMain}
+              >
+                &lt; BACK
+              </button>
+              <div className="rt-wchar__k">// SECTOR: ZONE-{selectedCharacter.joinZone}</div>
+            </div>
+
+            <header className="rt-wchar__hd">
+              <div className="rt-wchar__file">FILE_{selectedCharacter.theme.no}</div>
+              <h1 className="rt-wchar__t" data-text={selectedCharacter.nameEn}>
+                {selectedCharacter.nameEn}
+              </h1>
+              <div className="rt-wchar__ko-wrap">
+                <span className="rt-wchar__ko">{selectedCharacter.nameKo}</span>
+                <span className="rt-wchar__ko-bar" aria-hidden="true" />
+              </div>
+              <div className="rt-wchar__intro">{selectedCharacter.intro}</div>
+            </header>
+
+            <div className={`rt-wchar__art-stage rt-wchar__art-stage--${selectedCharacter.heroArt.kind}`}>
+              <div className="rt-wchar__art">
+                <img
+                  src={resolvePublicAsset(selectedCharacter.heroArt.path)}
+                  alt={`${selectedCharacter.nameKo} 상세 이미지`}
+                  className="rt-wchar__art-img"
+                  style={{ objectPosition: selectedCharacter.heroArt.objectPosition }}
+                />
+                <img
+                  src={resolvePublicAsset(selectedCharacter.heroArt.path)}
+                  alt=""
+                  aria-hidden="true"
+                  className="rt-wchar__art-img rt-wchar__art-ghost"
+                  style={{ objectPosition: selectedCharacter.heroArt.objectPosition }}
+                />
+              </div>
+              <div className="rt-wchar__art-scan" aria-hidden="true" />
+              <div className="rt-wchar__art-floor" aria-hidden="true" />
+              <div className="rt-wchar__art-frame" aria-hidden="true" />
+            </div>
+
+            <section className="rt-wchar__data">
+              <p className="rt-wchar__quote">“{selectedCharacter.quote}”</p>
+              <dl className="rt-wchar__spec">
+                <div>
+                  <dt>역할</dt>
+                  <dd>{selectedCharacter.role}</dd>
+                </div>
+                <div>
+                  <dt>색</dt>
+                  <dd>{selectedCharacter.colorLabel}</dd>
+                </div>
+                <div>
+                  <dt>합류</dt>
+                  <dd>{selectedCharacter.joinChapter}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <div className="rt-wchar__tabs" role="tablist" aria-label="인물 정보 탭">
+              {DETAIL_TABS.map((tab) => {
+                const active = detailTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`world-detail-tab-${tab.id}`}
+                    className={`rt-wchar__tab ${active ? 'is-on' : ''}`.trim()}
+                    onClick={() => setDetailTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rt-wchar__panel" data-testid="world-detail-panel">
+              <div className="rt-wchar__panel-code">
+                {DETAIL_TABS.find((tab) => tab.id === detailTab)?.code}
+              </div>
+              {detailTab === 'profile' && (
+                <>
+                  <p>{selectedCharacter.personality}</p>
+                  <h4>TMI</h4>
+                  <ul>
+                    {selectedCharacter.tmi.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {detailTab === 'combat' && <p>{selectedCharacter.combat}</p>}
+              {detailTab === 'relations' && <p>{selectedCharacter.relations}</p>}
+              {detailTab === 'fragments' && (
+                <div className="rt-wchar__wip" data-testid="world-detail-fragments-wip">
+                  호감도로 열리는 이야기 — 준비 중
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="rt-wchar__scanlines" aria-hidden="true" />
         </div>
       )}
 

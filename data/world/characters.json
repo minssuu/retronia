@@ -2,7 +2,6 @@
   "worldIntro": {
     "kicker": "THE WORLD OF",
     "title": "RETRONiA",
-    "subtitle": "세계관",
     "bannerEn": "THE WORLD",
     "bannerKo": "레트로니아",
     "bannerAction": "READ ›",
@@ -18,8 +17,8 @@
       "joinZone": 1,
       "cardArt": {
         "kind": "illust",
-        "path": "assets/ui/home/log_1.webp",
-        "objectPosition": "50% 20%"
+        "path": "assets/ui/world/card_log.webp",
+        "objectPosition": "50% 22%"
       },
       "heroArt": {
         "kind": "illust",
@@ -37,7 +36,13 @@
         "칭찬은 \"나쁘지 않군\"이 최대치"
       ],
       "combat": "금빛 대검으로 회전베기·검기",
-      "relations": "크랙: \"시끄러운 녀석. …실력은 인정한다.\""
+      "relations": "크랙: \"시끄러운 녀석. …실력은 인정한다.\"",
+      "theme": {
+        "no": "01",
+        "tone": "#ffe92e",
+        "toneRgb": "255, 233, 46",
+        "ink": "#0b0b06"
+      }
     },
     {
       "id": "crack",
@@ -47,8 +52,9 @@
       "joinZone": 2,
       "cardArt": {
         "kind": "illust",
-        "path": "assets/ui/home/crack_1.webp",
-        "objectPosition": "50% 14%"
+        "path": "assets/ui/world/card_crack.webp",
+        "objectPosition": "50% 42%",
+        "lockedPath": "assets/ui/world/card_crack_locked.webp"
       },
       "heroArt": {
         "kind": "illust",
@@ -66,7 +72,13 @@
         "단 걸 좋아한다"
       ],
       "combat": "쌍권총 연사와 폭발탄",
-      "relations": "로그: \"형님은 너무 진지하다니까~\""
+      "relations": "로그: \"형님은 너무 진지하다니까~\"",
+      "theme": {
+        "no": "02",
+        "tone": "#c6ff2b",
+        "toneRgb": "198, 255, 43",
+        "ink": "#080b04"
+      }
     },
     {
       "id": "cache",
@@ -75,10 +87,10 @@
       "color": "#6ff5e6",
       "joinZone": 3,
       "cardArt": {
-        "kind": "dot",
-        "path": "assets/ui/dots/cache.png",
-        "glowColor": "#6ff5e6",
-        "bgGradient": "radial-gradient(circle at 50% 60%, #16424a, #050505 75%)"
+        "kind": "illust",
+        "path": "assets/ui/world/card_cache.webp",
+        "objectPosition": "50% 44%",
+        "lockedPath": "assets/ui/world/card_cache_locked.webp"
       },
       "heroArt": {
         "kind": "dot",
@@ -97,7 +109,13 @@
         "드론에게 말을 건다"
       ],
       "combat": "배리어로 막고 드론으로 지원",
-      "relations": "루시드: \"곁에 있으면 기록이 따뜻해져.\""
+      "relations": "루시드: \"곁에 있으면 기록이 따뜻해져.\"",
+      "theme": {
+        "no": "03",
+        "tone": "#2ff5ff",
+        "toneRgb": "47, 245, 255",
+        "ink": "#04090b"
+      }
     },
     {
       "id": "tilt",
@@ -106,10 +124,10 @@
       "color": "#c9a8ff",
       "joinZone": 4,
       "cardArt": {
-        "kind": "dot",
-        "path": "assets/ui/dots/tilt.png",
-        "glowColor": "#b98cff",
-        "bgGradient": "radial-gradient(circle at 50% 60%, #2a1648, #050505 75%)"
+        "kind": "illust",
+        "path": "assets/ui/world/card_tilt.webp",
+        "objectPosition": "50% 46%",
+        "lockedPath": "assets/ui/world/card_tilt_locked.webp"
       },
       "heroArt": {
         "kind": "dot",
@@ -120,7 +138,7 @@
       "intro": "오락실 1UP 사장 · 4구역 수호",
       "quote": "…단골 자리, 비워 뒀어.",
       "role": "버퍼",
-      "colorLabel": "퍼플",
+      "colorLabel": "핑크",
       "joinChapter": "4장",
       "personality": "무뚝뚝하고 낯가리는 막내. 표현은 서툴러도 속정이 깊다.",
       "tmi": [
@@ -128,7 +146,13 @@
         "하이스코어 1위는 늘 본인"
       ],
       "combat": "버튼 한 번에 랜덤 버프",
-      "relations": "캐시: \"…캐시 말은 듣는 편.\""
+      "relations": "캐시: \"…캐시 말은 듣는 편.\"",
+      "theme": {
+        "no": "04",
+        "tone": "#ff45c8",
+        "toneRgb": "255, 69, 200",
+        "ink": "#ffffff"
+      }
     }
   ]
 }
