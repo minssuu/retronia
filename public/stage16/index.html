@@ -16,7 +16,7 @@
 <div id="end" hidden><small>STAGE　01 – 05</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["2d19bc824a.webp", "63ea1a93c1.webp", "6ed6f2ee42.webp", "81105f2a20.webp", "85868e68bb.webp", "946944ebb5.webp", "9a1a9ba890.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "ccc5640deb.webp", "da1c84f428.webp", "a804b6ef8f.webp", "d047f3e923.webp", "a2f5bd8878.webp"];
+window.__preloadList=["2d19bc824a.webp", "63ea1a93c1.webp", "6ed6f2ee42.webp", "81105f2a20.webp", "85868e68bb.webp", "946944ebb5.webp", "98131cb7a3.webp", "9a1a9ba890.webp", "a2f5bd8878.webp", "a804b6ef8f.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "ccc5640deb.webp", "d047f3e923.webp", "da1c84f428.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -326,7 +326,7 @@ function updateMap(dt){
  if(e.mode==='walk'){
   e.d=Math.sign(dx)||e.d
   const move=Math.max(0,abs(dx)-(p.deck===-1?94:0))
-  e.run=move>.1&&!(e.slam>t);if(e.run)e.x+=e.d*Math.min(move,dt*158*.7*(e.phase===2?1.25:1))
+  e.run=move>.1&&!(e.slam>t);if(e.run){const step=Math.min(move,dt*158*.7*(e.phase===2?1.25:1));e.x+=e.d*step;e.step=(e.step||0)+step}
  }
  if(e.mode==='dash'){
   const step=Math.min(e.remaining,dt*1000)
@@ -358,6 +358,12 @@ function updateMap(dt){
    mode(e,'gone',Infinity);arena.crack=point(e.x,-1);bugs=[arena.crack];break
  }
 }
+/*KNIGHT-WALK*/
+// Six-step cycle driven by distance, so the planted boot stays with the floor.
+const walkArt=[{"y": 0, "w": 574, "h": 628, "ax": 290, "ay": 626}, {"y": 628, "w": 515, "h": 584, "ax": 225, "ay": 558}],walkStride=97.175
+const knightWalk=new Image()
+knightWalk.src='assets/98131cb7a3.webp'
+/*END-KNIGHT-WALK*/
 function knightFrame(e){
  if(e.mode==='fallen')return 7
  if(e.mode==='groggy')return 6
@@ -418,8 +424,9 @@ function drawMap(){
  if(e.mode==='gone')return
  if(e.mode==='intro')return drawSleep(e)
  const f=knightFrame(e),pose=brokenFrame(e),broken=pose>=0
- const image=broken?knightBroken:knightImage
- const a=broken?{x:pose*256,y:0,w:256,h:256,ax:[155,117,119,128][pose],ay:254}:knightArt.frames[f]
+ const g=!broken&&(f<2||f===5)&&knightWalk.naturalWidth?walkArt[f===5?1:0]:null
+ const image=g?knightWalk:broken?knightBroken:knightImage
+ const a=broken?{x:pose*256,y:0,w:256,h:256,ax:[155,117,119,128][pose],ay:254}:g?{...g,x:g.w*(e.run?Math.floor((e.step||0)/walkStride*6)%6:6)}:knightArt.frames[f]
  const k=broken?.96:knightArt.scale,u=t-e.at
  const alpha=e.hp?1:unit(1-u/1.2)
  c.save();c.translate(round(e.x),floorY1);c.scale(e.d,1);c.globalAlpha=alpha
@@ -429,7 +436,7 @@ function drawMap(){
   if(!broken)c.scale(1,.78)
  }
  if(broken)c.imageSmoothingEnabled=false
- else if(e.run)c.translate(0,-abs(Math.sin(t*9))*5)
+ else if(e.run){if(!g)c.translate(0,-abs(Math.sin(t*9))*5)}
  else if(f===0||f===5)c.scale(1,1+.014*Math.sin(t*4))
  if(e.hit>.1)c.filter='brightness(0) invert(1)'
  c.drawImage(image,a.x,a.y,a.w,a.h,-a.ax*k,-a.ay*k,a.w*k,a.h*k)
