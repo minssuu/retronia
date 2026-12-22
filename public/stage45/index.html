@@ -34,7 +34,7 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 <div id="end" hidden><small>STAGE　04 – 05</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["065e8a5763.webp", "0c8d6fbcbc.webp", "0e1187c955.webp", "102b5636ed.webp", "161a79cdc3.webp", "1b10ddc04e.webp", "1c2d240120.webp", "2643fd08f3.webp", "2d19bc824a.webp", "3cfc73f5f0.webp", "3cfdb627c2.webp", "46b2c1c079.webp", "470555db51.webp", "5d38f33041.webp", "65ab59e406.webp", "65fc8a2af4.webp", "6a745c144b.webp", "7bc677815f.webp", "7bf0341b0e.webp", "8c1acfde26.webp", "946944ebb5.webp", "9a1a9ba890.webp", "aa0ae3ed0c.webp", "ab68247627.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "cefc6bc5b0.webp", "d718e7a914.webp", "db5b5dcb34.webp", "dc7b668456.webp", "df1d420d4b.webp", "e13cd46c14.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "portal-69bafa367d.png"];
+window.__preloadList=["065e8a5763.webp", "0c8d6fbcbc.webp", "0e1187c955.webp", "102b5636ed.webp", "161a79cdc3.webp", "1b10ddc04e.webp", "1c2d240120.webp", "2643fd08f3.webp", "2d19bc824a.webp", "3cfc73f5f0.webp", "3cfdb627c2.webp", "46b2c1c079.webp", "470555db51.webp", "5d38f33041.webp", "65ab59e406.webp", "65fc8a2af4.webp", "6a745c144b.webp", "7bc677815f.webp", "7bf0341b0e.webp", "8c1acfde26.webp", "946944ebb5.webp", "9a1a9ba890.webp", "aa0ae3ed0c.webp", "ab68247627.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "cefc6bc5b0.webp", "d718e7a914.webp", "db5b5dcb34.webp", "dc7b668456.webp", "df1d420d4b.webp", "e13cd46c14.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "portal-69bafa367d.png", "f1512c438b.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -3083,12 +3083,12 @@ function updateBug4(e,dt){
    e.wait+=period;e.struck=false;e.from=e.floorY;change('warn');sound(g?'page_warn':e.elite?'ink_warn':'book_warn');return
   }
   const prev=motion4.sample(k,e.walk);e.walk+=dt
-  const m=motion4.sample(k,e.walk),step=m.x-prev.x
+  const m=motion4.sample(k,e.walk),step=walk6.ready(k)?dt*motion4.speeds[k]:m.x-prev.x // same average speed, evenly spread over the new steps
   if(g){
    const dy=feet()-120-e.floorY+prev.dy,s=Math.min(1,step/(Math.hypot(dx,dy)||1))
    e.x+=s*dx;e.floorY+=s*dy+m.dy-prev.dy
   }else{
-   e.x+=e.d*Math.min(abs(dx),step)
+   const go=Math.min(abs(dx),step);e.x+=e.d*go;walk6.step(e,go)
    e.floorY=cl?floorY-210-280*(1-unit(e.clock/.55)):floorY+m.dy
    if((k==='coin'||k==='cabinet')&&abs(dx)<38&&abs(feet()-e.floorY)<62)hurt(e,e.elite?BAL.eliteAtk:BAL.mobAtk)
   }
@@ -3159,12 +3159,31 @@ function mid4(e){
  return null
 }
 /*END-MID4*/
+/*WALK6*/
+// Six-step cycles driven by the distance really travelled, so the planted foot stays with the floor.
+const walk6=(()=>{
+ const art={"coin": {"n": 7, "scale": 0.09823980206946438, "stride": 25.935307746338598, "w": 554, "h": 549, "ax": 294, "ay": 546, "src": "assets/f1512c438b.webp"}}
+ for(const a of Object.values(art)){a.img=new Image();a.img.src=a.src;delete a.src}
+ const ready=k=>!!art[k]&&art[k].img.naturalWidth>0
+ return {
+  ready,stride:k=>art[k].stride,
+  step(e,n){if(n>.001){e.gait=(e.gait||0)+n;e.gaitAt=t}},
+  // 100-105 walking, 106 standing. null: this map keeps its older poses.
+  at(k,e){
+   if(!ready(k))return null
+   if(t-(e.gaitAt??-9)<.12)return 100+Math.floor((e.gait||0)/art[k].stride*6)%6
+   return art[k].n>6?106:null
+  },
+  cel(k,i){const a=art[k];return {img:a.img,scale:a.scale,x:(i-100)*a.w,y:0,w:a.w,h:a.h,ax:a.ax,ay:a.ay}}
+ }
+})()
+/*END-WALK6*/
 function beastFrame(e){
  const mid=mid4(e);if(mid!=null)return mid
  if(e.boss)return 0
  if(!e.hp)return 7
  if(e.kind==='claw')return e.mode==='warn'?4:e.mode==='miss'?5:e.mode==='attack'?e.age<.2?5:6:motion4.sample(e.kind,e.walk).i
- return e.mode==='warn'?5:e.mode==='attack'?6:motion4.sample(e.kind||'coin',e.walk).i
+ return e.mode==='warn'?5:e.mode==='attack'?6:walk6.at(e.kind||'coin',e)??motion4.sample(e.kind||'coin',e.walk).i
 }
 function cube(e,x,y){
  if(e.boss)return drawBoss45(e,x,y)
@@ -4060,14 +4079,16 @@ const motion4=(()=>{
   return {i,dy,squash,x:(Math.floor(time/cycle)+dist)*cycle*speeds[k]}
  }
  function paint(ctx,art,k,x,y,d,m,i=m.i,age=0,warn=false,flash=false){
-  const {frames}=art[k],a=frames[i],s=a.scale||art[k].scale,q=i<4?m.squash:0
+  const {frames}=art[k],a=i>=100?walk6.cel(k,i):frames[i],s=a.scale||art[k].scale,q=i<4?m.squash:0
   const swell=warn&&age<.1?1+.08*Math.sin(age*Math.PI*10):1
   ctx.save();ctx.translate(Math.round(x),Math.round(y))
   ctx.scale(d*s*swell*(1+.06*q),s*swell*(1-.1*q))
   if(k==='coin'&&i===6){ctx.translate(0,-a.h/2);ctx.rotate(age*18);ctx.translate(0,a.h/2)}
   if(k==='block'&&i===6)ctx.scale(1+Math.min(1,age*10)*(200/(a.w*s)-1),1)
   if(flash)ctx.filter='brightness(0) invert(1)'
-  ctx.drawImage(a.img,-a.ax,-a.ay);ctx.restore()
+  if(i>=100)ctx.drawImage(a.img,a.x,a.y,a.w,a.h,-a.ax,-a.ay,a.w,a.h)
+  else ctx.drawImage(a.img,-a.ax,-a.ay)
+  ctx.restore()
  }
  return {sample,paint,speeds}
 })()

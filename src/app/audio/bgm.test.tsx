@@ -112,6 +112,7 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: null })).toBe('map_zone1');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_3' })).toBe('map_zone3');
     expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_4' })).toBe('map_zone4');
+    expect(resolveBgmTrack({ route: '/field', activeFieldZoneId: 'zone_5' })).toBe('map_zone5');
   });
 
   it('maps /battle by stage zone prefix (stage_1_* -> battle_zone1, stage_2_* -> battle_zone2)', () => {
@@ -122,6 +123,10 @@ describe('resolveBgmTrack (전체 매핑 표)', () => {
     expect(resolveBgmTrack({ route: '/battle', stageId: null })).toBe('battle_zone1');
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_4_1' })).toBe('battle_zone4');
     expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_3_1' })).toBe('battle_zone3');
+    for (const stageId of ['stage_5_1', 'stage_5_2', 'stage_5_3', 'stage_5_4']) {
+      expect(resolveBgmTrack({ route: '/battle', stageId })).toBe('battle_zone5');
+    }
+    expect(resolveBgmTrack({ route: '/battle', stageId: 'stage_5_5' })).toBe('battle_final');
     for (const boss of ['stage_1_5', 'stage_2_5', 'stage_3_5', 'stage_4_5']) {
       expect(resolveBgmTrack({ route: '/battle', stageId: boss })).toBe('battle_boss');
     }

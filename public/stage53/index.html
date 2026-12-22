@@ -34,7 +34,7 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 <div id="end" hidden><small>STAGE　05 – 03</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["02ec2f610d.webp", "065e8a5763.webp", "0e1187c955.webp", "1c2d240120.webp", "2bfb3e9f65.webp", "2d19bc824a.webp", "46b2c1c079.webp", "5729772a98.webp", "6a745c144b.webp", "7bf0341b0e.webp", "914c508768.webp", "946944ebb5.webp", "9a1a9ba890.webp", "ab68247627.webp", "b263a2e22c.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "cfd092a722.webp", "d59a94c415.webp", "db5b5dcb34.webp", "df751f1aee.webp", "e7249f393e.webp", "eff6ae1753.webp", "portal-69bafa367d.png"];
+window.__preloadList=["02ec2f610d.webp", "065e8a5763.webp", "0e1187c955.webp", "1c2d240120.webp", "2bfb3e9f65.webp", "2d19bc824a.webp", "46b2c1c079.webp", "5729772a98.webp", "6a745c144b.webp", "7bf0341b0e.webp", "914c508768.webp", "946944ebb5.webp", "9a1a9ba890.webp", "ab68247627.webp", "b263a2e22c.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "cfd092a722.webp", "d59a94c415.webp", "db5b5dcb34.webp", "df751f1aee.webp", "e7249f393e.webp", "eff6ae1753.webp", "portal-69bafa367d.png", "2c1d513347.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -3089,7 +3089,7 @@ function updateBug4(e,dt){
    const s=Math.min(1,dt*(k==='alarm'?60:90)/(Math.hypot(tx-e.x,dy)||1))
    e.x+=(tx-e.x)*s;e.floorY+=dy*s
   }else{
-   e.x+=e.d*Math.min(abs(dx),(n.x-m.x)*(e.elite?80/.56/110:80/90));e.floorY=floorY+n.dy
+   const go=Math.min(abs(dx),walk6.ready(k)?dt*motion4.speeds.cabinet*80/.56/110:(n.x-m.x)*(e.elite?80/.56/110:80/90));e.x+=e.d*go;walk6.step(e,go);e.floorY=floorY+n.dy
   }
   return
  }
@@ -3151,13 +3151,32 @@ function mid4(e){
  return null
 }
 /*END-MID4*/
-function beastFrame(e){const mid=mid4(e);if(mid!=null)return mid;return !e.hp?7:e.attach>0?(e.attach>2?5:4):e.mode==='intro'?4:e.mode==='warn'?(e.kind==='eraser'?4:5):e.mode==='attack'?6:motion5(e).i}
+/*WALK6*/
+// Six-step cycles driven by the distance really travelled, so the planted foot stays with the floor.
+const walk6=(()=>{
+ const art={"censor": {"n": 7, "scale": 0.2284747382639353, "stride": 52.09224032417724, "w": 574, "h": 576, "ax": 266, "ay": 571, "src": "assets/2c1d513347.webp"}}
+ for(const a of Object.values(art)){a.img=new Image();a.img.src=a.src;delete a.src}
+ const ready=k=>!!art[k]&&art[k].img.naturalWidth>0
+ return {
+  ready,stride:k=>art[k].stride,
+  step(e,n){if(n>.001){e.gait=(e.gait||0)+n;e.gaitAt=t}},
+  // 100-105 walking, 106 standing. null: this map keeps its older poses.
+  at(k,e){
+   if(!ready(k))return null
+   if(t-(e.gaitAt??-9)<.12)return 100+Math.floor((e.gait||0)/art[k].stride*6)%6
+   return art[k].n>6?106:null
+  },
+  cel(k,i){const a=art[k];return {img:a.img,scale:a.scale,x:(i-100)*a.w,y:0,w:a.w,h:a.h,ax:a.ax,ay:a.ay}}
+ }
+})()
+/*END-WALK6*/
+function beastFrame(e){const mid=mid4(e);if(mid!=null)return mid;return !e.hp?7:e.attach>0?(e.attach>2?5:4):e.mode==='intro'?4:e.mode==='warn'?(e.kind==='eraser'?4:5):e.mode==='attack'?6:walk6.at(e.kind,e)??motion5(e).i}
 function cube(e,x,y){
  const m=motion5(e),k=e.kind
  if(e.fly)y-=44
  c.save();c.globalAlpha=1-unit(e.dead/.36)
  if(e.small){c.translate(x,y);c.scale(.7,.7);c.translate(-x,-y)}
- motion4.paint(c,art4,k,x,y,e.elite?-e.d:e.d,m,beastFrame(e),e.age,e.mode==='warn',e.hit>.1||rave.lit(e))
+ motion4.paint(c,art4,k,x,y,e.d,m,beastFrame(e),e.age,e.mode==='warn',e.hit>.1||rave.lit(e))
  c.restore()
  if(!e.hp)return
  const top=y-(e.fly?47:e.elite?140:96)
@@ -4042,14 +4061,16 @@ const motion4=(()=>{
   return {i,dy,squash,x:(Math.floor(time/cycle)+dist)*cycle*speeds[k]}
  }
  function paint(ctx,art,k,x,y,d,m,i=m.i,age=0,warn=false,flash=false){
-  const {frames}=art[k],a=frames[i],s=a.scale||art[k].scale,q=i<4?m.squash:0
+  const {frames}=art[k],a=i>=100?walk6.cel(k,i):frames[i],s=a.scale||art[k].scale,q=i<4?m.squash:0
   const swell=warn&&age<.1?1+.08*Math.sin(age*Math.PI*10):1
   ctx.save();ctx.translate(Math.round(x),Math.round(y))
   ctx.scale(d*s*swell*(1+.06*q),s*swell*(1-.1*q))
   if(k==='coin'&&i===6){ctx.translate(0,-a.h/2);ctx.rotate(age*18);ctx.translate(0,a.h/2)}
   if(k==='block'&&i===6)ctx.scale(1+Math.min(1,age*10)*(200/(a.w*s)-1),1)
   if(flash)ctx.filter='brightness(0) invert(1)'
-  ctx.drawImage(a.img,-a.ax,-a.ay);ctx.restore()
+  if(i>=100)ctx.drawImage(a.img,a.x,a.y,a.w,a.h,-a.ax,-a.ay,a.w,a.h)
+  else ctx.drawImage(a.img,-a.ax,-a.ay)
+  ctx.restore()
  }
  return {sample,paint,speeds}
 })()

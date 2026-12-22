@@ -34,7 +34,7 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 <div id="end" hidden><small>STAGE　02 – 03</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["0e1187c955.webp", "1c2d240120.webp", "2d19bc824a.webp", "3ab41b996e.webp", "3cac4c35fb.webp", "46b2c1c079.webp", "8a061b7d66.webp", "946944ebb5.webp", "9a1a9ba890.webp", "ab68247627.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "db5b5dcb34.webp", "e7249f393e.webp"];
+window.__preloadList=["0e1187c955.webp", "1c2d240120.webp", "2d19bc824a.webp", "3ab41b996e.webp", "3cac4c35fb.webp", "46b2c1c079.webp", "8a061b7d66.webp", "946944ebb5.webp", "9a1a9ba890.webp", "ab68247627.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "db5b5dcb34.webp", "e7249f393e.webp", "5e013510da.webp", "2ea6c6b4c2.webp", "ba542b473b.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -388,11 +388,14 @@ function drawSpecies(e,x,y){
  const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
  const action=e.warn||e.rush||e.fire>t||e.slam>t
  const i=!e.hp||e.stun>t?3:action?2:Math.floor((e.stride||0)/(air?12:big?21:16))%2
- const f=art.frames[i],k=art.scale
+ const g=mobMap===21&&i<2&&e.stride>0&&walk6.ready(e.kind)?walk6.cel(e.kind,100+Math.floor(e.stride/walk6.stride(e.kind)*6)%6):null
+ const f=g||art.frames[i],k=art.scale
+ // Rats and vendors run and strike facing right in the art; every other zone 2 pose faces left.
+ const side=mobMap===21&&!(e.kind!=='drone'&&(i===1||i===2||g))?-1:1
  c.save();c.translate(round(x),round(y))
  c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
  if(!air)shadow(0,0,big?48:32)
- c.scale((mobMap===21?-1:1)*e.d,1)
+ c.scale(side*e.d,1)
  c.translate(0,air?-44:0)
  if(i===2){
   const duration=({bat:.4,boar:.6,bear:1,drone:1,vendor:.8})[e.kind]||1
@@ -400,10 +403,10 @@ function drawSpecies(e,x,y){
   const u=(t-e.warn)/duration
   const lean=e.warn?-.105*ease(u/.76)+.24*ease((u-.80)/.20):
    .135*(1-ease((t-(e.releaseTime??e.fire-.22))/.16))
-  c.rotate((mobMap===21?-1:1)*lean)
+  c.rotate(side*lean)
  }
  if(e.hit>.10)c.filter='brightness(0) invert(1)'
- c.drawImage(mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
+ c.drawImage(g?g.img:mobSheet,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)
  c.restore()
  if(e.hp){
   const top=y-(big?149:air?87:102)
@@ -3272,7 +3275,7 @@ function updateArena(dt){if(p.hp)updateCans(dt);
    e.d=Math.sign(dx)||e.d
    if(abs(dx)>69){
     const blocked=enemies.some(o=>o!==e&&o.deck===e.deck&&o.hp&&(o.x-e.x)*e.d>0&&(o.x-e.x)*e.d<54)
-    if(!blocked)e.x+=e.d*dt*e.speed
+    if(!blocked){e.x+=e.d*dt*e.speed;walk6.step(e,dt*e.speed)}
    }else if(e.cd<=0&&abs(feet()-cubeFloor(e))<68)e.a=.001
   }
   if(abs(dx)<38&&e.hit<=0&&abs(feet()-cubeFloor(e))<62)takeDamage(BAL.mobAtk)
@@ -3280,7 +3283,26 @@ function updateArena(dt){if(p.hp)updateCans(dt);
  }
  if(p.hp)progressMap(dt)
 }
-function beastFrame(e){return e.a?1:[0,1,2,1][Math.floor(e.walk*8)%4]}
+/*WALK6*/
+// Six-step cycles driven by the distance really travelled, so the planted foot stays with the floor.
+const walk6=(()=>{
+ const art={"cube": {"n": 6, "scale": 0.1574585635359116, "stride": 56.68508287292818, "w": 724, "h": 615, "ax": 362, "ay": 613, "src": "assets/5e013510da.webp"}, "rats": {"n": 6, "scale": 0.3195825659914058, "stride": 46.01988950276243, "w": 510, "h": 253, "ax": 251, "ay": 251, "src": "assets/2ea6c6b4c2.webp"}, "vendor": {"n": 6, "scale": 0.30611899890972794, "stride": 73.4685597383347, "w": 505, "h": 439, "ax": 251, "ay": 437, "src": "assets/ba542b473b.webp"}}
+ for(const a of Object.values(art)){a.img=new Image();a.img.src=a.src;delete a.src}
+ const ready=k=>!!art[k]&&art[k].img.naturalWidth>0
+ return {
+  ready,stride:k=>art[k].stride,
+  step(e,n){if(n>.001){e.gait=(e.gait||0)+n;e.gaitAt=t}},
+  // 100-105 walking, 106 standing. null: this map keeps its older poses.
+  at(k,e){
+   if(!ready(k))return null
+   if(t-(e.gaitAt??-9)<.12)return 100+Math.floor((e.gait||0)/art[k].stride*6)%6
+   return art[k].n>6?106:null
+  },
+  cel(k,i){const a=art[k];return {img:a.img,scale:a.scale,x:(i-100)*a.w,y:0,w:a.w,h:a.h,ax:a.ax,ay:a.ay}}
+ }
+})()
+/*END-WALK6*/
+function beastFrame(e){return e.a?1:walk6.at('cube',e)??(walk6.ready('cube')?1:[0,1,2,1][Math.floor(e.walk*8)%4])}
 function cube(e,x,y,scale=1){if(e.kind)return drawSpecies(e,x,y)
  const i=newUlt()&&ultimate.age<1.3?e.still:beastFrame(e)
  const u=unit(e.dead/.36),rush=e.a>.42?Math.sin((e.a-.42)*9):0
@@ -3288,7 +3310,8 @@ function cube(e,x,y,scale=1){if(e.kind)return drawSpecies(e,x,y)
  c.globalAlpha=1-u
  shadow(0,gridD.lift(e),31)
  if(rave.lit(e))c.filter='brightness(0) invert(1) sepia(.25) hue-rotate(30deg)';else if(e.hit>.10)c.filter='brightness(2.2)'
- c.drawImage(images[3],i*724,0,724,724,-57,-97+round(Math.sin(e.walk*12)*2),114,114)
+ if(i>=100){const f=walk6.cel('cube',i),k=f.scale;c.drawImage(f.img,f.x,f.y,f.w,f.h,-f.ax*k,-f.ay*k,f.w*k,f.h*k)}
+ else c.drawImage(images[3],i*724,0,724,724,-57,-97+round(Math.sin(e.walk*12)*2),114,114)
  c.filter='none'
  if(e.hit>.03||e.dead||Math.sin(e.walk*5.1)>.97)for(let j=0;j<5;j++)box(-44+round(Math.sin(t*52+j)*22),-75+j*12,22+j*6,2,j%2?'#ff004fb8':'#35fff0af')
  c.restore()

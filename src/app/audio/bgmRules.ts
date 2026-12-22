@@ -20,6 +20,9 @@ export type BgmTrackId =
   | 'map_zone4'
   | 'battle_zone3'
   | 'battle_boss'
+  | 'map_zone5'
+  | 'battle_zone5'
+  | 'battle_final'
   | 'result_clear'
   | 'result_fail'
   | 'restricted';
@@ -46,6 +49,9 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   map_zone4: 'map_zone4.mp3',
   battle_zone3: 'battle_zone3.mp3',
   battle_boss: 'battle_boss.mp3',
+  map_zone5: 'map_zone5.mp3',
+  battle_zone5: 'battle_zone5.mp3',
+  battle_final: 'battle_final.mp3',
   result_clear: 'result_clear.mp3',
   result_fail: 'result_fail.mp3',
   restricted: 'restricted.mp3',
@@ -73,6 +79,9 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   map_zone4: true,
   battle_zone3: true,
   battle_boss: true,
+  map_zone5: true,
+  battle_zone5: true,
+  battle_final: true,
   result_clear: true,
   result_fail: true,
   restricted: true,
@@ -99,10 +108,11 @@ export function getBgmTrackUrl(trackId: BgmTrackId, baseUrl?: string): string {
  * 라우트 · 대표 동행 · 필드 구역 · 전투 스테이지 → BGM 트랙 매핑.
  * - /login: login 곡 / /reset-password, /prologue: 무음(null)
  * - /home: 대표 동행 크랙/캐시/틸트 → home_crack/home_cache/home_tilt, 그 외(로그) home_log
- * - /field: zone_2/3/4 → map_zone2/3/4, 그 외(zone_1) map_zone1
+ * - /field: zone_2/3/4/5 → map_zone2/3/4/5, 그 외(zone_1) map_zone1
  * - /battle: 결과창 → result_clear/result_fail, 보스(X-5) → battle_boss,
- *   stage_2_* → battle_zone2, stage_3_* → battle_zone3, stage_4_* → battle_zone4, 그 외 battle_zone1
- * - /world: 세계관 곡 'world' (인선 2026-12-19. 나중에 5구역 전체 지도에도 같은 곡)
+ *   stage_2_* → battle_zone2, stage_3_* → battle_zone3, stage_4_* → battle_zone4,
+ *   stage_5_5(NULL) → battle_final, stage_5_* → battle_zone5, 그 외 battle_zone1 (5구역 곡: 인선 2026-12-23)
+ * - /world: 세계관 곡 'world' (인선 2026-12-19)
  * - /shop: 상점 곡 'shop'
  * - /upgrade: 튜닝 랩 곡 'upgrade' (인선 2026-12-20)
  * - 기타 메뉴 화면: 직전 곡 유지(previousTrack)
@@ -135,6 +145,7 @@ export function resolveBgmTrack({
     if (activeFieldZoneId === 'zone_2') return 'map_zone2';
     if (activeFieldZoneId === 'zone_3') return 'map_zone3';
     if (activeFieldZoneId === 'zone_4') return 'map_zone4';
+    if (activeFieldZoneId === 'zone_5') return 'map_zone5';
     return 'map_zone1';
   }
 
@@ -146,6 +157,8 @@ export function resolveBgmTrack({
     if (stageId?.startsWith('stage_2_')) return 'battle_zone2';
     if (stageId?.startsWith('stage_3_')) return 'battle_zone3';
     if (stageId?.startsWith('stage_4_')) return 'battle_zone4';
+    if (stageId === 'stage_5_5') return 'battle_final';
+    if (stageId?.startsWith('stage_5_')) return 'battle_zone5';
     return 'battle_zone1';
   }
 
