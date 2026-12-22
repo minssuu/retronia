@@ -1863,3 +1863,83 @@
   background: conic-gradient(var(--rt-btn-color) 0% var(--rt-supply-pct, 0%), rgba(46, 230, 255, 0.2) var(--rt-supply-pct, 0%) 100%);
   box-shadow: 0 0 12px color-mix(in srgb, var(--rt-btn-color) 70%, transparent);
 }
+
+/* 5구역: 기억 회수 카드 · 터미널 명령 (Zone5Overlay) */
+.rt-zone5-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.rt-zone5-memory {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid #7a0c18;
+  animation: rt-zone5-in 0.45s ease-out;
+}
+.rt-zone5-memory__card {
+  width: 72px;
+  height: 72px;
+  background: #312114;
+  border: 2px solid #c9a46a;
+}
+.rt-zone5-memory__label {
+  font-family: var(--rt-font-pixel, monospace);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: #ff2440;
+}
+.rt-zone5-cmd {
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid #7a0c18;
+  animation: rt-zone5-in 0.3s ease-out;
+}
+.rt-zone5-cmd__row {
+  display: flex;
+  gap: 6px;
+}
+.rt-zone5-cmd__chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 40px;
+  padding: 4px 5px;
+  border: 1px solid #1c1c20;
+  background: #0a0a0c;
+  color: #8a8a90;
+  font-family: var(--rt-font-pixel, monospace);
+}
+.rt-zone5-cmd__chip--now {
+  border-color: #ff2440;
+  color: #fff;
+  box-shadow: 0 0 8px rgba(255, 36, 64, 0.55);
+}
+.rt-zone5-cmd__chip--done {
+  opacity: 0.35;
+}
+.rt-zone5-cmd__key {
+  font-size: 9px;
+  color: #ff2440;
+}
+.rt-zone5-cmd__name {
+  font-size: 11px;
+}
+.rt-zone5-cmd__lock {
+  font-family: var(--rt-font-pixel, monospace);
+  font-size: 12px;
+  color: #ff2440;
+}
+@keyframes rt-zone5-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

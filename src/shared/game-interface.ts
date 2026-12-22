@@ -130,6 +130,10 @@ export interface HudSnapshot {
   quest?: Zone4QuestSnapshot | null;
   /** 4-2 넘침 감소 누적 수 (값이 증가하면 붉은 '-1' 연출) */
   questLost?: number;
+  /** 5구역: 기억 조각 회수 중(본편이 3초 정지)이면 조각 id */
+  zone5Memory?: string | null;
+  /** 5구역 5-1: 터미널 명령 입력 상태 */
+  zone5Command?: { seq: string[]; idx: number; lockedMs: number } | null;
   /** 4구역 틸트 합류·버프·쿨타임 상태 */
   tilt?: TiltHudSnapshot | null;
   /** 스테이지 상단 목표(있으면 그대로 표시, 없으면 웹 폴백 사용) */

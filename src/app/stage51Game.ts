@@ -25,6 +25,8 @@ export const STAGE55_LOCKED = ["skill1", "skill2", "skill3", "ultimate", "buff",
 
 interface Zone5StateExtra extends Zone4StateExtra {
   objective?: StageObjectiveSnapshot | null;
+  memory?: string | null;
+  command?: { active?: boolean; seq?: string[]; idx?: number; locked?: number } | null;
 }
 
 export function extendZone5Hud(
@@ -39,6 +41,16 @@ export function extendZone5Hud(
     const icon = ICON_FALLBACK[out.objective.icon] ?? out.objective.icon;
     out.objective = { ...out.objective, icon };
   }
+  out.zone5Memory = typeof raw.memory === "string" ? raw.memory : null;
+  const cmd = raw.command;
+  out.zone5Command =
+    cmd && (cmd.active || (cmd.locked ?? 0) > 0)
+      ? {
+          seq: Array.isArray(cmd.seq) ? cmd.seq : [],
+          idx: Math.max(0, Math.round(cmd.idx ?? 0)),
+          lockedMs: Math.max(0, Math.round(cmd.locked ?? 0)),
+        }
+      : null;
   if (key === "55") {
     out.lockedButtons = STAGE55_LOCKED as HudSnapshot["lockedButtons"];
   }

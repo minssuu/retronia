@@ -61,6 +61,7 @@ import { useScreenReady } from '@/app/transitions';
 import { computeStageStars, type StageStarResult } from '@/app/stageStars';
 import { StageResultModal } from './StageResultModal';
 import { BossHpBar } from '@/ui/components/BossHpBar';
+import { Zone5Overlay } from '@/ui/components/Zone5Overlay';
 import {
   calculateTotalAp,
   deserializeSkillTree,
@@ -872,6 +873,8 @@ export function BattleScreen({
           className="rt-battle-stage__canvas-host"
           data-testid="battle-canvas-host"
         />
+
+        {stageResult === null ? <Zone5Overlay hud={hud} /> : null}
 
         {isPcBattle ? (
           <PcBattleHud
