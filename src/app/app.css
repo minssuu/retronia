@@ -3259,34 +3259,57 @@
   bottom: 0;
 }
 
-.rt-world__bgslot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 22px;
-  height: 250px;
-  background-image:
-    var(--rt-world-bg-img, none),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.035) 0 10px, transparent 10px 20px);
-  background-size: cover, auto;
-  background-position: center, 0 0;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
-  pointer-events: none;
-  z-index: 1;
-}
-
 .rt-world__scroll {
+  container-type: inline-size;
   position: relative;
   z-index: 4;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(var(--safe-top) + 44px) 20px 24px;
   scrollbar-width: none;
 }
 
 .rt-world__scroll::-webkit-scrollbar {
   display: none;
+}
+
+/* 배경 그림(9:16)이 화면을 꽉 채우고, 두 줄의 비율이 그림의 땅 표면선(77.5%)과 맞는다. */
+.rt-world__canvas {
+  position: relative;
+  display: grid;
+  grid-template-rows: 77.5fr 22.5fr;
+  width: 100%;
+  min-height: max(100%, 177.78cqw);
+  overflow: hidden;
+  background: linear-gradient(#45b0ff 0 76%, #050505 81%);
+}
+
+.rt-world__bgslot {
+  position: absolute;
+  inset: 0;
+  background: var(--rt-world-bg-img, none) center / cover no-repeat;
+  pointer-events: none;
+}
+
+.rt-world__ground {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--safe-top) + 20px) 20px 8px;
+}
+
+/* 위 19%는 흙과 뿌리, 그 아래가 검은 지하 공간 */
+.rt-world__under {
+  position: relative;
+  display: grid;
+  grid-template-rows: 19fr 81fr;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.rt-world__under > .rt-world-forbid {
+  grid-row: 2;
+  margin-top: 0;
 }
 
 .rt-world__header {
@@ -3323,6 +3346,30 @@
   color: #b3ad9d;
 }
 
+/* 메인 제목: 밝은 하늘과 별 위에서도 읽히게 뒤를 옅게 눌러 준다 */
+.rt-world__header {
+  position: relative;
+}
+
+.rt-world__header::before {
+  content: '';
+  position: absolute;
+  inset: -34px -20px -22px;
+  background: radial-gradient(closest-side, rgba(10, 44, 104, 0.62), rgba(10, 44, 104, 0.4) 55%, transparent);
+  pointer-events: none;
+}
+
+.rt-world__header > * {
+  position: relative;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(6, 26, 66, 0.9), 0 0 12px rgba(6, 26, 66, 0.7);
+}
+
+.rt-world__header > .rt-world__kicker,
+.rt-world__header > .rt-world__subtitle {
+  font-weight: 500;
+}
+
 .rt-world-card {
   position: relative;
   display: block;
@@ -3331,7 +3378,7 @@
   text-align: left;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.34);
-  box-shadow: 0 0 0 4px #050505, 0 0 0 5px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 2px #0a1020, 0 6px 14px rgba(6, 20, 48, 0.4);
   background: #0d0d0d;
   color: #ffffff;
   cursor: pointer;
@@ -3343,8 +3390,9 @@
 }
 
 .rt-world-banner {
-  margin-top: 24px;
-  height: 72px;
+  flex: none;
+  margin-top: 16px;
+  height: 60px;
   background: linear-gradient(90deg, #1a1a1a, #0c0c0c);
 }
 
@@ -3418,17 +3466,22 @@
 }
 
 .rt-world__grid {
-  margin-top: 22px;
+  flex: 1 1 auto;
+  max-height: 406px;
+  margin-top: 14px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(152px, 1fr);
   gap: 14px;
 }
 
 .rt-world-char {
-  height: 196px;
+  height: 100%;
 }
 
 .rt-world-card__img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

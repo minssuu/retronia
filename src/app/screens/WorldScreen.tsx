@@ -1299,119 +1299,121 @@ export function WorldScreen({
       {/* ───── 1. 세계관 메인 (B안 · 영화 타이틀 톤) ───── */}
       {view === 'main' && (
         <div className="rt-world__stage" data-testid="world-main">
-          <div className="rt-world__letterbox rt-world__letterbox--top" aria-hidden="true" />
-          <div className="rt-world__bgslot" aria-hidden="true" data-testid="world-bgslot" />
-
           <div className="rt-world__scroll">
-            <header className="rt-world__header">
-              <div className="rt-world__kicker">{WORLD_DATA.worldIntro.kicker}</div>
-              <h1 className="rt-world__title">{WORLD_DATA.worldIntro.title}</h1>
-              <div className="rt-world__subtitle">{WORLD_DATA.worldIntro.subtitle}</div>
-            </header>
+            <div className="rt-world__canvas">
+              <div className="rt-world__bgslot" aria-hidden="true" data-testid="world-bgslot" />
+              <div className="rt-world__ground">
+                <header className="rt-world__header">
+                  <div className="rt-world__kicker">{WORLD_DATA.worldIntro.kicker}</div>
+                  <h1 className="rt-world__title">{WORLD_DATA.worldIntro.title}</h1>
+                  <div className="rt-world__subtitle">{WORLD_DATA.worldIntro.subtitle}</div>
+                </header>
 
-            <button
-              type="button"
-              className="rt-world-card rt-world-banner"
-              data-testid="world-intro-banner"
-              data-sfx="none"
-              onClick={handleOpenBanner}
-            >
-              <span className="rt-world-banner__bg" aria-hidden="true" />
-              <span className="rt-world-card__lab rt-world-banner__lab">
-                <span className="rt-world-card__en" style={{ color: '#cfc7b0' }}>
-                  {WORLD_DATA.worldIntro.bannerEn}
-                </span>
-                <span className="rt-world-card__ko">{WORLD_DATA.worldIntro.bannerKo}</span>
-              </span>
-              <span className="rt-world-card__go" aria-hidden="true">
-                {WORLD_DATA.worldIntro.bannerAction}
-              </span>
-            </button>
-
-            <section className="rt-world__grid" aria-label="동료 목록">
-              {WORLD_DATA.characters.map((entry) => {
-                const unlocked = unlockedSet.has(entry.id);
-                const artSrc = resolvePublicAsset(entry.cardArt.path);
-                const isDot = entry.cardArt.kind === 'dot';
-                const glowColor = entry.cardArt.glowColor ?? entry.color;
-
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className={`rt-world-card rt-world-char ${unlocked ? '' : 'rt-world-char--locked'}`.trim()}
-                    data-testid={`world-card-${entry.id}`}
-                    data-locked={unlocked ? 'false' : 'true'}
-                    data-sfx="none"
-                    style={
-                      isDot && entry.cardArt.bgGradient
-                        ? { background: entry.cardArt.bgGradient }
-                        : undefined
-                    }
-                    onClick={() => handleSelectCharacter(entry)}
-                  >
-                    <img
-                      src={artSrc}
-                      alt={unlocked ? `${entry.nameKo} 카드` : '잠긴 동료 실루엣'}
-                      className={`rt-world-card__img ${isDot ? 'rt-world-card__img--px' : ''}`.trim()}
-                      style={{
-                        ...(entry.cardArt.objectPosition
-                          ? { objectPosition: entry.cardArt.objectPosition }
-                          : undefined),
-                        ...(!unlocked
-                          ? { filter: `brightness(0) drop-shadow(0 0 6px ${glowColor})` }
-                          : undefined),
-                      }}
-                    />
-                    <span className="rt-world-card__shade" aria-hidden="true" />
-                    {!unlocked && (
-                      <span
-                        className="rt-world-card__lock"
-                        data-testid={`world-card-lock-${entry.id}`}
-                      >
-                        {entry.joinZone}구역에서 합류
-                      </span>
-                    )}
-                    <span className="rt-world-card__lab">
-                      <span className="rt-world-card__en" style={{ color: entry.color }}>
-                        {unlocked ? entry.nameEn : '? ? ?'}
-                      </span>
-                      <span className="rt-world-card__ko">{unlocked ? entry.nameKo : '???'}</span>
+                <button
+                  type="button"
+                  className="rt-world-card rt-world-banner"
+                  data-testid="world-intro-banner"
+                  data-sfx="none"
+                  onClick={handleOpenBanner}
+                >
+                  <span className="rt-world-banner__bg" aria-hidden="true" />
+                  <span className="rt-world-card__lab rt-world-banner__lab">
+                    <span className="rt-world-card__en" style={{ color: '#cfc7b0' }}>
+                      {WORLD_DATA.worldIntro.bannerEn}
                     </span>
-                    {unlocked && (
-                      <span className="rt-world-card__go" aria-hidden="true">
-                        ›
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </section>
+                    <span className="rt-world-card__ko">{WORLD_DATA.worldIntro.bannerKo}</span>
+                  </span>
+                  <span className="rt-world-card__go" aria-hidden="true">
+                    {WORLD_DATA.worldIntro.bannerAction}
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              className="rt-world-forbid"
-              data-testid="world-restricted-btn"
-              data-sfx="none"
-              onClick={handleOpenWarning}
-            >
-              <span className="rt-world-forbid__in">
-                <span className="rt-world-forbid__ic" aria-hidden="true">
-                  !
-                </span>
-                <span className="rt-world-forbid__text">
-                  출입 금지 구역
-                  <small>RESTRICTED · 접근 주의</small>
-                </span>
-                <span className="rt-world-forbid__arrow" aria-hidden="true">
-                  ▶
-                </span>
-              </span>
-            </button>
+                <section className="rt-world__grid" aria-label="동료 목록">
+                  {WORLD_DATA.characters.map((entry) => {
+                    const unlocked = unlockedSet.has(entry.id);
+                    const artSrc = resolvePublicAsset(entry.cardArt.path);
+                    const isDot = entry.cardArt.kind === 'dot';
+                    const glowColor = entry.cardArt.glowColor ?? entry.color;
+
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        className={`rt-world-card rt-world-char ${unlocked ? '' : 'rt-world-char--locked'}`.trim()}
+                        data-testid={`world-card-${entry.id}`}
+                        data-locked={unlocked ? 'false' : 'true'}
+                        data-sfx="none"
+                        style={
+                          isDot && entry.cardArt.bgGradient
+                            ? { background: entry.cardArt.bgGradient }
+                            : undefined
+                        }
+                        onClick={() => handleSelectCharacter(entry)}
+                      >
+                        <img
+                          src={artSrc}
+                          alt={unlocked ? `${entry.nameKo} 카드` : '잠긴 동료 실루엣'}
+                          className={`rt-world-card__img ${isDot ? 'rt-world-card__img--px' : ''}`.trim()}
+                          style={{
+                            ...(entry.cardArt.objectPosition
+                              ? { objectPosition: entry.cardArt.objectPosition }
+                              : undefined),
+                            ...(!unlocked
+                              ? { filter: `brightness(0) drop-shadow(0 0 6px ${glowColor})` }
+                              : undefined),
+                          }}
+                        />
+                        <span className="rt-world-card__shade" aria-hidden="true" />
+                        {!unlocked && (
+                          <span
+                            className="rt-world-card__lock"
+                            data-testid={`world-card-lock-${entry.id}`}
+                          >
+                            {entry.joinZone}구역에서 합류
+                          </span>
+                        )}
+                        <span className="rt-world-card__lab">
+                          <span className="rt-world-card__en" style={{ color: entry.color }}>
+                            {unlocked ? entry.nameEn : '? ? ?'}
+                          </span>
+                          <span className="rt-world-card__ko">{unlocked ? entry.nameKo : '???'}</span>
+                        </span>
+                        {unlocked && (
+                          <span className="rt-world-card__go" aria-hidden="true">
+                            ›
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </section>
+              </div>
+
+              {/* 배경 그림의 지하 공간. 버튼은 늘 이 칸 가운데에 온다. */}
+              <div className="rt-world__under">
+                <button
+                  type="button"
+                  className="rt-world-forbid"
+                  data-testid="world-restricted-btn"
+                  data-sfx="none"
+                  onClick={handleOpenWarning}
+                >
+                  <span className="rt-world-forbid__in">
+                    <span className="rt-world-forbid__ic" aria-hidden="true">
+                      !
+                    </span>
+                    <span className="rt-world-forbid__text">
+                      출입 금지 구역
+                      <small>RESTRICTED · 접근 주의</small>
+                    </span>
+                    <span className="rt-world-forbid__arrow" aria-hidden="true">
+                      ▶
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
-
-          <div className="rt-world__letterbox rt-world__letterbox--bottom" aria-hidden="true" />
-          <div className="rt-world__grain" aria-hidden="true" />
         </div>
       )}
 
