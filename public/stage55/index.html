@@ -4678,7 +4678,17 @@ function flurry55(s){
  b.hp-=n
  s.numbers.push({x:b.x,y:b.y,start:s.age,n:n||33})
 }
+// NULL's three skills share one cut-in, as long as Log's. The skill's own clock stops at
+// `hold` while it plays and resumes at `next`, right where the attack starts pouring.
+const cuts55={pointer:{hold:.12,next:.35,text:'잡았다'},redact:{hold:.12,next:.6,text:'끝내주마'},forceQuit:{hold:.2,next:1.4,text:'...거기까지야'}}
+const cutSpan55=.91
 function advance55(dt){
+ const now=room.skill,plan=!now.caster&&cuts55[now.id]
+ if(plan&&!now.cutDone&&now.age+dt>=plan.hold){
+  now.age=plan.hold;now.cut=(now.cut||0)+dt
+  if(now.cut<cutSpan55)return
+  now.cutDone=true;now.age=plan.next
+ }
  const r=room,b=r.boss,party=r.party.filter(a=>!a.down),s=r.skill,u=s.age+=dt,a=s.target
  shake=Math.max(0,shake-dt*36)
  if(s.caster){
@@ -4768,11 +4778,17 @@ for(const [name,k] of Object.entries({boss:.5,null_pointer:.5,null_redact_band:.
  if(im.complete&&im.naturalWidth)shrink()
 }
 // Warm cut-in sheets before their first frame. Keep source coordinates unchanged.
-function prepare55(im,apply,w){
+function prepare55(im,apply,w,crop){
  const ready=()=>{
   const z=document.createElement('canvas')
-  z.width=w||im.naturalWidth;z.height=round(z.width*im.naturalHeight/im.naturalWidth)
-  z.getContext('2d').drawImage(im,0,0,z.width,z.height)
+  if(crop){z.width=crop[2];z.height=crop[3];const q=z.getContext('2d');q.drawImage(im,-crop[0],-crop[1])
+   // Let the cropped arm sink into the dark instead of ending in a straight cut.
+   const g=q.createLinearGradient(0,0,300,0);g.addColorStop(0,'#000');g.addColorStop(.25,'#000');g.addColorStop(1,'transparent')
+   q.globalCompositeOperation='destination-out';q.fillStyle=g;q.fillRect(0,0,300,z.height)}
+  else{
+   z.width=w||im.naturalWidth;z.height=round(z.width*im.naturalHeight/im.naturalWidth)
+   z.getContext('2d').drawImage(im,0,0,z.width,z.height)
+  }
   z.naturalWidth=z.width;z.naturalHeight=z.height;apply(z)
  }
  if(im.naturalWidth)ready()
@@ -4780,7 +4796,7 @@ function prepare55(im,apply,w){
 }
 let portrait55=logPortrait
 prepare55(logPortrait,v=>portrait55=v,1082)
-prepare55(extraArt.cut.img,v=>extraArt.cut.img=v,1360)
+prepare55(extraArt.cut.img,v=>extraArt.cut.img=v,0,[760,20,902,860])
 for(const id of ['ult_parts','ult_cut','ult_break','issen_snap','issen_body','issen_break','airslam_burst','airslam_parts'])prepare55(artV3[id],v=>artV3[id]=v)
 function fx55(k,i,x,y,w,h,flip=1){
  const a=extraArt['null_'+k],f=a.frames[i]
@@ -5032,29 +5048,29 @@ function scene55(){
  if(!frozen5()||u<2.6)null5(frozen5()?u>=2.2?0:11:s.id==='withdraw'?13:s.id==='pointer'?u<.6?8:u<1.1?9:10:11,b.x,b.y-(frozen5()&&u>=1.2&&u<2.2?60:0),b.d)
  paintSkill55()
 }
-function strip55(u,large){
- const h=large?236:90,im=extraArt.cut.img
- c.save();c.translate(cam,303-h/2);c.transform(1,-.045,0,1,0,0)
- c.beginPath();c.rect(0,0,W*unit(u/.055),h);c.clip()
- box(0,0,W,h,'#000');c.drawImage(im,large?-360:-635,h/2-(large?360:421),large?1700:2040,large?2488:2986)
- for(const y of [0,h-4])box(0,y,W,4,'#ff2440')
- if(large){c.fillStyle='#ff2440';c.font='900 128px Malgun Gothic';c.textAlign='left';c.fillText('검열',90,164)}
- c.restore()
-}
-function cut55(u){
- const a=extraArt.cut.img
- c.save();c.translate(cam,150);c.transform(1,-60/W,0,1,0,0)
- for(let j=0;j<10;j++){
-  c.save();c.translate((j%2?1:-1)*unit((u-.52)/.08)*1380,0)
-  c.beginPath();c.rect(0,32*j,W,Math.max(0,Math.min(32,320*unit((u-.12)/.12)-32*j)));c.clip()
-  box(0,0,W,320,'#000000ef');for(let y=0;y<320;y+=6)box(0,y,W,1,'#ff244014')
-  c.drawImage(a,742,-36,514,752)
-  if(u>.32&&u<.36)box(976,70,166,12,'#ff2440')
-  box(0,0,W,3,'#ff2440');for(let x=0;x<W;x+=62)box(x,317,x%3?62:47,3,'#ff2440')
-  c.font='bold 96px Malgun Gothic';c.fillStyle='#ff2440';c.textAlign='left'
-  c.fillText('…거기까지야.'.slice(0,1+Math.floor((u-.12)/.05)),74,156)
-  c.font='bold 40px Malgun Gothic';c.fillStyle='#ff2440';c.fillText('■■■, 조금만 기다려.',84,243);c.restore()
+function cut55(s){
+ const a=s.cut,im=extraArt.cut.img
+ if(s.cutDone||!(a>=.025))return
+ const enter=1-(1-unit((a-.025)/.095))**3,exit=unit((a-.82)/.09)**2,open=enter-exit
+ if(open<=.001)return
+ c.save();c.setTransform(1,0,0,1,0,0)
+ c.translate(0,295);c.scale(1,open);c.translate(0,-295)
+ c.beginPath();c.moveTo(0,152);c.lineTo(W,90);c.lineTo(W,423);c.lineTo(0,485);c.closePath()
+ const bg=c.createLinearGradient(0,0,W,0)
+ bg.addColorStop(0,'#000');bg.addColorStop(.5,'#1c1c20');bg.addColorStop(1,'#7a0c18')
+ c.fillStyle=bg;c.fill();c.save();c.clip()
+ // Censor bars drifting behind the portrait.
+ for(let i=0;i<14;i++){
+  const w=90+i*53%170,x=(i*211+a*(120+i*17))%(W+260)-260
+  box(x,104+i*28,w,i%3?5:12,i%3?'#7a0c18':'#000')
  }
+ c.imageSmoothingQuality='high'
+ c.drawImage(im,450+240*(1-enter)-24*a,-83,im.width*1.08,im.height*1.08)
+ c.translate(78-230*(1-enter),0);c.rotate(-.0484)
+ c.textAlign='left';c.font='900 108px "Malgun Gothic",sans-serif';c.fillStyle='#ff2440'
+ c.fillText(cuts55[s.id].text,0,352)
+ c.restore()
+ c.transform(1,-62/W,0,1,0,0);box(0,151,W,4,'#ff2440');box(0,483,W,4,'#ff2440')
  c.restore()
 }
 function rainPos55(i,u){
@@ -5078,7 +5094,6 @@ function paintSkill55(){
  c.save()
  if(s.id==='pointer'||s.id==='withdraw'){
   const off=s.id==='withdraw',X=off?s.stop:a.x,d=Math.sign(X-x)||1
-  if(!off&&u<.35)strip55(u,false)
   if(!off)for(let i=0;i<10;i++){
    const v=(u-.35-i*.036)/.16,Xi=X+(i%2?-1:1)*(22+i*22)
    if(v>=0&&v<1.6)fx55('pointer',v<1?1:3,abs(Xi-p.x)>57?Xi:p.x+(Xi<p.x?-1:1)*(64+i*10),45+unit(v)**2*465,38,38)
@@ -5101,7 +5116,6 @@ function paintSkill55(){
   fx55('pointer',off?2:u<.6?0:u<1.1?1:3,X-16,y-94+3*(Math.floor(t*30)%2?1:-1),w,w)
   if(s.slam)fx55('pointer',u<1.25?5:6,s.slam,floorY-22,160,65)
  }else if(s.id==='redact'){
-  if(u<.61)strip55(u,true)
   for(let i=0;i<6;i++){
    const v=u-.6-i*.07
    if(v<0)continue
@@ -5117,20 +5131,14 @@ function paintSkill55(){
   }
  }else if(frozen5()){
   if(u<.2)for(let i=0;i<60;i++)box(x+Math.sin(i*31)*u*650,y+Math.cos(i*31)*u*420,6,6,i%2?'#ff2440':'#7a0c18')
-  if(u>=.12&&u<1.36)cut55(u<.25?u:u<1.24?.51:.52+(u-1.24)*.67)
-  else if(u>=.6&&u<.634)box(cam,0,W,660,u<.617?'#000':'#ff244059')
-  else if(u>=.634&&u<1.4)for(let i=0;i<26;i++){
-   const X=cam+i*50,Y=(u*670+i*103)%320
-   for(let j=0;j<18;j++)box(X+(j%3)*5,Y-j*8,3+(i*j)%4,4,'#7a0c18')
-   box(X,Y,9*u,9*u,'#ff2440')
-  }
-  else if(u>=1.4&&u<2.2)for(let i=0;i<30+440*unit((u-1.4)/.69)**2;i++){
+  if(u>=1.4&&u<2.2)for(let i=0;i<30+440*unit((u-1.4)/.69)**2;i++){
    const [X,Y]=rainPos55(i,u)
    if(Y<floorY)fx55('rain',i%4,X,Y,5+i%6,14+i%10)
    else if(i%3===0)fx55('rain',4+i%2,X,floorY-5,27,15)
   }
  }
  c.restore()
+ cut55(s)
 }
 const vignette55=new Map()
 function overlay5(){
