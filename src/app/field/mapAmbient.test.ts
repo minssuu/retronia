@@ -28,7 +28,7 @@ describe('mapAmbient', () => {
     expect(createMapAmbient('zone_9')).toBeNull();
   });
 
-  it.each(['zone_1', 'zone_2', 'zone_3', 'zone_4', 'zone_5'])('%s: 20초 분량을 오류 없이 그리고 합성 모드를 원래대로 돌려놓는다', (zoneId) => {
+  it.each(['zone_1', 'zone_2', 'zone_3', 'zone_4', 'zone_5', 'world'])('%s: 20초 분량을 오류 없이 그리고 합성 모드를 원래대로 돌려놓는다', (zoneId) => {
     const draw = createMapAmbient(zoneId)!;
     const ctx = fakeCtx();
     for (let i = 0; i < 600; i++) draw(ctx, i / 30, 1 / 30);

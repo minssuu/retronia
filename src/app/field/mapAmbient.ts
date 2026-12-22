@@ -960,12 +960,328 @@ function makeZone5(): AmbientDraw {
   };
 }
 
+/* ───────── 레트로니아 대륙 전체 지도 ───────── */
+function makeWorld(): AmbientDraw {
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  // 섬에 가리지 않는 하늘·허공에만 별을 둔다
+  const isVoid = (x: number, y: number) =>
+    y < 130 || (y < 460 && (x < 170 || x > 960)) || y > 1930 || (y > 1500 && (x < 80 || x > 1010));
+  const stars = Array.from({ length: 34 }, () => {
+    let x = 0, y = 0;
+    do { x = rnd(0, MAP_W); y = rnd(0, MAP_H); } while (!isVoid(x, y));
+    return { x, y, p: rnd(0, TAU), sp: rnd(0.4, 1), c: [C.white, C.ice, C.pink][Math.floor(rnd(0, 3))]! };
+  });
+  let shoot: { x: number; y: number; age: number } | null = null;
+  let nextShoot = 4;
+  // 산 능선 뒤 하늘 (오로라가 산을 가리지 않게)
+  const sky: Pt[] = [[0, 0], [1152, 0], [1152, 520], [950, 500], [880, 408], [812, 330], [782, 302], [750, 303], [700, 250], [672, 210], [642, 215], [600, 173], [557, 143], [532, 163], [495, 193], [455, 235], [417, 235], [375, 285], [350, 333], [312, 330], [255, 398], [180, 490], [0, 520]];
+  const aurora = Array.from({ length: 6 }, (_, i) => ({ x: 120 + i * 185, p: i * 1.3, c: i % 2 ? C.violet : C.aurora }));
+  const motes = Array.from({ length: 26 }, (_, i) => ({ side: i % 2, u: rnd(0, 1), y: rnd(1560, MAP_H), v: rnd(9, 20), s: rnd(2, 4.5), ph: rnd(0, TAU) }));
+
+  // 북: 설원
+  const snow = Array.from({ length: 95 }, () => ({ x: rnd(130, 1100), y: rnd(130, 960), r: rnd(1, 2.5), v: rnd(20, 46), ph: rnd(0, TAU), a: rnd(0.5, 0.95) }));
+  const crystals = [[422, 390, 0], [455, 412, 1.2], [618, 402, 2.2], [652, 420, 3.4]] as const;
+  const runes = [[470, 362, 0], [511, 355, 1], [418, 332, 2], [682, 350, 2.8], [748, 382, 3.6], [348, 420, 4.4], [622, 718, 5], [818, 802, 0.6], [1045, 739, 1.7]] as const;
+  const braziers: Pt[] = [[692, 669], [768, 698]];
+  const castle = [[709, 641, 0], [781, 665, 1], [786, 565, 2], [812, 554, 3], [831, 575, 4], [830, 609, 5]] as const;
+  const embers = Array.from({ length: 10 }, (_, i) => ({ b: i % 2, life: rnd(0, 2), max: rnd(1.4, 2.4), vx: rnd(-7, 7) }));
+
+  // 서: 1UP 랜드
+  const ghosts = [[[152, 1010], C.red], [[182, 1028], C.pink], [[235, 1024], C.pink], [[214, 1052], C.amber], [[242, 1058], C.cyan], [[405, 1035], C.amber]] as const;
+  const cabinets = [[[165, 1402], C.cyan], [[192, 1390], C.tilt], [[222, 1378], C.cyan], [[272, 1462], C.coin], [[292, 1476], C.cyan], [[322, 1488], C.pink]] as const;
+  const glints: Pt[] = [[138, 748], [152, 775], [398, 1100], [410, 1175], [98, 1202], [440, 1180], [220, 1242], [272, 1250], [290, 1242], [82, 1100], [375, 1195], [108, 1072]];
+  const road: Pt[] = [[205, 1452], [240, 1432], [272, 1418], [300, 1405], [311, 1385], [302, 1378], [280, 1366], [258, 1358], [236, 1348], [215, 1332], [195, 1318], [192, 1300], [202, 1291], [216, 1284], [245, 1272], [269, 1261], [295, 1245], [315, 1228], [314, 1211], [290, 1195], [254, 1180], [235, 1161], [242, 1151], [255, 1144], [302, 1115], [328, 1096], [302, 1082], [275, 1065], [250, 1040], [262, 1015], [288, 1002], [302, 996]];
+  const notes = Array.from({ length: 5 }, (_, i) => ({ life: i * 1.1, max: rnd(4.5, 6), x0: rnd(345, 445), c: [C.pink, C.cyan, C.coin, C.violet][i % 4]! }));
+
+  // 동: 네온 도시
+  const beacons: Pt[] = [[802, 868], [948, 868], [856, 812], [889, 804], [875, 830], [976, 919]];
+  const tanks = [[[816, 992], C.cyan], [[940, 991], C.magenta], [[971, 986], C.cyan], [[940, 1048], C.cyan], [[968, 1040], C.cyan], [[762, 1070], C.cyan]] as const;
+  const neons = [[[1045, 1145], C.magenta, 44], [[996, 1152], C.magenta, 38], [[992, 1106], C.teal, 62], [[708, 1202], C.magenta, 26], [[614, 1198], C.pink, 30], [[658, 1211], C.cyan, 30], [[785, 1200], C.cyan, 26], [[1075, 1200], C.amber, 40]] as const;
+  const skyline = Array.from({ length: 26 }, (_, i) => {
+    const [x, y, w, h] = [[332, 285, 48, 70], [418, 255, 30, 80], [296, 435, 32, 60], [1052, 400, 60, 80], [1092, 500, 48, 90], [1046, 300, 24, 70]][i % 6]!;
+    return { x: 540 + (x! + rnd(0, w!)) / 2, y: 800 + (y! + rnd(0, h!)) / 2, p: rnd(0, TAU), sp: rnd(0.4, 1), c: i % 3 ? C.violet : C.cyan };
+  });
+  const steam = Array.from({ length: 6 }, (_, i) => ({ s: i % 2, life: rnd(0, 4), max: rnd(3.6, 4.8) }));
+  const stacks: Pt[] = [[810, 1082], [622, 1106]];
+  let bolt: { age: number; paths: Pt[][] } | null = null;
+  let nextBolt = 2;
+  const zigzag = (a: Pt, b: Pt): Pt[] =>
+    Array.from({ length: 7 }, (_, i) => {
+      const k = i / 6, j = i === 0 || i === 6 ? 0 : 8;
+      return [a[0] + (b[0] - a[0]) * k + rnd(-j, j) * 0.4, a[1] + (b[1] - a[1]) * k + rnd(-j, j)] as const;
+    });
+  const rail = alongPath([[936, 1269], [1032, 1224]]);
+
+  // 남: 도서관
+  const lamps = [[498, 1479, 0], [570, 1479, 1], [430, 1502, 2], [635, 1502, 3], [424, 1550, 4], [642, 1549, 5], [570, 1548, 6], [448, 1621, 7]] as const;
+  const panes = [[318, 1302, 0], [335, 1308, 1], [409, 1345, 2], [432, 1359, 3], [464, 1356, 4], [489, 1348, 5]] as const;
+  const dust = Array.from({ length: 18 }, () => ({ life: rnd(0, 5), max: rnd(4, 6.5), x: rnd(490, 575), ph: rnd(0, TAU) }));
+  const papers = Array.from({ length: 7 }, () => ({ x: rnd(665, 900), y: rnd(1230, 1430), v: rnd(6, 12), ph: rnd(0, TAU) }));
+
+  // 물줄기 (동전 폭포, 물길, 냉각수)
+  const falls = [
+    { clip: [[144, 1158], [168, 1155], [172, 1220], [145, 1220]], c: C.white, n: 14, v: [70, 110], a: 0.45 },
+    { clip: [[84, 1350], [98, 1340], [95, 1420], [84, 1425]], c: C.ice, n: 8, v: [60, 95], a: 0.6 },
+    { clip: [[175, 1502], [198, 1502], [195, 1665], [179, 1665]], c: C.ice, n: 18, v: [70, 120], a: 0.6 },
+    { clip: [[1012, 1306], [1032, 1308], [1036, 1588], [1014, 1588]], c: C.coolant, n: 26, v: [80, 140], a: 0.65 },
+  ].map((f) => {
+    const xs = f.clip.map((p) => p[0]!), ys = f.clip.map((p) => p[1]!);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    return { ...f, x0, x1, y0, y1, drops: Array.from({ length: f.n }, () => ({ x: rnd(x0, x1), y: rnd(y0, y1), l: rnd(8, 22), v: rnd(f.v[0]!, f.v[1]!) })) };
+  });
+
+  // 중앙: 글리치 존
+  const rifts = [
+    [[600, 1020], [625, 1008], [642, 998], [660, 992]], [[595, 1040], [630, 1045], [662, 1052]], [[590, 1060], [605, 1080], [615, 1100]],
+    [[555, 1040], [530, 1030], [522, 1005], [485, 985]], [[540, 1050], [510, 1060], [485, 1055]], [[545, 1068], [520, 1078], [505, 1088]],
+  ].map((pts, i) => ({ ...alongPath(pts as unknown as Pt[]), off: i * 0.43 }));
+  const bits = Array.from({ length: 12 }, () => ({ life: rnd(0, 5), max: rnd(4, 6), x: rnd(560, 625), s: rnd(3, 6), ph: rnd(0, TAU) }));
+
+  const star = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number, c: RGB, a: number) => {
+    ctx.fillStyle = rgba(c, a);
+    ctx.fillRect(x - s / 2, y - s * 1.5, s, s * 3);
+    ctx.fillRect(x - s * 1.5, y - s / 2, s * 3, s);
+  };
+
+  return (ctx, t, dt) => {
+    ctx.globalCompositeOperation = 'screen';
+    // ── 하늘과 허공 ──
+    ctx.save();
+    clipPoly(ctx, sky);
+    for (const a of aurora) {
+      glow(ctx, a.x + Math.sin(t * 0.13 + a.p) * 90, 215 + Math.sin(t * 0.21 + a.p) * 30, 210, a.c, 0.15 + 0.08 * Math.sin(t * 0.5 + a.p), 0.8);
+    }
+    ctx.restore();
+    glow(ctx, 330 + Math.sin(t * 0.12) * 120, 1900, 330, C.violet, 0.13, 0.35);
+    glow(ctx, 830 + Math.sin(t * 0.1 + 2) * 120, 1930, 330, C.cyan, 0.08, 0.35);
+    for (const s of stars) {
+      const a = Math.max(0, Math.sin(t * s.sp + s.p)) ** 4;
+      if (a > 0.04) star(ctx, s.x, s.y, 2.6, s.c, a * 0.85);
+    }
+    nextShoot -= dt;
+    if (!shoot && nextShoot <= 0) shoot = { x: Math.random() < 0.5 ? rnd(330, 430) : rnd(1000, 1130), y: rnd(20, 50), age: 0 };
+    if (shoot) {
+      shoot.age += dt;
+      const k = shoot.age / 1.4, a = Math.sin(Math.min(1, k) * Math.PI);
+      const x = shoot.x - k * 240, y = shoot.y + k * 90;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = rgba(C.pink, 0.6 * a);
+      polyline(ctx, [[x, y], [x + 70, y - 26]]);
+      glow(ctx, x, y, 12, C.white, 0.8 * a);
+      if (k >= 1) { shoot = null; nextShoot = rnd(6, 11); }
+    }
+
+    // ── 북: 동굴·수정·성 ──
+    glow(ctx, 600, 350, 105, C.ice, 0.2 + 0.13 * Math.sin((t * TAU) / 5), 0.9);
+    for (const [x, y, p] of crystals) {
+      glow(ctx, x, y, 40, C.ice, 0.2 + 0.16 * Math.sin((t * TAU) / 4 + p));
+      const tw = Math.max(0, Math.sin(t * 0.9 + p * 2.7)) ** 20;
+      if (tw > 0.03) star(ctx, x, y - 18, 2.6, C.white, tw);
+    }
+    for (const [x, y, p] of runes) glow(ctx, x, y, 24, C.gold, 0.26 + 0.2 * Math.sin((t * TAU) / 3.6 + p));
+    braziers.forEach(([x, y], i) => glow(ctx, x, y, 44, C.fire, 0.45 + 0.13 * wob(t * 1.8, i * 3)));
+    for (const [x, y, p] of castle) glow(ctx, x, y, 19, C.warm, 0.34 + 0.12 * wob(t * 1.1, p));
+    for (const e of embers) {
+      e.life += dt;
+      if (e.life > e.max) { e.life = 0; e.max = rnd(1.4, 2.4); e.vx = rnd(-7, 7); }
+      const k = e.life / e.max, b = braziers[e.b]!;
+      ctx.fillStyle = rgba(C.ember, 0.85 * Math.min(1, k * 6) * (1 - k));
+      ctx.fillRect(b[0] + e.vx * e.life, b[1] - 8 - e.life * 26, 2.4, 2.4);
+    }
+
+    // ── 서: 1UP 랜드 ──
+    const eye = 0.5 + 0.5 * Math.sin((t * TAU) / 3.6);
+    glow(ctx, 190, 670, 44, C.red, 0.22 + 0.28 * eye);
+    glow(ctx, 396, 792, 66, C.coin, 0.3 + 0.13 * Math.sin(t * 1.2));
+    ctx.save();
+    ctx.translate(396, 792);
+    ctx.rotate(t * 0.18);
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = rgba(C.coin, 0.12);
+      ctx.beginPath();
+      ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.lineTo(0, -76);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    glow(ctx, 255, 1035, 200, C.cyan, 0.13 + 0.07 * Math.sin(t * 0.8), 0.38);
+    ghosts.forEach(([[x, y], c], i) => glow(ctx, x, y, 22, c, 0.28 + 0.24 * Math.sin(t * 1.1 + i * 1.1)));
+    cabinets.forEach(([[x, y], c], i) => glow(ctx, x, y, 20, c, 0.32 + 0.16 * Math.sin(t * 1.4 + i)));
+    glow(ctx, 170, 1232, 58, C.coin, 0.28 + 0.1 * wob(t * 0.8, 3), 0.45);
+    road.forEach(([x, y], i) => {
+      const k = (((t * 4.5 - i) % road.length) + road.length) % road.length;
+      if (k < 4) glow(ctx, x, y, 11, C.coin, 0.75 * (1 - k / 4));
+    });
+    glints.forEach(([x, y], i) => {
+      const a = Math.max(0, Math.sin(t * 0.8 + i * 2.1)) ** 14;
+      if (a > 0.03) star(ctx, x, y, 2.4, C.white, a);
+    });
+
+    // ── 동: 네온 도시 ──
+    for (const w of skyline) {
+      const a = Math.max(0, Math.sin(t * w.sp + w.p));
+      ctx.fillStyle = rgba(w.c, 0.8 * a);
+      ctx.fillRect(w.x, w.y, 2.4, 2);
+    }
+    beacons.forEach(([x, y], i) => glow(ctx, x, y, 12, C.pink, 0.75 * Math.max(0, Math.sin(t * 1.5 + i * 0.9)) ** 2));
+    tanks.forEach(([[x, y], c], i) => glow(ctx, x, y, 26, c, 0.24 + 0.14 * Math.sin(t * 1.1 + i * 1.4), 1.2));
+    neons.forEach(([[x, y], c, r], i) => glow(ctx, x, y, r, c, 0.27 + 0.13 * Math.sin(t * 0.9 + i * 1.7), 0.7));
+    // 홀로그램 탑: 고리가 위아래로 오르내린다
+    glow(ctx, 1027, 965, 62, C.cyan, 0.2 + 0.1 * Math.sin(t * 1.2), 1.4);
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 2; i++) {
+      const k = (t * 0.14 + i * 0.5) % 1, a = Math.sin(k * Math.PI);
+      ctx.strokeStyle = rgba(C.cyan, 0.75 * a);
+      ctx.beginPath();
+      ctx.ellipse(1027, 1000 - k * 90, 20 + 14 * k, 6 + 3 * k, 0, 0, TAU);
+      ctx.stroke();
+    }
+    // 홀로그램 상자: 바닥에서 빛이 올라간다
+    glow(ctx, 895, 1174, 48, C.cyan, 0.32 + 0.12 * Math.sin(t * 1.3), 0.45);
+    glow(ctx, 896, 1122, 58, C.cyan, 0.2 + 0.1 * Math.sin(t * 1.3 + 0.8));
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.22 + i / 3) % 1;
+      ctx.strokeStyle = rgba(C.cyan, 0.55 * Math.sin(k * Math.PI));
+      ctx.beginPath();
+      ctx.ellipse(895, 1172 - k * 66, 16 + k * 10, 4 + k * 2, 0, 0, TAU);
+      ctx.stroke();
+    }
+    // 철탑 사이 전기: 스르르 켜졌다 꺼진다
+    nextBolt -= dt;
+    if (!bolt && nextBolt <= 0) bolt = { age: 0, paths: [zigzag([800, 895], [842, 875]), zigzag([906, 882], [946, 895])] };
+    if (bolt) {
+      bolt.age += dt;
+      const a = Math.sin(Math.min(1, bolt.age / 0.7) * Math.PI);
+      for (const p of bolt.paths) {
+        ctx.strokeStyle = rgba(C.violet, 0.4 * a); ctx.lineWidth = 5; polyline(ctx, p);
+        ctx.strokeStyle = rgba(C.boltCore, 0.8 * a); ctx.lineWidth = 1.5; polyline(ctx, p);
+      }
+      if (bolt.age > 0.7) { bolt = null; nextBolt = rnd(2.2, 4.5); }
+    }
+    // 전철을 따라 지나가는 빛
+    const rk = (t * 0.17) % 1.6;
+    if (rk < 1) {
+      const [x, y] = rail.at(rk);
+      glow(ctx, x, y, 26, C.spark, 0.6 * Math.sin(rk * Math.PI));
+    }
+
+    // ── 남: 도서관 ──
+    glow(ctx, 532, 1570, 175, C.warm, 0.2 + 0.09 * Math.sin((t * TAU) / 5), 0.85);
+    glow(ctx, 532, 1570, 58, C.amber, 0.26 + 0.14 * Math.sin((t * TAU) / 5), 1.1);
+    for (const [x, y, p] of lamps) glow(ctx, x, y, 26, C.warm, 0.36 + 0.1 * wob(t, p));
+    glow(ctx, 396, 1270, 58, C.amber, 0.24 + 0.12 * Math.sin((t * TAU) / 4.6), 0.8);
+    glow(ctx, 369, 1332, 36, C.warm, 0.3 + 0.08 * wob(t * 0.9, 2), 1.4);
+    for (const [x, y, p] of panes) glow(ctx, x, y, 18, C.amber, 0.28 + 0.1 * wob(t * 0.9, p), 1.5);
+    glow(ctx, 757, 1270, 30, C.cyan, 0.32 + 0.16 * Math.sin(t * 1.2));
+    glow(ctx, 750, 1334, 36, C.cyan, 0.32 + 0.16 * Math.sin(t * 1.2 + 1.6));
+    const lens = Math.max(0, Math.sin(t * 0.7)) ** 12;
+    if (lens > 0.03) star(ctx, 480, 1412, 3, C.ice, lens);
+    for (const d of dust) {
+      d.life += dt;
+      if (d.life > d.max) { d.life = 0; d.max = rnd(4, 6.5); d.x = rnd(490, 575); }
+      const k = d.life / d.max;
+      ctx.fillStyle = rgba(C.coin, 0.8 * Math.sin(k * Math.PI));
+      ctx.fillRect(d.x + Math.sin(d.life * 0.9 + d.ph) * 14, 1590 - k * 120, 2.4, 2.4);
+    }
+
+    // ── 물줄기 ──
+    for (const f of falls) {
+      ctx.save();
+      clipPoly(ctx, f.clip as unknown as Pt[]);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2;
+      for (const d of f.drops) {
+        d.y += d.v * dt;
+        if (d.y > f.y1) { d.y = f.y0 - d.l; d.x = rnd(f.x0, f.x1); }
+        ctx.strokeStyle = rgba(f.c, f.a * clamp(((f.y1 - d.y) / (f.y1 - f.y0)) * 2));
+        polyline(ctx, [[d.x, d.y], [d.x, d.y + d.l]]);
+      }
+      ctx.restore();
+    }
+
+    // ── 중앙: 글리치 존 균열 ──
+    for (const r of rifts) {
+      const k = (t * 0.2 + r.off) % 1.5;
+      for (let i = 0; i < 3; i++) {
+        const q = k - i * 0.14;
+        if (q < 0 || q > 1) continue;
+        const [x, y] = r.at(q);
+        glow(ctx, x, y, 17 - i * 3, C.red, (0.8 - i * 0.2) * Math.min(1, q * 6, (1 - q) * 4));
+      }
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    for (const b of bits) {
+      b.life += dt;
+      if (b.life > b.max) { b.life = 0; b.max = rnd(4, 6); b.x = rnd(560, 625); }
+      const k = b.life / b.max;
+      ctx.fillStyle = rgba(b.ph > 4.2 ? C.black : C.red, 0.9 * Math.min(1, k * 5, (1 - k) * 2.5));
+      ctx.fillRect(b.x + Math.sin(b.life * 0.8 + b.ph) * 10, 1015 - k * 105, b.s, b.s);
+    }
+    // 협곡 안개와 굴뚝 김
+    glow(ctx, 420 + Math.sin(t * 0.2) * 30, 735, 110, C.white, 0.13 + 0.04 * Math.sin(t * 0.5), 0.4);
+    glow(ctx, 540 + Math.sin(t * 0.17 + 1) * 24, 1340, 90, C.white, 0.14 + 0.04 * Math.sin(t * 0.4), 0.6);
+    for (const s of steam) {
+      s.life += dt;
+      if (s.life > s.max) { s.life = 0; s.max = rnd(3.6, 4.8); }
+      const k = s.life / s.max, [x, y] = stacks[s.s]!;
+      glow(ctx, x + k * 12 + Math.sin(s.life) * 3, y - k * 46, 6 + k * 13, C.smoke, 0.26 * (1 - k) * Math.min(1, k * 6));
+    }
+    // 책장 사이를 떠다니는 종이
+    for (const p of papers) {
+      p.y += p.v * dt;
+      if (p.y > 1430) { p.y = 1230; p.x = rnd(665, 900); }
+      ctx.save();
+      ctx.translate(p.x + Math.sin(t * 0.5 + p.ph) * 16, p.y);
+      ctx.rotate(Math.sin(t * 0.6 + p.ph) * 0.6);
+      ctx.scale(Math.cos(t * 0.8 + p.ph), 1);
+      ctx.fillStyle = rgba(C.paper, 0.85 * Math.min(1, (p.y - 1230) / 30, (1430 - p.y) / 30));
+      ctx.fillRect(-4, -5, 8, 10);
+      ctx.restore();
+    }
+    // 무지개 탑 음표
+    for (const n of notes) {
+      n.life += dt;
+      if (n.life > n.max) { n.life = 0; n.max = rnd(4.5, 6); n.x0 = rnd(345, 445); }
+      const k = n.life / n.max, a = 0.9 * Math.min(1, k * 4) * (1 - k);
+      const x = n.x0 + Math.sin(n.life * 1.2) * 9, y = 885 - k * 150;
+      ctx.fillStyle = rgba(n.c, a);
+      ctx.fillRect(x, y, 5, 4); ctx.fillRect(x + 4, y - 11, 1.6, 13); ctx.fillRect(x + 5, y - 11, 4, 2.4);
+    }
+    // 허공에서 떠오르는 빛 조각 (섬 양옆 아래)
+    for (const m of motes) {
+      m.y -= m.v * dt;
+      if (m.y < 1560) { m.y = MAP_H + 5; m.u = rnd(0, 1); }
+      const x = (m.side ? 1000 + m.u * 150 : m.u * 150) + Math.sin(t * 0.4 + m.ph) * 12;
+      ctx.fillStyle = rgba(m.ph > 3 ? C.violet : C.cyan, 0.6 * clamp((m.y - 1560) / 160) * (0.6 + 0.4 * Math.sin(t + m.ph)));
+      ctx.fillRect(x, m.y, m.s, m.s);
+    }
+    // 눈: 북쪽 땅 위에만, 끝으로 갈수록 옅어진다
+    for (const s of snow) {
+      s.y += s.v * dt;
+      s.x += (8 + Math.sin(t * 0.5 + s.ph) * 9) * dt;
+      if (s.y > 980) { s.y = 130; s.x = rnd(130, 1080); }
+      if (s.x > 1110) s.x = 130;
+      const floor = 690 + 270 * clamp((s.x - 380) / 160);
+      const a = s.a * clamp((s.y - 130) / 90) * clamp((floor - s.y) / 130) * clamp((s.x - 130) / 80) * clamp((1110 - s.x) / 80);
+      if (a < 0.03) continue;
+      ctx.fillStyle = rgba(C.white, a);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, TAU);
+      ctx.fill();
+    }
+  };
+}
+
 const FACTORIES: Record<string, () => AmbientDraw> = {
   zone_1: makeZone1,
   zone_2: makeZone2,
   zone_3: makeZone3,
   zone_4: makeZone4,
   zone_5: makeZone5,
+  world: makeWorld,
 };
 
 /** 존 ID에 맞는 앰비언트 그리기 함수. 없는 존이면 null(정지 이미지만). */

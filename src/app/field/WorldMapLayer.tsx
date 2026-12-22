@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type RefObject } from 'react';
 import { isZoneUnlocked, type StageMapDefinition } from '@/services';
+import { MapAmbientLayer } from './MapAmbientLayer';
 import { toClipPath, WORLD_MAP_TITLE, WORLD_ZONE_SPOTS } from './worldMap';
 
 export interface WorldMapLayerProps {
@@ -57,6 +58,7 @@ export function WorldMapLayer({
         onLoad={(e) => onImageReady(e.currentTarget)}
         onError={onImageError}
       />
+      <MapAmbientLayer zoneId="world" />
       <div className="rt-world-map__core" aria-hidden="true" />
       <div className="rt-field__holo-grid" aria-hidden="true" />
       <div className="rt-field__scanline" aria-hidden="true" />
