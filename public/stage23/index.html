@@ -34,6 +34,7 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 <div id="end" hidden><small>STAGE　02 – 03</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
+window.__preloadList=["0e1187c955.webp", "1c2d240120.webp", "2d19bc824a.webp", "3ab41b996e.webp", "3cac4c35fb.webp", "46b2c1c079.webp", "8a061b7d66.webp", "946944ebb5.webp", "9a1a9ba890.webp", "ab68247627.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "db5b5dcb34.webp", "e7249f393e.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -41,7 +42,8 @@ window.__perfLazy=(()=>{
  let live=false
  const all=[]
  // PC(정밀 포인터)는 메모리가 넉넉하니 로딩 중에 그림을 전부 받고 디코딩까지 끝내 첫 스킬 버벅임을 없앤다.
- // 휴대폰은 메모리 한계 때문에 필요할 때 불러오고, 시작 뒤 파일만 미리 받아 둔다.
+ // 휴대폰은 이 스테이지에서 실제로 쓰는 그림 목록(window.__preloadList)만 로딩 중에 받아 디코딩하고,
+ // 나머지(다른 동료·안 나오는 몹)는 필요할 때 불러온다. 시작 뒤 남은 파일은 미리 받아 둔다.
  const full=(()=>{try{return matchMedia('(pointer: fine)').matches&&!matchMedia('(pointer: coarse)').matches}catch(e){return false}})()
  const proto=Native.prototype, src=Object.getOwnPropertyDescriptor(proto,'src')
  const draw=CanvasRenderingContext2D.prototype.drawImage
@@ -92,7 +94,7 @@ window.__perfLazy=(()=>{
  const entries=new Set()
  function register(im,key,sheets,glows){
   const url=im.src, process=im.onload
-  const entry={im,key,last:0,outputs:[]}
+  const entry={im,key,url,last:0,outputs:[]}
   function install(target){
    if(!target)return
    let value
@@ -111,21 +113,28 @@ window.__perfLazy=(()=>{
   entry.reset=()=>{for(const clear of entry.outputs)clear();im.removeAttribute('src');im.src=url}
  }
  if(!full)setInterval(()=>{
-  for(const e of entries)if(performance.now()-e.last>8000){e.reset();entries.delete(e)}
+  // 미리 받는 목록에 든 그림은 계속 쓰이므로 비우지 않는다(비우면 다시 받을 때 버벅인다).
+  const list=window.__preloadList||[]
+  for(const e of entries)if(performance.now()-e.last>8000&&!list.some(n=>String(e.url).endsWith(n))){e.reset();entries.delete(e)}
  },2000)
  let warmed=false
  // 받은 그림을 한 번씩 작은 캔버스에 그려 디코딩을 미리 끝낸다.
  function warm(){
   const cv=document.createElement('canvas');cv.width=cv.height=2
   const x=cv.getContext('2d')
-  for(const im of all)if(im.naturalWidth)try{draw.call(x,im,0,0,2,2)}catch(e){}
+  const nw=Object.getOwnPropertyDescriptor(proto,'naturalWidth').get
+  for(const im of all)if(nw.call(im))try{draw.call(x,im,0,0,2,2)}catch(e){}
  }
  function ready(){
   return new Promise(resolve=>window.addEventListener('load',()=>{
-   if(full)for(const im of all)need(im)
+   const list=window.__preloadList||[]
+   for(const im of all){
+    const u=requests.get(im)
+    if(full||(u&&list.some(n=>u.endsWith(n))))need(im)
+   }
    function check(){
     if(pending.size){setTimeout(check,16);return}
-    if(full&&!warmed){warmed=true;warm();setTimeout(check,16);return}
+    if(!warmed){warmed=true;warm();setTimeout(check,16);return}
     render()
     if(pending.size)setTimeout(check,16)
     else{live=true;if(!full)prefetch();resolve()}
