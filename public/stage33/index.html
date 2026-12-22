@@ -375,7 +375,7 @@ const numberTiles=new Map()
 function damageTile(amount,crit){
  const key=amount*2+Number(crit)
  if(numberTiles.has(key))return numberTiles.get(key)
- const img=document.createElement('canvas'),digits=String(amount)
+ const img=document.createElement('canvas'),digits=String(Math.max(0,Math.round(+amount||0)))
  const pad=crit?13:5
  img.width=digits.length*9+pad+4;img.height=17
  const c=img.getContext('2d'),w=img.width
@@ -4478,7 +4478,7 @@ Promise.race([__perfLazy.ready(),new Promise(r=>setTimeout(r,20000))]).then(()=>
    }
   }
   // Use the combat bitmap glyphs without modifying the cached damage tiles.
-  const digits=String(effect.amount),leftX=x-9*digits.length-8
+  const digits=String(Math.max(0,Math.round(+effect.amount||0))),leftX=x-9*digits.length-8
   const topY=round(Math.max(camY+8,y-h-35-32*age))
   c.globalAlpha=unit((numberLife-age)/.16)
   for(const pad of [2,0]){
