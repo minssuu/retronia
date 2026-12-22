@@ -1,3 +1,4 @@
+import { releaseIframe } from "./releaseIframe";
 import type {
   CooldownButtonId,
   CreateGame,
@@ -179,7 +180,7 @@ export const createPrototypeGame: CreateGame = (container, options) => {
       state = 'destroyed';
       window.removeEventListener('message', onMessage);
       handlers.clear();
-      iframe.remove();
+      releaseIframe(iframe);
     },
     on(name, handler) {
       const set = handlers.get(name) ?? new Set<Handler>();

@@ -1,3 +1,4 @@
+import { releaseIframe } from "./releaseIframe";
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
 import { mapBossHud, type BossStateRaw } from '@/app/bossHud';
 import { createStageHealBridge, isBattleItem, type HealedMessage } from '@/app/stageHealBridge';
@@ -324,7 +325,7 @@ export const createNeonStageGame = (cfg: NeonStageConfig): CreateGame => (contai
       heal.destroy();
       window.removeEventListener('message', onMessage);
       handlers.clear();
-      iframe.remove();
+      releaseIframe(iframe);
     },
     on(name, handler) {
       const set = handlers.get(name) ?? new Set<Handler>();

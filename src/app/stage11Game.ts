@@ -1,3 +1,4 @@
+import { releaseIframe } from "./releaseIframe";
 import { createSfxVolumeSync } from '@/app/stageSfxVolume';
 import { createStageHealBridge, isBattleItem, type HealedMessage } from '@/app/stageHealBridge';
 import { extractUpgradeTreeFromBundle } from '@/app/upgrade/skillTree';
@@ -312,7 +313,7 @@ export const createStage11Game: CreateGame = (container, options) => {
       heal.destroy();
       window.removeEventListener('message', onMessage);
       handlers.clear();
-      iframe.remove();
+      releaseIframe(iframe);
     },
     on(name, handler) {
       const set = handlers.get(name) ?? new Set<Handler>();
