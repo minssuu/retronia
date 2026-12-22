@@ -16,7 +16,7 @@
 <div id="end" hidden><small>STAGE　01 – 03</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["2d19bc824a.webp", "4af8cd8dbd.webp", "63ea1a93c1.webp", "81105f2a20.webp", "85868e68bb.webp", "946944ebb5.webp", "9a1a9ba890.webp", "9e7a704130.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "d7634006af.webp"];
+window.__preloadList=["2d19bc824a.webp", "d047f3e923.webp", "63ea1a93c1.webp", "81105f2a20.webp", "85868e68bb.webp", "946944ebb5.webp", "9a1a9ba890.webp", "9e7a704130.webp", "ab68247627.webp", "b34954b80d.webp", "c382b59250.webp", "ca484a1798.webp", "d7634006af.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -520,160 +520,46 @@ async function playSkill(id){
  }catch{}
 }
 // END SKILL SFX
-/*LOCAL-MOB*/const mobMap=12,mobAtlas={
-  "bat": {
-    "anchor": "center",
-    "scale": 0.09805374183827223,
-    "frames": [
-      {
-        "x": 4,
-        "y": 4,
-        "w": 244,
-        "h": 440,
-        "ax": 119,
-        "ay": 224,
-        "srcX": 214,
-        "srcY": 48
-      },
-      {
-        "x": 676,
-        "y": 4,
-        "w": 591,
-        "h": 362,
-        "ax": 332,
-        "ay": 186,
-        "srcX": 710,
-        "srcY": 94
-      },
-      {
-        "x": 1348,
-        "y": 4,
-        "w": 431,
-        "h": 333,
-        "ax": 281,
-        "ay": 195,
-        "srcX": 1431,
-        "srcY": 106
-      },
-      {
-        "x": 2020,
-        "y": 4,
-        "w": 441,
-        "h": 472,
-        "ax": 251,
-        "ay": 239,
-        "srcX": 2099,
-        "srcY": 58
-      }
-    ]
-  },
-  "boar": {
-    "anchor": "feet",
-    "scale": 0.22470649171270718,
-    "frames": [
-      {
-        "x": 4,
-        "y": 554,
-        "w": 513,
-        "h": 384,
-        "ax": 227,
-        "ay": 366,
-        "srcX": 90,
-        "srcY": 570
-      },
-      {
-        "x": 676,
-        "y": 554,
-        "w": 603,
-        "h": 370,
-        "ax": 340,
-        "ay": 353,
-        "srcX": 679,
-        "srcY": 574
-      },
-      {
-        "x": 1348,
-        "y": 554,
-        "w": 590,
-        "h": 342,
-        "ax": 347,
-        "ay": 319,
-        "srcX": 1371,
-        "srcY": 607
-      },
-      {
-        "x": 2020,
-        "y": 554,
-        "w": 525,
-        "h": 401,
-        "ax": 246,
-        "ay": 390,
-        "srcX": 2098,
-        "srcY": 560
-      }
-    ]
-  },
-  "bear": {
-    "anchor": "feet",
-    "scale": 0.31592601489310596,
-    "frames": [
-      {
-        "x": 4,
-        "y": 1104,
-        "w": 563,
-        "h": 437,
-        "ax": 260,
-        "ay": 413,
-        "srcX": 67,
-        "srcY": 1044
-      },
-      {
-        "x": 676,
-        "y": 1104,
-        "w": 588,
-        "h": 445,
-        "ax": 281,
-        "ay": 418,
-        "srcX": 702,
-        "srcY": 1037
-      },
-      {
-        "x": 1348,
-        "y": 1104,
-        "w": 592,
-        "h": 461,
-        "ax": 267,
-        "ay": 421,
-        "srcX": 1398,
-        "srcY": 1029
-      },
-      {
-        "x": 2020,
-        "y": 1104,
-        "w": 597,
-        "h": 401,
-        "ax": 288,
-        "ay": 383,
-        "srcX": 2051,
-        "srcY": 1083
-      }
-    ]
+/*LOCAL-MOB*/const mobMap=12,mobAtlas={"bat":{"anchor":"center","scale":0.5,"frames":[{"x":3,"y":3,"w":95,"h":86,"ax":57,"ay":50,"srcX":3,"srcY":3},{"x":122,"y":3,"w":109,"h":66,"ax":59,"ay":34,"srcX":122,"srcY":3},{"x":241,"y":3,"w":113,"h":60,"ax":58,"ay":31,"srcX":241,"srcY":3},{"x":360,"y":3,"w":80,"h":88,"ax":41,"ay":35,"srcX":360,"srcY":3},{"x":3,"y":102,"w":62,"h":85,"ax":31,"ay":31,"srcX":3,"srcY":102},{"x":122,"y":102,"w":100,"h":64,"ax":50,"ay":30,"srcX":122,"srcY":102},{"x":241,"y":102,"w":97,"h":63,"ax":61,"ay":34,"srcX":241,"srcY":102},{"x":360,"y":102,"w":79,"h":74,"ax":47,"ay":40,"srcX":360,"srcY":102},{"x":3,"y":201,"w":101,"h":79,"ax":57,"ay":43,"srcX":3,"srcY":201},{"x":122,"y":201,"w":101,"h":84,"ax":58,"ay":45,"srcX":122,"srcY":201},{"x":241,"y":201,"w":100,"h":74,"ax":58,"ay":38,"srcX":241,"srcY":201},{"x":360,"y":201,"w":100,"h":75,"ax":58,"ay":38,"srcX":360,"srcY":201},{"x":3,"y":300,"w":86,"h":93,"ax":49,"ay":47,"srcX":3,"srcY":300},{"x":122,"y":300,"w":48,"h":86,"ax":23,"ay":44,"srcX":122,"srcY":300}],"clips":{"move":{"frames":[0,1,2,3,4,5],"ms":[62,52,48,60,55,65],"loop":true,"grounded":[],"damageFrames":[]},"attack":{"frames":[6,7,8,9],"ms":[400,290,100,160],"loop":false,"grounded":[],"damageFrames":[7,8],"rushMs":400,"condition":"rush && hypot(dx,dy)<51 once; trigger frame 8 on contact, hold 7 until contact or end"},"idle":{"frames":[10,11],"ms":[625,625],"loop":true,"grounded":[],"damageFrames":[]},"stun":{"frames":[12],"ms":[760],"loop":false,"grounded":[],"damageFrames":[]},"hang":{"frames":[13],"ms":[1000],"loop":true,"grounded":[],"damageFrames":[]}},"speed":70},"boar":{"anchor":"feet","scale":0.5,"frames":[{"x":3,"y":399,"w":214,"h":151,"ax":107,"ay":165,"srcX":3,"srcY":3},{"x":245,"y":399,"w":212,"h":168,"ax":106,"ay":168,"srcX":245,"srcY":3},{"x":487,"y":399,"w":210,"h":164,"ax":105,"ay":164,"srcX":487,"srcY":3},{"x":729,"y":399,"w":212,"h":158,"ax":106,"ay":158,"srcX":729,"srcY":3},{"x":3,"y":585,"w":212,"h":166,"ax":106,"ay":166,"srcX":3,"srcY":189},{"x":245,"y":585,"w":216,"h":166,"ax":108,"ay":166,"srcX":245,"srcY":189},{"x":487,"y":585,"w":206,"h":163,"ax":103,"ay":163,"srcX":487,"srcY":189},{"x":729,"y":585,"w":209,"h":146,"ax":104,"ay":146,"srcX":729,"srcY":189},{"x":3,"y":771,"w":228,"h":137,"ax":114,"ay":137,"srcX":3,"srcY":375},{"x":245,"y":771,"w":217,"h":144,"ax":108,"ay":144,"srcX":245,"srcY":375},{"x":487,"y":771,"w":210,"h":170,"ax":105,"ay":170,"srcX":487,"srcY":375},{"x":729,"y":771,"w":211,"h":163,"ax":105,"ay":163,"srcX":729,"srcY":375},{"x":3,"y":957,"w":236,"h":180,"ax":111,"ay":175,"srcX":3,"srcY":561}],"clips":{"move":{"frames":[0,1,2,3,4,5],"ms":[40,37,39,42,39,43],"loop":true,"grounded":[1,2,3,4,5],"damageFrames":[]},"attack":{"frames":[6,7,8,9],"ms":[300,300,65,65],"loop":false,"grounded":[6,7,9],"damageFrames":[8,9],"rushMs":600,"loopFrames":[8,9],"condition":"rush && abs(dx)<55 && abs(dy)<68 once; loop until boundary then stun 1500 ms"},"idle":{"frames":[10,11],"ms":[625,625],"loop":true,"grounded":[10,11],"damageFrames":[]},"stun":{"frames":[12],"ms":[1500],"loop":false,"grounded":[],"damageFrames":[]}},"speed":480},"bear":{"anchor":"feet","scale":0.5,"frames":[{"x":3,"y":1143,"w":336,"h":255,"ax":168,"ay":255,"srcX":3,"srcY":3},{"x":386,"y":1143,"w":337,"h":269,"ax":168,"ay":269,"srcX":386,"srcY":3},{"x":769,"y":1143,"w":329,"h":264,"ax":164,"ay":264,"srcX":769,"srcY":3},{"x":1152,"y":1143,"w":325,"h":260,"ax":162,"ay":260,"srcX":1152,"srcY":3},{"x":3,"y":1508,"w":321,"h":259,"ax":160,"ay":259,"srcX":3,"srcY":368},{"x":386,"y":1508,"w":333,"h":251,"ax":166,"ay":251,"srcX":386,"srcY":368},{"x":769,"y":1508,"w":325,"h":273,"ax":162,"ay":273,"srcX":769,"srcY":368},{"x":1152,"y":1508,"w":329,"h":359,"ax":164,"ay":359,"srcX":1152,"srcY":368},{"x":3,"y":1873,"w":339,"h":268,"ax":169,"ay":268,"srcX":3,"srcY":733},{"x":386,"y":1873,"w":354,"h":265,"ax":177,"ay":253,"srcX":386,"srcY":733},{"x":769,"y":1873,"w":322,"h":282,"ax":161,"ay":282,"srcX":769,"srcY":733},{"x":1152,"y":1873,"w":324,"h":274,"ax":162,"ay":274,"srcX":1152,"srcY":733},{"x":3,"y":2238,"w":324,"h":261,"ax":162,"ay":261,"srcX":3,"srcY":1098},{"x":386,"y":2238,"w":377,"h":253,"ax":182,"ay":242,"srcX":386,"srcY":1098}],"clips":{"move":{"frames":[0,1,2,3,4,5],"ms":[118,130,112,118,130,112],"loop":true,"grounded":[0,1,2,3,4,5],"damageFrames":[]},"attack":{"frames":[6,7,8,9,10],"ms":[310,480,210,170,190],"loop":false,"grounded":[6,7,8,9,10],"damageFrames":[9],"hitMs":1000,"endMs":1360},"idle":{"frames":[11,12],"ms":[625,625],"loop":true,"grounded":[11,12],"damageFrames":[]},"stun":{"frames":[13],"ms":[760],"loop":false,"grounded":[],"damageFrames":[]}},"speed":94.8}},mobSheet=new Image()
+mobSheet.src='assets/d047f3e923.webp'
+function winterFrame(e,art){
+ const {move,idle,attack,stun,hang}=art.clips
+ function at(clip,ms){
+  if(clip.loop)ms%=clip.ms.reduce((a,b)=>a+b,0)
+  for(let j=0;j<clip.ms.length;j++){
+   if(ms<clip.ms[j]-1e-6)return clip.frames[j]
+   ms-=clip.ms[j]
   }
+  return clip.frames[clip.frames.length-1]
+ }
+ if(!e.hp||e.stun>t)return stun.frames[0]
+ if(e.hanging)return hang.frames[0]
+ if(e.warn)return at(attack,(t-e.warn)*1000)
+ if(e.kind==='bat'){
+  const age=(t-e.contactTime)*1000
+  if(age<attack.ms[2])return 8
+  if(e.rush)return e.rush.hit?9:7
+  if(age<attack.ms[2]+attack.ms[3])return 9
+ }
+ if(e.kind==='boar'&&e.rush){
+  const ms=(t-e.releaseTime)*1000
+  return attack.loopFrames[ms%(attack.ms[2]+attack.ms[3])<attack.ms[2]?0:1]
+ }
+ if(e.slam>t)return at(attack,attack.hitMs+(t-e.releaseTime)*1000)
+ return e.stride?at(move,1000*e.stride/({bat:70,boar:480,bear:94.8})[e.kind]):at(idle,t*1000)
 }
-,mobSheet=new Image()
-mobSheet.src='assets/4af8cd8dbd.webp'
 function drawSpecies(e,x,y){
  if(e.slam>t)iceBurst(e,x,y)
  const art=mobAtlas[e.kind],air=art.anchor==='center',big=e.kind==='bear'||e.kind==='vendor'
  const action=e.warn||e.rush||e.fire>t||e.slam>t
- const i=!e.hp||e.stun>t?3:action?2:Math.floor((e.stride||0)/(air?12:big?21:16))%2
+ const i=art.clips?winterFrame(e,art):!e.hp||e.stun>t?3:action?2:Math.floor((e.stride||0)/(air?12:big?21:16))%2
  const f=art.frames[i],k=art.scale
  c.save();c.translate(round(x),round(y))
  c.globalAlpha=unit(1-e.dead/(mobMap===21?.36:.76))
  if(!air)shadow(0,0,big?48:32)
  c.scale((mobMap===21?-1:1)*e.d,1)
  c.translate(0,air?-44:0)
- if(i===2){
+ if(!art.clips&&i===2){
   const duration=({bat:.4,boar:.6,bear:1,drone:1,vendor:.8})[e.kind]||1
   const ease=v=>{v=unit(v);return v*v*(3-2*v)}
   const u=(t-e.warn)/duration
@@ -713,7 +599,7 @@ function winterStepAI(e,dt){
   if(e.rush){
    const v=Math.min(460*dt,e.rush.left)
    e.x+=e.rush.x*v;e.flight+=e.rush.y*v;e.rush.left-=v
-   if(!e.rush.hit&&/*DUCK:TWF0aC5oeXBvdChkeCxkeSk8NTE=*/crouch.reaches(dy+44,20)&&Math.hypot(dx,dy)<51/*ENDDUCK*/){takeDamage(BAL.mobAtk);e.rush.hit=true}
+   if(!e.rush.hit&&/*DUCK:TWF0aC5oeXBvdChkeCxkeSk8NTE=*/crouch.reaches(dy+44,20)&&Math.hypot(dx,dy)<51/*ENDDUCK*/){takeDamage(BAL.mobAtk);e.rush.hit=true;e.contactTime=t}
    if(e.rush.left<1e-6)e.rush=null
   }else{
    e.d=Math.sign(dx)||e.d

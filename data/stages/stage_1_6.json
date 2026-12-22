@@ -5,8 +5,8 @@
   "stageId": "stage_1_6",
   "label": "1-5",
   "title": "1-5 잠든 기사의 성",
-  "length": 1280,
-  "playerStartX": 51,
+  "length": 1874,
+  "playerStartX": 190,
   "background": "log_castle_hall",
   "initialUnlocked": [
     "jump",
