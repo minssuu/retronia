@@ -299,6 +299,42 @@ describe('BgmPlayer (연속 유지, 800ms 크로스페이드, 자동재생 잠�
 
     player.destroy();
   });
+
+  it('keeps playing and finishes crossfades while hidden when background playback is allowed (PC)', () => {
+    let clock = 0;
+    const { created, factory } = createFakeAudioPool();
+    const player = new BgmPlayer({
+      createAudio: factory,
+      now: () => clock,
+      baseUrl: '/',
+      playInBackground: () => true,
+    });
+    try {
+      player.playTrack('battle_zone1', { crossfadeMs: 0 });
+      player.playTrack('world', { crossfadeMs: 800 });
+      const [prev, next] = created;
+
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(next!.paused).toBe(false);
+
+      // 가려진 화면에서는 rAF 가 멈춰도 타이머로 페이드가 끝난다
+      const raf = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+      clock = 900;
+      vi.advanceTimersByTime(100);
+      raf.mockRestore();
+      expect(prev!.paused).toBe(true);
+      expect(next!.paused).toBe(false);
+      expect(next!.volume).toBeGreaterThan(0);
+
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(next!.paused).toBe(false);
+    } finally {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      player.destroy();
+    }
+  });
 });
 
 describe('App BGM & Settings integration', () => {

@@ -23,6 +23,8 @@ export interface BgmPlayerOptions {
   createAudio?: (url: string) => BgmAudioLike;
   now?: () => number;
   baseUrl?: string;
+  /** 창이 가려져도 계속 재생할지 (기본: 마우스를 쓰는 PC만) */
+  playInBackground?: () => boolean;
 }
 
 export interface BgmPlaybackOptions {
@@ -57,6 +59,12 @@ function clamp01(value: number): number {
   return value;
 }
 
+/** PC에서는 다른 창·탭을 봐도 음악을 이어 간다. 휴대폰은 홈으로 나가거나 화면을 끄면 멈춘다. */
+function defaultPlayInBackground(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(hover: hover) and (pointer: fine)')?.matches === true;
+}
+
 function defaultCreateAudio(url: string): BgmAudioLike {
   const audio = new Audio();
   audio.preload = 'auto';
@@ -69,7 +77,7 @@ function defaultCreateAudio(url: string): BgmAudioLike {
  * 전역 BGM 플레이어.
  * - 반복 재생(loop), 800ms 크로스페이드, 동일 곡 무중단 유지
  * - 첫 사용자 입력 이후 자동재생 잠금 해제(실패 시 무음 대기, 오류 미표시)
- * - visibilitychange 시 일시정지/재개, 전투 일시정지 메뉴 시 50% 볼륨 덕킹
+ * - 화면이 가려지면 PC는 계속 재생, 휴대폰은 일시정지/재개. 전투 일시정지 메뉴 시 50% 볼륨 덕킹
  * - 음원 로드/재생 실패 시 무음으로 안전 폴백
  */
 export class BgmPlayer {
@@ -86,7 +94,9 @@ export class BgmPlayer {
   private extraScale = 1;
   private unlocked = false;
   private waitingForGesture = false;
-  private hidden = typeof document !== 'undefined' ? document.hidden : false;
+  private playInBackground: () => boolean;
+  /** 화면이 가려져서 음악을 멈춰 둔 상태 (백그라운드 재생이 켜져 있으면 항상 false) */
+  private hidden = false;
   private destroyed = false;
 
   private rafId: number | null = null;
@@ -97,6 +107,8 @@ export class BgmPlayer {
     this.createAudio = options?.createAudio ?? defaultCreateAudio;
     this.now = options?.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
     this.baseUrl = options?.baseUrl;
+    this.playInBackground = options?.playInBackground ?? defaultPlayInBackground;
+    this.hidden = this.shouldHoldForHiddenPage();
     this.bindGlobalListeners();
   }
 
@@ -142,9 +154,16 @@ export class BgmPlayer {
     }
   };
 
+  private shouldHoldForHiddenPage(): boolean {
+    return typeof document !== 'undefined' && document.hidden && !this.playInBackground();
+  }
+
   private handleVisibilityChange = (): void => {
     if (this.destroyed || typeof document === 'undefined') return;
-    this.hidden = document.hidden;
+    this.hidden = this.shouldHoldForHiddenPage();
+    // 가려진 화면에서는 requestAnimationFrame 이 멈추므로 진행 중인 페이드를 타이머로 다시 건다
+    this.stopLoop();
+    this.ensureLoopRunning();
     if (this.hidden) {
       this.pauseAllAudio();
     } else {
@@ -303,7 +322,8 @@ export class BgmPlayer {
     if (this.destroyed || this.rafId !== null || this.timerId !== null) return;
     if (!this.needsAnimationLoop()) return;
 
-    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    const pageHidden = typeof document !== 'undefined' && document.hidden;
+    if (!pageHidden && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
       this.rafId = window.requestAnimationFrame(this.tick);
     } else {
       this.timerId = setTimeout(this.tick, 16);
