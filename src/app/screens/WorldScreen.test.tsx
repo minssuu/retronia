@@ -223,7 +223,10 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     expect(sirenPlay!.gainScale).toBeCloseTo(0.25, 4);
 
     // 돌아가기 -> smooth 0.8s reverse exit
+    // PC 바깥 그리드: 경고창 검정 → 돌아가기 남색
+    expect(document.documentElement.dataset.pcTone).toBe('dark');
     fireEvent.click(screen.getByTestId('world-warn-back'));
+    expect(document.documentElement.dataset.pcTone).toBe('navy');
     expect(screen.getByTestId('world-warn-modal')).toHaveAttribute('data-warn-state', 'exiting');
     act(() => {
       vi.advanceTimersByTime(WARNING_CHOREOGRAPHY_MS.exitTotal);
@@ -269,6 +272,7 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
       shell.getBoundingClientRect().width,
     );
     expect(overlay).toHaveAttribute('data-phase', 'screen-glitch');
+    expect(document.documentElement.dataset.pcTone).toBe('dark');
     expect(screen.getByTestId('world-cutscene-screen-glitch')).toBeInTheDocument();
     expect(overlay.querySelector('.rt-cs17-crack-svg')).toBeNull();
     expect(overlay.querySelector('svg')).toBeNull();
@@ -310,6 +314,7 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     expect(screen.queryByTestId('world-main')).not.toBeInTheDocument();
     expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
     expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
+    expect(document.documentElement.dataset.pcTone).toBe('dark');
 
     // 8.20s -> cut_null_stand appears
     advanceTo(tl.bg.standStart);
@@ -427,6 +432,7 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     // white-reveal -> NULL background cleared, revealing dark NULL page
     advanceTo(tl.revealStartMs);
     expect(overlay).toHaveAttribute('data-phase', 'white-reveal');
+    expect(document.documentElement.dataset.pcTone).toBe('red');
     expect(screen.queryByTestId('world-cutscene-bg')).not.toBeInTheDocument();
 
     // Cutscene complete
@@ -439,6 +445,7 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
 
     // EXIT restores previous BGM
     fireEvent.click(screen.getByTestId('world-null-exit'));
+    expect(document.documentElement.dataset.pcTone).toBe('navy');
     expect(screen.getByTestId('world-main')).toBeInTheDocument();
     expect(bgmModes).toEqual([
       'start-restricted',

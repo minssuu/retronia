@@ -399,3 +399,45 @@ svg {
     transparent 100%
   );
 }
+/* 위험구역: 남색 위에 검정 층, 그 위에 붉은 그리드 층을 투명도로만 겹친다 (html[data-pc-tone]) */
+.rt-pc-backdrop__dark,
+.rt-pc-backdrop__red {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s ease-in-out;
+}
+.rt-pc-backdrop__dark {
+  background: #030001;
+}
+.rt-pc-backdrop__red {
+  background: radial-gradient(ellipse at 50% 60%, #2b060b 0, #140306 55%, #050102 100%);
+}
+.rt-pc-backdrop__red .rt-pc-backdrop__grid {
+  --rt-pc-grid-major: rgba(255, 42, 54, 0.2);
+  --rt-pc-grid-minor: rgba(255, 42, 54, 0.08);
+}
+.rt-pc-backdrop__red .rt-pc-backdrop__lit {
+  --rt-pc-grid-major: rgba(255, 58, 70, 0.6);
+  --rt-pc-grid-minor: rgba(255, 42, 54, 0.32);
+}
+.rt-pc-backdrop__red .rt-pc-backdrop__glow {
+  background: radial-gradient(
+    circle 300px at var(--mx) var(--my),
+    rgba(255, 42, 54, 0.12) 0,
+    rgba(160, 12, 24, 0.07) 40%,
+    transparent 100%
+  );
+}
+/* 앱 안쪽 경고 배경이 어두워지는 속도(300ms)와 맞춤 */
+html[data-pc-tone='dark'] .rt-pc-backdrop__dark {
+  opacity: 1;
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-pc-tone='red'] .rt-pc-backdrop__dark {
+  opacity: 1;
+}
+html[data-pc-tone='red'] .rt-pc-backdrop__red {
+  opacity: 1;
+  transition: opacity 0.9s ease-out;
+}

@@ -21,6 +21,7 @@ import {
 } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
 import type { RoutePath } from '@/app/router';
+import { usePcBackdropTone } from '@/app/PcBackdrop';
 import {
   CUTSCENE_BG_MS,
   CUTSCENE_BG_SWAP_BURSTS_MS,
@@ -1256,6 +1257,17 @@ export function WorldScreen({
   const visibleReturnSubtitle = returnSubtitleGraphemes.slice(0, returnChars).join('');
   const visibleRealName = realNameGraphemes.slice(0, realNameChars).join('');
   const isNullView = view === 'null';
+  // PC 바깥 그리드: 경고창이 뜨면 검정, 컷신이 끝나 NULL 페이지가 드러나는 순간 붉은색
+  const nullRevealed =
+    isNullView &&
+    (!transitionPhase || transitionPhase === 'white-reveal' || transitionPhase === 'reduced-reveal');
+  usePcBackdropTone(
+    nullRevealed
+      ? 'red'
+      : transitionPhase || warnState === 'entering' || warnState === 'open'
+        ? 'dark'
+        : 'navy',
+  );
   const showWarnModal = warnState !== 'closed';
 
   const showCutsceneSceneA =
