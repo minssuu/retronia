@@ -120,8 +120,9 @@ describe('StageObjectivePanel & BattleTopBar / PcBattleHud 목표 칸', () => {
     expect(s32?.goal).toBe(10);
 
     const s23 = resolveStageObjective('stage_2_3', makeHud({ stageProgress: 0.5 }));
-    expect(s23?.text).toBe('버티기');
-    expect(s23?.timerMs).toBe(40_000);
+    expect(s23?.text).toBe('몰려오는 버그 처치');
+    expect(s23?.cur).toBe(13);
+    expect(s23?.goal).toBe(26);
 
     const s33 = resolveStageObjective('stage_3_3', makeHud({ stageProgress: 0.42 }));
     expect(s33?.text).toBe('스캐너 지키기');

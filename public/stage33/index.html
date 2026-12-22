@@ -192,6 +192,7 @@ let stopTime=0,shake=0,audio,queue=[];let p,l,bugs,enemies,t,cam,paused=false,re
 const SKILL_SFX_GAIN=.38
 // Positive seconds delay playback. Negative values skip the corresponding intro.
 const skillShift={log_A:-.13,log_S:-.14,log_F:-.46,crack_A:.06,crack_S:.06,crack_F:.06,joint_D:-.06}
+const skillLevel={log_A:1,log_S:1,log_F:1,crack_A:1,crack_S:1,crack_F:1,joint_D:1}
 const skillBank={"log_A":"assets/80639e2dae.mp3","log_S":"assets/dffd188e32.mp3","log_F":"assets/7a46cb2dcc.mp3","crack_A":"assets/32f5c4ae35.mp3","crack_S":"assets/097f16b7f8.mp3","crack_F":"assets/a828f5066f.mp3","joint_D":"assets/447d343829.mp3"}
 const skillBuffers=new Map()
 let sfxMaster,sfxVolume=1
@@ -234,7 +235,7 @@ async function playSkill(id){
   if(offset>=clip.duration)return
   const source=audio.createBufferSource(),level=audio.createGain()
   source.buffer=clip
-  level.gain.value=SKILL_SFX_GAIN
+  level.gain.value=SKILL_SFX_GAIN*(skillLevel[id]??1)
   source.connect(level).connect(sfxMaster)
   source.start(Math.max(when,audio.currentTime),offset)
  }catch{}
@@ -406,7 +407,7 @@ function whoosh(freq,end,len,vol){
  if(!audio)return
  let now=audio.currentTime,o=audio.createOscillator(),v=audio.createGain()
  o.type='triangle';o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(end,now+len)
- v.gain.setValueAtTime(vol,now);v.gain.exponentialRampToValueAtTime(.0001,now+len)
+ v.gain.setValueAtTime(Math.min(vol,.045+.2*vol),now);v.gain.exponentialRampToValueAtTime(.0001,now+len)
  o.connect(v).connect(sfxMaster);o.start();o.stop(now+len)
 }
 
@@ -927,7 +928,7 @@ function rumble(len){
  let n=Math.floor(audio.sampleRate*len),buf=audio.createBuffer(1,n,audio.sampleRate),data=buf.getChannelData(0)
  let z=0
  for(let i=0;i<n;i++){z=z*.88+(Math.random()-.5)*.115;data[i]=z*(1-i/n)**2}
- let src=audio.createBufferSource();src.buffer=buf;src.connect(sfxMaster);src.start()
+ let src=audio.createBufferSource();src.buffer=buf;const quiet=audio.createGain();quiet.gain.value=0.45;src.connect(quiet).connect(sfxMaster);src.start()
  whoosh(97,24,len,.18)
 }
 function bloom(x,y,w,h,alpha){
@@ -2872,7 +2873,7 @@ const rave=(()=>{
    prev=r
   }
   const src=audio.createBufferSource()
-  src.buffer=b;src.connect(sfxMaster);src.start()
+  src.buffer=b;const quiet=audio.createGain();quiet.gain.value=0.45;src.connect(quiet).connect(sfxMaster);src.start()
  }
  function tick(){
   const f=arena.rave;if(!f)return
@@ -4365,7 +4366,7 @@ const shieldLeftMs=()=>ended||!p.hp?0:Math.max(0,round(((p.shieldUntil??0)-t)*10
 
 function stageObjective(){
  const n=33
- const steps=[11,13,21].includes(n)?1:[14,15,23].includes(n)?3:2
+ const steps=[11,13,21].includes(n)?1:[14,15].includes(n)?3:2
  const task=(icon,text,cur=null,goal=null,step=1,timerMs=null,percent=null,id=icon)=>
   ({id,icon,text,cur,goal,timerMs,percent,step,steps})
  if(n===11||n===13)return task('crack','균열 정화',bugs.filter(b=>b.done).length,bugs.length)
@@ -4383,8 +4384,7 @@ function stageObjective(){
   case 12:return task('wave','몰려오는 적 처치 웨이브',arena.wave,3)
   case 16:case 25:return task('boss',n===16?'잠든 기사 처치':'서버 골렘 처치',null,null,1,null,hp())
   case 22:return task('relay','중계기 파괴',arena.relays.filter(e=>!e.hp).length,3)
-  case 23:return t<80-1e-8?task('timer','버티기',null,null,1,Math.ceil((80-t)*1000)):
-   task('wave','남은 적 처치',living().length,null,2,null,null,'remaining')
+  case 23:return task('bug','몰려오는 버그 처치',Math.min(goal23,arena.kills),goal23)
   case 24:case 31:return task('wave','웨이브 돌파',arena.wave,n===24?4:3)
   case 32:return task('key','데이터 조각 모으기',arena.shards,10,1,null,null,'shards')
   case 33:return task('scanner','스캐너 지키기',null,null,1,null,Math.floor(progress()*100))

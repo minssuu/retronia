@@ -127,7 +127,7 @@ const PROGRESS_LABELS: Record<string, (p: number) => string> = {
   stage_1_5: (p) => (p >= 0.9 ? '균열 정화' : p >= 0.75 ? '서리 곰 처치' : `수정 등불 밝히기 ${Math.round(p * 4)} / 3`),
   stage_1_6: (p) => `잠든 기사 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_2_2: (p) => `중계기 파괴 ${Math.round(p * 3)} / 3`,
-  stage_2_3: (p) => (p >= 1 ? '남은 적 처치' : `버티기 ${Math.max(0, Math.ceil(80 * (1 - p)))}초`),
+  stage_2_3: (p) => (p >= 1 ? '균열 정화' : `몰려오는 버그 처치 ${Math.round(p * 26)} / 26`),
   stage_2_4: (p) => `웨이브 돌파 ${Math.min(4, Math.round(p * 4) + 1)} / 4`,
   stage_2_5: (p) => `서버 골렘 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_3_2: (p) => `데이터 조각 모으기 ${Math.round(p * 10)} / 10`,

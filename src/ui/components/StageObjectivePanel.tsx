@@ -197,15 +197,16 @@ export function resolveStageObjective(
       };
     case 'stage_2_3':
       if (p >= 1) {
-        return { id: 'clear_enemies', icon: 'wave', text: '남은 적 처치', step: 2, steps: 3 };
+        return { id: 'purify_crack', icon: 'crack', text: '균열 정화', step: 2, steps: 2 };
       }
       return {
-        id: 'survive',
-        icon: 'timer',
-        text: '버티기',
-        timerMs: Math.max(0, Math.ceil(80 * (1 - p)) * 1000),
+        id: 'bug',
+        icon: 'bug',
+        text: '몰려오는 버그 처치',
+        cur: Math.round(p * 26),
+        goal: 26,
         step: 1,
-        steps: 3,
+        steps: 2,
       };
     case 'stage_2_4':
       if (p >= 1) {

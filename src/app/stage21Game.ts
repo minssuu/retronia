@@ -152,7 +152,7 @@ export function mapStage21StateToHud(
   };
 }
 
-/** 2구역 본편(루시드 + 로그 + 크랙) 공통 설정. 2-1 웨이브, 2-2 중계기, 2-3 버티기, 2-4 웨이브+낙하, 2-5 보스 */
+/** 2구역 본편(루시드 + 로그 + 크랙) 공통 설정. 2-1 웨이브, 2-2 중계기, 2-3 버그 26마리 처치, 2-4 웨이브+낙하, 2-5 보스 */
 export interface NeonStageConfig {
   key: '21' | '22' | '23' | '24' | '25';
   baseCurrency: number;
