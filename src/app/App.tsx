@@ -25,6 +25,7 @@ import {
   isCompanionMarried,
   isRingPurchaseUnlocked,
   isStageUnlocked,
+  normalizeAppearanceId,
   normalizeBgmVolume,
   normalizeSfxVolume,
   parseRecoveryFromHash,
@@ -68,6 +69,7 @@ import {
 } from './transitions';
 import { LoginScreen } from './screens/LoginScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
+import { SelectAppearanceContext } from './lucidAppearance';
 import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen } from './screens/PlaceholderScreens';
 import { WorldScreen, type RestrictedBgmMode } from './screens/WorldScreen';
@@ -399,6 +401,19 @@ export function App({
         ...cur,
         profile: { ...cur.profile, realName },
       }));
+    },
+    [isGuest, session, saves],
+  );
+
+  const handleSelectAppearance = useCallback(
+    async (appearanceId: string) => {
+      const next = { appearanceId: normalizeAppearanceId(appearanceId) };
+      if (isGuest) {
+        setSaveData((cur) => ({ ...(cur ?? createDefaultSaveData()), wardrobe: next }));
+        return;
+      }
+      if (!session) return;
+      await saves.mutateAndSave(session.user.id, (cur) => ({ ...cur, wardrobe: next }));
     },
     [isGuest, session, saves],
   );
@@ -1081,6 +1096,7 @@ export function App({
           key={key}
           saveData={saveData}
           onSaveRealName={handleUpdateRealName}
+          onSaveAppearance={handleSelectAppearance}
           onComplete={handlePrologueComplete}
         />
       );
@@ -1296,7 +1312,7 @@ export function App({
   };
 
   return (
-    <>
+    <SelectAppearanceContext.Provider value={handleSelectAppearance}>
       <PcBackdrop />
       <div
         ref={shellRef}
@@ -1343,6 +1359,6 @@ export function App({
           />
         </ToastProvider>
       </div>
-    </>
+    </SelectAppearanceContext.Provider>
   );
 }

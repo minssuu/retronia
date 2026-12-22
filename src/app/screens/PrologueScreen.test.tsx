@@ -21,6 +21,7 @@ describe('PrologueScreen', () => {
 
   it('plays prologue.json by structure, censors {realName}, validates realName input, and advances directly to next line', () => {
     const onSaveRealName = vi.fn();
+    const onSaveAppearance = vi.fn();
     const onComplete = vi.fn();
     const script = getPrologueScript();
 
@@ -28,6 +29,7 @@ describe('PrologueScreen', () => {
       <PrologueScreen
         saveData={createDefaultSaveData()}
         onSaveRealName={onSaveRealName}
+        onSaveAppearance={onSaveAppearance}
         onComplete={onComplete}
       />,
     );
@@ -75,6 +77,16 @@ describe('PrologueScreen', () => {
         fireEvent.click(confirmBtn);
 
         expect(onSaveRealName).toHaveBeenCalledWith('인선');
+
+        // 이름 다음에 루시드 외형을 고른다. 처음에는 여자 루시드가 선택돼 있다
+        expect(screen.getByTestId('appearance-prompt')).toBeInTheDocument();
+        expect(root).toHaveAttribute('data-line-index', String(i));
+        expect(screen.getByRole('button', { name: '여자 루시드' })).toHaveAttribute('aria-pressed', 'true');
+        fireEvent.click(screen.getByRole('button', { name: '남자 루시드' }));
+        expect(screen.getByRole('button', { name: '남자 루시드' })).toHaveAttribute('aria-pressed', 'true');
+        expect(onSaveAppearance).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: '이 모습으로 시작' }));
+        expect(onSaveAppearance).toHaveBeenCalledExactlyOnceWith('lucid_m1');
 
         if (hasBlank) {
           completeAndAdvanceDialog();

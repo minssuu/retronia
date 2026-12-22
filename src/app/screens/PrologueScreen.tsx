@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
+  DEFAULT_APPEARANCE_ID,
   formatStoryLineText,
   getPrologueScript,
   getSpeakerMeta,
@@ -8,16 +9,19 @@ import {
 } from '@/services';
 import { Button, CyberBackground, DialogBox, GlassPanel } from '@/ui/components';
 import { playUiSfx } from '@/app/audio';
+import { AppearancePicker } from '@/app/AppearancePicker';
 
 export interface PrologueScreenProps {
   saveData: SaveData | null;
   onSaveRealName: (realName: string) => void | Promise<void>;
+  onSaveAppearance: (appearanceId: string) => void | Promise<void>;
   onComplete: () => void | Promise<void>;
 }
 
 export function PrologueScreen({
   saveData,
   onSaveRealName,
+  onSaveAppearance,
   onComplete,
 }: PrologueScreenProps) {
   const script = getPrologueScript();
@@ -29,6 +33,11 @@ export function PrologueScreen({
   const [nameInput, setNameInput] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [nameConfirmedForLine, setNameConfirmedForLine] = useState(false);
+  /** 이름을 적은 다음 루시드 외형(여자/남자)을 고르는 단계 */
+  const [pickingAppearance, setPickingAppearance] = useState(false);
+  const [appearanceDraft, setAppearanceDraft] = useState<string>(
+    () => saveData?.wardrobe?.appearanceId ?? DEFAULT_APPEARANCE_ID,
+  );
 
   const currentLine = script.lines[lineIndex] ?? script.lines[script.lines.length - 1]!;
   const meta = getSpeakerMeta(currentLine.speaker);
@@ -68,6 +77,12 @@ export function PrologueScreen({
     setSavedRealName(nameInput);
     setNameError(null);
     void onSaveRealName(nameInput);
+    setPickingAppearance(true);
+  };
+
+  const handleAppearanceConfirm = () => {
+    void onSaveAppearance(appearanceDraft);
+    setPickingAppearance(false);
 
     // 텍스트에 '___'가 없으면 질문형(v0.2)이므로 루시드 대사로 되묻지 않고 바로 다음 줄로 이동
     if (!hasBlankPlaceholder) {
@@ -78,7 +93,7 @@ export function PrologueScreen({
   };
 
   const handleNextLine = () => {
-    if (needsRealNameInput) return;
+    if (needsRealNameInput || pickingAppearance) return;
     advanceToNext();
   };
 
@@ -121,7 +136,18 @@ export function PrologueScreen({
       />
 
       <div className="rt-prologue__bottom">
-        {needsRealNameInput ? (
+        {pickingAppearance ? (
+          <GlassPanel holo className="rt-realname-card">
+            <p className="rt-realname-card__preview" data-testid="appearance-prompt">
+              당신의 모습은?
+            </p>
+            <AppearancePicker value={appearanceDraft} onChange={setAppearanceDraft} />
+            <Button variant="primary" size="lg" fullWidth onClick={handleAppearanceConfirm}>
+              이 모습으로 시작
+            </Button>
+            <p className="rt-lucid-pick__hint">나중에 설정에서 바꿀 수 있어요.</p>
+          </GlassPanel>
+        ) : needsRealNameInput ? (
           <GlassPanel holo className="rt-realname-card">
             {meta.name && (
               <span

@@ -118,6 +118,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
         const realNameInput = screen.getByLabelText(/본명 입력/);
         fireEvent.change(realNameInput, { target: { value: '인선' } });
         fireEvent.click(screen.getByRole('button', { name: '확인' }));
+        fireEvent.click(screen.getByRole('button', { name: '이 모습으로 시작' }));
         if (line.text.includes('___')) {
           advanceLine();
         }
@@ -686,6 +687,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
         const realNameInput = screen.getByLabelText(/본명 입력/);
         fireEvent.change(realNameInput, { target: { value: '별빛' } });
         fireEvent.click(screen.getByRole('button', { name: '확인' }));
+        fireEvent.click(screen.getByRole('button', { name: '이 모습으로 시작' }));
         if (line.text.includes('___')) {
           advanceLine();
         }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   BottomSheet,
   Button,
@@ -36,6 +36,8 @@ import {
 import { playUiSfx, resolveTabBarSfx } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
 import { usePcBattleMode } from '@/app/pcBattleMode';
+import { AppearancePicker } from '@/app/AppearancePicker';
+import { SelectAppearanceContext } from '@/app/lucidAppearance';
 import type { RoutePath } from '@/app/router';
 import {
   HomeGiftNotebookModal,
@@ -108,6 +110,7 @@ function SettingsSheet({
 }) {
   const { showToast } = useToast();
   const { isPcEnv, pcBattlePref, setPcBattlePref } = usePcBattleMode();
+  const selectAppearance = useContext(SelectAppearanceContext);
   const [nameDraft, setNameDraft] = useState(saveData?.profile.realName ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
   const canFullscreen = isFullscreenSupported();
@@ -214,6 +217,18 @@ function SettingsSheet({
             )}
           </div>
         </form>
+
+        <div className="rt-field" data-testid="settings-appearance">
+          <span className="rt-field__label">루시드 외형</span>
+          <AppearancePicker
+            compact
+            value={saveData?.wardrobe?.appearanceId}
+            onChange={(id) => {
+              void selectAppearance(id);
+              showToast('루시드 외형을 바꿨어요.', 'success');
+            }}
+          />
+        </div>
 
         <div className="rt-step rt-glass rt-setting-group" data-testid="settings-sound-group">
           <div className="rt-setting-group__row">

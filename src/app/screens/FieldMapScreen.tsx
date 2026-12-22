@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DEFAULT_APPEARANCE_ID,
   getAllStageMaps,
-  getAppearanceStandingUrl,
+  getAppearanceFaceUrl,
   getDefaultActiveZoneId,
   getStageMapImageUrl,
   getStageThumbnailUrl,
@@ -168,7 +167,7 @@ export function FieldMapScreen({
   const [imgW, imgH] = resolved.map.imageSize;
   const mapImageUrl = getStageMapImageUrl(view === 'world' ? WORLD_MAP_IMAGE : resolved.map.image);
   // 옷장 삭제(2026-12-18): 루시드는 기본 외형 고정
-  const lucidStandingUrl = getAppearanceStandingUrl(DEFAULT_APPEARANCE_ID);
+  const lucidFaceUrl = getAppearanceFaceUrl(saveData?.wardrobe?.appearanceId);
 
   const notifyMapReady = useCallback(
     (imgEl: HTMLImageElement | null, url: string) => {
@@ -491,7 +490,7 @@ export function FieldMapScreen({
               zones={zones}
               clearedStages={clearedStages}
               currentZoneId={getDefaultActiveZoneId(clearedStages, zones)}
-              lucidImageUrl={lucidStandingUrl}
+              lucidImageUrl={lucidFaceUrl}
               enteringZoneId={enteringZoneId}
               onImageReady={(img) => notifyMapReady(img, mapImageUrl)}
               onImageError={() => notifyMapReady(null, mapImageUrl)}
@@ -618,7 +617,7 @@ export function FieldMapScreen({
                           <div className="rt-step rt-field__lucid-inner">
                             {!lucidHeadMissing ? (
                               <img
-                                src={lucidStandingUrl}
+                                src={lucidFaceUrl}
                                 alt=""
                                 className="rt-field__lucid-img"
                                 onError={() => setLucidHeadMissing(true)}

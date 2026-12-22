@@ -246,7 +246,7 @@ export interface SaveData {
   giftLog: SaveGiftLog;
   /** 동료별 결혼 기록 (결혼반지 1회 제한 및 웨딩 일러스트 해금) */
   marriage: SaveMarriage;
-  /** 사용 안 함(2026-12-18 옷장 삭제). 이전 세이브 호환 및 되돌리기 대비로 기본값·기존값만 보존 */
+  /** 루시드 외형(여자 lucid_01 / 남자 lucid_m1). 프롤로그와 설정에서 고른다. 옛 lucid_02~05는 여자로 표시 */
   wardrobe: AvatarLoadout;
   homes: Record<string, { furniture: HomeFurniturePlacement[] }>;
   updatedAt: string;

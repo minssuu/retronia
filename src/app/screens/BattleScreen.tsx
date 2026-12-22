@@ -217,8 +217,8 @@ export function BattleScreen({
   const resolvedStageId = stageDef.stageId;
   const nextStage = useMemo(() => getNextStage(resolvedStageId), [resolvedStageId]);
 
-  // 옷장 삭제(2026-12-18): 루시드는 기본 외형 고정
-  const avatar = DEFAULT_AVATAR_LOADOUT;
+  // 프롤로그·설정에서 고른 루시드 외형
+  const avatar = saveData?.wardrobe ?? DEFAULT_AVATAR_LOADOUT;
   const [gameSupportsHeal, setGameSupportsHeal] = useState(false);
   const supportsHeal = healEnabled ?? gameSupportsHeal;
   const stageCompanions = useMemo(
@@ -306,7 +306,7 @@ export function BattleScreen({
     const options: GameStartOptions = {
       stageId: stageDef.stageId,
       companions,
-      avatar: DEFAULT_AVATAR_LOADOUT,
+      avatar: latestSave?.wardrobe ?? DEFAULT_AVATAR_LOADOUT,
       seenEventIds,
       data: {
         testValues: testValuesData,

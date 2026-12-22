@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CompanionId } from '@/shared/game-interface';
-import type { AuthSession, SaveData } from '@/services';
+import { getAppearanceStandingUrl, type AuthSession, type SaveData } from '@/services';
 import { ConfirmModal, useToast } from '@/ui/components';
 import { playUiSfx } from '@/app/audio';
 import type { RoutePath } from '@/app/router';
@@ -74,10 +74,10 @@ export interface UpgradeScreenProps {
   isDev?: boolean;
 }
 
-function resolveFigureAsset(figure: HoloFigureId): string {
+function resolveFigureAsset(figure: HoloFigureId, appearanceId?: string): string {
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  if (figure === 'lucid') return `${normalizedBase}assets/ui/appearance/lucid_01_standing.png`;
+  if (figure === 'lucid') return getAppearanceStandingUrl(appearanceId);
   if (figure === 'log' || figure === 'crack') {
     return `${normalizedBase}assets/ui/dots/${figure}_lab.png`;
   }
@@ -88,12 +88,14 @@ function HoloFigure({
   figure,
   locked,
   slot,
+  appearanceId,
 }: {
   figure: HoloFigureId;
   locked: boolean;
   slot: number;
+  appearanceId?: string;
 }) {
-  const url = resolveFigureAsset(figure);
+  const url = resolveFigureAsset(figure, appearanceId);
   const name = FIGURE_NAMES[figure];
   return (
     <div
@@ -482,6 +484,7 @@ export function UpgradeScreen({
                   key={figure}
                   slot={slot}
                   figure={figure}
+                  appearanceId={saveData?.wardrobe?.appearanceId}
                   locked={figure !== 'lucid' && activeRole === 'support' && !joinedCompanions.includes(figure)}
                 />
               ))}

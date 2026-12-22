@@ -75,9 +75,12 @@ export {
   getAppearanceById,
   getAppearanceFaceUrl,
   getAppearanceStandingUrl,
+  getLucidBody,
+  getSelectableAppearances,
   isValidAppearanceId,
   normalizeAppearanceId,
   type AppearanceDefinition,
+  type LucidBody,
 } from './appearances';
 export {
   FakeAuthService,
