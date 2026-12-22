@@ -34,8 +34,92 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 <div id="end" hidden><small>STAGE　05 – 01</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-(()=>{const I=window.Image,list=[];window.__retroImages=list
-window.Image=function(...a){const im=new I(...a);list.push(im);return im};window.Image.prototype=I.prototype})()
+// Only installed in the standalone battle iframe. Keep native Image instances
+// so drawImage, onload, and the game's naturalWidth guards retain their API.
+window.__perfLazy=(()=>{
+ const Native=window.Image, pending=new Set(), requests=new WeakMap()
+ const proto=Native.prototype, src=Object.getOwnPropertyDescriptor(proto,'src')
+ const draw=CanvasRenderingContext2D.prototype.drawImage
+ window.__retroImages=[]
+ function need(im){
+  const url=requests.get(im)
+  if(!url)return
+  requests.delete(im)
+  pending.add(im)
+  const finish=()=>{
+   pending.delete(im)
+   if(im.naturalWidth&&!im.onload)window.__retroImages.push(im)
+  }
+  im.addEventListener('load',finish,{once:true})
+  im.addEventListener('error',finish,{once:true})
+  src.set.call(im,url)
+ }
+ window.Image=function(...args){
+  const im=new Native(...args)
+  Object.defineProperty(im,'src',{configurable:true,get(){return requests.get(im)||src.get.call(im)},
+   set(url){requests.set(im,url)}})
+  for(const key of ['naturalWidth','naturalHeight','width','height']){
+   const d=Object.getOwnPropertyDescriptor(proto,key)
+   Object.defineProperty(im,key,{get(){need(im);return d.get.call(im)},set:d.set})
+  }
+  return im
+ }
+ window.Image.prototype=proto
+ // An actor may be drawn to the world buffer but lie outside the camera.
+ // Cull only unopened images with explicit destination rectangles.
+ let camera
+ function crop(canvas,x,y,w,h){camera={canvas,x,y,w,h}}
+ function outside(ctx,args){
+  if(ctx.canvas!==camera?.canvas||args.length<4||ctx.filter!=='none'||ctx.shadowBlur)return false
+  const [x,y,w,h]=args.slice(-4),m=ctx.getTransform()
+  const cx=m.a*(x+w/2)+m.c*(y+h/2)+m.e,cy=m.b*(x+w/2)+m.d*(y+h/2)+m.f
+  const rx=(Math.abs(m.a*w)+Math.abs(m.c*h))/2+4,ry=(Math.abs(m.b*w)+Math.abs(m.d*h))/2+4
+  return cx+rx<camera.x||cy+ry<camera.y||cx-rx>camera.x+camera.w||cy-ry>camera.y+camera.h
+ }
+ CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
+  if(requests.has(im)&&outside(this,args))return
+  need(im)
+  if(im instanceof Native&&!im.naturalWidth)return
+  return draw.call(this,im,...args)
+ }
+ // A processed texture replaces its source. Drop idle textures between casts.
+ const entries=new Set()
+ function register(im,key,sheets,glows){
+  const url=im.src, process=im.onload
+  const entry={im,key,last:0,outputs:[]}
+  function install(target){
+   if(!target)return
+   let value
+   Object.defineProperty(target,key,{
+    get(){entry.last=performance.now();need(im);return value||im},
+    set(v){value=v}
+   })
+   entry.outputs.push(()=>{if(value&&value!==im)value.width=0;value=null})
+  }
+  install(sheets);install(glows)
+  im.onload=()=>{
+   process()
+   if(sheets[key]!==im)im.removeAttribute('src')
+   entries.add(entry)
+  }
+  entry.reset=()=>{for(const clear of entry.outputs)clear();im.removeAttribute('src');im.src=url}
+ }
+ setInterval(()=>{
+  for(const e of entries)if(performance.now()-e.last>8000){e.reset();entries.delete(e)}
+ },2000)
+ function ready(){
+  return new Promise(resolve=>window.addEventListener('load',()=>{
+   function check(){
+    if(pending.size){setTimeout(check,16);return}
+    render()
+    if(pending.size)setTimeout(check,16)
+    else resolve()
+   }
+   check()
+  },{once:true}))
+ }
+ return {crop,need,register,ready,pending}
+})()
 </script>
 <style>
 header,footer,#end,#prompt,#waves{display:none!important}
@@ -725,6 +809,7 @@ const skillPoses=[
 const skillCache=new Map()
 function drawSkillPose(i,x,y,d,echo=0){
  const [a,b,r,z,cx,cy]=skillPoses[i],size=.436*partyScale
+ if(!images[4].naturalWidth)return
  if(!skillCache.has(i)){
  let sprite=document.createElement('canvas')
  sprite.width=round((r-a)*size);sprite.height=round((z-b)*size)
@@ -846,7 +931,7 @@ function litActor(k,f,x,y,d){
  for(let [ax,v] of lightSources)strength=Math.max(strength,unit(1-abs(ax-x)/260)*v*.47)
  if(strength<.01)return
  let key=[k,f,d].join()
- if(!tints.has(key)){
+ if(!images[k+1].naturalWidth)return; if(!tints.has(key)){
  let b=document.createElement('canvas');b.width=b.height=244
  let ctx=b.getContext('2d');actor(k,f,122,192,d,.68*partyScale,ctx)
  ctx.globalCompositeOperation='source-in'
@@ -1124,7 +1209,8 @@ function orbitCrests(g,a,front,kick,drawIn,finish=false,release=1){
   const dim=finish&&a<.384?1-.41*ramp(.295,.374,a):1
   // A bright leading broken blade followed by a delayed, lighter crest.
   for(let j=1;j>=0;j--){
-   const cell=j?9+(i%2):11,tex=tempestCells[cell]
+   __perfLazy.need(tempestSheet)
+   const cell=j?9+(i%2):11,tex=tempestCells[cell];if(!tex)continue
    const span=(j?1.54:2.26)*(.4+.6*out(age/.106))*(1-fade*.42)
    const tip=turn-(j?1.51:0)
    const R=radius*(j?.93:1)
@@ -1160,7 +1246,7 @@ function orbitCrests(g,a,front,kick,drawIn,finish=false,release=1){
 const shatterSheet=new Image()
 shatterSheet.src='assets/81105f2a20.webp'
 const debris=[]
-window.addEventListener('load',()=>{
+shatterSheet.addEventListener('load',()=>{
  // The sheet has uneven gutters. Register the rows to the same ground plane.
  const cuts=[0,246,458,673,887]
  for(let i=0;i<16;i++){
@@ -1188,7 +1274,7 @@ window.addEventListener('load',()=>{
 // Align each cel by its painted bounds. The crest loses its outer edges
 // without moving the pieces out into the distant scenery.
 const settling=[]
-window.addEventListener('load',()=>{
+shatterSheet.addEventListener('load',()=>{
  const span=[922,908,904,899,890,879,870,866,858,850,842,836,828,820,811,802]
  const bounds=[324,356,375,406,404,398,394,400,394,394,394,389,376,378,376,376]
  for(let i=0;i<16;i++){
@@ -1211,7 +1297,7 @@ window.addEventListener('load',()=>{
    z[k+3]*=(1-.73*ramp(.84,1.17,radius))*(1-.49*cool*ramp(.43,1,radius))
   }
   g.putImageData(px,0,0)
-  settling.push(c)
+  settling.push(c);debris[i].width=0
  }
 },{once:true})
 const dissolve=document.createElement('canvas')
@@ -1219,7 +1305,7 @@ dissolve.width=500;dissolve.height=208
 const mixPen=dissolve.getContext('2d')
 function fracture(g,time){
  const p=time*30
- if(p>=16||settling.length!==16)return
+ if(p>=16)return;__perfLazy.need(shatterSheet);if(settling.length!==16)return
  const i=Math.floor(p),u=p-i
  // Blend in premultiplied alpha on an isolated layer, never add light to the map.
  mixPen.clearRect(0,0,500,208)
@@ -1235,7 +1321,7 @@ function fracture(g,time){
 const tempestSheet=new Image()
 tempestSheet.src='assets/63ea1a93c1.webp'
 const tempestCells=[]
-window.addEventListener('load',()=>{
+tempestSheet.addEventListener('load',()=>{
  for(let i=0;i<9;i++){
   const tile=document.createElement('canvas')
   tile.width=512;tile.height=341
@@ -1295,7 +1381,7 @@ function vortex(w,front){
  // Retain the artwork's keyframe coordinates. The second hit starts the
  // explosion even if a simulation step crosses the timing boundary.
  const a=w.burst===undefined ? .384*unit((t-w.start)/spinDelay) : .384+(t-w.burst)
- if(a<0||a>=.934||!tempestCells.length)return
+ if(a<0||a>=.934||(__perfLazy.need(tempestSheet),!tempestCells.length))return
  const y=w.base,kick=a<.384?0:.7+.3*out((a-.384)/.108)
  const drawIn=0
  const impactAge=a-.384
@@ -1489,6 +1575,7 @@ function issen(w,front){
      trace(c,[[x,3],[x+16,3],[x+23,-4],[x+33,-4]],2,'#fff6cb',.51);nodeV3(x+33,-4,3,.66)
     }
    }else if(decay<0){
+    if(!artV3.issen_body.naturalWidth)return
     heldBody()
     cel('held',0,reach,0,741/cellsV3.held[0][2],.32,.81)
    }else if(decay<issenDecay){
@@ -2116,7 +2203,7 @@ const gridD=(()=>{
    }
    ctx.putImageData(pixels,0,0);sheets[id]=canvas
   }
-  im.src=src
+  im.src=src;__perfLazy.register(im,id,sheets)
  }
  const age=f=>t-f.start+1e-8
  const rand=i=>((Math.imul(1597334677,i+17)^Math.imul(2246822507,i+31))>>>0)/4294967296
@@ -3135,7 +3222,7 @@ const overload=(()=>{
   q.putImageData(frame,0,0);glows[key]=mini
  }
  for(const [key,src] of Object.entries({"hit": "assets/b90ca69d17.webp", "core": "assets/1c2d240120.webp", "break": "assets/db5b5dcb34.webp", "core_spin": "assets/b456036071.webp"})){
-  const im=new Image();im.onload=()=>cache(key,im);im.src=src
+  const im=new Image();im.onload=()=>cache(key,im);im.src=src;__perfLazy.register(im,key,sheets,glows)
  }
  function glow(id,i,x,y,size,boost){
   const w=round(size*1.15)
@@ -3378,7 +3465,7 @@ const voltBreaker=(()=>{
  }
 
  for(const [id,src] of Object.entries({"beam": "assets/70fb9c86df.webp", "muzzle": "assets/46b2c1c079.webp", "hit": "assets/90ce86b256.webp"})){
-  const img=new Image();img.onload=()=>cache(id,img);img.src=src
+  const img=new Image();img.onload=()=>cache(id,img);img.src=src;__perfLazy.register(img,id,sheets,glows)
  }
  const g=document.createElement('canvas').getContext('2d')
  g.canvas.width=640;g.canvas.height=330
@@ -3569,6 +3656,7 @@ for(let b of document.querySelectorAll('[data-k]')){
 }
 let last=0
 function loop(ms){
+ if(__perfLazy.pending.size){last=ms;requestAnimationFrame(loop);return}
  let dt=Math.min(.05,(ms-last)/1000);last=ms
  if(!paused&&!ended){if(review)rt+=dt*rate;else if(stopTime>0){let spent=Math.min(stopTime,dt);stopTime-=spent;advanceCut(spent);dt-=spent}if(!review)while(dt>0&&!ended&&!stopTime){step(Math.min(dt,1/120));dt-=1/120}}
  render();requestAnimationFrame(loop)
@@ -4347,7 +4435,7 @@ cv.parentNode.appendChild(view)
 const vc=view.getContext('2d')
 let vl=null,vt=null,lastVw=W,lastT=performance.now()
 render=function(){
- baseRender()
+
  const dpr=Math.min(2,devicePixelRatio||1),bw=Math.max(1,innerWidth),bh=Math.max(1,innerHeight)
  const cw=Math.round(bw*dpr),ch=Math.round(bh*dpr)
  if(view.width!==cw||view.height!==ch){view.width=cw;view.height=ch}
@@ -4362,6 +4450,9 @@ render=function(){
  vc.imageSmoothingEnabled=true
  vc.imageSmoothingQuality='high'
  const fullCut=(typeof ultimate!=='undefined'&&ultimate.active&&ultimate.age<.91)||rave.fullFrame()
+ __perfLazy.crop(cv,...(fullCut?[0,0,1280,660]:[vl-cam,vt-camY,vw,vh]))
+ baseRender()
+ if(__perfLazy.pending.size)return
  if(fullCut){
   vc.fillStyle='#060d16';vc.fillRect(0,0,cw,ch)
   const scale=Math.min(cw/1280,ch/660),dw=1280*scale,dh=660*scale
@@ -4379,7 +4470,7 @@ setInterval(()=>{
   enemies:living().map(e=>e.x),wave:arena.wave,waveTotal:3,kills:arena.kills,crack:{...arena.crack},near:!!(canPurify()||terminal5()),climb:climbState()})
 },100)
 const loaded=im=>im.complete?0:new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})})
-Promise.race([Promise.all(window.__retroImages.map(loaded)),new Promise(r=>setTimeout(r,20000))]).then(()=>send({kind:'ready'}))
+Promise.race([__perfLazy.ready(),new Promise(r=>setTimeout(r,20000))]).then(()=>send({kind:'ready'}))
 // Installed inside each web bridge to share its start flag and stage-specific send().
 ;(()=>{
  let effect=null
