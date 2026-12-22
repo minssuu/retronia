@@ -130,6 +130,8 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     // 3) Automatically enters 1-1 battle -> emit stage_1_1 clear result
     await waitFor(() => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+      // 화면이 먼저 뜨고 게임은 다음 순간에 연결된다. 연결 전에 결과를 보내면 사라진다
+      expect(emitResult).not.toBeNull();
     });
 
     act(() => {
@@ -698,6 +700,8 @@ describe('App routing, auth, save persistence, and settings flow', () => {
 
     await waitFor(() => {
       expect(screen.getByLabelText('전투 화면')).toBeInTheDocument();
+      // 화면이 먼저 뜨고 게임은 다음 순간에 연결된다. 연결 전에 결과를 보내면 사라진다
+      expect(emitResult).not.toBeNull();
     });
 
     // 1-1 클리어 -> 메인홈 이동
