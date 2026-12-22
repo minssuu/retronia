@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,70 @@ export function copyGameAssets(srcDir: string, destDir: string): number {
   return copiedCount;
 }
 
+/**
+ * 여러 스테이지가 똑같이 쓰는 그림·소리를 `dist/shared/` 한곳으로 모으고 본편 html의 주소를 바꿉니다.
+ * - 파일 내용이 완전히 같을 때만 합칩니다(이름이 같아도 내용이 다르면 따로 둡니다).
+ * - 이름 끝을 원래대로 남겨 `__preloadList`의 끝자리 비교가 그대로 동작합니다.
+ * - `public/`의 원본은 건드리지 않습니다.
+ */
+export function shareStageAssets(distDir: string): { files: number; savedBytes: number } {
+  const result = { files: 0, savedBytes: 0 };
+  if (!fs.existsSync(distDir)) return result;
+  const stages = fs.readdirSync(distDir).filter(
+    (name) => /^stage\d+$/.test(name) && fs.existsSync(path.join(distDir, name, 'index.html')),
+  );
+  const groups = new Map<string, Array<{ stage: string; name: string; file: string }>>();
+  for (const stage of stages) {
+    const dir = path.join(distDir, stage, 'assets');
+    if (!fs.existsSync(dir)) continue;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const file = path.join(dir, entry.name);
+      const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+      const key = `${hash.slice(0, 12)}-${entry.name}`;
+      groups.set(key, [...(groups.get(key) ?? []), { stage, name: entry.name, file }]);
+    }
+  }
+
+  const html = new Map(
+    stages.map((stage) => [stage, fs.readFileSync(path.join(distDir, stage, 'index.html'), 'utf-8')]),
+  );
+  const sharedDir = path.join(distDir, 'shared');
+  for (const [sharedName, copies] of groups) {
+    const [first] = copies;
+    if (!first || copies.length < 2) continue;
+    fs.mkdirSync(sharedDir, { recursive: true });
+    const size = fs.statSync(first.file).size;
+    fs.copyFileSync(first.file, path.join(sharedDir, sharedName));
+    for (const { stage, name, file } of copies) {
+      const before = html.get(stage) ?? '';
+      const after = before.replaceAll(`assets/${name}`, `../shared/${sharedName}`);
+      if (after === before) throw new Error(`${stage}: assets/${name} 주소를 찾지 못했습니다.`);
+      html.set(stage, after);
+      fs.rmSync(file);
+      result.files += 1;
+    }
+    result.savedBytes += size * (copies.length - 1);
+  }
+  for (const [stage, text] of html) fs.writeFileSync(path.join(distDir, stage, 'index.html'), text);
+  return result;
+}
+
+function shareStageAssetsPlugin(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'share-stage-assets',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir || 'dist';
+    },
+    closeBundle() {
+      const { files, savedBytes } = shareStageAssets(path.resolve(__dirname, outDir));
+      console.log(`shared stage assets: ${files} files, ${(savedBytes / 1e6).toFixed(1)} MB saved`);
+    },
+  };
+}
+
 function copyPrototypeToDist(): Plugin {
   return {
     name: 'copy-prototype-to-dist',
@@ -181,7 +246,7 @@ function serveAndCopyGameAssets(): Plugin {
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
-  plugins: [react(), copyPrototypeToDist(), serveAndCopyGameAssets()],
+  plugins: [react(), copyPrototypeToDist(), serveAndCopyGameAssets(), shareStageAssetsPlugin()],
   // 배포마다 바뀌는 값. 전투 iframe 주소에 붙여 브라우저가 예전 본편(최대 10분 캐시)을 쓰지 않게 한다.
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   resolve: {
