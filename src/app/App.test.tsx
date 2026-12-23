@@ -1037,7 +1037,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     // 컷씬 7줄 끝까지 진행 (DialogBox 타자 효과 스킵 + 다음 줄 진행)
     for (let i = 0; i < 16; i++) {
       const cutscene = screen.queryByTestId('wedding-cutscene');
-      if (!cutscene) break;
+      if (!cutscene || cutscene.closest('[data-win="closing"]')) break;
       await user.click(within(cutscene).getByRole('button'));
     }
 

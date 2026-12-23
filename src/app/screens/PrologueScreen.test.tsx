@@ -34,8 +34,7 @@ describe('PrologueScreen', () => {
       />,
     );
 
-    // No skip-all button
-    expect(screen.queryByRole('button', { name: /건너뛰기|스킵|skip/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '건너뛰기' })).toBeInTheDocument();
 
     let sawCensoredLine = false;
     let sawRealNameInput = false;
@@ -125,5 +124,37 @@ describe('PrologueScreen', () => {
     expect(sawCensoredLine).toBe(true);
     expect(sawRealNameInput).toBe(true);
     expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('SKIP: 처음이면 이름·외형만 정하고 끝나고, 이름이 있으면 바로 끝난다', () => {
+    const calls: string[] = [];
+    const renderPrologue = (saveData: ReturnType<typeof createDefaultSaveData>) =>
+      render(
+        <PrologueScreen
+          saveData={saveData}
+          onSaveRealName={(name) => void calls.push(`name:${name}`)}
+          onSaveAppearance={(id) => void calls.push(`look:${id}`)}
+          onComplete={() => void calls.push('complete')}
+        />,
+      );
+
+    renderPrologue(createDefaultSaveData());
+    fireEvent.click(screen.getByTestId('prologue-skip'));
+    expect(calls).toEqual([]);
+    // 이름·외형을 정하는 동안에는 SKIP이 없다
+    expect(screen.queryByTestId('prologue-skip')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/본명 입력/), { target: { value: '홍길동' } });
+    fireEvent.click(screen.getByRole('button', { name: '확인' }));
+    expect(screen.queryByTestId('prologue-skip')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '남자 루시드' }));
+    fireEvent.click(screen.getByRole('button', { name: '이 모습으로 시작' }));
+    expect(calls).toEqual(['name:홍길동', 'look:lucid_m1', 'complete']);
+    cleanup();
+
+    calls.length = 0;
+    const named = createDefaultSaveData();
+    renderPrologue({ ...named, profile: { ...named.profile, realName: '홍길동' } });
+    fireEvent.click(screen.getByTestId('prologue-skip'));
+    expect(calls).toEqual(['complete']);
   });
 });

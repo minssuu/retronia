@@ -32,6 +32,12 @@ export {
   formatQuestTimer,
   type RoomMinimapQuestProps,
 } from './RoomMinimapQuest';
+export {
+  WINDOW_EXIT_MS,
+  WindowPresence,
+  useClosingContent,
+  type WindowPresenceProps,
+} from './WindowPresence';
 export { TabBar, type TabBarItem, type TabBarProps } from './TabBar';
 export { Toast, ToastProvider, useToast, type ToastProps, type ToastTone } from './Toast';
 export {

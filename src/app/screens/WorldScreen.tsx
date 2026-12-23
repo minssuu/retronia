@@ -11,6 +11,7 @@ import worldNullData from '@data/world/null.json';
 import type { CompanionId } from '@/shared/game-interface';
 import { TEST_OPEN_COMPANIONS, type AuthSession, type SaveData } from '@/services';
 import { useToast } from '@/ui/components';
+import { SkipButton } from '@/app/SkipButton';
 import {
   TYPE_FILE_SFX_SEQUENCE,
   playFileSfx,
@@ -82,6 +83,17 @@ export type RestrictedBgmMode =
   | 'restore';
 
 export type RestrictedTransitionPhase = CutsceneStageId | ReducedCutsceneStageId;
+
+/** 세계관 안에서 화면을 바꿀 때 겹쳐 사라지는 시간 (app.css rt-world-leave 와 같은 값) */
+const WORLD_VIEW_FADE_MS = 320;
+/** 컷씬 SKIP 암전: 덮이는 시간 / 걷히는 시간 */
+export const CUTSCENE_SKIP_MS = { cover: 280, reveal: 620 } as const;
+/** 이미 NULL 페이지가 열리는 마지막 구간에서는 SKIP을 숨긴다 */
+const CUTSCENE_UNSKIPPABLE: ReadonlySet<RestrictedTransitionPhase> = new Set([
+  'suck-in-light',
+  'white-reveal',
+  'reduced-reveal',
+] as const);
 
 export interface WorldArtSpec {
   kind: 'illust' | 'dot';
@@ -713,10 +725,17 @@ export function WorldScreen({
     kind: 'return' | 'swap' | 'lucid-dip' | 'holo-slip';
   } | null>(null);
 
+  /** 방금 떠난 화면: 잠깐 위에 남아 부드럽게 사라진다 */
+  const [leavingView, setLeavingView] = useState<typeof view | null>(null);
+  /** 컷씬 SKIP: 검은 막이 덮였다가('in') NULL 페이지에서 걷힌다('out') */
+  const [skipVeil, setSkipVeil] = useState<'in' | 'out' | null>(null);
+
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const warnTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const sirenHandleRef = useRef<FileSfxHandle | null>(null);
   const inCutsceneRef = useRef(false);
+  const skipCutsceneRef = useRef<() => void>(() => {});
   const onRestrictedBgmChangeRef = useRef(onRestrictedBgmChange);
   onRestrictedBgmChangeRef.current = onRestrictedBgmChange;
 
@@ -738,6 +757,7 @@ export function WorldScreen({
     return () => {
       clearTransitionTimers();
       clearWarnTimers();
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
       sirenHandleRef.current?.stop();
       sirenHandleRef.current = null;
       stopAllFileSfx(80);
@@ -801,10 +821,12 @@ export function WorldScreen({
     };
   }, [warnState]);
 
-  // 연출 중 키보드 입력 차단 (건너뛰기 불가)
+  // 연출 중 키보드 입력 차단 (SKIP 버튼과 ESC만 통과)
   useEffect(() => {
     if (!transitionPhase) return;
     const blockKey = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest('.rt-skip')) return;
+      if (event.key === 'Escape') skipCutsceneRef.current();
       event.preventDefault();
       event.stopPropagation();
     };
@@ -845,10 +867,23 @@ export function WorldScreen({
   const cutNullStandUrl = resolvePublicAsset('assets/ui/world/cut_null_stand.webp');
   const cutNullReachUrl = resolvePublicAsset('assets/ui/world/cut_null_reach.webp');
 
+  const switchView = (next: typeof view) => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    setLeavingView(view);
+    setView(next);
+    leaveTimerRef.current = setTimeout(() => {
+      setLeavingView(null);
+      leaveTimerRef.current = null;
+    }, WORLD_VIEW_FADE_MS);
+  };
+  const isShown = (target: typeof view) => view === target || leavingView === target;
+  const stageProps = (target: typeof view) =>
+    view === target ? {} : { inert: true, 'aria-hidden': true, 'data-leaving': 'true' };
+
   const handleOpenBanner = () => {
     if (transitionPhase || warnState !== 'closed') return;
     playUiSfx('world_card');
-    setView('world-intro');
+    switchView('world-intro');
   };
 
   const handleSelectCharacter = (entry: WorldCharacterEntry) => {
@@ -861,7 +896,7 @@ export function WorldScreen({
     playUiSfx('world_card');
     setSelectedCharId(entry.id);
     setDetailTab('profile');
-    setView('character');
+    switchView('character');
   };
 
   const handleOpenWarning = () => {
@@ -1254,17 +1289,47 @@ export function WorldScreen({
     }, tl.totalMs);
   };
 
+  // SKIP: 남은 컷씬을 건너뛰고, 짧은 암전 뒤 바로 NULL 페이지로 간다
+  const handleSkipCutscene = () => {
+    if (!transitionPhase || skipVeil || CUTSCENE_UNSKIPPABLE.has(transitionPhase)) return;
+    clearTransitionTimers();
+    if (sirenHandleRef.current) {
+      sirenHandleRef.current.fadeOut(CUTSCENE_SKIP_MS.cover);
+      sirenHandleRef.current = null;
+    }
+    stopAllFileSfx(CUTSCENE_SKIP_MS.cover);
+    setSkipVeil('in');
+
+    timersRef.current.push(
+      setTimeout(() => {
+        inCutsceneRef.current = false;
+        setNullBgMode('none');
+        setHoloActive(false);
+        setHoloBlinking(false);
+        setActiveGlitchBurst(null);
+        setModalShattering(false);
+        setNullTab('profile');
+        setView('null');
+        setTransitionPhase(null);
+        onRestrictedBgmChangeRef.current?.('unduck-restricted');
+        setSkipVeil('out');
+      }, CUTSCENE_SKIP_MS.cover),
+      setTimeout(() => setSkipVeil(null), CUTSCENE_SKIP_MS.cover + CUTSCENE_SKIP_MS.reveal),
+    );
+  };
+  skipCutsceneRef.current = handleSkipCutscene;
+
   const handleExitNull = () => {
     if (transitionPhase) return;
     playUiSfx('back');
-    setView('main');
+    switchView('main');
     onRestrictedBgmChangeRef.current?.('restore');
   };
 
   const handleBackToMain = () => {
     if (transitionPhase) return;
     playUiSfx('back');
-    setView('main');
+    switchView('main');
   };
 
   const visibleReturnSubtitle = returnSubtitleGraphemes.slice(0, returnChars).join('');
@@ -1316,8 +1381,8 @@ export function WorldScreen({
       }
     >
       {/* ───── 1. 세계관 메인 (B안 · 영화 타이틀 톤) ───── */}
-      {view === 'main' && (
-        <div className="rt-world__stage" data-testid="world-main">
+      {isShown('main') && (
+        <div className="rt-world__stage" data-testid="world-main" {...stageProps('main')}>
           <div className="rt-world__scroll">
             <div className="rt-world__canvas">
               <div className="rt-world__bgslot" aria-hidden="true" data-testid="world-bgslot" />
@@ -1435,8 +1500,8 @@ export function WorldScreen({
       )}
 
       {/* ───── 2. 레트로니아 소개 (빈 틀) ───── */}
-      {view === 'world-intro' && (
-        <div className="rt-world__stage rt-world-intro" data-testid="world-intro-detail">
+      {isShown('world-intro') && (
+        <div className="rt-world__stage rt-world-intro" data-testid="world-intro-detail" {...stageProps('world-intro')}>
           <div className="rt-world__letterbox rt-world__letterbox--top" aria-hidden="true" />
           <button
             type="button"
@@ -1460,10 +1525,11 @@ export function WorldScreen({
       )}
 
       {/* ───── 3. 인물 상세 (NULL 페이지와 같은 구성, 색만 인물별) ───── */}
-      {view === 'character' && (
+      {isShown('character') && (
         <div
           className="rt-world__stage rt-wchar"
           data-testid={`world-detail-${selectedCharacter.id}`}
+          {...stageProps('character')}
           style={
             {
               '--tone': selectedCharacter.theme.tone,
@@ -1606,8 +1672,8 @@ export function WorldScreen({
       )}
 
       {/* ───── 4. NULL 페이지 (검정 #060606 + 붉은 글리치 + null_full.webp) ───── */}
-      {view === 'null' && (
-        <div className="rt-world__stage rt-world-null" data-testid="world-null-page">
+      {isShown('null') && (
+        <div className="rt-world__stage rt-world-null" data-testid="world-null-page" {...stageProps('null')}>
           <div className="rt-world-null__grid" aria-hidden="true" />
           <div className="rt-world-null__aura" aria-hidden="true" />
           <div className="rt-world-null__scanlines" aria-hidden="true" />
@@ -2292,7 +2358,18 @@ export function WorldScreen({
               )}
             </div>
           )}
+          {!skipVeil && !CUTSCENE_UNSKIPPABLE.has(transitionPhase) && (
+            <SkipButton tone="red" testId="world-cutscene-skip" onSkip={handleSkipCutscene} />
+          )}
         </div>
+      )}
+
+      {skipVeil && (
+        <div
+          className={`rt-skip-veil rt-skip-veil--${skipVeil}`}
+          aria-hidden="true"
+          data-testid="world-skip-veil"
+        />
       )}
 
       <AppBottomNavigation

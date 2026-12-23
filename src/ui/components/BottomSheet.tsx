@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, type ReactNode } from 'react';
 import { playUiSfx } from '@/app/audio';
+import { useClosingContent } from './WindowPresence';
 
 export interface BottomSheetProps {
   open: boolean;
@@ -17,6 +18,8 @@ export function BottomSheet({
   children,
 }: BottomSheetProps) {
   const titleId = useId();
+  // 내려가는 동안 제목·내용이 먼저 사라지지 않게 붙잡아 둔다
+  const { content: shown } = useClosingContent(open, { title, children }, 340);
 
   const handleClose = useCallback(() => {
     playUiSfx('back');
@@ -51,7 +54,7 @@ export function BottomSheet({
         <div className="rt-sheet__grab" aria-hidden="true" />
         <header className="rt-sheet__header">
           <h2 id={titleId} className="rt-sheet__title">
-            {title}
+            {shown.title}
           </h2>
           {!hideCloseButton && (
             <button
@@ -67,7 +70,7 @@ export function BottomSheet({
             </button>
           )}
         </header>
-        <div className="rt-sheet__body">{children}</div>
+        <div className="rt-sheet__body">{shown.children}</div>
       </section>
     </>
   );

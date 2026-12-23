@@ -10,6 +10,7 @@ import {
 import { Button, CyberBackground, DialogBox, GlassPanel } from '@/ui/components';
 import { playUiSfx } from '@/app/audio';
 import { AppearancePicker } from '@/app/AppearancePicker';
+import { SkipButton } from '@/app/SkipButton';
 
 export interface PrologueScreenProps {
   saveData: SaveData | null;
@@ -35,6 +36,9 @@ export function PrologueScreen({
   const [nameConfirmedForLine, setNameConfirmedForLine] = useState(false);
   /** 이름을 적은 다음 루시드 외형(여자/남자)을 고르는 단계 */
   const [pickingAppearance, setPickingAppearance] = useState(false);
+  /** 이름을 적기 전에 SKIP을 눌렀으면, 이름·외형만 정하고 바로 끝낸다 */
+  const [skipRequested, setSkipRequested] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [appearanceDraft, setAppearanceDraft] = useState<string>(
     () => saveData?.wardrobe?.appearanceId ?? DEFAULT_APPEARANCE_ID,
   );
@@ -56,10 +60,27 @@ export function PrologueScreen({
         : null,
   });
 
+  const finish = () => {
+    if (finished) return;
+    setFinished(true);
+    void onComplete();
+  };
+
+  const handleSkip = () => {
+    playUiSfx('tap');
+    const nameLineIndex = script.lines.findIndex((line) => line.input === 'realName');
+    if (!savedRealName && lineIndex < nameLineIndex) {
+      setSkipRequested(true);
+      setLineIndex(nameLineIndex);
+      return;
+    }
+    finish();
+  };
+
   const advanceToNext = () => {
     const nextIndex = lineIndex + 1;
     if (nextIndex >= script.lines.length) {
-      void onComplete();
+      finish();
       return;
     }
     setNameConfirmedForLine(false);
@@ -82,6 +103,10 @@ export function PrologueScreen({
 
   const handleAppearanceConfirm = () => {
     void onSaveAppearance(appearanceDraft);
+    if (skipRequested) {
+      finish();
+      return;
+    }
     setPickingAppearance(false);
 
     // 텍스트에 '___'가 없으면 질문형(v0.2)이므로 루시드 대사로 되묻지 않고 바로 다음 줄로 이동
@@ -122,9 +147,14 @@ export function PrologueScreen({
 
       <header className="rt-screen__topbar">
         <span className="rt-step rt-badge rt-arcade">PROLOGUE</span>
-        <span className="rt-step rt-badge rt-badge--muted rt-arcade">
-          {lineIndex + 1}/{script.lines.length}
-        </span>
+        <div className="rt-prologue__top-right">
+          <span className="rt-step rt-badge rt-badge--muted rt-arcade">
+            {lineIndex + 1}/{script.lines.length}
+          </span>
+          {!needsRealNameInput && !pickingAppearance && !finished && (
+            <SkipButton testId="prologue-skip" onSkip={handleSkip} />
+          )}
+        </div>
       </header>
 
       {/* P1 초상화 자리 (정식 초상 이미지 연결 전에는 비어 있는 슬롯으로 유지) */}

@@ -10,8 +10,7 @@ import {
   type FileSfxAudioLike,
   type FileSfxPlayRecord,
 } from '@/app/audio';
-import {
-  CUTSCENE_BG_SWAP_BURSTS_MS,
+import { CUTSCENE_SKIP_MS, CUTSCENE_BG_SWAP_BURSTS_MS,
   CUTSCENE_LUCID_FLICKER_DIPS_MS,
   CUTSCENE_RETURN_GLITCH_BURSTS_MS,
   CUTSCENE_V3_CONFIG,
@@ -21,8 +20,7 @@ import {
   buildReducedCutsceneTimeline,
   getCutsceneStage,
   getReducedCutsceneStage,
-  type RestrictedBgmMode,
-} from './WorldScreen';
+  type RestrictedBgmMode, } from './WorldScreen';
 
 function mockMatchMedia(reduced: boolean) {
   const original = window.matchMedia;
@@ -285,7 +283,7 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     expect(document.documentElement.dataset.pcTone).toBe('dark');
     expect(screen.getByTestId('world-cutscene-screen-glitch')).toBeInTheDocument();
     expect(overlay.querySelector('.rt-cs17-crack-svg')).toBeNull();
-    expect(overlay.querySelector('svg')).toBeNull();
+    expect(overlay.querySelector('svg:not(.rt-skip svg)')).toBeNull();
     expect(bgmModes).toEqual(['start-restricted']);
     expect(playedFileSfx.some((r) => r.id === 'glitch_b')).toBe(true);
 
@@ -463,6 +461,70 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
       'unduck-restricted',
       'restore',
     ]);
+  });
+
+  it('SKIP: 컷씬 도중 누르면 짧은 암전 뒤 바로 NULL 페이지가 열리고 배경음·효과음이 정리된다', () => {
+    vi.useFakeTimers();
+    const bgmModes: RestrictedBgmMode[] = [];
+    render(
+      <ToastProvider>
+        <WorldScreen
+          session={null}
+          saveData={createWorldSave(['log', 'crack'], '홍길동')}
+          onRestrictedBgmChange={(mode) => bgmModes.push(mode)}
+          onNavigate={vi.fn()}
+          onUpdateRealName={vi.fn()}
+          onToggleFullscreen={vi.fn()}
+          onSignOut={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByTestId('world-restricted-btn'));
+    act(() => {
+      vi.advanceTimersByTime(WARNING_CHOREOGRAPHY_MS.entranceTotal);
+    });
+    fireEvent.click(screen.getByTestId('world-warn-enter'));
+
+    // 배경음이 작아진 자막 구간에서 건너뛴다
+    const tl = buildCutsceneTimeline(3);
+    act(() => {
+      vi.advanceTimersByTime(getCutsceneStage('sub-lucid-flicker', tl.stages).startMs + 50);
+    });
+    expect(bgmModes).toEqual(['start-restricted', 'duck-restricted']);
+    fireEvent.click(screen.getByTestId('world-cutscene-skip'));
+    expect(screen.queryByTestId('world-cutscene-skip')).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(CUTSCENE_SKIP_MS.cover);
+    });
+    expect(screen.queryByTestId('world-restricted-transition')).not.toBeInTheDocument();
+    expect(screen.getByTestId('world-null-page')).toBeInTheDocument();
+    expect(screen.getByTestId('world-null-art')).toBeInTheDocument();
+    expect(document.documentElement.dataset.pcTone).toBe('red');
+    expect(bgmModes).toEqual(['start-restricted', 'duck-restricted', 'unduck-restricted']);
+
+    act(() => {
+      vi.advanceTimersByTime(CUTSCENE_SKIP_MS.reveal);
+    });
+    expect(screen.queryByTestId('world-skip-veil')).not.toBeInTheDocument();
+
+    // 남은 컷씬 타이머가 뒤늦게 살아나지 않는다
+    const played = playedFileSfx.length;
+    act(() => {
+      vi.advanceTimersByTime(tl.totalMs);
+    });
+    expect(playedFileSfx.length).toBe(played);
+    expect(screen.queryByTestId('world-restricted-transition')).not.toBeInTheDocument();
+
+    // 나가면 세계관 메인이 바로 뜨고, NULL 페이지는 위에서 옅어지다 사라진다
+    fireEvent.click(screen.getByTestId('world-null-exit'));
+    expect(screen.getByTestId('world-main')).toBeInTheDocument();
+    expect(screen.getByTestId('world-null-page')).toHaveAttribute('data-leaving', 'true');
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.queryByTestId('world-null-page')).not.toBeInTheDocument();
+    expect(bgmModes.at(-1)).toBe('restore');
   });
 
   it('falls back to "???" at the same 0.45s beat when saveData.profile.realName is null', () => {

@@ -7,6 +7,7 @@ import {
   TabBar,
   type TabBarItem,
   useToast,
+  WindowPresence,
 } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import {
@@ -1085,31 +1086,37 @@ export function HomeScreen({
         </div>
       </BottomSheet>
 
-      <HomeGiftSheet
-        open={giftSheetOpen}
-        companionId={companion}
-        saveData={saveData}
-        onClose={() => setGiftSheetOpen(false)}
-        onOpenNotebook={() => {
-          setGiftSheetOpen(false);
-          setNotebookOpen(true);
-        }}
-        onGoToShop={() => onNavigate('/shop')}
-        onGiveGift={handleGiveGiftToCompanion}
-      />
+      <WindowPresence open={giftSheetOpen}>
+        <HomeGiftSheet
+          open={giftSheetOpen}
+          companionId={companion}
+          saveData={saveData}
+          onClose={() => setGiftSheetOpen(false)}
+          onOpenNotebook={() => {
+            setGiftSheetOpen(false);
+            setNotebookOpen(true);
+          }}
+          onGoToShop={() => onNavigate('/shop')}
+          onGiveGift={handleGiveGiftToCompanion}
+        />
+      </WindowPresence>
 
-      <HomeGiftNotebookModal
-        open={notebookOpen}
-        initialCompanionId={companion}
-        unlockedCompanions={selectableCompanions}
-        saveData={saveData}
-        onClose={() => setNotebookOpen(false)}
-      />
+      <WindowPresence open={notebookOpen}>
+        <HomeGiftNotebookModal
+          open={notebookOpen}
+          initialCompanionId={companion}
+          unlockedCompanions={selectableCompanions}
+          saveData={saveData}
+          onClose={() => setNotebookOpen(false)}
+        />
+      </WindowPresence>
 
-      <HomeWeddingCutscene
-        companionId={weddingCutsceneCompanion}
-        onComplete={handleCompleteWeddingCutscene}
-      />
+      <WindowPresence open={weddingCutsceneCompanion !== null} exitMs={420}>
+        <HomeWeddingCutscene
+          companionId={weddingCutsceneCompanion}
+          onComplete={handleCompleteWeddingCutscene}
+        />
+      </WindowPresence>
 
       <AppBottomNavigation
         activeId="home"

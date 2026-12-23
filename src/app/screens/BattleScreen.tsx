@@ -54,6 +54,7 @@ import {
   GlassPanel,
   type BattlePadCooldowns,
   type DrawAvatarPortraitFn,
+  WindowPresence,
 } from '@/ui/components';
 import type { RoutePath } from '@/app/router';
 import { usePcBattleMode } from '@/app/pcBattleMode';
@@ -1012,7 +1013,7 @@ export function BattleScreen({
         </>
       )}
 
-      {showPauseOverlay && (
+      <WindowPresence open={showPauseOverlay} exitMs={200}>
         <div className="rt-battle-overlay" role="dialog" aria-modal="true" aria-label="일시정지">
           <GlassPanel variant="elevated" hudCorners className="rt-battle-overlay__card">
             <p className="rt-section-title" style={{ marginBottom: 4 }}>
@@ -1045,7 +1046,7 @@ export function BattleScreen({
             </div>
           </GlassPanel>
         </div>
-      )}
+      </WindowPresence>
 
       {fatalError && (
         <div className="rt-battle-overlay" role="alertdialog" aria-modal="true" aria-label="전투 오류">

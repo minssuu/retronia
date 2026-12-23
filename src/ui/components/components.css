@@ -220,6 +220,58 @@
   overscroll-behavior: contain;
 }
 
+/* ===== 창 등장·퇴장 모션 (WindowPresence) ===== */
+.rt-win {
+  display: contents;
+  --rt-win-exit: 260ms;
+}
+
+.rt-win[data-win='closing'] * {
+  pointer-events: none !important;
+}
+
+@keyframes rt-win-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rt-win-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 아래에서 올라오는 창 */
+@keyframes rt-win-rise {
+  from {
+    opacity: 0;
+    transform: translateY(72px);
+  }
+}
+
+@keyframes rt-win-sink {
+  to {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+
+/* 가운데에 뜨는 창 */
+@keyframes rt-win-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+}
+
+@keyframes rt-win-unpop {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
 /* ConfirmModal */
 .rt-modal-layer {
   position: absolute;
