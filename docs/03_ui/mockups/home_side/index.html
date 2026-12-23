@@ -1,0 +1,82 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>홈 버튼 시안 — 선물 · 호감도 · 동행</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Press+Start+2P&display=swap">
+<style>
+:root{--step:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));--pix:"Press Start 2P",monospace;--love:64%}
+*{box-sizing:border-box}body{margin:0;padding:28px 24px 60px;color:#edebf5;font-family:"Noto Sans KR",sans-serif;background:radial-gradient(ellipse at 50% 75%,#22185a,#0a0e26 55%,#060818) fixed}
+h1{font-size:21px;margin:0 0 6px;text-align:center}p.top{margin:0 0 18px;text-align:center;color:#b9c1e0;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;align-items:center;margin:0 auto 26px;font-size:13px;font-weight:700}
+.ctl button{font:700 13px "Noto Sans KR";color:#b9c1e0;background:#0a1030;border:0;padding:8px 13px;clip-path:var(--step);cursor:pointer}.ctl button.on{background:#3df2ff;color:#060818}
+.ctl input{accent-color:#ff3da8;width:150px;vertical-align:middle}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:34px}
+.opt{width:390px}.opt h2{margin:0 0 4px;font-size:18px}.opt h2 b{display:inline-block;background:#3df2ff;color:#060818;font:10px/1 var(--pix);padding:6px 7px;margin-right:9px;vertical-align:2px}.opt.rec h2 b{background:#ffd23f}
+.opt>p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#b9c1e0;min-height:62px;word-break:keep-all}
+.ph{position:relative;width:390px;height:844px;overflow:hidden;background:url(base.jpg) 0 0/390px 844px;box-shadow:0 0 0 1px #3df2ff33,0 20px 60px #0009}
+.side{position:absolute;right:14px;top:148px;display:flex;flex-direction:column}
+.b{appearance:none;border:0;background:none;color:inherit;padding:0;cursor:pointer;font-family:inherit;position:relative;-webkit-tap-highlight-color:transparent}
+.b svg,.b img{display:block;image-rendering:pixelated}.face{image-rendering:pixelated;-webkit-mask:linear-gradient(#000 72%,transparent 97%),linear-gradient(90deg,transparent 2%,#000 16% 78%,transparent 98%);mask:linear-gradient(#000 72%,transparent 97%),linear-gradient(90deg,transparent 2%,#000 16% 78%,transparent 98%);-webkit-mask-composite:source-in;mask-composite:intersect}
+.gift{--c:#ffc84a;--r:255,200,74}.love{--c:#ff5fae;--r:255,95,174}.comp{--c:#3df2ff;--r:61,242,255}
+
+/* A 홀로 칩 */
+.A .side{gap:12px}
+.A .b{width:58px;height:66px;filter:drop-shadow(0 4px 10px rgba(4,6,22,.5));transition:transform .28s cubic-bezier(.2,.9,.25,1.15),filter .3s}
+.A .fr{position:absolute;inset:0;clip-path:var(--step);background:linear-gradient(150deg,var(--c),rgba(var(--r),.25) 45%,#8a6bff 100%)}
+.A .in{position:absolute;inset:2px;clip-path:var(--step);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:radial-gradient(38px 32px at 50% 38%,rgba(var(--r),.34),transparent),linear-gradient(180deg,#1b2658f2,#0a1030fa)}
+.A .in::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#fff0 0 2px,#ffffff0b 2px 3px);pointer-events:none}
+.A .ic{height:32px;display:grid;place-items:center;filter:drop-shadow(0 0 5px rgba(var(--r),.55))}
+.A .face{margin-top:-7px}.A .lb{position:relative;z-index:1;font-size:11px;font-weight:900;line-height:1;letter-spacing:-.2px}
+.A .tag{position:absolute;top:-5px;right:-5px;font:7px/1 var(--pix);background:var(--c);color:#0a0e26;padding:4px 4px 3px;z-index:2}
+.A .b:hover{filter:drop-shadow(0 0 12px rgba(var(--r),.55))}.A .b:active{transform:scale(.92)}
+
+/* B 사이드 탭 */
+.B .side{right:0;gap:7px;top:150px}
+.B .b{width:104px;height:46px;transform:translateX(0);transition:transform .34s cubic-bezier(.22,1,.36,1);filter:drop-shadow(-3px 4px 9px rgba(4,6,22,.45))}
+.B .fr{position:absolute;inset:0;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,100% 0,100% 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));background:linear-gradient(90deg,var(--c) 0 5px,#16204df7 5px,#0b1133fa)}
+.B .in{position:absolute;inset:0;display:flex;align-items:center;gap:9px;padding-left:14px}
+.B .in::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:46px;background:linear-gradient(90deg,rgba(var(--r),.16),transparent)}
+.B .ic{position:relative;width:28px;display:grid;place-items:center}
+.B .tx{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.B .lb{font-size:12px;font-weight:900;line-height:1}.B .v{font:7px/1 var(--pix);color:var(--c)}
+.B .b:hover,.B .b:active{transform:translateX(-8px)}.B .side{margin-right:-8px}
+
+/* C 오락실 버튼 */
+.C .side{gap:11px;right:12px}
+.C .b{width:60px;height:74px}
+.C .dome,.C .base{position:absolute;left:3px;width:54px;height:54px;clip-path:polygon(16px 0,38px 0,38px 4px,46px 4px,46px 8px,50px 8px,50px 16px,54px 16px,54px 38px,50px 38px,50px 46px,46px 46px,46px 50px,38px 50px,38px 54px,16px 54px,16px 50px,8px 50px,8px 46px,4px 46px,4px 38px,0 38px,0 16px,4px 16px,4px 8px,8px 8px,8px 4px,16px 4px)}
+.C .base{top:5px;background:color-mix(in srgb,var(--c) 34%,#050818)}
+.C .dome{top:0;display:grid;place-items:center;background:radial-gradient(30px 18px at 50% 14%,#fff8,transparent),linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 62%,#1a1050));transition:top .16s ease}
+.C .dome i{position:absolute;inset:5px;clip-path:inherit;background:none}
+.C .plate{width:38px;height:38px;display:grid;place-items:center;background:#0a1030e8;clip-path:var(--step)}
+.C .lb{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;font-weight:900;line-height:1;text-shadow:0 0 4px #060818,0 0 4px #060818,0 1px 6px #060818}
+.C .b{filter:drop-shadow(0 0 9px rgba(var(--r),.35))}.C .b:active .dome{top:5px}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}.love .ic svg,.love .plate svg{animation:beat 2.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.zoom{margin:44px auto 0;max-width:1240px;text-align:center}.zoom h2{font-size:17px;margin:0 0 14px}.zoom .g{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}.zoom figure{margin:0;padding:22px 26px 14px;background:#0a1030cc;box-shadow:inset 0 0 0 1px #3df2ff33}.zoom figcaption{margin-top:12px;font-size:12px;color:#b9c1e0}
+</style></head><body>
+<h1>홈 버튼 시안 — 선물 · 호감도 · 동행</h1>
+<p class="top">버튼은 눌러 볼 수 있어요. 아래에서 호감도와 동료를 바꾸면 버튼도 같이 바뀝니다.</p>
+<div class="ctl"><label>호감도 <input id="lv" type="range" min="0" max="100" value="64"> <span id="lvn">64</span></label><span>동료 <button data-c="log" class="on">로그</button> <button data-c="crack">크랙</button> <button data-c="cache">캐시</button> <button data-c="tilt">틸트</button></span></div>
+<div class="row" id="row"></div>
+<section class="zoom"><h2>새 아이콘 크게 보기</h2><div class="g" id="zoom"></div></section>
+<script>
+const PAL={o:'#1a0f2e',g:'#ffc84a',G:'#ffe79a',d:'#d98a1f',p:'#ff3da8',P:'#ff9ad3',q:'#b81e78',W:'#fff',h:'#ff4f9f',H:'#ffa3cf',D:'#c2246f',c:'#3df2ff',C:'#c4fbff',e:'#1b9fc4',v:'#a58bff',V:'#d8ccff',u:'#6a4fd0'};
+const GIFT=['................','..ooo......ooo..','.oPppo.oo.opppo.','.opoppoppoppopo.','.oppopppPppoppo.','..oooopPpqoooo..','oooooopPpqoooooo','oGGGGopPpqoGGGdo','oggggopPpqogggdo','oooooopPpqoooooo','.oGgggpPpqgggdo.','.oGgggpPpqgggdo.','.oGgggpPpqgggdo.','.oGgggpPpqgggdo.','.odddddppqddddo.','.oooooooooooooo.'];
+const HEART=['................','..oooo....oooo..','.oHHhho..ohhhho.','oHWWhhhoohhhhhDo','oHWhhhhhhhhhhhDo','oHhhhhhhhhhhhhDo','ohhhhhhhhhhhhhDo','ohhhhhhhhhhhhDDo','.ohhhhhhhhhhDDo.','..ohhhhhhhhDDo..','...ohhhhhhDDo...','....ohhhhDDo....','.....ohhDDo.....','......oDDo......','.......oo.......','................'];
+const DUO=['................','.........oooo...','..oooo..ovVVVo..','.oCCcco.ovVVvo..','.oCcceo.ovvvuo..','.occceo.ovvvuo..','.occeeo..ovuo...','..oooo..oooooo..','.oCccco.ovVVvuo.','oCcccceoovVvvvuo','oCcccceoovvvvvuo','occccceoovvvvvuo','occccceoovvvvvuo','oeeeeeeouuuuuuuo','oooooooooooooooo','................'];
+function px(m,size,fill){const w=16;let r='';m.forEach((l,y)=>{if(l.length!==w)console.error('row',y,l.length,l);[...l].forEach((ch,x)=>{if(ch==='.')return;let c=PAL[ch];if(fill!=null&&ch!=='o'&&y<14-Math.round(12*fill))c={H:'#5b3b66',W:'#7a5585',h:'#3d2850',D:'#2f1d42'}[ch]||c;r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`})});return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
+const EN={log:'LOG',crack:'CRACK',cache:'CACHE',tilt:'TILT'},CC={log:['#f2c14e','242,193,78'],crack:['#b6f23a','182,242,58'],cache:['#45e0c0','69,224,192'],tilt:['#e04ff0','224,79,240']};
+let who='log',love=64;
+const face=s=>`<img class="face" src="face_${who}.png" width="${s}" height="${s}" alt="">`;
+const btn=(cls,style,html,n)=>`<button class="b ${cls}" style="${style||''}" aria-label="${n}">${html}</button>`;
+const cs=()=>`--c:${CC[who][0]};--r:${CC[who][1]}`;
+const O={
+A:{rec:1,t:'홀로 칩',d:'지금 자리와 크기를 거의 유지하고 아이콘·테두리·빛을 새로 했어요. 하트는 호감도만큼 차오르고, 동행 칸에는 지금 동료의 얼굴과 색이 들어가요.',
+ f:()=>{const m=(i,l,t='')=>`${t}<span class="fr"></span><span class="in"><span class="ic">${i}</span><span class="lb">${l}</span></span>`;return btn('gift','',m(px(GIFT,32),'선물'),'선물')+btn('love','',m(px(HEART,32,love/100),'호감도'),'호감도')+btn('comp',cs(),m(face(40),'동행'),'동행')}},
+B:{t:'사이드 탭',d:'화면 오른쪽 끝에 카세트 색인처럼 꽂힌 탭이에요. 남은 선물 횟수·호감도 숫자·동료 이름까지 보여요. 누르면 살짝 튀어나와요.',
+ f:()=>{const m=(i,l,v)=>`<span class="fr"></span><span class="in"><span class="ic">${i}</span><span class="tx"><span class="lb">${l}</span><span class="v">${v}</span></span></span>`;return btn('gift','',m(px(GIFT,28),'선물','3/3'),'선물')+btn('love','',m(px(HEART,28,love/100),'호감도',love),'호감도')+btn('comp',cs(),m(face(32),'동행',EN[who]),'동행')}},
+C:{t:'오락실 버튼',d:'오락기의 둥근 버튼을 도트로 옮겼어요. 누르면 쑥 들어가요. 셋 중 색이 가장 진하고 눈에 띄어서 그림보다 버튼이 먼저 보일 수 있어요.',
+ f:()=>{const m=(i,l)=>`<span class="base"></span><span class="dome"><span class="plate">${i}</span></span><span class="lb">${l}</span>`;return btn('gift','',m(px(GIFT,28),'선물'),'선물')+btn('love','',m(px(HEART,28,love/100),'호감도'),'호감도')+btn('comp','',m(px(DUO,28),'동행'),'동행')}}};
+function draw(){row.innerHTML=Object.entries(O).map(([k,o])=>`<section class="opt ${k} ${o.rec?'rec':''}"><h2><b>${k}</b>${o.t}${o.rec?' <small style="color:#ffd23f;font-size:12px">추천</small>':''}</h2><p>${o.d}</p><div class="ph"><div class="side">${o.f()}</div></div></section>`).join('');
+zoom.innerHTML=[[px(GIFT,128),'선물'],[px(HEART,128,love/100),`호감도 (${love}/100만큼 차오름)`],[face(128),'동행 — 지금 동료 얼굴 (A·B)'],[px(DUO,128),'동행 — 두 사람 (C)']].map(([i,c])=>`<figure>${i}<figcaption>${c}</figcaption></figure>`).join('')}
+const row=document.getElementById('row'),zoom=document.getElementById('zoom');
+lv.oninput=()=>{love=+lv.value;lvn.textContent=love;draw()};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{who=b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));draw()});draw();
+</script></body></html>

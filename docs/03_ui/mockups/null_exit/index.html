@@ -1,0 +1,75 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NULL 페이지 나가기 연출 기획</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Press+Start+2P&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#edebf5;font-family:"Noto Sans KR",sans-serif;background:#0a0e26;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1}.bg i{position:absolute;inset:0;background-size:26px 26px,26px 26px,100% 100%!important}
+.navy{background:linear-gradient(#3df2ff17 1px,#0000 1px),linear-gradient(90deg,#3df2ff17 1px,#0000 1px),radial-gradient(ellipse at 50% 75%,#22185a,#0a0e26 55%,#060818)}
+.red{background:linear-gradient(#ff2a3620 1px,#0000 1px),linear-gradient(90deg,#ff2a3620 1px,#0000 1px),radial-gradient(ellipse at 50% 75%,#3a0610,#12030a 55%,#050103)}
+main{display:flex;flex-wrap:wrap;gap:44px;justify-content:center;align-items:flex-start;padding:26px 20px 50px}
+.ph{position:relative;width:390px;height:844px;overflow:hidden;background:#000;box-shadow:0 20px 70px #000a;flex:none}
+.ph>*{position:absolute;inset:0;width:100%;height:100%}.exit{all:unset;position:absolute!important;inset:auto!important;left:12px!important;top:8px!important;width:84px!important;height:40px!important;cursor:pointer;z-index:9}
+.txt{width:440px;max-width:100%}h1{font-size:21px;margin:4px 0 6px}.txt p{font-size:14px;line-height:1.65;color:#c9cfe8;margin:0 0 14px;word-break:keep-all}
+.k{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}.k button{font:700 14px "Noto Sans KR";border:0;padding:11px 15px;color:#c9cfe8;background:#141b42;cursor:pointer}.k button.on{background:#ff2a36;color:#fff}.k .go{background:#3df2ff;color:#060818}
+input[type=range]{width:100%;accent-color:#ff2a36}table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.5}td,th{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-top:1px solid #ffffff1f;word-break:keep-all}th{white-space:nowrap;color:#ff8a92;font-weight:700;width:92px}tr.now td,tr.now th{color:#fff;background:#ff2a3622}
+</style></head><body><div class="bg"><i class="navy"></i><i class="red" id="bgred"></i></div>
+<main><div class="ph" id="ph"><img id="world" src="main.jpg" alt="세계관"><div id="nullwrap"><img id="nul" src="null.jpg" alt="NULL 페이지" style="position:absolute;inset:0;width:100%;height:100%"></div><canvas id="cv" width="390" height="844" style="pointer-events:none"></canvas><button class="exit" id="exit" aria-label="EXIT"></button></div>
+<div class="txt"><h1>NULL 페이지 나가기 연출</h1><p>화면 왼쪽 위 <b>‹ EXIT</b>를 누르거나 재생을 눌러 보세요. PC에서는 바깥 그리드도 붉은색에서 남색으로 같이 돌아옵니다.</p>
+<div class="k"><button data-k="b" class="on">2안 균열 틈으로 귀환 (추천)</button><button data-k="a">1안 픽셀 복구</button></div>
+<div class="k"><button class="go" id="play">▶ 재생</button><button id="slow">천천히 (0.4배)</button><button id="reset">처음으로</button></div>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="장면 이동"><p id="time" style="font-size:12px;margin:2px 0 14px"></p><table id="tb"></table></div></main>
+<script>
+const W=390,H=844,NAV=768,$=i=>document.getElementById(i),x=$('cv').getContext('2d');
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sg=(t,a,b)=>cl((t-a)/(b-a)),io=t=>t*t*(3-2*t),out=t=>1-Math.pow(1-t,3);
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+// 공통: 검붉은 가로 찢김
+const BARS=Array.from({length:26},()=>({y:rnd()*H,h:3+rnd()*26,s:rnd(),d:rnd()>.5?1:-1,c:rnd()}));
+function tears(p){ // p 0→1 점점 거세짐
+  const n=Math.floor(p*BARS.length);
+  for(let i=0;i<n;i++){const b=BARS[i],step=Math.floor(T*14+b.s*9),on=((step*7+i*3)%5)<3;if(!on)continue;
+    const w=W*(.35+b.s*.65),xx=((step*53*b.d+i*97)%W+W)%W-W*.3;
+    x.fillStyle=b.c<.55?`rgba(6,0,3,${.55+.4*p})`:`rgba(${150+b.c*70|0},8,22,${.28+.34*p})`;x.fillRect(xx,b.y,w,b.h)}}
+// 1안: 타일
+const TS=26,TI=[];for(let yy=0;yy<H;yy+=TS)for(let xx=0;xx<W;xx+=TS){const dx=(xx+13-W/2)/W,dy=(yy+13-H*.42)/H;TI.push({x:xx,y:yy,r:Math.hypot(dx*1.05,dy*1.25)+rnd()*.17,a:rnd(),tone:rnd()})}
+const RM=Math.max(...TI.map(t=>t.r));
+// 2안: 균열 (가로 칸마다 벌어지는 속도가 다름)
+const SL=[];for(let y=0;y<H;){const h=10+Math.floor(rnd()*5)*7;SL.push({y,h,c:W*.5+(rnd()-.5)*90,d:rnd()*.34+Math.abs(y+h/2-H*.42)/H*.32,j:rnd()});y+=h}
+let T=0;const DUR={a:2.3,b:2.3};let kind='b';
+function draw(t){T=t;x.clearRect(0,0,W,H);let world=0;
+  const nulOn=kind==='a'?t<.86:t<.8;
+  // 1단계 0~0.8 : NULL 화면이 무너진다
+  const g=sg(t,.08,.8);const st=Math.floor(t*16);
+  $('nul').style.opacity=nulOn?1:0;
+  $('nul').style.transform=g>0&&nulOn?`translateX(${[0,-4,3,0,6,-3][st%6]*g}px)`:'';
+  $('nul').style.filter=g>0?`brightness(${1-.62*io(g)}) contrast(${1+.3*g})`:'';
+  $('nullwrap').style.background=nulOn?'#050003':'transparent';
+  if(t>0&&nulOn)tears(g);
+  if(kind==='a'){
+    const cov=sg(t,.42,.84),open=sg(t,.95,2.0);
+    TI.forEach(k=>{const inn=cl((cov*1.35-(1-k.r/RM)*.35-k.a*.3)*5);
+      const o=cl((open*1.42-k.r/RM)*3.2);let al=(cov>=1?1:inn)*(1-io(o));if(al<=.003)return;
+      const edge=o>0&&o<1?Math.sin(o*Math.PI):0,b=k.tone;
+      x.fillStyle=`rgba(${8+b*26+edge*150|0},${1+edge*8|0},${5+b*5+edge*16|0},${al})`;const m=edge*TS*.16;x.fillRect(k.x+m,k.y+m+edge*-5,TS-m*2+.4,TS-m*2+.4)});
+    world=io(sg(t,1.0,2.25));
+  }else{
+    const cov=io(sg(t,.4,.8)),open=sg(t,.9,2.05);
+    if(cov>0&&open<1){x.fillStyle=`rgba(7,0,4,${cov})`;x.fillRect(0,0,W,H);
+      if(open>0){const cut=(blur,grow,comp,col)=>{x.save();x.globalCompositeOperation=comp;x.filter=`blur(${blur}px)`;x.fillStyle=col;SL.forEach(s=>{const o=io(cl((open*1.55-s.d)/.95));if(o<=0)return;const w=o*W*.86+grow*Math.min(1,o*8);x.fillRect(s.c-w*(.92+s.j*.16),s.y-2,w*2,s.h+4)});x.restore()};
+        cut(16,20,'source-over',`rgba(196,10,28,${.75*(1-io(sg(t,1.55,2.05)))})`);cut(5,0,'destination-out','#000')}}
+    world=io(sg(t,.95,2.25));
+  }
+  // 밝은 세상: 어둡고 붉은 상태에서 색이 돌아온다
+  $('world').style.filter=world<1?`brightness(${.3+.7*world}) saturate(${.25+.75*world}) sepia(${.55*(1-world)}) hue-rotate(${-32*(1-world)}deg)`:'';
+  $('world').style.transform=`scale(${1.045-.045*out(sg(t,.95,2.3))})`;
+  $('bgred').style.opacity=1-io(sg(t,.9,2.1));
+  $('seek').value=t/DUR[kind]*1000;$('time').textContent=`${t.toFixed(2)}초 / ${DUR[kind].toFixed(1)}초`;
+  document.querySelectorAll('#tb tr').forEach(r=>r.classList.toggle('now',t>0&&t>=+r.dataset.a&&t<+r.dataset.b));
+}
+const ST={a:[[0,.42,'흔들림','EXIT를 누르면 NULL 화면이 어두워지며 검은 줄·붉은 줄로 찢겨요. NULL 배경음은 줄어들고, 이미 쓰는 글리치 파일 효과음을 작게 한 번.'],[.42,.95,'잠식','검붉은 픽셀 조각이 가장자리부터 화면을 덮어요. 짧은 정적.'],[.95,2,'복구','가운데부터 조각이 하나씩 붉게 달아올랐다가 사라지고, 그 자리에 세상이 돌아와요. 버그를 루시드가 고치는 게임 설정과 같은 방식이에요.'],[2,2.4,'귀환','어둡고 붉던 하늘이 원래의 밝은 파랑으로 돌아오고, 세계관 배경음이 다시 커져요.']],
+b:[[0,.4,'흔들림','1안과 같은 시작. 검은 줄·붉은 줄로 찢겨요.'],[.4,.9,'암전','화면이 검붉게 가라앉아요. 짧은 정적.'],[.9,2.05,'균열','한가운데 균열이 어긋난 칸 모양으로 벌어지고, 부드럽게 번지는 붉은 테두리 사이로 밝은 세상이 보여요.'],[2.05,2.4,'귀환','색이 완전히 돌아오고 세계관 배경음이 커져요.']]};
+function table(){$('tb').innerHTML=ST[kind].map(s=>`<tr data-a="${s[0]}" data-b="${s[1]}"><th>${s[0].toFixed(1)}~${Math.min(s[1],2.3).toFixed(1)}초<br>${s[2]}</th><td>${s[3]}</td></tr>`).join('')}
+let raf=0;function play(v=1){cancelAnimationFrame(raf);const t0=performance.now();const f=n=>{const t=Math.min(DUR[kind],(n-t0)/1000*v);draw(t);if(t<DUR[kind])raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+$('play').onclick=()=>play();$('exit').onclick=()=>play();$('slow').onclick=()=>play(.4);$('reset').onclick=()=>{cancelAnimationFrame(raf);draw(0)};
+$('seek').oninput=e=>{cancelAnimationFrame(raf);draw(e.target.value/1000*DUR[kind])};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('[data-k]').forEach(q=>q.classList.toggle('on',q===b));table();play()});
+table();draw(0);window.__draw=(k,t)=>{kind=k;table();draw(t)};
+</script></body></html>
