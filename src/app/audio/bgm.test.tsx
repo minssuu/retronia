@@ -1,3 +1,4 @@
+import { NULL_EXIT_MS } from '@/app/world/NullExitRift';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateGame, GameEventName } from '@/shared/game-interface';
@@ -636,7 +637,12 @@ describe('App BGM & Settings integration', () => {
     expect(bgm.getState().currentTrack).toBe('restricted');
 
     // Clicking ‹ EXIT restores previous BGM (세계관 화면의 world 곡)
+    // 균열이 벌어지는 순간(0.9초)에 돌아온다
     fireEvent.click(screen.getByTestId('world-null-exit'));
+    expect(bgm.getState().currentTrack).toBe('restricted');
+    act(() => {
+      vi.advanceTimersByTime(NULL_EXIT_MS.open);
+    });
     expect(bgm.getState().currentTrack).toBe('world');
 
     vi.useRealTimers();

@@ -21,6 +21,7 @@ import { CUTSCENE_SKIP_MS, CUTSCENE_BG_SWAP_BURSTS_MS,
   getCutsceneStage,
   getReducedCutsceneStage,
   type RestrictedBgmMode, } from './WorldScreen';
+import { NULL_EXIT_MS } from '@/app/world/NullExitRift';
 
 function mockMatchMedia(reduced: boolean) {
   const original = window.matchMedia;
@@ -453,14 +454,27 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
 
     // EXIT restores previous BGM
     fireEvent.click(screen.getByTestId('world-null-exit'));
+    // 무너지는 동안에는 NULL 화면·붉은 그리드가 남아 있고, 세계관은 아직 누를 수 없다
+    expect(document.documentElement.dataset.pcTone).toBe('red');
+    expect(screen.getByTestId('world-null-exit-rift')).toBeInTheDocument();
+    expect(screen.getByTestId('world-null-page')).toHaveAttribute('data-leaving', 'rift');
+    expect(screen.getByTestId('world-main')).toHaveAttribute('inert');
+    act(() => void vi.advanceTimersByTime(NULL_EXIT_MS.open));
+    // 균열이 벌어지는 순간 배경음과 바깥 그리드가 함께 돌아온다
+    expect(screen.queryByTestId('world-null-page')).not.toBeInTheDocument();
     expect(document.documentElement.dataset.pcTone).toBe('navy');
-    expect(screen.getByTestId('world-main')).toBeInTheDocument();
     expect(bgmModes).toEqual([
       'start-restricted',
       'duck-restricted',
       'unduck-restricted',
+      'duck-restricted',
       'restore',
     ]);
+    act(() => void vi.advanceTimersByTime(NULL_EXIT_MS.interactive - NULL_EXIT_MS.open));
+    expect(screen.getByTestId('world-main')).not.toHaveAttribute('inert');
+    act(() => void vi.advanceTimersByTime(NULL_EXIT_MS.total - NULL_EXIT_MS.interactive));
+    expect(screen.queryByTestId('world-null-exit-rift')).not.toBeInTheDocument();
+    expect(synthSpy).not.toHaveBeenCalled();
   });
 
   it('SKIP: 컷씬 도중 누르면 짧은 암전 뒤 바로 NULL 페이지가 열리고 배경음·효과음이 정리된다', () => {
@@ -516,15 +530,6 @@ describe('WorldScreen v3 (모바일 틀 고정 · 입장 버튼 · 거미줄 제
     expect(playedFileSfx.length).toBe(played);
     expect(screen.queryByTestId('world-restricted-transition')).not.toBeInTheDocument();
 
-    // 나가면 세계관 메인이 바로 뜨고, NULL 페이지는 위에서 옅어지다 사라진다
-    fireEvent.click(screen.getByTestId('world-null-exit'));
-    expect(screen.getByTestId('world-main')).toBeInTheDocument();
-    expect(screen.getByTestId('world-null-page')).toHaveAttribute('data-leaving', 'true');
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-    expect(screen.queryByTestId('world-null-page')).not.toBeInTheDocument();
-    expect(bgmModes.at(-1)).toBe('restore');
   });
 
   it('falls back to "???" at the same 0.45s beat when saveData.profile.realName is null', () => {

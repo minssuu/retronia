@@ -18,6 +18,7 @@ import {
   checkRingGiveStatus,
   getAffectionUnlockStatus,
   getCompanionIllustStageCards,
+  getDailyGiftRemaining,
   getHomeIllustrationUrl,
   getNextAdventureStage,
   getWeddingIllustrationUrl,
@@ -38,6 +39,7 @@ import { playUiSfx, resolveTabBarSfx } from '@/app/audio';
 import { getReducedMotionPreferred } from '@/app/transitions';
 import { usePcBattleMode } from '@/app/pcBattleMode';
 import { AppearancePicker } from '@/app/AppearancePicker';
+import { HomeSideTabs } from '@/app/HomeSideTabs';
 import { SelectAppearanceContext } from '@/app/lucidAppearance';
 import type { RoutePath } from '@/app/router';
 import {
@@ -591,7 +593,6 @@ export function HomeScreen({
 
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const iconsBaseUrl = `${normalizedBase}adventure/ui/icons_v2/`;
 
   const companionColor = COMPANION_COLORS[companion];
   const companionName = COMPANION_NAMES[companion];
@@ -824,38 +825,16 @@ export function HomeScreen({
         </div>
       </header>
 
-      {/* 오른쪽 세로 버튼 3개: 선물 · 호감도 · 동행 */}
-      <aside className="rt-home__side-actions" aria-label="동료 상호작용">
-        <button
-          type="button"
-          className="rt-step rt-glass rt-press rt-home__side-btn"
-          style={{ '--rt-side-color': '#FF3DA8' } as CSSProperties}
-          data-testid="home-gift-btn"
-          onClick={() => setGiftSheetOpen(true)}
-        >
-          <img src={`${iconsBaseUrl}buff_attack.png`} alt="" className="rt-home__side-icon" />
-          <span>선물</span>
-        </button>
-        <button
-          type="button"
-          className="rt-step rt-glass rt-press rt-home__side-btn"
-          style={{ '--rt-side-color': '#F2C14E' } as CSSProperties}
-          data-testid="home-affection-btn"
-          onClick={() => setAffectionSheetOpen(true)}
-        >
-          <img src={`${iconsBaseUrl}buff_charge.png`} alt="" className="rt-home__side-icon" />
-          <span>호감도</span>
-        </button>
-        <button
-          type="button"
-          className="rt-step rt-glass rt-press rt-home__side-btn"
-          style={{ '--rt-side-color': '#3DF2FF' } as CSSProperties}
-          onClick={() => setCompanionSheetOpen(true)}
-        >
-          <img src={`${iconsBaseUrl}buff_speed.png`} alt="" className="rt-home__side-icon" />
-          <span>동행</span>
-        </button>
-      </aside>
+      {/* 오른쪽 사이드 탭: 선물 · 호감도 · 동행 */}
+      <HomeSideTabs
+        companion={companion}
+        affection={affectionStatus.value}
+        giftsRemaining={getDailyGiftRemaining(saveData?.giftLog, companion)}
+        assetBaseUrl={normalizedBase}
+        onOpenGift={() => setGiftSheetOpen(true)}
+        onOpenAffection={() => setAffectionSheetOpen(true)}
+        onOpenCompanion={() => setCompanionSheetOpen(true)}
+      />
 
       {/* 선물 반응 연출 오버레이 (비행 아이콘 + 하트/금 간 하트 + 첫 기록 토스트) */}
       <HomeGiftReactionOverlay reaction={activeGiftReaction} />

@@ -380,37 +380,127 @@
 
 .rt-home__side-actions {
   position: absolute;
-  right: 14px;
-  top: calc(var(--safe-top) + 148px);
+  right: -8px;
+  top: calc(var(--safe-top) + 150px);
   z-index: 4;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 7px;
 }
 
-.rt-home__side-btn {
-  width: 56px;
-  height: 62px;
+/* 화면 오른쪽 끝에 꽂힌 사이드 탭. 오른쪽 8px은 화면 밖에 숨어 있다가 누르면 튀어나온다 */
+.rt-home-tab {
+  width: 112px;
+  height: 46px;
+  padding: 0;
+  border: 0;
   color: var(--rt-text-primary);
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(-3px 4px 8px rgba(4, 6, 22, 0.45));
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: rt-home-tab-in 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.rt-home-tab:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.rt-home-tab:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+@keyframes rt-home-tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+.rt-home-tab__plate {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 14px;
+  background:
+    linear-gradient(90deg, var(--tab) 0 5px, transparent 5px),
+    linear-gradient(90deg, color-mix(in srgb, var(--tab) 16%, transparent) 5px, transparent 51px),
+    linear-gradient(90deg, #16204df7, #0b1133fa);
+  clip-path: polygon(
+    0 8px,
+    4px 8px,
+    4px 4px,
+    8px 4px,
+    8px 0,
+    100% 0,
+    100% 100%,
+    8px 100%,
+    8px calc(100% - 4px),
+    4px calc(100% - 4px),
+    4px calc(100% - 8px),
+    0 calc(100% - 8px)
+  );
+}
+
+.rt-home-tab__icon {
+  flex: none;
+  width: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.rt-home-tab__icon svg {
+  display: block;
+}
+
+.rt-home-tab__face {
+  width: 34px;
+  height: 34px;
+  max-width: none;
+  margin: 0 -3px;
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(#000 84%, transparent 100%), linear-gradient(90deg, transparent 2%, #000 16% 78%, transparent 98%);
+  mask-image: linear-gradient(#000 84%, transparent 100%), linear-gradient(90deg, transparent 2%, #000 16% 78%, transparent 98%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.rt-home-tab__text {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-side-color, #3df2ff) 55%, transparent);
+  align-items: flex-start;
+  gap: 5px;
 }
 
-.rt-home__side-btn span {
-  font-size: 10px;
+.rt-home-tab__label {
+  font-size: 12px;
   font-weight: 900;
   line-height: 1;
 }
 
-.rt-home__side-icon {
-  width: 30px;
-  height: 30px;
-  display: block;
-  image-rendering: pixelated;
+.rt-home-tab__value {
+  font-size: 7px;
+  line-height: 1;
+  color: var(--tab);
+}
+
+.rt-home-tab:is(:active, :focus-visible) {
+  transform: translateX(-8px);
+}
+
+@media (hover: hover) {
+  .rt-home-tab:hover {
+    transform: translateX(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-home-tab {
+    animation: none;
+    transition: none;
+  }
 }
 
 .rt-home__bottom-stack {
@@ -12792,5 +12882,69 @@
   .rt-wchar__scroll,
   .rt-world-intro__body {
     animation: none;
+  }
+}
+
+/* ═══ NULL 페이지 나가기: 균열 틈으로 귀환 (NullExitRift, 총 2.3초) ═══ */
+.rt-null-exit {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  width: 100%;
+  height: 100%;
+}
+
+.rt-world--returning:not(:has(.rt-world__stage[inert])) .rt-null-exit {
+  pointer-events: none;
+}
+
+.rt-world__stage[data-leaving='rift'] {
+  /* 흔들릴 때 가장자리로 뒤 화면이 비치지 않게 */
+  box-shadow: 0 0 0 10px #050003;
+  animation: rt-null-collapse 800ms linear both;
+}
+
+@keyframes rt-null-collapse {
+  0% {
+    filter: none;
+    transform: none;
+  }
+  12% {
+    transform: translateX(-3px);
+  }
+  13%,
+  30% {
+    transform: translateX(2px);
+  }
+  31%,
+  46% {
+    transform: translateX(-4px);
+  }
+  47%,
+  62% {
+    transform: translateX(5px);
+  }
+  63%,
+  100% {
+    transform: translateX(-3px);
+  }
+  100% {
+    filter: brightness(0.34) contrast(1.3);
+  }
+}
+
+/* 어둡고 붉던 세상에 색이 돌아온다 */
+.rt-world--returning .rt-world__stage:not([data-leaving]) {
+  animation: rt-world-return 1350ms cubic-bezier(0.35, 0, 0.3, 1) 950ms both;
+}
+
+@keyframes rt-world-return {
+  from {
+    filter: brightness(0.3) saturate(0.25) sepia(0.55) hue-rotate(-32deg);
+    transform: scale(1.045);
+  }
+  to {
+    filter: brightness(1) saturate(1) sepia(0) hue-rotate(0deg);
+    transform: none;
   }
 }

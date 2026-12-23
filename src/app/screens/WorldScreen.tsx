@@ -12,6 +12,7 @@ import type { CompanionId } from '@/shared/game-interface';
 import { TEST_OPEN_COMPANIONS, type AuthSession, type SaveData } from '@/services';
 import { useToast } from '@/ui/components';
 import { SkipButton } from '@/app/SkipButton';
+import { NULL_EXIT_MS, NullExitRift } from '@/app/world/NullExitRift';
 import {
   TYPE_FILE_SFX_SEQUENCE,
   playFileSfx,
@@ -730,6 +731,9 @@ export function WorldScreen({
   /** 컷씬 SKIP: 검은 막이 덮였다가('in') NULL 페이지에서 걷힌다('out') */
   const [skipVeil, setSkipVeil] = useState<'in' | 'out' | null>(null);
 
+  /** NULL 페이지 나가기: 무너짐('collapse') → 균열이 벌어지며 귀환('open') → 마무리('settle', 누를 수 있음) */
+  const [nullExit, setNullExit] = useState<'collapse' | 'open' | 'settle' | null>(null);
+
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const warnTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -867,27 +871,29 @@ export function WorldScreen({
   const cutNullStandUrl = resolvePublicAsset('assets/ui/world/cut_null_stand.webp');
   const cutNullReachUrl = resolvePublicAsset('assets/ui/world/cut_null_reach.webp');
 
-  const switchView = (next: typeof view) => {
+  const switchView = (next: typeof view, fadeMs = WORLD_VIEW_FADE_MS) => {
     if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
     setLeavingView(view);
     setView(next);
     leaveTimerRef.current = setTimeout(() => {
       setLeavingView(null);
       leaveTimerRef.current = null;
-    }, WORLD_VIEW_FADE_MS);
+    }, fadeMs);
   };
   const isShown = (target: typeof view) => view === target || leavingView === target;
   const stageProps = (target: typeof view) =>
-    view === target ? {} : { inert: true, 'aria-hidden': true, 'data-leaving': 'true' };
+    view === target
+      ? { inert: nullExit === 'collapse' || nullExit === 'open' }
+      : { inert: true, 'aria-hidden': true, 'data-leaving': nullExit ? 'rift' : 'true' };
 
   const handleOpenBanner = () => {
-    if (transitionPhase || warnState !== 'closed') return;
+    if (transitionPhase || nullExit || warnState !== 'closed') return;
     playUiSfx('world_card');
     switchView('world-intro');
   };
 
   const handleSelectCharacter = (entry: WorldCharacterEntry) => {
-    if (transitionPhase || warnState !== 'closed') return;
+    if (transitionPhase || nullExit || warnState !== 'closed') return;
     if (!unlockedSet.has(entry.id)) {
       playUiSfx('deny');
       showToast('아직 만나지 못한 동료예요');
@@ -900,7 +906,7 @@ export function WorldScreen({
   };
 
   const handleOpenWarning = () => {
-    if (transitionPhase || warnState !== 'closed') return;
+    if (transitionPhase || nullExit || warnState !== 'closed') return;
     clearWarnTimers();
     preloadCutsceneFileSfx();
 
@@ -1320,10 +1326,27 @@ export function WorldScreen({
   skipCutsceneRef.current = handleSkipCutscene;
 
   const handleExitNull = () => {
-    if (transitionPhase) return;
-    playUiSfx('back');
-    switchView('main');
-    onRestrictedBgmChangeRef.current?.('restore');
+    if (transitionPhase || nullExit) return;
+    if (getReducedMotionPreferred()) {
+      playUiSfx('back');
+      switchView('main');
+      onRestrictedBgmChangeRef.current?.('restore');
+      return;
+    }
+
+    playFileSfx('glitch_b', { gainScale: 0.6 });
+    onRestrictedBgmChangeRef.current?.('duck-restricted');
+    setNullExit('collapse');
+    switchView('main', NULL_EXIT_MS.swap);
+    timersRef.current.push(
+      setTimeout(() => {
+        setNullExit('open');
+        playFileSfx('whoosh_in', { gainScale: 0.5 });
+        onRestrictedBgmChangeRef.current?.('restore');
+      }, NULL_EXIT_MS.open),
+      setTimeout(() => setNullExit('settle'), NULL_EXIT_MS.interactive),
+      setTimeout(() => setNullExit(null), NULL_EXIT_MS.total),
+    );
   };
 
   const handleBackToMain = () => {
@@ -1334,7 +1357,7 @@ export function WorldScreen({
 
   const visibleReturnSubtitle = returnSubtitleGraphemes.slice(0, returnChars).join('');
   const visibleRealName = realNameGraphemes.slice(0, realNameChars).join('');
-  const isNullView = view === 'null';
+  const isNullView = view === 'null' || nullExit === 'collapse';
   // PC 바깥 그리드: 경고창은 남색 유지, 입장을 누르면 검정, 컷신이 끝나 NULL 페이지가 드러나는 순간 붉은색
   const nullRevealed =
     isNullView &&
@@ -1369,7 +1392,9 @@ export function WorldScreen({
 
   return (
     <main
-      className={`rt-screen rt-world ${isNullView ? 'rt-world--null' : 'rt-world--cinema'}`}
+      className={`rt-screen rt-world ${isNullView ? 'rt-world--null' : 'rt-world--cinema'}${
+        nullExit ? ' rt-world--returning' : ''
+      }`}
       aria-label="세계관 화면"
       data-testid="world-screen"
       data-world-view={view}
@@ -2363,6 +2388,8 @@ export function WorldScreen({
           )}
         </div>
       )}
+
+      {nullExit && <NullExitRift />}
 
       {skipVeil && (
         <div
