@@ -25,6 +25,7 @@ export function AppearancePicker({
             key={item.id}
             type="button"
             className={`rt-step rt-press rt-lucid-pick__card ${selected ? 'is-selected' : ''}`.trim()}
+            aria-label={compact ? item.name : undefined}
             aria-pressed={selected}
             data-sfx-handled="true"
             data-testid={`lucid-pick-${item.body}`}
@@ -37,7 +38,7 @@ export function AppearancePicker({
             <span className="rt-lucid-pick__art" aria-hidden="true">
               <img src={getAppearanceStandingUrl(item.id)} alt="" draggable={false} />
             </span>
-            <span className="rt-lucid-pick__name">{item.name}</span>
+            {!compact && <span className="rt-lucid-pick__name">{item.name}</span>}
           </button>
         );
       })}
