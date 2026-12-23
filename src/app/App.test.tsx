@@ -757,7 +757,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(screen.getByTestId('settings-guest-banner')).toHaveTextContent(
       '게스트 플레이 중 · 저장 안 됨',
     );
-    expect(screen.getByLabelText(/현재: 별빛/)).toBeInTheDocument();
+    expect(screen.getByLabelText('본명 변경 (한글 1~6자)')).toHaveValue('별빛');
     expect(screen.getByTestId('settings-logout-btn')).toHaveTextContent('게스트 종료');
 
     // 게스트 종료 -> 확인 -> 로그인 화면

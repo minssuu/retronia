@@ -191,9 +191,9 @@ function SettingsSheet({
         <form onSubmit={handleRealNameSave} noValidate className="rt-settings-form">
           <div className="rt-field">
             <label htmlFor="settings-realname" className="rt-field__label">
-              본명 변경 (완성형 한글 1~6자 · 현재: {saveData?.profile.realName ?? '미설정'})
+              본명 변경 (한글 1~6자)
             </label>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="rt-settings-name-row">
               <input
                 id="settings-realname"
                 type="text"
@@ -206,7 +206,7 @@ function SettingsSheet({
                   if (nameError) setNameError(null);
                 }}
               />
-              <Button type="submit" variant="primary" style={{ flex: 'none' }}>
+              <Button type="submit" variant="primary" className="rt-settings-toggle-btn">
                 변경
               </Button>
             </div>
@@ -311,13 +311,13 @@ function SettingsSheet({
           </div>
         </div>
 
-        <div className="rt-setting-row">
+        <div className="rt-step rt-glass rt-setting-row" data-testid="settings-fullscreen-row">
           <div>
             <strong>전체화면 (안드로이드)</strong>
             <small>
               {canFullscreen
-                ? '켜면 바로 전체화면이 되고, 다음 로그인 때도 자동으로 들어가요.'
-                : '이 기기는 전체화면 API를 지원하지 않아 PWA로 대체돼요.'}
+                ? '다음 로그인 때도 자동으로 전체화면으로 설정됩니다.'
+                : '이 기기에서는 전체화면을 지원하지 않습니다.'}
             </small>
           </div>
           <Button
@@ -331,14 +331,10 @@ function SettingsSheet({
         </div>
 
         {isPcEnv && (
-          <div className="rt-setting-row" data-testid="settings-pc-battle-row">
+          <div className="rt-step rt-glass rt-setting-row" data-testid="settings-pc-battle-row">
             <div>
-              <strong>PC 큰 화면 전투</strong>
-              <small>
-                {pcBattlePref
-                  ? 'PC에서 전투 화면을 창 전체 크기로 넓히고 PC 전용 HUD를 표시해요.'
-                  : 'PC에서도 모바일과 같은 세로 틀과 가상 패드로 전투해요.'}
-              </small>
+              <strong>PC 전용 전투 화면</strong>
+              <small>전투 화면을 창 전체 크기로 넓힙니다.</small>
             </div>
             <Button
               variant={pcBattlePref ? 'primary' : 'default'}
