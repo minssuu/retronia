@@ -75,7 +75,7 @@ window.__guard=(()=>{
 </script>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["vfx_arcade_gimmicks.webp", "0c8d6fbcbc.webp", "0aa73049da.webp", "0e1187c955.webp", "ab68247627.webp", "6a745c144b.webp", "065e8a5763.webp", "201865db36.webp", "portal-69bafa367d.png", "b226b25561.webp", "b34954b80d.webp", "vfx_cache_holo_barrier.webp", "2f55ea2624.webp", "17dae834b7.webp", "6a61a4a6bd.webp", "8823f993c9.webp", "2d19bc824a.webp", "46ce22bc86.webp", "3202c2ec6a.webp", "ca484a1798.webp", "9cd178c244.webp", "c382b59250.webp", "vfx_boss_warn_telegraph.webp", "85868e68bb.webp", "9a1a9ba890.webp", "7bf0341b0e.webp", "1b10ddc04e.webp", "102b5636ed.webp", "21bd272e88.webp", "d718e7a914.webp", "79f3423c5a.webp", "65fc8a2af4.webp", "65ab59e406.webp", "46b2c1c079.webp", "161a79cdc3.webp", "7bc677815f.webp", "946944ebb5.webp", "vfx_null_umbrella_shield.webp", "470555db51.webp", "df1d420d4b.webp", "e13cd46c14.webp", "4e9731a938.webp", "3cfc73f5f0.webp", "dc7b668456.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "e767899dd7.webp", "1c2d240120.webp", "2643fd08f3.webp", "3cfdb627c2.webp", "5d38f33041.webp", "8c1acfde26.webp", "aa0ae3ed0c.webp", "b456036071.webp", "b90ca69d17.webp", "cefc6bc5b0.webp", "db5b5dcb34.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "f1512c438b.webp", "vfx_null_root_crack.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "cfef709298.webp", "b5f60449c5.webp", "6b6f764c06.webp", "4c4b255884.webp", "edf8bd9e52.webp", "f2374d9e4e.webp", "5c407f52cc.webp", "4885cff5bf.webp", "855377450d.webp"];
+window.__preloadList=["vfx_umbrella_flow.webp", "vfx_barrier_flow.webp", "vfx_arcade_flow.webp", "vfx_warn_flow.webp", "vfx_arcade_gimmicks.webp", "0c8d6fbcbc.webp", "0aa73049da.webp", "0e1187c955.webp", "ab68247627.webp", "6a745c144b.webp", "065e8a5763.webp", "201865db36.webp", "portal-69bafa367d.png", "b226b25561.webp", "b34954b80d.webp", "2f55ea2624.webp", "17dae834b7.webp", "6a61a4a6bd.webp", "8823f993c9.webp", "2d19bc824a.webp", "46ce22bc86.webp", "3202c2ec6a.webp", "ca484a1798.webp", "9cd178c244.webp", "c382b59250.webp", "85868e68bb.webp", "9a1a9ba890.webp", "7bf0341b0e.webp", "1b10ddc04e.webp", "102b5636ed.webp", "21bd272e88.webp", "d718e7a914.webp", "79f3423c5a.webp", "65fc8a2af4.webp", "65ab59e406.webp", "46b2c1c079.webp", "161a79cdc3.webp", "7bc677815f.webp", "946944ebb5.webp", "470555db51.webp", "df1d420d4b.webp", "e13cd46c14.webp", "4e9731a938.webp", "3cfc73f5f0.webp", "dc7b668456.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "e767899dd7.webp", "1c2d240120.webp", "2643fd08f3.webp", "3cfdb627c2.webp", "5d38f33041.webp", "8c1acfde26.webp", "aa0ae3ed0c.webp", "b456036071.webp", "b90ca69d17.webp", "cefc6bc5b0.webp", "db5b5dcb34.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "f1512c438b.webp", "vfx_null_crack_flow.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "cfef709298.webp", "b5f60449c5.webp", "6b6f764c06.webp", "4c4b255884.webp", "edf8bd9e52.webp", "f2374d9e4e.webp", "5c407f52cc.webp", "4885cff5bf.webp", "855377450d.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -1959,7 +1959,7 @@ function drawCues(){
  if(arena.phase==='warn')for(const [x,deck] of arena.spots)glow(x,foeY({x,deck}),arena.time/.45,'#fa264d')
  const b=arena.crack
  if(arena.phase==='forming')glow(b.x,floorY,arena.time/.55,'#57eaff')
- if(b.open&&!b.done)glitch(b.x,floorY,t,p.fix?p.time/2:0)
+ if(b.open&&!b.done)glitch(b.x,floorY,t,p.fix?p.time/2:0,b)
 }
 function nearGrip(){
  return grips.find(g=>abs(g.x-p.x)<=36&&feet()>=decks[g.deck][2]-6&&feet()<=g.end+80)
@@ -2021,26 +2021,27 @@ function traverse(dt,d){
  p.h=p.floor-y
  return true
 }
-function glitch(x,y,z,q=0){
- c.save();c.translate(round(x),round(y));c.imageSmoothingEnabled=false
+// 균열 시트: 0~7 등장, 8~39 일렁임(반복), 40~71 정화. 한 칸은 256칸 좌표의 (40,22)에서 자른 176x224.
+function crackCel(img,i,x,y,k,alpha=1){
+ if(!(alpha>0)||!img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=k<1
+ c.drawImage(img,i%9*176,Math.floor(i/9)*224,176,224,x+40*k,y+22*k,176*k,224*k)
+ c.restore()
+}
+function crackFlow(img,x,y,k,z,q,b,alpha=1){
+ if(b&&!(b.crackAt<=z))b.crackAt=z
+ const a=b?z-b.crackAt:9,idle=8+Math.floor(Math.max(0,a-.42)*18)%32
+ if(q<=0)return crackCel(img,a<.42?Math.min(7,Math.floor(a*19)):idle,x,y,k,alpha)
+ if(q<.1)crackCel(img,idle,x,y,k,alpha*(1-q/.1))
+ crackCel(img,40+Math.min(31,Math.floor(unit(q)*32)),x,y,k,alpha*Math.min(1,q/.06))
+}
+function glitch(x,y,z,q=0,b=null){
+ c.save();c.translate(round(x),round(y))
  const sz=review?208:176
- if(rootCrackImg.naturalWidth){
-  if(q<=0){
-   const seq=[0,1,2,3,2,1],fi=seq[Math.floor(z*7)%seq.length]
-   c.drawImage(rootCrackImg,(fi%4)*256,0,256,256,-round(sz*.5),-round(sz*.90),sz,sz)
-  }else{
-   if(q<.35){
-    c.save();c.globalAlpha*=1-q/.35
-    c.drawImage(rootCrackImg,512,0,256,256,-round(sz*.5),-round(sz*.90),sz,sz)
-    c.restore()
-   }
-   const cf=8+Math.min(3,Math.floor(unit(q)*4))
-   c.drawImage(rootCrackImg,(cf%4)*256,(cf>>2)*256,256,256,-round(sz*.5),-round(sz*.78),sz,sz)
-   box(-38,-round(sz*.86),76,8,'#061829e0')
-   box(-36,-round(sz*.86)+2,round(72*unit(q)),4,'#7ffcff')
-  }
- }else{
-  c.fillStyle='#cc0028';c.fillRect(-16,-96,32,96)
+ crackFlow(rootCrackImg,-sz*.5,-sz*.90,sz/256,z,q,b)
+ if(q>0){
+  box(-38,-round(sz*.86),76,8,'#061829e0')
+  box(-36,-round(sz*.86)+2,round(72*unit(q)),4,'#7ffcff')
  }
  c.restore()
 }
@@ -2205,11 +2206,82 @@ function drawCache(still=false){
  const y=a.y31+(!a.joined&&!a.joining?Math.sin(t*4)*1.5:0)
  /*DUCK:c3ByaXRlMzEoY2FjaGVBcnQsZixhLngseSxhLmQp*/crouch.draw(3,a.x,y,a.d)||sprite31(cacheArt,f,a.x,y,a.d)/*ENDDUCK*/
 }
-const cacheBarrierImg=new Image();cacheBarrierImg.src='assets/vfx_cache_holo_barrier.webp'
+// 프레임 시트 재생기. 표는 {이름:[x,y,칸너비,칸높이,열,장수,원래 칸에서의 x,y,너비,높이]}.
+function flowSheet(src,cells){const img=new Image();img.src=src;return{img,cells}}
+const flowOnce=(s,k,u)=>Math.min(s.cells[k][5]-1,Math.floor(unit(u)*s.cells[k][5]))
+const flowLoop=(s,k,z,fps)=>Math.floor(Math.max(0,z)*fps)%s.cells[k][5]
+// (x,y)는 잘라 내기 전 원래 칸의 왼쪽 위, z는 원래 칸에 대한 배율.
+function flowCel(s,k,i,x,y,z=1,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||!f||!s.img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=f[8]*z<f[2] // 줄여 그릴 때 가는 선이 끊기지 않게
+ c.drawImage(s.img,f[0]+i%f[4]*f[2],f[1]+Math.floor(i/f[4])*f[3],f[2],f[3],x+f[6]*z,y+f[7]*z,f[8]*z,f[9]*z)
+ c.restore()
+}
+const flowMid=(s,k,i,x,y,size,alpha=1,cell=256)=>flowCel(s,k,i,x-size/2,y-size/2,size/cell,alpha)
+// 한 장짜리 띠를 길이에 맞춰 늘린다. y는 가운데.
+function flowSpan(s,k,i,x,y,len,h,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||!s.img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=true
+ c.drawImage(s.img,f[0]+i%f[4]*f[2],f[1]+Math.floor(i/f[4])*f[3],f[2],f[3],x,y-h/2,len,h)
+ c.restore()
+}
+// 방벽: 0.2초 동안 펼쳐진 뒤 빛이 테를 따라 계속 돈다.
+function barrierCel(x,y,size,age,alpha=1){
+ const grow=age<.2
+ flowMid(barrierFlow,grow?'grow':'hold',grow?flowOnce(barrierFlow,'grow',age/.2):flowLoop(barrierFlow,'hold',age-.2,15),x,y,size,alpha)
+}
+// 가로로 이어 붙는 그림(번개·광선)을 길이만큼 늘어놓는다. y는 가운데.
+function flowTile(s,k,i,x,y,len,h,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||h<1||!s.img.naturalWidth)return
+ const w=f[2]*h/f[3],sx=f[0]+i%f[4]*f[2],sy=f[1]+Math.floor(i/f[4])*f[3]
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=true
+ for(let X=0;X<len;X+=w){const q=Math.min(w,len-X);c.drawImage(s.img,sx,sy,f[2]*q/w,f[3],x+X,y-h/2,q,h)}
+ c.restore()
+}
+const warnFlow=flowSheet('assets/vfx_warn_flow.webp',{"chev":[0,0,256,32,2,2,0,0,256,32],"lock":[0,32,96,96,21,24,0,0,96,96]})
+const arcadeFlow=flowSheet('assets/vfx_arcade_flow.webp',{"coin":[0,0,58,58,20,20,0,0,116,116],"orb":[0,58,74,74,20,20,25,25,206,206],"button":[0,132,82,83,16,16,31,22,195,198],"pressed":[0,215,82,92,18,18,31,23,195,220],"spark":[0,307,176,175,11,13,0,23,235,233],"beam":[0,657,192,72,10,12,0,0,256,96]})
+const barrierFlow=flowSheet('assets/vfx_barrier_flow.webp',{"grow":[0,0,192,192,9,9,0,0,256,256],"hold":[0,192,192,192,10,18,0,0,256,256],"crash":[0,576,192,192,10,12,0,0,256,256]})
+const umbrellaFlow=flowSheet('assets/vfx_umbrella_flow.webp',{"dome":[0,0,218,145,9,20,0,14,256,171],"missile":[0,435,73,30,12,12,6,79,242,101],"beam":[0,465,192,192,10,12,0,0,256,256],"star":[0,849,128,128,8,8,0,0,256,256]})
+// 경고 띠: 갈매기 무늬가 양 끝에서 가운데로 흘러들고, 끝나 갈수록 밝아지며 가운데 줄이 차오른다.
+function warnBand(x,top,width,h,age,u){
+ if(width<=2)return
+ const [sx,sy]=warnFlow.cells.chev,hot=u>=.62,k=h/32,half=width*.47,phase=16-age*(hot?56:32)%16,pulse=.86+.14*Math.sin(age*8)
+ c.save();c.globalAlpha*=unit(age/.08)*pulse
+ c.fillStyle=hot?'#5a1430a8':'#3c102890';c.fillRect(x,top,width,h)
+ c.fillStyle=hot?'#ff8a86':'#c4485a';c.fillRect(x,top,width,1);c.fillRect(x,top+h-1,width,1)
+ if(warnFlow.img.naturalWidth)for(const side of [1,-1]){
+  c.save();c.translate(side>0?x:x+width,top+1);c.scale(side,1)
+  for(let X=0;X<half;X+=240*k){const w=Math.min(240*k,half-X);c.drawImage(warnFlow.img,sx+(hot?256:0)+phase,sy,w/k,32,X,0,w,h-2)}
+  c.restore()
+ }
+ const line=width*unit((u-.55)/.4)
+ if(line>1){c.fillStyle='#ffe2d6';c.fillRect(x+(width-line)/2,top+h/2-1,line,2)}
+ const L=Math.min(12,width*.2)
+ c.fillStyle='#ff7c84'
+ for(const [X,d] of [[x,1],[x+width,-1]])for(const [Y,e] of [[top-2,1],[top+h+2,-1]]){c.fillRect(d>0?X:X-L,e>0?Y:Y-2,L,2);c.fillRect(d>0?X:X-2,e>0?Y:Y-7,2,7)}
+ c.restore()
+}
+const warnLock=(x,y,size,u,alpha=1)=>flowMid(warnFlow,'lock',flowOnce(warnFlow,'lock',u),x,y,size,alpha,96)
+// 양쪽 조준점이 가운데로 모여 잠기는 광선 예고. y는 가운데, half는 판정 반높이.
+function warnBeam(x,y,width,half,u,age){
+ const v=ease2(unit(u/.9)),gap=width*.46*(1-v),mid=x+width/2,flick=.8+.2*Math.sin(age*9)
+ c.save();c.globalAlpha*=unit(age/.08)*flick
+ c.fillStyle='#ff2c4c';c.globalAlpha*=.10+.16*u;c.fillRect(x,y-half,width,half*2);c.globalAlpha=flick
+ c.fillStyle='#c8465a';c.fillRect(x,y-half,width,1);c.fillRect(x,y+half-1,width,1)
+ c.fillStyle='#ff8c90';c.fillRect(mid-gap,y-1,gap*2,2)
+ c.restore()
+ if(gap>3)warnLock(mid-gap,y,52,v)
+ warnLock(mid+gap,y,gap>3?52:58,v)
+}
+const ease2=v=>v*v*(3-2*v)
+// 별빛이 터지고 금빛 조각이 흩어진다. u는 0~1.
+const sparkFx=(x,y,size,u,alpha=1)=>flowMid(arcadeFlow,'spark',flowOnce(arcadeFlow,'spark',u),x,y,size*1.25,alpha)
+const coinFx=(x,y,size,phase)=>flowMid(arcadeFlow,'coin',flowLoop(arcadeFlow,'coin',phase,22),x,y,size,1,116)
 const arcadeGimmickImg=new Image();arcadeGimmickImg.src='assets/vfx_arcade_gimmicks.webp'
-const warnTelegraphImg=new Image();warnTelegraphImg.src='assets/vfx_boss_warn_telegraph.webp'
-const umbrellaVfxImg=new Image();umbrellaVfxImg.src='assets/vfx_null_umbrella_shield.webp'
-const rootCrackImg=new Image();rootCrackImg.src='assets/vfx_null_root_crack.webp'
+const rootCrackImg=new Image();rootCrackImg.src='assets/vfx_null_crack_flow.webp'
 function drawSheetCell(img,cols,rows,idx,x,y,w,h,d=1,alpha=1,rot=0){
  if(!img.naturalWidth)return false
  const sw=img.naturalWidth/cols,sh=img.naturalHeight/rows
@@ -2229,36 +2301,24 @@ function supportArt(){
   sprite31(cacheArt.drone,u>=1.54?7:u>=1.15?6:u>=.64&&u<.77?5:u>=.53&&u<.64?4:Math.floor(u*10)%4,q.x,q.y,q.d)
   if(q.tx&&u<.85){
    const dx=q.tx-q.x,dy=q.ty-q.y,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)
-   if(umbrellaVfxImg.naturalWidth){
-    if(u<.76){
-     c.save();c.imageSmoothingEnabled=false;c.globalAlpha=unit((.76-u)/.12)
-     c.translate(round(q.x),round(q.y));c.rotate(ang)
-     c.drawImage(umbrellaVfxImg,4,352,248,65,0,-14,Math.max(16,round(dist)),28)
-     c.restore()
-    }
-    if(u>=.64){
-     const spU=unit((u-.64)/.21),sz=round(54+36*out(spU))
-     drawSheetCell(umbrellaVfxImg,4,2,5,q.tx,q.ty,sz,sz,1,1-spU,spU*.7)
-    }
-   }else{
-    c.save();c.globalAlpha=unit((.85-u)/.21);c.strokeStyle='#72fff1';c.lineWidth=3
-    if(u<.735){c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.tx,q.ty);c.stroke()}
-    c.restore()
+   if(u<.76){
+    c.save();c.translate(round(q.x),round(q.y));c.rotate(ang)
+    flowSpan(umbrellaFlow,'beam',flowLoop(umbrellaFlow,'beam',u,24),0,0,Math.max(16,dist),110,unit((.76-u)/.12));c.restore()
+   }
+   if(u>=.64){
+    const spU=unit((u-.64)/.21)
+    c.save();c.translate(q.tx,q.ty);c.rotate(spU*.7);flowMid(umbrellaFlow,'star',flowLoop(umbrellaFlow,'star',u,16),0,0,54+36*out(spU),1-spU);c.restore()
    }
   }
  }
  if(a.barrier>0){
   const age=Math.max(0,t-a.cast)
-  const f=age<.15?Math.min(2,Math.floor(age/.05)):3+(Math.floor((age-.15)*12)%6)
-  const alpha=a.barrier<.45?unit(a.barrier*4)*(.65+.35*Math.cos(t*44)):.95
-  drawSheetCell(cacheBarrierImg,4,4,f,p.x,feet()-59,184,184,1,alpha)
+  const alpha=a.barrier<.45?unit(a.barrier*4)*(.75+.25*Math.cos(t*22)):.95
+  barrierCel(p.x,feet()-59,184,age,alpha)
  }
  const v=(t-a.burst)/.42
  if(v>=0&&v<1){
-  const f=9+Math.min(6,Math.floor(v*7))
-  const sz=round(188+26*out(v))
-  const alpha=1-Math.max(0,(v-.72)/.28)
-  drawSheetCell(cacheBarrierImg,4,4,f,a.bx,a.by,sz,sz,1,alpha)
+  flowMid(barrierFlow,'crash',flowOnce(barrierFlow,'crash',v),a.bx,a.by,206)
  }
  c.restore()
 }
@@ -3298,7 +3358,8 @@ function cube(e,x,y){
   box(e.x-30,top,60,5,'#140a22');box(e.x-30,top,60*e.hp/e.maxHp,4,e.mode==='warn'?'#ffcb2b':'#ff2458')
  }
  for(const b of e.volley||[]){
-  if(!drawSheetCell(arcadeGimmickImg,4,2,4+(Math.floor(t*10)%2),b.x,b.y,30,30)){
+  if(arcadeFlow.img.naturalWidth)coinFx(b.x,b.y,27,t+b.x*.002)
+  else{
    box(b.x-9,b.y-10,18,20,'#ff9f13');box(b.x-5,b.y-8,10,16,'#ffee54');box(b.x-2,b.y-5,4,10,'#af5a0b')
   }
  }
@@ -4672,48 +4733,19 @@ function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
  c.restore()
 }
 // Exact painted pixel crops inside 512x256 cells of vfx_boss_warn_telegraph.webp
-const warnFloorCrops=[[21,77,471,103],[533,77,471,103],[83,333,347,103],[604,333,329,103]]
-const warnLaserCrops=[[19,611,475,59],[579,611,379,59],[110,867,293,59],[739,867,59,59]]
 function bossWarn(x,y,width,age,dur=1,mode='floor'){
  age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
  if(width<=2)return
  const u=unit(age/Math.max(.1,dur))
- c.save();c.imageSmoothingEnabled=false
- if(warnTelegraphImg.naturalWidth){
-  if(mode==='laser'){
-   const f=u>=.75?2:u>=.4?1:0
-   const [sx,sy,sw,sh]=warnLaserCrops[f]
-   const h=round(2*beam45.half)
-   c.globalAlpha*=u>=.8?1:.72+.26*Math.sin(age*18)
-   c.drawImage(warnTelegraphImg,sx,sy,sw,sh,round(x),round(y-h/2),round(width),h)
-   if(u>=.62){
-    const [rx,ry,rw,rh]=warnLaserCrops[3],rs=round(54-14*unit((u-.62)/.38))
-    c.globalAlpha=.85+.15*Math.sin(age*24)
-    c.drawImage(warnTelegraphImg,rx,ry,rw,rh,round(x+width/2-rs/2),round(y-rs/2),rs,rs)
-   }
-  }else{
-   const f=u>=.84?3:u>=.62?2:(Math.floor(age*7)%2)
-   const [sx,sy,sw,sh]=warnFloorCrops[f]
-   const h=clamp(round(width*.2),20,30)
-   c.globalAlpha*=u>=.84?1:.76+.22*Math.sin(age*14)
-   c.drawImage(warnTelegraphImg,sx,sy,sw,sh,round(x),round(y-h*.65),round(width),h)
-  }
- }else{
-  c.fillStyle=Math.floor(age*6)%2?'#ff294aff':'#bb092ab0'
-  c.fillRect(round(x),round(y-6),round(width),6)
- }
- c.restore()
+ if(mode==='laser')return warnBeam(x,y,width,beam45.half,u,age)
+ const h=clamp(round(width*.2),20,30)
+ warnBand(x,y-h*.65,width,h,age,u)
 }
 function drawWarnReticle45(x,y,age,dur=.65){
- if(!warnTelegraphImg.naturalWidth)return
- const u=unit(age/Math.max(.1,dur))
- const f=u>=.78?3:u>=.52?2:u>=.26?1:0
- const [sx,sy,sw,sh]=warnLaserCrops[f]
- const dw=f===3?round(72-14*u):round(196-54*u),dh=f===3?dw:round(dw*sh/sw)
- c.save();c.imageSmoothingEnabled=false
- c.globalAlpha*=.68+.32*Math.sin(age*22)
- c.drawImage(warnTelegraphImg,sx,sy,sw,sh,round(x-dw/2),round(y-dh/2),dw,dh)
- c.restore()
+ const u=unit(age/Math.max(.1,dur)),gap=98*(1-ease2(unit(u/.8)))
+ c.save();c.globalAlpha*=.6;c.fillStyle='#ff8c90';c.fillRect(x-gap,y-1,gap*2,2);c.restore()
+ if(gap>2)warnLock(x-gap,y,64,u)
+ warnLock(x+gap,y,70-8*u,u)
 }
 const laserFX=new Image()
 laserFX.src='assets/cefc6bc5b0.webp'
@@ -4752,11 +4784,8 @@ function drawObjective4(){
  if(room.button){
   const btn=room.button
   const alpha=btn.pressed?unit((1.2-(t-btn.pressAt))/.35):1
-  if(arcadeGimmickImg.naturalWidth){
-   c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha
-   c.drawImage(arcadeGimmickImg,(btn.pressed?1:0)*256,0,256,256,round(btn.x-44),round(btn.y-75),88,88)
-   c.restore()
-  }
+  const key=btn.pressed?'pressed':'button'
+  flowCel(arcadeFlow,key,btn.pressed?flowOnce(arcadeFlow,key,(t-btn.pressAt)/1):flowLoop(arcadeFlow,key,t,btn.left<1.5?22:13),btn.x-44,btn.y-75,88/256,alpha)
   if(!btn.pressed){
    const bob=round(Math.sin(t*10)*4),urgent=btn.left<1.5
    box(round(btn.x-36),round(btn.y-88),72,8,'#1b0818')
@@ -4785,8 +4814,8 @@ function drawObjective4(){
  }
  for(const q of room.bullets){
   if(q.parry){
-   const sz=round(70+8*Math.sin(t*18+q.i))
-   if(!drawSheetCell(arcadeGimmickImg,4,2,2,q.x,q.y,sz,sz))bossCel(orbFX,q.i%4*4+Math.floor(t*30)%4,q.x,q.y,66,66)
+   if(arcadeFlow.img.naturalWidth)flowMid(arcadeFlow,'orb',flowLoop(arcadeFlow,'orb',t+q.i*.13,18),q.x,q.y,80)
+   else bossCel(orbFX,q.i%4*4+Math.floor(t*30)%4,q.x,q.y,66,66)
   }else bossCel(orbFX,q.i%4*4+Math.floor(t*30)%4,q.x,q.y,66,66)
  }
 }
@@ -4814,8 +4843,7 @@ function drawGimmickFront45(){
     cx=cn.fromX+(ct.slotX-cn.fromX)*u
     cy=cn.fromY+((ct.slotY-46)-cn.fromY)*u-54*Math.sin(Math.PI*u)
    }
-   const cf=4+(Math.floor(t*7+idx)%2)
-   drawSheetCell(arcadeGimmickImg,4,2,cf,cx,cy,58,58)
+   coinFx(cx,cy,46,t+idx*.31)
   }
   const sec=Math.max(0,Math.ceil(ct.left)),urgent=ct.left<3.5
   c.save();c.textAlign='center'
@@ -4829,24 +4857,15 @@ function drawGimmickFront45(){
  for(const v of r.vfx||[]){
   const age=t-v.at,u=unit(age/v.dur)
   if(v.kind==='parryStar'){
-   if(arcadeGimmickImg.naturalWidth){
-    const sz=round(74+54*out(u))
-    c.save();c.imageSmoothingEnabled=false;c.globalAlpha=1-u
-    c.translate(round(v.x),round(v.y));c.rotate(u*.5)
-    c.drawImage(arcadeGimmickImg,904,92,118,112,-round(sz/2),-round(sz/2),sz,sz)
-    c.restore()
-   }
+   sparkFx(v.x,v.y,120,u)
   }else if(v.kind==='counter1up'){
    const fade=1-Math.max(0,(u-.55)/.45)
    const dx=v.x2-v.x1,dy=v.y2-v.y1,dist=Math.max(60,Math.hypot(dx,dy)),ang=Math.atan2(dy,dx)
    if(arcadeGimmickImg.naturalWidth){
+    c.save();c.translate(v.x1,v.y1);c.rotate(ang)
+    flowTile(arcadeFlow,'beam',flowLoop(arcadeFlow,'beam',age,24),0,0,dist*out(unit(u*4)),92*(1-.6*unit((u-.55)/.45)),fade);c.restore()
+    sparkFx(v.x2,v.y2,168,u)
     c.save();c.imageSmoothingEnabled=false;c.globalAlpha=fade
-    c.translate(round(v.x1),round(v.y1));c.rotate(ang)
-    c.drawImage(arcadeGimmickImg,772,100,248,98,0,-48,round(dist*out(unit(u*4))),96)
-    c.restore()
-    const sz=round(112+56*out(u))
-    c.save();c.imageSmoothingEnabled=false;c.globalAlpha=fade
-    c.drawImage(arcadeGimmickImg,904,92,118,112,round(v.x2-sz/2),round(v.y2-sz/2),sz,sz)
     c.drawImage(arcadeGimmickImg,804,56,96,46,round((v.x1+v.x2)/2-56),round(Math.min(v.y1,v.y2)-68-22*out(u)),112,54)
     c.restore()
    }
@@ -4855,20 +4874,20 @@ function drawGimmickFront45(){
    c.save();c.globalAlpha=fade;c.strokeStyle='#7ffff6';c.lineWidth=4
    c.beginPath();c.moveTo(v.x1,v.y1);c.lineTo(round((v.x1+v.x2)/2),v.y1-24+Math.sin(t*60)*12);c.lineTo(v.x2,v.y2);c.stroke()
    c.restore()
-   drawSheetCell(arcadeGimmickImg,4,2,7,v.x2,v.y2,round(92+70*out(u)),round(92+70*out(u)),1,fade)
+   sparkFx(v.x2,v.y2,150,u)
   }else if(v.kind==='coinSpark'){
-   drawSheetCell(arcadeGimmickImg,4,2,7,v.x,v.y,round(56+44*out(u)),round(56+44*out(u)),1,1-u)
+   sparkFx(v.x,v.y,96,u)
   }else if(v.kind==='continueWin'){
-   const sz=round(120+190*out(unit(u*1.4))),fade=1-Math.max(0,(u-.62)/.38)
-   drawSheetCell(arcadeGimmickImg,4,2,7,v.x,v.y,sz,sz,1,fade,u*.4)
+   const fade=1-Math.max(0,(u-.62)/.38)
+   sparkFx(v.x,v.y,300,u)
    c.save();c.globalAlpha=fade;c.textAlign='center';c.font='900 32px Consolas,monospace'
    const ty=round(v.y-64-28*out(u))
    c.fillStyle='#190b24';c.fillText('1UP! CONTINUE!',v.x+2,ty+2)
    c.fillStyle='#ffe869';c.fillText('1UP! CONTINUE!',v.x,ty)
    c.restore()
   }else if(v.kind==='continueFail'){
-   const sz=round(140+210*out(u)),fade=1-u
-   drawSheetCell(arcadeGimmickImg,4,2,7,v.x,v.y,sz,sz,1,fade)
+   const fade=1-u
+   sparkFx(v.x,v.y,320,u)
    c.save();c.globalAlpha=.34*fade;box(0,0,1280,660,'#ff1238');c.restore()
   }
  }
@@ -4909,13 +4928,13 @@ function drawBoss45(b,x,y){
   c.globalAlpha=1-u
   if(b.hp){
    const cy=y-110*size45
-   if(arcadeGimmickImg.naturalWidth){
-    const mainSz=round(130+170*out(u))
-    drawSheetCell(arcadeGimmickImg,4,2,7,x,cy,mainSz,mainSz,1,1-u,u*.8)
+   if(arcadeFlow.img.naturalWidth){
+    c.save();c.globalAlpha=1;sparkFx(x,cy,300,u)
     for(let j=0;j<4;j++){
-     const ang=j*Math.PI/2+u*1.8,rad=44+110*out(u),ss=round(66*(1-u*.35))
-     drawSheetCell(arcadeGimmickImg,4,2,7,x+Math.cos(ang)*rad,cy+Math.sin(ang)*rad,ss,ss,1,(1-u)*.85,-u*1.2)
+     const ang=j*Math.PI/2+.5,v=(b.age-.1-j*.09)/.42
+     if(v>0&&v<1)sparkFx(x+Math.cos(ang)*84,cy+Math.sin(ang)*66,110,v)
     }
+    c.restore()
    }else{
     for(let j=0;j<16;j++)box(x+Math.cos(j*71)*b.age*180,cy+Math.sin(j*47)*b.age*160,8,8,j%2?'#ff1328':'#ffd85a')
    }

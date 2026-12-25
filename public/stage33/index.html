@@ -75,7 +75,7 @@ window.__guard=(()=>{
 </script>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["a958038115.webp", "d2e77304ee.webp", "0e1187c955.webp", "0df35b9b58.webp", "ab68247627.webp", "065e8a5763.webp", "b226b25561.webp", "b34954b80d.webp", "7bf0341b0e.webp", "6a61a4a6bd.webp", "vfx_cache_holo_barrier.webp", "2f55ea2624.webp", "17dae834b7.webp", "ca484a1798.webp", "3202c2ec6a.webp", "2d19bc824a.webp", "8fef810cfe.webp", "8823f993c9.webp", "46ce22bc86.webp", "c382b59250.webp", "vfx_null_umbrella_shield.webp", "85868e68bb.webp", "9cd178c244.webp", "9a1a9ba890.webp", "46b2c1c079.webp", "7ef3396aea.webp", "946944ebb5.webp", "e767899dd7.webp", "e23eddf5bf.webp", "85149899db.webp", "314525fc05.webp", "12cceac6e2.webp", "1c2d240120.webp", "b456036071.webp", "b90ca69d17.webp", "db5b5dcb34.webp", "e7249f393e.webp", "vfx_book_chains_pages.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "f6dd752608.webp", "cae8175f05.webp", "8eda90c0d3.webp"];
+window.__preloadList=["vfx_umbrella_flow.webp", "vfx_barrier_flow.webp", "vfx_ink_flow.webp", "a958038115.webp", "d2e77304ee.webp", "0e1187c955.webp", "0df35b9b58.webp", "ab68247627.webp", "065e8a5763.webp", "b226b25561.webp", "b34954b80d.webp", "7bf0341b0e.webp", "6a61a4a6bd.webp", "2f55ea2624.webp", "17dae834b7.webp", "ca484a1798.webp", "3202c2ec6a.webp", "2d19bc824a.webp", "8fef810cfe.webp", "8823f993c9.webp", "46ce22bc86.webp", "c382b59250.webp", "85868e68bb.webp", "9cd178c244.webp", "9a1a9ba890.webp", "46b2c1c079.webp", "7ef3396aea.webp", "946944ebb5.webp", "e767899dd7.webp", "e23eddf5bf.webp", "85149899db.webp", "314525fc05.webp", "12cceac6e2.webp", "1c2d240120.webp", "b456036071.webp", "b90ca69d17.webp", "db5b5dcb34.webp", "e7249f393e.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "f6dd752608.webp", "cae8175f05.webp", "8eda90c0d3.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -2349,9 +2349,35 @@ function hex(x,y,r){
  for(let j=0;j<6;j++)c.lineTo(x+Math.sin(j*Math.PI/3)*r,y+Math.cos(j*Math.PI/3)*r)
  c.closePath()
 }
-const vfxBarrierImg=new Image();vfxBarrierImg.src='assets/vfx_cache_holo_barrier.webp'
-const vfxDroneImg=new Image();vfxDroneImg.src='assets/vfx_null_umbrella_shield.webp'
-const vfxArchiveImg=new Image();vfxArchiveImg.src='assets/vfx_book_chains_pages.webp'
+// 프레임 시트 재생기. 표는 {이름:[x,y,칸너비,칸높이,열,장수,원래 칸에서의 x,y,너비,높이]}.
+function flowSheet(src,cells){const img=new Image();img.src=src;return{img,cells}}
+const flowOnce=(s,k,u)=>Math.min(s.cells[k][5]-1,Math.floor(unit(u)*s.cells[k][5]))
+const flowLoop=(s,k,z,fps)=>Math.floor(Math.max(0,z)*fps)%s.cells[k][5]
+// (x,y)는 잘라 내기 전 원래 칸의 왼쪽 위, z는 원래 칸에 대한 배율.
+function flowCel(s,k,i,x,y,z=1,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||!f||!s.img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=f[8]*z<f[2] // 줄여 그릴 때 가는 선이 끊기지 않게
+ c.drawImage(s.img,f[0]+i%f[4]*f[2],f[1]+Math.floor(i/f[4])*f[3],f[2],f[3],x+f[6]*z,y+f[7]*z,f[8]*z,f[9]*z)
+ c.restore()
+}
+const flowMid=(s,k,i,x,y,size,alpha=1,cell=256)=>flowCel(s,k,i,x-size/2,y-size/2,size/cell,alpha)
+// 한 장짜리 띠를 길이에 맞춰 늘린다. y는 가운데.
+function flowSpan(s,k,i,x,y,len,h,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||!s.img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=true
+ c.drawImage(s.img,f[0]+i%f[4]*f[2],f[1]+Math.floor(i/f[4])*f[3],f[2],f[3],x,y-h/2,len,h)
+ c.restore()
+}
+// 방벽: 0.2초 동안 펼쳐진 뒤 빛이 테를 따라 계속 돈다.
+function barrierCel(x,y,size,age,alpha=1){
+ const grow=age<.2
+ flowMid(barrierFlow,grow?'grow':'hold',grow?flowOnce(barrierFlow,'grow',age/.2):flowLoop(barrierFlow,'hold',age-.2,15),x,y,size,alpha)
+}
+const inkFlow=flowSheet('assets/vfx_ink_flow.webp',{"ink":[0,0,176,70,11,16,10,100,234,93]})
+const barrierFlow=flowSheet('assets/vfx_barrier_flow.webp',{"grow":[0,0,192,192,9,9,0,0,256,256],"hold":[0,192,192,192,10,18,0,0,256,256],"crash":[0,576,192,192,10,12,0,0,256,256]})
+const umbrellaFlow=flowSheet('assets/vfx_umbrella_flow.webp',{"dome":[0,0,218,145,9,20,0,14,256,171],"missile":[0,435,73,30,12,12,6,79,242,101],"beam":[0,465,192,192,10,12,0,0,256,256],"star":[0,849,128,128,8,8,0,0,256,256]})
 function supportArt(){
  const a=cache,lead=a.drone
  c.save()
@@ -2364,49 +2390,25 @@ function supportArt(){
     const dx=q.tx-q.x,dy=q.ty-q.y,dist=Math.max(12,Math.hypot(dx,dy)),ang=Math.atan2(dy,dx)
     c.save();c.translate(round(q.x),round(q.y));c.rotate(ang);c.imageSmoothingEnabled=false
     c.globalAlpha=unit((.74-u)/.10)
-    if(vfxDroneImg.naturalWidth){
-     c.drawImage(vfxDroneImg,0,320,256,128,-8,-26,round(dist+16),52)
-    }else{
-     c.strokeStyle='#72fff1';c.lineWidth=3;c.beginPath();c.moveTo(0,0);c.lineTo(dist,0);c.stroke()
-    }
+    flowSpan(umbrellaFlow,'beam',flowLoop(umbrellaFlow,'beam',u,24),-8,0,dist+16,104)
     c.restore()
    }
    const sp=unit((u-.64)/.21)
    c.save();c.translate(round(q.tx),round(q.ty));c.imageSmoothingEnabled=false;c.globalAlpha=fade
-   if(vfxDroneImg.naturalWidth){
-    const sz=round(68+32*out(sp))
-    c.drawImage(vfxDroneImg,256,256,256,256,-round(sz/2),-round(sz/2),sz,sz)
-   }else{
-    for(let i=0;i<11;i++)box(Math.cos(i*9)*170*(u-.64),Math.sin(i*9)*170*(u-.64),4,4,'#7ffff0')
-   }
+   c.rotate(sp*.6);flowMid(umbrellaFlow,'star',flowLoop(umbrellaFlow,'star',u,16),0,0,68+32*out(sp))
    c.restore()
   }
  }
  if(a.barrier>0){
   c.save();c.translate(round(p.x),round(feet()-59));c.imageSmoothingEnabled=false
-  c.globalAlpha=a.barrier<.45?unit(a.barrier*4)*(.62+.36*Math.cos(t*48)):.94
-  if(vfxBarrierImg.naturalWidth){
-   const age=t-a.cast
-   const fi=age<.18?Math.min(3,Math.floor(age/.045)):4+(Math.floor(t*9)%5)
-   const sx=(fi%4)*256,sy=(fi>>2)*256,sz=188
-   c.drawImage(vfxBarrierImg,sx,sy,256,256,-round(sz/2),-round(sz/2),sz,sz)
-  }else{
-   const r=76+28*(1-unit((t-a.cast)/.12))**2
-   c.strokeStyle='#acfff7';c.lineWidth=4;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke()
-  }
+  c.globalAlpha=a.barrier<.45?unit(a.barrier*4)*(.72+.26*Math.cos(t*22)):.94
+  barrierCel(0,0,188,t-a.cast)
   c.restore()
  }
  const v=(t-a.burst)/.36
  if(v>=0&&v<1){
   c.save();c.translate(round(a.bx),round(a.by));c.imageSmoothingEnabled=false
-  c.globalAlpha=1-v*.35
-  if(vfxBarrierImg.naturalWidth){
-   const fi=9+Math.min(6,Math.floor(v*7))
-   const sx=(fi%4)*256,sy=(fi>>2)*256,sz=210
-   c.drawImage(vfxBarrierImg,sx,sy,256,256,-round(sz/2),-round(sz/2),sz,sz)
-  }else{
-   c.fillStyle='#ffffff80';c.beginPath();c.arc(0,0,76,0,7);c.fill()
-  }
+  flowMid(barrierFlow,'crash',flowOnce(barrierFlow,'crash',v),0,0,210)
   c.restore()
  }
  c.restore()
@@ -3510,11 +3512,7 @@ function paintInk(){
   c.save();c.translate(round(o.x),round(o.y));c.globalAlpha=unit((5-a)*4);c.imageSmoothingEnabled=false
   const pop=(.4+.6*out(unit(a/.16)))*(1+.03*Math.sin(a*5))
   c.scale(pop,pop)
-  if(vfxArchiveImg.naturalWidth){
-   c.drawImage(vfxArchiveImg,768,256,256,256,-84,-108,168,142)
-  }else{
-   c.fillStyle='#1f1030';c.beginPath();c.ellipse(0,-3,64,11,0,0,7);c.fill()
-  }
+  c.scale(1,142/168);flowCel(inkFlow,'ink',flowLoop(inkFlow,'ink',a,12),-84,-108*168/142,168/256)
   c.restore()
  }
 }

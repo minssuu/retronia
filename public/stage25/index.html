@@ -75,7 +75,7 @@ window.__guard=(()=>{
 </script>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["obj_golem_coolant_valve.webp", "vfx_golem_arc_node.webp", "vfx_boss_warn_telegraph.webp", "704870aa07.webp", "0e1187c955.webp", "ab68247627.webp", "b325cae4f2.webp", "b226b25561.webp", "a7e2db7b83.webp", "b34954b80d.webp", "9f5c45b198.webp", "2f55ea2624.webp", "17dae834b7.webp", "vfx_null_root_crack.webp", "8823f993c9.webp", "46ce22bc86.webp", "2d19bc824a.webp", "c382b59250.webp", "213cdaab47.webp", "ca484a1798.webp", "6a61a4a6bd.webp", "9a1a9ba890.webp", "3202c2ec6a.webp", "a0f1c9c7dd.webp", "85868e68bb.webp", "946944ebb5.webp", "9cd178c244.webp", "46b2c1c079.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "1c2d240120.webp", "b456036071.webp", "b90ca69d17.webp", "db5b5dcb34.webp", "e7249f393e.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "54afc09c13.webp", "3cac4c35fb.webp"];
+window.__preloadList=["vfx_golem_flow.webp", "vfx_warn_flow.webp", "obj_golem_coolant_valve.webp", "704870aa07.webp", "0e1187c955.webp", "ab68247627.webp", "b325cae4f2.webp", "b226b25561.webp", "a7e2db7b83.webp", "b34954b80d.webp", "9f5c45b198.webp", "2f55ea2624.webp", "17dae834b7.webp", "vfx_null_crack_flow.webp", "8823f993c9.webp", "46ce22bc86.webp", "2d19bc824a.webp", "c382b59250.webp", "213cdaab47.webp", "ca484a1798.webp", "6a61a4a6bd.webp", "9a1a9ba890.webp", "3202c2ec6a.webp", "a0f1c9c7dd.webp", "85868e68bb.webp", "946944ebb5.webp", "9cd178c244.webp", "46b2c1c079.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "1c2d240120.webp", "b456036071.webp", "b90ca69d17.webp", "db5b5dcb34.webp", "e7249f393e.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "54afc09c13.webp", "3cac4c35fb.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -531,22 +531,9 @@ function drawFactory(){
  for(const e of enemies)if(e.hp&&e.kind==='drone'&&(e.warn||e.fire>t)){
   const ox=e.x,oy=e.floorY-44,dx=e.aim.x-e.x,dy=e.aim.y-e.floorY,ang=Math.atan2(dy,dx),len=1600
   c.save();c.translate(round(ox),round(oy));c.rotate(ang);c.imageSmoothingEnabled=false
-  if(arcNodeFX.naturalWidth){
-   if(e.warn){
-    c.globalAlpha=.68+.32*Math.sin((t-e.warn)*26)
-    const seg=188
-    for(let x=0;x<len;x+=seg)c.drawImage(arcNodeFX,256+34,256+102,188,47,x,-18,Math.min(seg,len-x),36)
-   }else{
-    const fade=unit((e.fire-t)/.16)
-    c.globalAlpha=.35+.65*fade
-    c.drawImage(arcNodeFX,33,256+93,38,70,-12,-34,42,68)
-    c.drawImage(arcNodeFX,71,256+93,115,70,26,-34,len-26,68)
-   }
-  }else{
-   const k=len/(Math.hypot(dx,dy)||1)
-   c.strokeStyle=e.warn?'#ff3458ce':'#ff1742';c.lineWidth=e.warn?2:8
-   c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke()
-  }
+  const i=flowLoop(golemFlow,'beam',t,24)
+  if(e.warn)flowTile(golemFlow,'beam',i,0,0,len,11+5*unit((t-e.warn)/.6),.55+.2*Math.sin((t-e.warn)*12))
+  else{const fade=unit((e.fire-t)/.16);flowTile(golemFlow,'beam',i,0,0,len,92*(.25+.75*fade),.35+.65*fade)}
   c.restore()
  }
  drawTethers()
@@ -2297,15 +2284,54 @@ golemImage.onload=()=>{
  ctx.drawImage(golemImage,0,0);ctx.globalCompositeOperation='source-atop'
  ctx.fillStyle='#ff102a66';ctx.fillRect(0,0,hotSheet.width,hotSheet.height)
 }
+// 프레임 시트 재생기. 표는 {이름:[x,y,칸너비,칸높이,열,장수,원래 칸에서의 x,y,너비,높이]}.
+function flowSheet(src,cells){const img=new Image();img.src=src;return{img,cells}}
+const flowOnce=(s,k,u)=>Math.min(s.cells[k][5]-1,Math.floor(unit(u)*s.cells[k][5]))
+const flowLoop=(s,k,z,fps)=>Math.floor(Math.max(0,z)*fps)%s.cells[k][5]
+// (x,y)는 잘라 내기 전 원래 칸의 왼쪽 위, z는 원래 칸에 대한 배율.
+function flowCel(s,k,i,x,y,z=1,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||!f||!s.img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=f[8]*z<f[2] // 줄여 그릴 때 가는 선이 끊기지 않게
+ c.drawImage(s.img,f[0]+i%f[4]*f[2],f[1]+Math.floor(i/f[4])*f[3],f[2],f[3],x+f[6]*z,y+f[7]*z,f[8]*z,f[9]*z)
+ c.restore()
+}
+const flowMid=(s,k,i,x,y,size,alpha=1,cell=256)=>flowCel(s,k,i,x-size/2,y-size/2,size/cell,alpha)
+// 가로로 이어 붙는 그림(번개·광선)을 길이만큼 늘어놓는다. y는 가운데.
+function flowTile(s,k,i,x,y,len,h,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||h<1||!s.img.naturalWidth)return
+ const w=f[2]*h/f[3],sx=f[0]+i%f[4]*f[2],sy=f[1]+Math.floor(i/f[4])*f[3]
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=true
+ for(let X=0;X<len;X+=w){const q=Math.min(w,len-X);c.drawImage(s.img,sx,sy,f[2]*q/w,f[3],x+X,y-h/2,q,h)}
+ c.restore()
+}
+const warnFlow=flowSheet('assets/vfx_warn_flow.webp',{"chev":[0,0,256,32,2,2,0,0,256,32],"lock":[0,32,96,96,21,24,0,0,96,96]})
+const golemFlow=flowSheet('assets/vfx_golem_flow.webp',{"bolt":[0,0,192,72,10,14,0,0,192,72],"beam":[0,144,256,96,8,12,0,0,256,96],"node":[0,336,85,75,16,16,36,44,188,166],"nodeLit":[0,411,85,79,16,16,36,34,188,176],"arcBurst":[0,490,158,157,12,12,3,14,243,242],"steam":[0,647,97,100,18,18,60,0,162,167],"puff":[0,747,155,123,13,14,24,17,155,123]})
+// 경고 띠: 갈매기 무늬가 양 끝에서 가운데로 흘러들고, 끝나 갈수록 밝아지며 가운데 줄이 차오른다.
+function warnBand(x,top,width,h,age,u){
+ if(width<=2)return
+ const [sx,sy]=warnFlow.cells.chev,hot=u>=.62,k=h/32,half=width*.47,phase=16-age*(hot?56:32)%16,pulse=.86+.14*Math.sin(age*8)
+ c.save();c.globalAlpha*=unit(age/.08)*pulse
+ c.fillStyle=hot?'#5a1430a8':'#3c102890';c.fillRect(x,top,width,h)
+ c.fillStyle=hot?'#ff8a86':'#c4485a';c.fillRect(x,top,width,1);c.fillRect(x,top+h-1,width,1)
+ if(warnFlow.img.naturalWidth)for(const side of [1,-1]){
+  c.save();c.translate(side>0?x:x+width,top+1);c.scale(side,1)
+  for(let X=0;X<half;X+=240*k){const w=Math.min(240*k,half-X);c.drawImage(warnFlow.img,sx+(hot?256:0)+phase,sy,w/k,32,X,0,w,h-2)}
+  c.restore()
+ }
+ const line=width*unit((u-.55)/.4)
+ if(line>1){c.fillStyle='#ffe2d6';c.fillRect(x+(width-line)/2,top+h/2-1,line,2)}
+ const L=Math.min(12,width*.2)
+ c.fillStyle='#ff7c84'
+ for(const [X,d] of [[x,1],[x+width,-1]])for(const [Y,e] of [[top-2,1],[top+h+2,-1]]){c.fillRect(d>0?X:X-L,e>0?Y:Y-2,L,2);c.fillRect(d>0?X:X-2,e>0?Y:Y-7,2,7)}
+ c.restore()
+}
+const warnLock=(x,y,size,u,alpha=1)=>flowMid(warnFlow,'lock',flowOnce(warnFlow,'lock',u),x,y,size,alpha,96)
 const valveFX=new Image()
 valveFX.src='assets/obj_golem_coolant_valve.webp'
-const arcNodeFX=new Image()
-arcNodeFX.src='assets/vfx_golem_arc_node.webp'
-const warnFX=new Image()
-warnFX.src='assets/vfx_boss_warn_telegraph.webp'
 const crackFX=new Image()
-crackFX.src='assets/vfx_null_root_crack.webp'
-const warnBoxes=[[24,74,464,108],[24,74,464,108],[87,74,338,108],[103,74,306,108]]
+crackFX.src='assets/vfx_null_crack_flow.webp'
 function spawnBurst(x,y,kind='arc',scale=1){
  arena.vfxBursts.push({x,y,at:t,dur:kind==='steam'?.9:.42,kind,scale})
 }
@@ -2563,50 +2589,23 @@ function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
 }
 function bossWarn(x,y,width,age,thin=false){
  age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
- c.save();c.imageSmoothingEnabled=false
- if(warnFX.naturalWidth){
-  const idx=Math.floor(age*10)%4
-  const [bx,by,bw,bh]=warnBoxes[idx],sx=(idx%2)*512+bx,sy=Math.floor(idx/2)*256+by
-  const h=thin?14:clamp(round(width*.12),20,30)
-  c.globalAlpha=thin?(.45+.45*Math.abs(Math.sin(age*18))):(.74+.26*Math.sin(age*22))
-  c.drawImage(warnFX,sx,sy,bw,bh,round(x),round(y-h+2),round(width),h)
- }else{
-  c.translate(Math.round(x),Math.round(y))
-  c.fillStyle=Math.floor(age*6)%2?'#ff294aff':'#bb092ab0'
-  for(let i=0;i<width;i+=4)c.fillRect(i,-4-2*Math.abs((i/4)%6-3),Math.min(4,width-i),4)
- }
- c.restore()
+ const h=thin?14:clamp(round(width*.12),20,30)
+ warnBand(x,y-h+2,width,h,age,thin?.63:age)
 }
 function drawGridPlatformArc(x1,x2,y,seed){
- if(!arcNodeFX.naturalWidth)return
- const cel=2+(Math.floor(t*14)+seed)%2,sx=cel*256+33,sy=87,sw=190,sh=94
- const span=x2-x1,seg=180,h=38
- c.save();c.beginPath();c.rect(round(x1),round(y-h),round(span),h+12);c.clip()
- c.imageSmoothingEnabled=false;c.globalAlpha=.92
- for(let px=x1;px<x2;px+=seg){
-  c.drawImage(arcNodeFX,sx,sy,sw,sh,round(px),round(y-h*.72),seg,h)
- }
- c.restore()
+ flowTile(golemFlow,'bolt',flowLoop(golemFlow,'bolt',t+seed*.21,24),x1,y-10,x2-x1,44,.95)
 }
 function drawGimmicks(){
  // Coolant Valves (Gimmick A)
  if(arena?.valves){
   for(const v of arena.valves){
-   let cel=0
-   const sa=t-v.steamAt
-   if(v.steamAt>=0&&sa<2.4){
-    cel=sa<.45?2:sa<1.05?3:sa<1.65?4:sa<2.1?5:6
-   }else if(arena.runaway>t&&!v.open){
-    cel=Math.floor(t*7)%2?1:0
-   }else if(v.lockUntil>t){
-    cel=7
-   }
+   const sa=t-v.steamAt,open=v.steamAt>=0&&sa<2.4,leak=!open&&arena.runaway>t&&!v.open
+   const cel=open?2:!leak&&v.lockUntil>t?7:0,sz=124,k=sz/256,X=v.x-sz*.5,Y=v.y-sz*.96
+   const power=open?out(unit(sa/.3))*(1-unit((sa-1.6)/.8)**2):leak?.42+.06*Math.sin(t*9):0
+   if(power>.03)flowCel(golemFlow,'steam',flowLoop(golemFlow,'steam',t+v.x*.01,open?20:15),X+128*k*(1-power),Y+162*k*(1-power),k*power,open?unit(power*1.6):.75)
    c.save();c.imageSmoothingEnabled=false
    if(v.hitFlash>t)c.filter='brightness(2.2)'
-   if(valveFX.naturalWidth){
-    const sz=124,sx=(cel%4)*256,sy=Math.floor(cel/4)*256
-    c.drawImage(valveFX,sx,sy,256,256,round(v.x-sz*.5),round(v.y-sz*.96),sz,sz)
-   }
+   if(valveFX.naturalWidth)c.drawImage(valveFX,(cel%4)*256,Math.floor(cel/4)*256+158,256,98,round(X),round(Y)+158*k,sz,98*k)
    c.restore()
    if(arena.runaway>t&&!v.open){
     const pulse=.65+.35*Math.sin(t*14),top=round(v.y-66)
@@ -2619,10 +2618,7 @@ function drawGimmicks(){
     if(p.fixValve===v){
      const prog=unit(p.time/.9)
      box(v.x-28,top-12,56,7,'#071422');box(v.x-27,top-11,round(54*prog),5,'#64fbff')
-    }else if(warnFX.naturalWidth){
-     c.imageSmoothingEnabled=false;c.globalAlpha=pulse
-     c.drawImage(warnFX,512+215,768+88,82,80,round(v.x-20),round(v.y-46),40,40)
-    }
+    }else warnLock(v.x,v.y-26,46+3*Math.sin(t*7),1,pulse)
     c.restore()
    }
   }
@@ -2637,13 +2633,10 @@ function drawGimmicks(){
     else drawGridPlatformArc(x1,x2,y,i)
    }
   }
-  if(g.ampActive&&arcNodeFX.naturalWidth){
+  if(g.ampActive){
    const lit=isOnAmpNode()||arena.ampBuff>0
-   const cel=lit?1:Math.floor(t*4)%2
-   const sz=98
-   c.save();c.imageSmoothingEnabled=false
-   c.drawImage(arcNodeFX,cel*256,0,256,256,round(g.ampX-sz*.5),round(g.ampY-sz*.85),sz,sz)
-   c.restore()
+   const sz=98,key=lit?'nodeLit':'node'
+   flowCel(golemFlow,key,flowLoop(golemFlow,key,t,14),round(g.ampX-sz*.5),round(g.ampY-sz*.85),sz/256)
   }
  }
  // Thermal Runaway Danger Warning & Blast Flash (Gimmick A fail)
@@ -2659,15 +2652,14 @@ function drawGimmicks(){
 }
 function drawTethers(){
  const boss=arena?.boss
- if(!boss||!boss.hp||!arcNodeFX.naturalWidth)return
+ if(!boss||!boss.hp)return
  const bx=boss.x,by=floorY-125
  for(const e of enemies){
   if(!e.hp||!e.tethered)continue
   const sx=e.x,sy=e.floorY-44,dx=bx-sx,dy=by-sy,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)
   if(dist>4){
-   const cel=2+Math.floor(t*16)%2
-   c.save();c.translate(round(sx),round(sy));c.rotate(ang);c.imageSmoothingEnabled=false;c.globalAlpha=.92
-   c.drawImage(arcNodeFX,cel*256+33,87,190,94,0,-24,round(dist),48)
+   c.save();c.translate(round(sx),round(sy));c.rotate(ang)
+   flowTile(golemFlow,'bolt',flowLoop(golemFlow,'bolt',t+e.x*.003,24),0,0,dist,44,.92)
    c.restore()
   }
   c.save();c.strokeStyle='#d47dff';c.lineWidth=2;c.globalAlpha=.7+.3*Math.sin(t*14)
@@ -2676,8 +2668,8 @@ function drawTethers(){
  if(arena.tetherFlash){
   const f=arena.tetherFlash,u=unit((t-f.at)/.38)
   const dx=f.x2-f.x1,dy=f.y2-f.y1,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)
-  c.save();c.translate(round(f.x1),round(f.y1));c.rotate(ang);c.imageSmoothingEnabled=false;c.globalAlpha=1-u
-  c.drawImage(arcNodeFX,2*256+33,87,190,94,0,-34,round(dist),68)
+  c.save();c.translate(round(f.x1),round(f.y1));c.rotate(ang)
+  flowTile(golemFlow,'bolt',flowLoop(golemFlow,'bolt',t,30),0,0,dist,66*(1-.5*u),1-u)
   c.restore()
  }
 }
@@ -2686,15 +2678,8 @@ function drawVfxBursts(){
  for(const b of arena.vfxBursts){
   const u=unit((t-b.at)/b.dur)
   c.save();c.imageSmoothingEnabled=false
-  if(b.kind==='arc'&&arcNodeFX.naturalWidth){
-   const cel=u<.48?6:7,sz=round(140*b.scale*(.75+.35*out(u)))
-   c.globalAlpha=u<.55?1:unit((1-u)/.45)
-   c.drawImage(arcNodeFX,(cel%4)*256,Math.floor(cel/4)*256,256,256,round(b.x-sz/2),round(b.y-sz/2),sz,sz)
-  }else if(b.kind==='steam'&&valveFX.naturalWidth){
-   const cel=u<.33?3:u<.66?4:5,w=round(112*b.scale*(.85+.3*u)),h=round(110*b.scale*(.85+.3*u))
-   c.globalAlpha=unit(1-u*u)
-   c.drawImage(valveFX,(cel%4)*256+48,Math.floor(cel/4)*256+4,160,158,round(b.x-w/2),round(b.y-h/2-u*38),w,h)
-  }
+  if(b.kind==='arc')flowMid(golemFlow,'arcBurst',flowOnce(golemFlow,'arcBurst',u),b.x,b.y,160*b.scale)
+  else if(b.kind==='steam')flowMid(golemFlow,'puff',flowOnce(golemFlow,'puff',u),b.x,b.y-u*38,150*b.scale,1,192)
   c.restore()
  }
 }
@@ -2764,10 +2749,7 @@ function drawMap(){
   for(const xx of e.cables){
    if(m==='bolt'){
     bossWarn(xx-30,y,60,u)
-    if(warnFX.naturalWidth){
-     c.save();c.imageSmoothingEnabled=false;c.globalAlpha=.65+.35*Math.sin(u*20)
-     c.drawImage(warnFX,512+215,768+88,82,80,round(xx-24),round(y-74),48,48);c.restore()
-    }
+    warnLock(xx,y-50,58-10*unit(u),unit(u*1.1),unit(u*8))
    }
    const i=Math.floor((m==='bolt'?elapsed:age)*30+3.00001)
    bossCel(boltFX,i<0?0:i,xx,y/2,60,y,1,8,i<0?.65:1)
@@ -2836,22 +2818,14 @@ function progressMap(dt){
 }
 function pixels(x,y,u,color){
  c.save();c.imageSmoothingEnabled=false
- if(arcNodeFX.naturalWidth&&valveFX.naturalWidth){
-  const bursts=[[0,-36,0,1.25],[-62,-12,.14,.85],[64,-18,.26,.92],[-34,-86,.38,.78],[40,-76,.5,.8]]
-  for(const [ox,oy,delay,sc] of bursts){
-   const q=unit((u-delay)/.55)
-   if(q<=0||q>=1)continue
-   const cel=q<.5?6:7,sz=round(138*sc*(.7+.4*out(q)))
-   c.globalAlpha=q<.5?1:unit((1-q)/.5)
-   c.drawImage(arcNodeFX,(cel%4)*256,Math.floor(cel/4)*256,256,256,round(x+ox-sz/2),round(y+oy-sz/2),sz,sz)
+ if(golemFlow.img.naturalWidth){
+  for(const [ox,oy,delay,sc] of [[0,-36,0,1.25],[-62,-12,.14,.85],[64,-18,.26,.92],[-34,-86,.38,.78],[40,-76,.5,.8]]){
+   const q=(u-delay)/.55
+   if(q>0&&q<1)flowMid(golemFlow,'arcBurst',flowOnce(golemFlow,'arcBurst',q),x+ox,y+oy,158*sc)
   }
-  const clouds=[[-48,-24,.08,1.0],[0,-48,.18,1.2],[52,-20,.28,1.0]]
-  for(const [ox,oy,delay,sc] of clouds){
-   const q=unit((u-delay)/.82)
-   if(q<=0||q>=1)continue
-   const cel=q<.34?3:q<.68?4:5,w=round(124*sc*(.8+.35*q)),h=round(122*sc*(.8+.35*q))
-   c.globalAlpha=.85*unit(1-q*q)
-   c.drawImage(valveFX,(cel%4)*256+48,Math.floor(cel/4)*256+4,160,158,round(x+ox-w/2),round(y+oy-h/2-q*54),w,h)
+  for(const [ox,oy,delay,sc] of [[-48,-24,.08,1],[0,-48,.18,1.2],[52,-20,.28,1]]){
+   const q=(u-delay)/.82
+   if(q>0&&q<1)flowMid(golemFlow,'puff',flowOnce(golemFlow,'puff',q),x+ox,y+oy-q*54,165*sc,.9,192)
   }
  }else{
   c.globalAlpha=unit(1-u)
@@ -3013,29 +2987,29 @@ function landArchive(dt){
  }
 }
 
-function glitch(x,y,z,q=0){
- c.save();c.translate(round(x),round(y));if(!review)c.scale(.86,.86);c.imageSmoothingEnabled=false
- if(crackFX.naturalWidth){
-  if(q<=0){
-   const g=c.createRadialGradient(0,-38,6,0,-38,96)
-   g.addColorStop(0,'#d2002888');g.addColorStop(1,'#90001c00')
-   c.fillStyle=g;c.fillRect(-100,-134,200,196)
-   const seq=[0,1,2,3,2,1],cel=seq[Math.floor(z*8)%seq.length],sz=188
-   c.drawImage(crackFX,(cel%4)*256,0,256,256,round(-sz/2),round(-sz*.94),sz,sz)
-  }else{
-   if(q<.35){
-    const s=1-q/.35*.35,cel=Math.floor(z*10)%4,sz=round(188*s)
-    c.globalAlpha=1-q/.35
-    c.drawImage(crackFX,(cel%4)*256,0,256,256,round(-sz/2),round(-sz*.94),sz,sz)
-   }
-   c.globalAlpha=1
-   const closeCel=8+Math.min(3,Math.floor(q*4)),csz=182
-   c.drawImage(crackFX,(closeCel%4)*256,Math.floor(closeCel/4)*256,256,256,round(-csz/2),round(-72-csz/2),csz,csz)
-   c.strokeStyle='#e0ffff';c.lineWidth=3;c.shadowColor='#00fbff';c.shadowBlur=9
-   c.beginPath();c.ellipse(0,0,76,18,0,-1.57,q*6.28-1.57);c.stroke()
-  }
- }else{
-  let g=c.createRadialGradient(0,-20,5,0,-20,110);g.addColorStop(0,'#d20028ac');g.addColorStop(1,'#90001c00');c.fillStyle=g;c.globalAlpha=1-q;c.fillRect(-120,-140,240,240)
+// 균열 시트: 0~7 등장, 8~39 일렁임(반복), 40~71 정화. 한 칸은 256칸 좌표의 (40,22)에서 자른 176x224.
+function crackCel(img,i,x,y,k,alpha=1){
+ if(!(alpha>0)||!img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=k<1
+ c.drawImage(img,i%9*176,Math.floor(i/9)*224,176,224,x+40*k,y+22*k,176*k,224*k)
+ c.restore()
+}
+function crackFlow(img,x,y,k,z,q,b,alpha=1){
+ if(b&&!(b.crackAt<=z))b.crackAt=z
+ const a=b?z-b.crackAt:9,idle=8+Math.floor(Math.max(0,a-.42)*18)%32
+ if(q<=0)return crackCel(img,a<.42?Math.min(7,Math.floor(a*19)):idle,x,y,k,alpha)
+ if(q<.1)crackCel(img,idle,x,y,k,alpha*(1-q/.1))
+ crackCel(img,40+Math.min(31,Math.floor(unit(q)*32)),x,y,k,alpha*Math.min(1,q/.06))
+}
+function glitch(x,y,z,q=0,b=null){
+ c.save();c.translate(round(x),round(y));if(!review)c.scale(.86,.86)
+ const glow=c.createRadialGradient(0,-38,6,0,-38,96)
+ glow.addColorStop(0,'#d2002888');glow.addColorStop(1,'#90001c00')
+ c.save();c.globalAlpha*=unit(1-q/.45);c.fillStyle=glow;c.fillRect(-100,-134,200,196);c.restore()
+ crackFlow(crackFX,-94,-188*.94,188/256,z,q,b)
+ if(q>0){
+  c.strokeStyle='#e0ffff';c.lineWidth=3;c.shadowColor='#00fbff';c.shadowBlur=9
+  c.beginPath();c.ellipse(0,0,76,18,0,-1.57,q*6.28-1.57);c.stroke()
  }
  c.restore()
 }
@@ -3064,7 +3038,7 @@ function drawCues(){
  for(const q of arena.warnings)glow(q.x,q.y+(q.kind==='bat'?24:0),unit(1-(q.at-t)/.45),'#fa264d')
  for(const b of bugs)if(b.open){
   c.save();c.translate(b.x,b.y);c.scale(riftScale,riftScale)
-  glitch(0,0,t,p.fix===b?p.time/2:0)
+  glitch(0,0,t,p.fix===b?p.time/2:0,b)
   if(b.flash>t)glow(0,0,Math.sin((b.flash-t)/.24*Math.PI),'#ff0020')
   c.restore()
  }

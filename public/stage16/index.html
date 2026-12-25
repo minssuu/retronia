@@ -57,7 +57,7 @@ window.__guard=(()=>{
 </script>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["obj_knight_chandelier_pillar.webp", "edabb18e41.webp", "obj_knight_frost_rune.webp", "ab68247627.webp", "b226b25561.webp", "98131cb7a3.webp", "ccc5640deb.webp", "b34954b80d.webp", "6ed6f2ee42.webp", "2f55ea2624.webp", "vfx_boss_warn_telegraph.webp", "46ce22bc86.webp", "vfx_null_root_crack.webp", "5fd0304133.webp", "c9552d89e3.webp", "6a61a4a6bd.webp", "vfx_knight_ice_cocoon.webp", "8823f993c9.webp", "2d19bc824a.webp", "ca484a1798.webp", "3202c2ec6a.webp", "c382b59250.webp", "85868e68bb.webp", "6d26a843ee.webp", "da1c84f428.webp", "9a1a9ba890.webp", "9e7a704130.webp", "7ef3396aea.webp", "946944ebb5.webp", "e23eddf5bf.webp", "12cceac6e2.webp", "314525fc05.webp", "63ea1a93c1.webp", "81105f2a20.webp", "a2f5bd8878.webp", "d047f3e923.webp"];
+window.__preloadList=["vfx_knight_flow.webp", "vfx_warn_flow.webp", "obj_knight_chandelier_pillar.webp", "edabb18e41.webp", "ab68247627.webp", "b226b25561.webp", "98131cb7a3.webp", "ccc5640deb.webp", "b34954b80d.webp", "6ed6f2ee42.webp", "2f55ea2624.webp", "46ce22bc86.webp", "vfx_null_crack_flow.webp", "5fd0304133.webp", "c9552d89e3.webp", "6a61a4a6bd.webp", "vfx_knight_ice_cocoon.webp", "8823f993c9.webp", "2d19bc824a.webp", "ca484a1798.webp", "3202c2ec6a.webp", "c382b59250.webp", "85868e68bb.webp", "6d26a843ee.webp", "da1c84f428.webp", "9a1a9ba890.webp", "9e7a704130.webp", "7ef3396aea.webp", "946944ebb5.webp", "e23eddf5bf.webp", "12cceac6e2.webp", "314525fc05.webp", "63ea1a93c1.webp", "81105f2a20.webp", "a2f5bd8878.webp", "d047f3e923.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -613,39 +613,52 @@ function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
  c.restore()
 }
 const iceCocoonImg=new Image();iceCocoonImg.src='assets/vfx_knight_ice_cocoon.webp'
-const warnTelegraphImg=new Image();warnTelegraphImg.src='assets/vfx_boss_warn_telegraph.webp'
-const frostRuneImg=new Image();frostRuneImg.src='assets/obj_knight_frost_rune.webp'
-const pillarSheetImg=new Image();pillarSheetImg.src='assets/obj_knight_chandelier_pillar.webp'
-const rootCrackImg=new Image();rootCrackImg.src='assets/vfx_null_root_crack.webp'
-// Exact painted pixel boxes inside 512x256 cells of vfx_boss_warn_telegraph.webp (frames 0..3)
-const warnCrops=[[24,74,464,108],[536,74,464,108],[87,330,338,108],[615,330,306,108]]
-function bossWarn(x,y,width,age,dur=1){
- age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
- if(width<=2)return
- const u=unit(age/Math.max(.1,dur))
- const f=u>=.84?3:u>=.62?2:(Math.floor(age*7)%2)
- const h=clamp(round(width*.22),18,28)
- c.save();c.imageSmoothingEnabled=false
- c.globalAlpha*=u>=.84?1:.76+.22*Math.sin(age*14)
- if(warnTelegraphImg.naturalWidth){
-  const [sx,sy,sw,sh]=warnCrops[f]
-  c.drawImage(warnTelegraphImg,sx,sy,sw,sh,round(x),round(y-h*.65),round(width),h)
- }else{
-  c.fillStyle=f>=2?'#ff4460':'#cc1432cc'
-  c.fillRect(round(x),round(y-8),round(width),6)
- }
+// 프레임 시트 재생기. 표는 {이름:[x,y,칸너비,칸높이,열,장수,원래 칸에서의 x,y,너비,높이]}.
+function flowSheet(src,cells){const img=new Image();img.src=src;return{img,cells}}
+const flowOnce=(s,k,u)=>Math.min(s.cells[k][5]-1,Math.floor(unit(u)*s.cells[k][5]))
+const flowLoop=(s,k,z,fps)=>Math.floor(Math.max(0,z)*fps)%s.cells[k][5]
+// (x,y)는 잘라 내기 전 원래 칸의 왼쪽 위, z는 원래 칸에 대한 배율.
+function flowCel(s,k,i,x,y,z=1,alpha=1){
+ const f=s.cells[k]
+ if(!(alpha>0)||!f||!s.img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=f[8]*z<f[2] // 줄여 그릴 때 가는 선이 끊기지 않게
+ c.drawImage(s.img,f[0]+i%f[4]*f[2],f[1]+Math.floor(i/f[4])*f[3],f[2],f[3],x+f[6]*z,y+f[7]*z,f[8]*z,f[9]*z)
  c.restore()
 }
-function drawWarnReticle(x,y,age,dur=1.2){
- if(!warnTelegraphImg.naturalWidth)return
- const u=unit(age/Math.max(.1,dur))
- const f=u>=.82?7:u>=.55?6:u>=.28?5:4
- const sx=(f%2)*512,sy=(f>>1)*256
- const s=u>=.82?56:76
- c.save();c.imageSmoothingEnabled=false
- c.globalAlpha*=.65+.35*u
- c.drawImage(warnTelegraphImg,sx+160,sy+72,192,112,round(x-s*.5),round(y-s*.3),s,round(s*.58))
+const flowMid=(s,k,i,x,y,size,alpha=1,cell=256)=>flowCel(s,k,i,x-size/2,y-size/2,size/cell,alpha)
+const warnFlow=flowSheet('assets/vfx_warn_flow.webp',{"chev":[0,0,256,32,2,2,0,0,256,32],"lock":[0,32,96,96,21,24,0,0,96,96]})
+const knightFlow=flowSheet('assets/vfx_knight_flow.webp',{"rune":[0,0,92,131,16,16,53,20,154,218],"runeBreak":[0,131,211,207,9,12,8,0,248,243],"pillarBreak":[0,545,217,209,9,18,1,10,255,246],"lampBreak":[0,963,217,198,9,14,1,23,255,233],"cocoonBreak":[0,1359,218,215,9,19,0,3,256,253],"cocoonGlint":[0,2004,110,116,16,16,21,8,219,232]})
+// 경고 띠: 갈매기 무늬가 양 끝에서 가운데로 흘러들고, 끝나 갈수록 밝아지며 가운데 줄이 차오른다.
+function warnBand(x,top,width,h,age,u){
+ if(width<=2)return
+ const [sx,sy]=warnFlow.cells.chev,hot=u>=.62,k=h/32,half=width*.47,phase=16-age*(hot?56:32)%16,pulse=.86+.14*Math.sin(age*8)
+ c.save();c.globalAlpha*=unit(age/.08)*pulse
+ c.fillStyle=hot?'#5a1430a8':'#3c102890';c.fillRect(x,top,width,h)
+ c.fillStyle=hot?'#ff8a86':'#c4485a';c.fillRect(x,top,width,1);c.fillRect(x,top+h-1,width,1)
+ if(warnFlow.img.naturalWidth)for(const side of [1,-1]){
+  c.save();c.translate(side>0?x:x+width,top+1);c.scale(side,1)
+  for(let X=0;X<half;X+=240*k){const w=Math.min(240*k,half-X);c.drawImage(warnFlow.img,sx+(hot?256:0)+phase,sy,w/k,32,X,0,w,h-2)}
+  c.restore()
+ }
+ const line=width*unit((u-.55)/.4)
+ if(line>1){c.fillStyle='#ffe2d6';c.fillRect(x+(width-line)/2,top+h/2-1,line,2)}
+ const L=Math.min(12,width*.2)
+ c.fillStyle='#ff7c84'
+ for(const [X,d] of [[x,1],[x+width,-1]])for(const [Y,e] of [[top-2,1],[top+h+2,-1]]){c.fillRect(d>0?X:X-L,e>0?Y:Y-2,L,2);c.fillRect(d>0?X:X-2,e>0?Y:Y-7,2,7)}
  c.restore()
+}
+const warnLock=(x,y,size,u,alpha=1)=>flowMid(warnFlow,'lock',flowOnce(warnFlow,'lock',u),x,y,size,alpha,96)
+const pillarSheetImg=new Image();pillarSheetImg.src='assets/obj_knight_chandelier_pillar.webp'
+const rootCrackImg=new Image();rootCrackImg.src='assets/vfx_null_crack_flow.webp'
+// Exact painted pixel boxes inside 512x256 cells of vfx_boss_warn_telegraph.webp (frames 0..3)
+function bossWarn(x,y,width,age,dur=1){
+ age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
+ const h=clamp(round(width*.22),18,28)
+ warnBand(x,y-h*.65,width,h,age,unit(age/Math.max(.1,dur)))
+}
+function drawWarnReticle(x,y,age,dur=1){
+ const u=unit(age/Math.max(.1,dur))
+ warnLock(x,y,66-12*out(u),u,unit(u*6))
 }
 const redDrop=new Image()
 redDrop.src='assets/5fd0304133.webp'
@@ -688,6 +701,7 @@ function drawPillarCell(cell,dx,dy,size,alpha=1){
 }
 function drawPillars(e,front=false){
  if(!arena.pillars||!pillarSheetImg.naturalWidth)return
+ const lampTime=knightFlow.cells.lampBreak[5]/28
  const lured=e.mode==='lower'?lurePillar(e):null
  for(const pil of arena.pillars){
   const px=pil.x
@@ -698,17 +712,12 @@ function drawPillars(e,front=false){
    const alpha=spawnU<.35?unit(spawnU/.35):1
    // Pillar anchored on floorY1 (base pixel 241/256)
    const pSz=224,pY=floorY1+2-round(241/256*pSz)
-   const pCell=isLured?(Math.floor(t*10)%2?5:4):4
-   drawPillarCell(pCell,px-pSz/2,pY,pSz,alpha)
-   if(isLured){
-    c.save();c.imageSmoothingEnabled=false
-    c.globalAlpha*=.65+.35*Math.sin(t*14)
-    drawPillarCell(5,px-pSz/2,pY,pSz,.55)
-    c.restore()
-   }
+   drawPillarCell(4,px-pSz/2,pY,pSz,alpha)
+   if(isLured)drawPillarCell(5,px-pSz/2,pY,pSz,alpha*(.6+.4*Math.sin(t*9)))
    // Hanging ice chandelier from 2F underside (y=600, chain pixel 4/256)
-   const cSz=148,sway=isLured?round(Math.sin(t*30)*3):0
-   drawPillarCell(isLured?1:0,px-cSz/2+sway,598,cSz,alpha)
+   const cSz=148
+   c.save();c.translate(px,598);if(isLured)c.rotate(.06*Math.sin(t*13)+.02*Math.sin(t*31))
+   drawPillarCell(0,-cSz/2,0,cSz,alpha);c.restore()
   }else{
    const age=t-pil.brokenAt
    const leftToSpawn=pil.respawnAt-t
@@ -716,22 +725,23 @@ function drawPillars(e,front=false){
    if(!front){
     // Shattered pillar explosion -> stone rubble on floor
     const pSz=224,pY=floorY1+2-round(242/256*pSz)
-    if(age<.36)drawPillarCell(6,px-pSz/2,pY,pSz,1)
-    else drawPillarCell(7,px-pSz/2,pY,pSz,.88*rubbleFade)
+    const n=knightFlow.cells.pillarBreak[5]/30
+    if(age<n)flowCel(knightFlow,'pillarBreak',flowOnce(knightFlow,'pillarBreak',age/n),px-pSz/2,pY,pSz/256)
+    else drawPillarCell(7,px-pSz/2,pY,pSz,(1-.12*unit((age-n)/.2))*rubbleFade)
     // Fallen chandelier rubble after impact
-    if(age>=.50){
-     const dSz=168,dY=floorY1+2-round(238/256*dSz)
-     drawPillarCell(3,px-dSz/2,dY,dSz,.86*rubbleFade)
+    if(age>=.16+lampTime){
+     const dSz=196,dY=floorY1+2-round(238/256*dSz)
+     drawPillarCell(3,px-dSz/2,dY,dSz,rubbleFade)
     }
    }else{
     // Foreground: falling chandelier dropping onto boss & smashing on impact
     if(age<.16){
      const dropU=unit(age/.16)
      const cSz=156,y=598+(floorY1-136-598)*dropU*dropU
-     drawPillarCell(1,px-cSz/2,y,cSz,1)
-    }else if(age<.52){
-     const iSz=212,iY=floorY1+4-round(243/256*iSz)
-     drawPillarCell(2,px-iSz/2,iY,iSz,unit(1-(age-.34)/.18))
+     c.save();c.translate(px,y);c.rotate(.16*dropU);drawPillarCell(0,-cSz/2,0,cSz);c.restore()
+    }else if(age<.16+lampTime){
+     const iSz=196,iY=floorY1+2-round(238/256*iSz)
+     flowCel(knightFlow,'lampBreak',flowOnce(knightFlow,'lampBreak',(age-.16)/lampTime),px-iSz/2,iY,iSz/256)
     }
    }
   }
@@ -739,21 +749,14 @@ function drawPillars(e,front=false){
 }
 function drawFrostRunes(){
  const b=arena.barrier
- if(!b||!b.runes.length||!frostRuneImg.naturalWidth)return
+ if(!b||!b.runes.length)return
  for(const r of b.runes){
   if(r.state==='gone')continue
   const sz=128,dx=round(r.x-sz*.5),dy=round(r.y-sz*.90)
-  let cell=0,alpha=1
-  if(r.state==='active'){
-   cell=p.fix===r?4:Math.floor((t*6+r.seed))%4
-  }else{
-   const age=t-r.brokenAt
-   cell=age<.14?5:age<.30?6:7
-   alpha=unit(1-(age-.24)/.26)
-  }
-  const sx=(cell%4)*256,sy=(cell>>2)*256
-  c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha
-  c.drawImage(frostRuneImg,sx,sy,256,256,dx,dy,sz,sz)
+  const age=t-r.brokenAt,live=r.state==='active'
+  if(live)flowCel(knightFlow,'rune',flowLoop(knightFlow,'rune',t+r.seed*.37,p.fix===r?24:12),dx,dy,sz/256)
+  else if(age<.5)flowCel(knightFlow,'runeBreak',flowOnce(knightFlow,'runeBreak',age/.5),dx,dy,sz/256)
+  c.save();c.imageSmoothingEnabled=false
   if(r.state==='active'){
    // Subtle highlight bar / progress gauge when purifying or standing close
    const ratio=p.fix===r?unit(p.time/.9):0
@@ -904,22 +907,16 @@ function drawSleep(e){
  poseAt(6,1-smooth(unit((rise-.3)/.45)),.9+rise*.15)
  poseAt(0,smooth(unit((rise-.28)/.42)),.65+.35*rise)
  if(iceCocoonImg.naturalWidth){
-  let fi=3,alpha=.86+.06*Math.sin(t*3),jx=0
-  if(e.wake!=null){
-   if(u<.8){
-    fi=4+Math.min(3,Math.floor((u/.8)*4))
-    alpha=.95
-    jx=round(Math.sin(u*70)*unit(u/.8)*2)
-   }else{
-    const age=u-.8
-    fi=8+Math.min(7,Math.floor((age/1.2)*8))
-    alpha=unit(1-(age-.7)/.5)
-   }
-  }
-  const sx=(fi%4)*256,sy=(fi>>2)*256,sz=256
-  c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha
-  c.drawImage(iceCocoonImg,sx,sy,256,256,jx-round(sz*.5),-round(sz*.94),sz,sz)
-  c.restore()
+  const cocoon=(cell,alpha,x=0)=>{c.save();c.imageSmoothingEnabled=false;c.globalAlpha*=alpha;c.drawImage(iceCocoonImg,cell%4*256,(cell>>2)*256,256,256,x-128,-241,256,256);c.restore()}
+  if(e.wake==null){
+   cocoon(3,.9)
+   const g=Math.floor(t*15)%44
+   if(g<16)flowCel(knightFlow,'cocoonGlint',g,-128,-241)
+  }else if(u<.8){
+   // 금이 눈가에서 바깥으로 번져 나간다
+   const x=Math.sin(u*70)*unit(u/.8)*2
+   cocoon(3,.95,x);c.save();c.beginPath();c.arc(0,-150,20+150*(u/.8)**1.4,0,tau);c.clip();cocoon(7,1,x);c.restore()
+  }else if(u<2)flowCel(knightFlow,'cocoonBreak',flowOnce(knightFlow,'cocoonBreak',(u-.8)/1.1),-128,-241)
   if(e.wake==null){
    // Subtle crisp 2px frost glints while dormant
    c.save();c.imageSmoothingEnabled=false
@@ -1045,7 +1042,7 @@ function cues12(){
  for(const q of arena.warnings)glow(q.x,q.y+(q.kind==='bat'?24:0),unit(1-(q.at-t)/.45),'#fa264d')
  for(const b of bugs)if(b.open){
   c.save();c.translate(b.x,b.y);c.scale(riftScale,riftScale)
-  glitch(0,0,t,p.fix===b?p.time/2:0)
+  glitch(0,0,t,p.fix===b?p.time/2:0,b)
   if(b.flash>t)glow(0,0,Math.sin((b.flash-t)/.24*Math.PI),'#ff0020')
   c.restore()
  }
@@ -1902,26 +1899,27 @@ function step(dt){
  if(!newUlt()||ultimate.age>1.3){const k=1-Math.exp(-6*dt);cam+=(viewX()-cam)*k;camY+=(viewY()-camY)*k}
  progressCliffs(dt)
 }
-function glitch(x,y,z,q=0){
- c.save();c.translate(round(x),round(y));c.imageSmoothingEnabled=false
+// 균열 시트: 0~7 등장, 8~39 일렁임(반복), 40~71 정화. 한 칸은 256칸 좌표의 (40,22)에서 자른 176x224.
+function crackCel(img,i,x,y,k,alpha=1){
+ if(!(alpha>0)||!img.naturalWidth)return
+ c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=k<1
+ c.drawImage(img,i%9*176,Math.floor(i/9)*224,176,224,x+40*k,y+22*k,176*k,224*k)
+ c.restore()
+}
+function crackFlow(img,x,y,k,z,q,b,alpha=1){
+ if(b&&!(b.crackAt<=z))b.crackAt=z
+ const a=b?z-b.crackAt:9,idle=8+Math.floor(Math.max(0,a-.42)*18)%32
+ if(q<=0)return crackCel(img,a<.42?Math.min(7,Math.floor(a*19)):idle,x,y,k,alpha)
+ if(q<.1)crackCel(img,idle,x,y,k,alpha*(1-q/.1))
+ crackCel(img,40+Math.min(31,Math.floor(unit(q)*32)),x,y,k,alpha*Math.min(1,q/.06))
+}
+function glitch(x,y,z,q=0,b=null){
+ c.save();c.translate(round(x),round(y))
  const sz=review?208:176
- if(rootCrackImg.naturalWidth){
-  if(q<=0){
-   const seq=[1,2,3,2],fi=seq[Math.floor(z*7)%4]
-   c.drawImage(rootCrackImg,(fi%4)*256,0,256,256,-round(sz*.5),-round(sz*.90),sz,sz)
-  }else{
-   if(q<.35){
-    c.save();c.globalAlpha*=1-q/.35
-    c.drawImage(rootCrackImg,512,0,256,256,-round(sz*.5),-round(sz*.90),sz,sz)
-    c.restore()
-   }
-   const cf=8+Math.min(3,Math.floor(unit(q)*4))
-   c.drawImage(rootCrackImg,(cf%4)*256,(cf>>2)*256,256,256,-round(sz*.5),-round(sz*.78),sz,sz)
-   box(-38,-round(sz*.86),76,8,'#061829e0')
-   box(-36,-round(sz*.86)+2,round(72*unit(q)),4,'#7ffcff')
-  }
- }else{
-  c.fillStyle='#cc0028';c.fillRect(-16,-96,32,96)
+ crackFlow(rootCrackImg,-sz*.5,-sz*.90,sz/256,z,q,b)
+ if(q>0){
+  box(-38,-round(sz*.86),76,8,'#061829e0')
+  box(-36,-round(sz*.86)+2,round(72*unit(q)),4,'#7ffcff')
  }
  c.restore()
 }
