@@ -282,9 +282,9 @@ export function findSkillNode(nodeId: string) {
 
 /**
  * 클리어한 스테이지 목록으로 총 AP를 계산한다.
- * - 일반 스테이지(1~4): 1 AP
- * - 구역 보스 스테이지(각 구역 5번): 3 AP
- * - 과거 1-6/1-7 같은 구버전 ID는 무시한다.
+ * - 1구역: stage_1_1~stage_1_5 일반(1 AP), stage_1_6 보스(3 AP), stage_1_7 등 구버전 무시
+ * - 2구역 이상: stage_X_1~stage_X_4 일반(1 AP), stage_X_5 보스(3 AP)
+ * - 별 3개 첫 달성 보너스: 스테이지당 AP +1
  */
 export function calculateTotalAp(
   clearedStages: readonly string[],
@@ -296,9 +296,12 @@ export function calculateTotalAp(
   for (const id of unique) {
     const match = /^stage_(\d+)_(\d+)$/.exec(id);
     if (!match) continue;
+    const chapter = Number(match[1]);
     const stageNum = Number(match[2]);
-    if (stageNum < 1 || stageNum > 5) continue;
-    total += stageNum === 5 ? 3 : 1;
+    if (chapter < 1 || stageNum < 1) continue;
+    const bossNum = chapter === 1 ? 6 : 5;
+    if (stageNum > bossNum) continue;
+    total += stageNum === bossNum ? 3 : 1;
   }
   return total;
 }

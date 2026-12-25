@@ -1,0 +1,38 @@
+{
+  "version": "0.1.0",
+  "status": "본편 연결 (public/stage35 · 3구역 보스 봉인된 금서 버그, 처치 후 정화)",
+  "spec": "docs/04_stages/cache_zone.md",
+  "id": "stage_3_5",
+  "stageId": "stage_3_5",
+  "chapter": 3,
+  "isBoss": true,
+  "title": "3-5 금서고",
+  "length": 1280,
+  "playerStartX": 300,
+  "background": "cache_vault",
+  "initialUnlocked": [
+    "jump",
+    "dash",
+    "attack",
+    "skill1",
+    "skill2",
+    "skill3",
+    "buff"
+  ],
+  "triggers": [],
+  "waves": {},
+  "rewards": {
+    "currency": 65,
+    "ap": 3,
+    "affection": {
+      "cache": 5
+    },
+    "itemIds": []
+  },
+  "joinedCompanions": [],
+  "spHint": {
+    "hintId": "h_ultimate",
+    "target": "ultimate",
+    "text": "필살기 준비 완료!"
+  }
+}

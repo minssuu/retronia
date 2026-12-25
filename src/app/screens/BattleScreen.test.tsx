@@ -11,6 +11,8 @@ import type {
   StageResult,
 } from '@/shared/game-interface';
 import { createDefaultSaveData, getStoryScript } from '@/services';
+import { mapBossHud } from '@/app/bossHud';
+import { extendZone5Hud } from '@/app/stage51Game';
 import { BattleScreen, DEFAULT_AVATAR_LOADOUT } from './BattleScreen';
 
 interface MockGameController {
@@ -739,5 +741,165 @@ describe('BattleScreen v0.6 HUD & game module integration', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('renders optional boss overheat, gimmick, and telegraph sub-HUD below boss HP bar', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    render(
+      <BattleScreen
+        stageId="stage_2_5"
+        onNavigate={vi.fn()}
+        createGameFn={createGameMock}
+      />,
+    );
+    const ctrl = controllers[0]!;
+
+    // Optional fields absent -> sub-HUD not rendered
+    act(() => {
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          boss: mapBossHud('25', { hp: 7000, hpMax: 7400, phase: 1 }),
+        }),
+      );
+    });
+    expect(screen.getByTestId('boss-hp-bar')).toBeInTheDocument();
+    expect(screen.queryByTestId('boss-subhud')).not.toBeInTheDocument();
+
+    // Optional fields present -> overheat, gimmick, telegraph banners render cleanly
+    act(() => {
+      ctrl.emit(
+        'hud',
+        makeBaseHud({
+          boss: mapBossHud('25', {
+            hp: 2600,
+            hpMax: 7400,
+            phase: 2,
+            overheat: 0.82,
+            gimmick: { label: '냉각 밸브 개방 1/2', progress: 0.5, urgent: true },
+            telegraph: { label: '과열 충격파', hint: 'jump' },
+          }),
+        }),
+      );
+    });
+
+    const overheat = screen.getByTestId('boss-overheat-bar');
+    expect(overheat).toHaveAttribute('data-high', 'true');
+    expect(overheat).toHaveTextContent('82%');
+
+    const gimmick = screen.getByTestId('boss-gimmick-banner');
+    expect(gimmick).toHaveAttribute('data-urgent', 'true');
+    expect(gimmick).toHaveTextContent('냉각 밸브 개방 1/2');
+
+    const telegraph = screen.getByTestId('boss-telegraph-banner');
+    expect(telegraph).toHaveAttribute('data-hint', 'jump');
+    expect(telegraph).toHaveTextContent('점프');
+    expect(telegraph).toHaveTextContent('과열 충격파');
+  });
+
+  it('renders Stage 5-5 crack counter, compact minimap (lucid/normal/core dots), NULL say subtitle, and applies hits to stars', () => {
+    const { createGameMock, controllers } = createMockGameFactory();
+    const onStageResult = vi.fn();
+    render(
+      <BattleScreen
+        stageId="stage_5_5"
+        onStageResult={onStageResult}
+        onNavigate={vi.fn()}
+        createGameFn={createGameMock}
+      />,
+    );
+    const ctrl = controllers[0]!;
+
+    // Normal cracks (<10) + z5_null_move say event + core mark
+    const hudLow = extendZone5Hud('55', makeBaseHud(), {
+      hp: 175,
+      sp: 0,
+      buff: 0,
+      dash: 0,
+      cd: [0, 0, 0, 0],
+      px: 960,
+      cam: 320,
+      W: 1280,
+      world: 3840,
+      enemies: [],
+      wave: 0,
+      kills: 0,
+      boss: { hp: 14307, hpMax: 14307, phase: 1 },
+      cracks: { count: 4, warn: 10, fail: 15 },
+      marks: [
+        { kind: 'crack', x: 400, y: 577, done: false },
+        { kind: 'crack', x: 2400, y: 308, done: false, core: true },
+        { kind: 'crack', x: 1200, y: 577, done: true },
+      ],
+      say: 'z5_null_move',
+      hits: 6,
+    });
+
+    act(() => {
+      ctrl.emit('hud', hudLow);
+    });
+
+    const counter = screen.getByTestId('stage55-cracks-counter');
+    expect(counter).toHaveTextContent('균열 4 / 15');
+    expect(counter).toHaveAttribute('data-warn', 'false');
+
+    expect(screen.getByTestId('stage55-crack-minimap')).toBeInTheDocument();
+    expect(screen.getByTestId('stage55-minimap-lucid')).toBeInTheDocument();
+    const crackDots = screen.getAllByTestId('stage55-minimap-crack');
+    expect(crackDots).toHaveLength(2);
+    expect(crackDots[0]).toHaveAttribute('data-core', 'false');
+    expect(crackDots[1]).toHaveAttribute('data-core', 'true');
+
+    const sayEl = screen.getByTestId('stage55-null-say');
+    expect(sayEl).toHaveTextContent('NULL');
+    expect(sayEl).toHaveTextContent('…비켜.');
+
+    // Warning threshold (>=10) + numeric cracks payload + direct Korean say string
+    const hudWarn = extendZone5Hud('55', makeBaseHud(), {
+      hp: 175,
+      sp: 0,
+      buff: 0,
+      dash: 0,
+      cd: [0, 0, 0, 0],
+      px: 1920,
+      cam: 1280,
+      W: 1280,
+      world: 3840,
+      enemies: [],
+      wave: 0,
+      kills: 0,
+      boss: { hp: 10500, hpMax: 14307, phase: 2 },
+      cracks: 11,
+      marks: [{ x: 3000, core: true }],
+      say: '균열을 닫아도 끝은 같다.',
+      hits: 6,
+    });
+
+    act(() => {
+      ctrl.emit('hud', hudWarn);
+    });
+
+    expect(screen.getByTestId('stage55-cracks-counter')).toHaveTextContent('균열 11 / 15');
+    expect(screen.getByTestId('stage55-cracks-counter')).toHaveAttribute('data-warn', 'true');
+    expect(screen.getByTestId('stage55-null-say')).toHaveTextContent('균열을 닫아도 끝은 같다.');
+
+    // Clear with cracksMax=9 and hits=6 -> 2 stars because hits > 5
+    act(() => {
+      ctrl.emit('result', {
+        resultId: 'res_5_5_clear',
+        stageId: 'stage_5_5',
+        outcome: 'clear',
+        elapsedMs: 180_000,
+        cracksMax: 9,
+        rewards: { currency: 100, ap: 3, affection: {}, itemIds: [] },
+        seenEventIds: [],
+        joinedCompanions: [],
+      });
+    });
+
+    expect(onStageResult).toHaveBeenCalledWith(
+      expect.objectContaining({ stageId: 'stage_5_5', outcome: 'clear', stars: 2 }),
+      expect.anything(),
+    );
   });
 });

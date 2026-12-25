@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameStartOptions } from '@/shared/game-interface';
-import { CACHE_JOIN_TEXT, createStage31Game, createStage32Game, mapStage31StateToHud } from './stage31Game';
+import {
+  CACHE_JOIN_TEXT,
+  createStage31Game,
+  createStage32Game,
+  createStage35Game,
+  mapStage31StateToHud,
+} from './stage31Game';
 
 const options = {
   stageId: 'stage_3_1',
@@ -98,5 +104,57 @@ describe('stage31Game', () => {
     expect(results[0]!.rewards?.currency).toBe(40 + 15 * 3);
     game.destroy();
     vi.useRealTimers();
+  });
+
+  it('loads stage35 boss fight and maps boss HUD snapshot', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const game = createStage35Game(host, {
+      ...options,
+      stageId: 'stage_3_5',
+      data: {
+        skills: { tree: {} },
+        stage: {
+          rewards: { currency: 65, ap: 3, affection: { cache: 5 }, itemIds: [] },
+          joinedCompanions: [],
+        },
+      },
+    } as unknown as GameStartOptions);
+    const iframe = host.querySelector('iframe')!;
+    expect(iframe.src).toContain('stage35/index.html');
+    vi.spyOn(iframe.contentWindow!, 'postMessage').mockImplementation(() => {});
+    const huds: Array<{ boss?: { name: string; hp: number; hpMax: number; phase: number; groggy: boolean } | null }> = [];
+    game.on('hud', (h) => huds.push(h as never));
+    const fromGame = (data: object) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { source: 'retronia-stage35', ...data },
+          source: iframe.contentWindow,
+        }),
+      );
+    fromGame({ kind: 'ready' });
+    game.start();
+    fromGame({
+      kind: 'state',
+      ...sampleState,
+      progress: 0.5,
+      boss: {
+        hp: 4400,
+        hpMax: 8800,
+        phase: 2,
+        groggy: true,
+        x: 640,
+        gimmick: { label: '청록 원본 페이지 해독!', progress: 0.5, urgent: false },
+      },
+    });
+    expect(huds).toHaveLength(1);
+    expect(huds[0]!.boss).toMatchObject({
+      name: '봉인된 금서 버그',
+      hp: 4400,
+      hpMax: 8800,
+      phase: 2,
+      groggy: true,
+    });
+    game.destroy();
   });
 });

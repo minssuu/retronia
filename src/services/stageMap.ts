@@ -281,8 +281,10 @@ export function resolveStageMap(
     };
   });
 
-  // 구역이 해금된 경우에만 현재 진행 노드(루시드 마커) 표시
-  const firstOpen = rawNodes.find((n) => n.state === 'open');
+  // 구역이 해금된 경우에만 현재 진행 노드(루시드 마커) 표시. 미구현(WIP) 노드가 끼어 있으면 실제 플레이 가능한 열린 노드를 우선한다.
+  const firstOpen =
+    rawNodes.find((n) => n.state === 'open' && n.playable) ??
+    rawNodes.find((n) => n.state === 'open');
   const currentNode = zoneUnlocked ? (firstOpen ?? rawNodes[rawNodes.length - 1] ?? null) : null;
   const currentStageId = currentNode?.stageId ?? null;
   const focusStageId = currentStageId ?? rawNodes[0]?.stageId ?? 'stage_1_1';
@@ -299,6 +301,7 @@ export function resolveStageMap(
     coordById.set(mapData.base.id, [mapData.base.x, mapData.base.y]);
   }
 
+  const nodeById = new Map(nodes.map((n) => [n.stageId, n]));
   const paths: ResolvedStageMapPath[] = mapData.paths.map((pathSpec) => {
     const start = coordById.get(pathSpec.from);
     const end = coordById.get(pathSpec.to);
@@ -309,9 +312,13 @@ export function resolveStageMap(
 
     let state: StagePathVisualState = 'locked';
     if (zoneUnlocked) {
+      const fromNode = nodeById.get(pathSpec.from);
+      const toNode = nodeById.get(pathSpec.to);
       if (mapData.base && pathSpec.from === mapData.base.id) {
         state = clearedSet.has(pathSpec.to) ? 'cleared' : 'active';
       } else if (clearedSet.has(pathSpec.from)) {
+        state = clearedSet.has(pathSpec.to) ? 'cleared' : 'active';
+      } else if (fromNode && !fromNode.playable && toNode && toNode.state !== 'locked') {
         state = clearedSet.has(pathSpec.to) ? 'cleared' : 'active';
       }
     }

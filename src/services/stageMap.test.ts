@@ -136,7 +136,7 @@ describe('stageMap service', () => {
     expect(byId.get('stage_2_5')?.playable).toBe(true);
   });
 
-  it('resolves Zone 3 locked before 2-5 clear, unlocks 3-1~3-3 sequentially after 2-5, and treats 3-4~3-5 as WIP', () => {
+  it('resolves Zone 3 locked before 2-5 clear, unlocks 3-1~3-3 and 3-5 boss after 3-3 while keeping 3-4 as WIP', () => {
     expect(getStageMapByZoneId('zone_3')).toBe(ZONE3_STAGE_MAP);
     expect(ZONE3_STAGE_MAP?.base).toBeNull();
     expect(ZONE3_STAGE_MAP?.nodes.map((n) => [n.stageId, n.title, n.background])).toEqual([
@@ -173,25 +173,25 @@ describe('stageMap service', () => {
     expect(byId.get('stage_3_4')?.state).toBe('locked');
     expect(byId.get('stage_3_4')?.playable).toBe(false);
     expect(byId.get('stage_3_5')?.state).toBe('locked');
-    expect(byId.get('stage_3_5')?.playable).toBe(false);
+    expect(byId.get('stage_3_5')?.playable).toBe(true);
 
-    // 3-1~3-3 클리어 시 3-4가 현재 노드(준비 중, playable=false)로 열리고 3-3->3-4 길 점등
+    // 3-1~3-3 클리어 시 3-4는 준비 중(playable=false)으로 유지되고, 플레이 가능한 3-5 금서고가 해금되어 현재 노드가 된다
     const after33 = resolveStageMap(
       [...clearedZone2, 'stage_3_1', 'stage_3_2', 'stage_3_3'],
       ZONE3_STAGE_MAP!,
     );
     expect(after33.clearedCount).toBe(3);
-    expect(after33.currentStageId).toBe('stage_3_4');
+    expect(after33.currentStageId).toBe('stage_3_5');
     const afterById = new Map(after33.nodes.map((n) => [n.stageId, n]));
     expect(afterById.get('stage_3_4')?.state).toBe('open');
     expect(afterById.get('stage_3_4')?.playable).toBe(false);
-    expect(afterById.get('stage_3_5')?.state).toBe('locked');
-    expect(afterById.get('stage_3_5')?.playable).toBe(false);
+    expect(afterById.get('stage_3_5')?.state).toBe('open');
+    expect(afterById.get('stage_3_5')?.playable).toBe(true);
     expect(after33.paths.map((p) => `${p.from}->${p.to}:${p.state}`)).toEqual([
       'stage_3_1->stage_3_2:cleared',
       'stage_3_2->stage_3_3:cleared',
       'stage_3_3->stage_3_4:active',
-      'stage_3_4->stage_3_5:locked',
+      'stage_3_4->stage_3_5:active',
     ]);
   });
 

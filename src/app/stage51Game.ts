@@ -23,18 +23,136 @@ const ICON_FALLBACK: Record<string, string> = {
 /** 5-5에서 잠그는 버튼. attack은 정화로 쓰이고, 대시는 쓸 수 있다. */
 export const STAGE55_LOCKED = ["skill1", "skill2", "skill3", "ultimate", "buff"];
 
+const DEFAULT_STAGE55_CRACKS_MAX = 15;
+const DEFAULT_STAGE55_CRACKS_WARN = 10;
+const DEFAULT_STAGE55_WORLD = 3840;
+
+const NULL_SAY_LABELS: Record<string, string> = {
+  z5_null_move: "…비켜. 너는 건드리지 않는다.",
+};
+
+export interface Stage55CrackMark {
+  x: number;
+  y?: number;
+  core?: boolean;
+}
+
+export interface Stage55CracksState {
+  count: number;
+  max: number;
+  warn: number;
+}
+
+export interface Stage55HudState {
+  cracks: Stage55CracksState;
+  marks: Stage55CrackMark[];
+  lucidX: number;
+  world: number;
+  say: string | null;
+  hits?: number;
+}
+
+export interface Zone5HudSnapshot extends HudSnapshot {
+  stage55?: Stage55HudState | null;
+}
+
+interface RawStage55CrackObj {
+  count?: number;
+  max?: number;
+  fail?: number;
+  warn?: number;
+}
+
+interface RawStage55Mark {
+  kind?: string;
+  x?: number;
+  y?: number;
+  done?: boolean;
+  core?: boolean;
+}
+
 interface Zone5StateExtra extends Zone4StateExtra {
   objective?: StageObjectiveSnapshot | null;
   memory?: string | null;
   command?: { active?: boolean; seq?: string[]; idx?: number; locked?: number } | null;
+  cracks?: number | RawStage55CrackObj | null;
+  marks?: RawStage55Mark[] | null;
+  say?: string | null;
+  hits?: number;
+}
+
+export function resolveNullSayText(rawSay: unknown): string | null {
+  if (typeof rawSay !== "string") return null;
+  const trimmed = rawSay.trim();
+  if (!trimmed) return null;
+  return NULL_SAY_LABELS[trimmed] ?? trimmed;
+}
+
+function parseStage55Marks(rawMarks: RawStage55Mark[] | null | undefined): Stage55CrackMark[] {
+  if (!Array.isArray(rawMarks)) return [];
+  const marks: Stage55CrackMark[] = [];
+  for (const m of rawMarks) {
+    if (!m || typeof m !== "object" || m.done) continue;
+    if (typeof m.x !== "number" || !Number.isFinite(m.x)) continue;
+    const item: Stage55CrackMark = { x: Math.round(m.x) };
+    if (typeof m.y === "number" && Number.isFinite(m.y)) {
+      item.y = Math.round(m.y);
+    }
+    if (m.core || m.kind === "core") {
+      item.core = true;
+    }
+    marks.push(item);
+  }
+  return marks;
+}
+
+function parseStage55Cracks(
+  rawCracks: number | RawStage55CrackObj | null | undefined,
+  fallbackCount: number,
+): Stage55CracksState {
+  if (typeof rawCracks === "number" && Number.isFinite(rawCracks)) {
+    return {
+      count: Math.max(0, Math.round(rawCracks)),
+      max: DEFAULT_STAGE55_CRACKS_MAX,
+      warn: DEFAULT_STAGE55_CRACKS_WARN,
+    };
+  }
+  if (rawCracks && typeof rawCracks === "object") {
+    const count =
+      typeof rawCracks.count === "number" && Number.isFinite(rawCracks.count)
+        ? Math.max(0, Math.round(rawCracks.count))
+        : fallbackCount;
+    const maxRaw =
+      typeof rawCracks.max === "number" && Number.isFinite(rawCracks.max)
+        ? rawCracks.max
+        : typeof rawCracks.fail === "number" && Number.isFinite(rawCracks.fail)
+          ? rawCracks.fail
+          : DEFAULT_STAGE55_CRACKS_MAX;
+    const max = Math.max(1, Math.round(maxRaw));
+    const warnRaw =
+      typeof rawCracks.warn === "number" && Number.isFinite(rawCracks.warn)
+        ? rawCracks.warn
+        : DEFAULT_STAGE55_CRACKS_WARN;
+    const warn = Math.max(1, Math.min(max, Math.round(warnRaw)));
+    return { count, max, warn };
+  }
+  return {
+    count: fallbackCount,
+    max: DEFAULT_STAGE55_CRACKS_MAX,
+    warn: DEFAULT_STAGE55_CRACKS_WARN,
+  };
+}
+
+export function getStage55Hud(hud: HudSnapshot | null | undefined): Stage55HudState | null {
+  return (hud as Zone5HudSnapshot | null | undefined)?.stage55 ?? null;
 }
 
 export function extendZone5Hud(
   key: string,
   snap: HudSnapshot,
   raw: Stage31StateMessage & Zone5StateExtra,
-): HudSnapshot {
-  const out = extendZone4Hud(key, snap, raw);
+): Zone5HudSnapshot {
+  const out: Zone5HudSnapshot = extendZone4Hud(key, snap, raw);
   // 4구역 퀘스트 카운터 대신 본편 objective를 그대로 쓴다.
   out.quest = null;
   if (out.objective) {
@@ -53,6 +171,31 @@ export function extendZone5Hud(
       : null;
   if (key === "55") {
     out.lockedButtons = STAGE55_LOCKED as HudSnapshot["lockedButtons"];
+    const marks = parseStage55Marks(raw.marks);
+    const cracks = parseStage55Cracks(raw.cracks, marks.length);
+    const world =
+      typeof raw.world === "number" && Number.isFinite(raw.world) && raw.world > 0
+        ? Math.round(raw.world)
+        : out.minimap && out.minimap.length > 0
+          ? out.minimap.length
+          : DEFAULT_STAGE55_WORLD;
+    const lucidX =
+      typeof raw.px === "number" && Number.isFinite(raw.px)
+        ? Math.round(raw.px)
+        : (out.minimap?.lucidX ?? 0);
+    const say = resolveNullSayText(raw.say);
+    const hits =
+      typeof raw.hits === "number" && Number.isFinite(raw.hits)
+        ? Math.max(0, Math.round(raw.hits))
+        : undefined;
+    out.stage55 = {
+      cracks,
+      marks,
+      lucidX,
+      world,
+      say,
+      ...(hits !== undefined ? { hits } : {}),
+    };
   }
   return out;
 }

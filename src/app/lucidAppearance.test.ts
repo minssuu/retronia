@@ -74,7 +74,7 @@ describe('루시드 외형 선택', () => {
   it('모든 스테이지가 남자 루시드 그림 4장을 바꿔 부르고 파일이 실제로 있다', () => {
     const pub = path.join(process.cwd(), 'public');
     const stages = fs.readdirSync(pub).filter((d) => /^stage\d+$/.test(d));
-    expect(stages).toHaveLength(24);
+    expect(stages).toHaveLength(25);
     for (const stage of stages) {
       const html = fs.readFileSync(path.join(pub, stage, 'index.html'), 'utf8');
       const swaps = html.match(/const swaps=male\?\{([^}]+)\}/)?.[1] ?? '';

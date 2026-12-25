@@ -60,6 +60,8 @@ import type { RoutePath } from '@/app/router';
 import { usePcBattleMode } from '@/app/pcBattleMode';
 import { useScreenReady } from '@/app/transitions';
 import { computeStageStars, type StageStarResult } from '@/app/stageStars';
+import { getBossHudExtras, type BossTelegraphHint } from '@/app/bossHud';
+import { getStage55Hud } from '@/app/stage51Game';
 import { StageResultModal } from './StageResultModal';
 import { BossHpBar } from '@/ui/components/BossHpBar';
 import { Zone5Overlay } from '@/ui/components/Zone5Overlay';
@@ -106,6 +108,14 @@ export interface BattleScreenProps {
 
 const TILT_JOIN_HINT_ID = 'h_tilt_join';
 const TILT_JOIN_DURATION_MS = 3500;
+const TELEGRAPH_HINT_META: Record<BossTelegraphHint, { icon: string; text: string }> = {
+  jump: { icon: '▲', text: '점프' },
+  duck: { icon: '▼', text: '숙이기' },
+  dash: { icon: '»', text: '대시' },
+  purify: { icon: '✦', text: '정화' },
+  parry: { icon: '◈', text: '패리' },
+  warn: { icon: '!', text: '주의' },
+};
 const TILT_JOIN_QUOTE =
   (
     worldCharactersData as {
@@ -133,6 +143,7 @@ const PROGRESS_LABELS: Record<string, (p: number) => string> = {
   stage_2_5: (p) => `서버 골렘 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_3_2: (p) => `데이터 조각 모으기 ${Math.round(p * 10)} / 10`,
   stage_3_3: (p) => `스캐너 지키기 ${Math.floor(p * 100)}%`,
+  stage_3_5: (p) => `봉인된 금서 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
   stage_4_5: (p) => `GAME OVER 처치 ${Math.max(0, Math.ceil((1 - p) * 100))}%`,
 };
 
@@ -405,12 +416,16 @@ export function BattleScreen({
         processedResultIdsRef.current.add(result.resultId);
         const lastHud = hudRef.current;
         const hpRatio = lastHud ? lastHud.lucid.hp / Math.max(1, lastHud.lucid.hpMax) : 1;
+        const rawResultHits = (result as StageResult & { hits?: number }).hits;
+        const stage55Hits = getStage55Hud(lastHud)?.hits;
+        const resultHits = typeof rawResultHits === 'number' ? rawResultHits : stage55Hits;
         const star = computeStageStars(
           stageDef.stageId,
           result.outcome === 'clear',
           result.outcome === 'clear' ? hpRatio : 0,
           activeMsRef.current,
           result.cracksMax,
+          resultHits,
         );
         const scored: StageResult = { ...result, stars: star.stars };
         const outcome = onStageResultRef.current?.(scored, stageDef.rewards) ?? null;
@@ -697,6 +712,19 @@ export function BattleScreen({
     disabledButtons.includes('ultimate') || lockedButtons.includes('ultimate');
   const minimap = hud?.minimap ?? null;
   const hasMinimap = Boolean(minimap && minimap.length > 0);
+  const bossExtras = useMemo(
+    () =>
+      hud?.boss
+        ? getBossHudExtras(hud.boss)
+        : { overheat: null, gimmick: null, telegraph: null },
+    [hud?.boss],
+  );
+  const hasBossExtras = Boolean(
+    hud?.boss &&
+      (bossExtras.overheat !== null || bossExtras.gimmick !== null || bossExtras.telegraph !== null),
+  );
+  const stage55Hud = useMemo(() => getStage55Hud(hud), [hud]);
+  const showBossSubHud = stageResult === null && (hasBossExtras || stage55Hud !== null);
   const resolvedPortraitDrawer = resolveDrawAvatarPortrait(drawAvatarPortraitFn);
   const resolvedObjective = useMemo(
     () => resolveStageObjective(resolvedStageId, hud),
@@ -866,7 +894,7 @@ export function BattleScreen({
 
       {/* ② 게임 화면 (모바일: 가로 전체 1.42 비율 / PC: 창 전체 16:9 비율 유지 + PC HUD를 캔버스 기준으로 배치) */}
       <section
-        className={`rt-battle-stage ${isPcBattle ? 'rt-battle-stage--pc' : ''} ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
+        className={`rt-battle-stage ${isPcBattle ? 'rt-battle-stage--pc' : ''} ${showBossSubHud ? 'rt-battle-stage--has-boss-subhud' : ''} ${dialogueLine?.effect ? `rt-prologue--fx-${dialogueLine.effect}` : ''}`.trim()}
         aria-label="전투 게임 화면 영역"
         data-testid={isPcBattle ? 'pc-battle-frame' : undefined}
       >
@@ -877,6 +905,139 @@ export function BattleScreen({
         />
 
         {stageResult === null ? <Zone5Overlay hud={hud} /> : null}
+
+        {showBossSubHud ? (
+          <div
+            className={`rt-boss-subhud ${isPcBattle ? 'rt-boss-subhud--pc' : ''} ${!hud?.boss ? 'rt-boss-subhud--no-boss' : ''}`.trim()}
+            data-testid="boss-subhud"
+          >
+            {hasBossExtras && bossExtras.overheat !== null ? (
+              <div
+                className={`rt-step rt-glass rt-boss-overheat ${bossExtras.overheat >= 0.75 ? 'is-high' : ''}`.trim()}
+                data-testid="boss-overheat-bar"
+                data-high={bossExtras.overheat >= 0.75 ? 'true' : 'false'}
+                role="meter"
+                aria-label={`보스 과열 ${Math.round(bossExtras.overheat * 100)}%`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(bossExtras.overheat * 100)}
+              >
+                <span className="rt-arcade rt-boss-overheat__label">OVERHEAT</span>
+                <div className="rt-boss-overheat__track" aria-hidden="true">
+                  <span
+                    className="rt-boss-overheat__fill"
+                    style={{ width: `${Math.round(bossExtras.overheat * 100)}%` }}
+                  />
+                </div>
+                <span className="rt-arcade rt-boss-overheat__val">
+                  {Math.round(bossExtras.overheat * 100)}%
+                </span>
+              </div>
+            ) : null}
+
+            {hasBossExtras && bossExtras.gimmick ? (
+              <div
+                className={`rt-step rt-glass rt-boss-gimmick ${bossExtras.gimmick.urgent ? 'is-urgent' : ''}`.trim()}
+                data-testid="boss-gimmick-banner"
+                data-urgent={bossExtras.gimmick.urgent ? 'true' : 'false'}
+              >
+                <div className="rt-boss-gimmick__row">
+                  <span className="rt-boss-gimmick__dot" aria-hidden="true" />
+                  <span className="rt-boss-gimmick__label">{bossExtras.gimmick.label}</span>
+                </div>
+                {typeof bossExtras.gimmick.progress === 'number' ? (
+                  <div className="rt-boss-gimmick__bar" aria-hidden="true">
+                    <span
+                      className="rt-boss-gimmick__fill"
+                      style={{ width: `${Math.round(bossExtras.gimmick.progress * 100)}%` }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {hasBossExtras && bossExtras.telegraph
+              ? (() => {
+                  const hintKey = bossExtras.telegraph.hint ?? 'warn';
+                  const meta = TELEGRAPH_HINT_META[hintKey];
+                  return (
+                    <div
+                      className={`rt-step rt-glass rt-boss-telegraph rt-boss-telegraph--${hintKey}`}
+                      data-testid="boss-telegraph-banner"
+                      data-hint={hintKey}
+                      role="status"
+                    >
+                      <span className="rt-boss-telegraph__badge">
+                        <i aria-hidden="true">{meta.icon}</i>
+                        {meta.text}
+                      </span>
+                      <span className="rt-boss-telegraph__label">
+                        {bossExtras.telegraph.label}
+                      </span>
+                    </div>
+                  );
+                })()
+              : null}
+
+            {stage55Hud ? (
+              <div className="rt-s55-hud" data-testid="stage55-hud">
+                <div
+                  className={`rt-step rt-glass rt-s55-bar ${stage55Hud.cracks.count >= stage55Hud.cracks.warn ? 'is-warn' : ''}`.trim()}
+                >
+                  <span
+                    className="rt-s55-bar__count"
+                    data-testid="stage55-cracks-counter"
+                    data-warn={stage55Hud.cracks.count >= stage55Hud.cracks.warn ? 'true' : 'false'}
+                  >
+                    균열 <b>{stage55Hud.cracks.count}</b> / {stage55Hud.cracks.max}
+                  </span>
+                  <div
+                    className="rt-s55-map"
+                    data-testid="stage55-crack-minimap"
+                    role="img"
+                    aria-label={`5-5 균열 위치 미니맵 (균열 ${stage55Hud.cracks.count}개)`}
+                  >
+                    <span className="rt-s55-map__line" aria-hidden="true" />
+                    {stage55Hud.marks.map((mark, idx) => {
+                      const pct = Math.max(
+                        2,
+                        Math.min(98, (mark.x / Math.max(1, stage55Hud.world)) * 100),
+                      );
+                      return (
+                        <span
+                          key={`${mark.x}-${mark.y ?? 0}-${idx}`}
+                          className={`rt-s55-map__dot ${mark.core ? 'rt-s55-map__dot--core' : 'rt-s55-map__dot--crack'}`}
+                          style={{ left: `${pct.toFixed(2)}%` }}
+                          data-testid="stage55-minimap-crack"
+                          data-core={mark.core ? 'true' : 'false'}
+                          aria-hidden="true"
+                        />
+                      );
+                    })}
+                    <span
+                      className="rt-s55-map__dot rt-s55-map__dot--lucid"
+                      style={{
+                        left: `${Math.max(2, Math.min(98, (stage55Hud.lucidX / Math.max(1, stage55Hud.world)) * 100)).toFixed(2)}%`,
+                      }}
+                      data-testid="stage55-minimap-lucid"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+                {stage55Hud.say ? (
+                  <div
+                    className="rt-step rt-glass rt-s55-say"
+                    data-testid="stage55-null-say"
+                    role="status"
+                  >
+                    <span className="rt-arcade rt-s55-say__tag">NULL</span>
+                    <span className="rt-s55-say__text">{stage55Hud.say}</span>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {isPcBattle ? (
           <PcBattleHud

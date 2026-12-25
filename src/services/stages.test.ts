@@ -23,7 +23,7 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
       'stage_1_5',
       'stage_1_6',
     ]);
-    expect(getAllStages()).toHaveLength(24);
+    expect(getAllStages()).toHaveLength(25);
     expect(getStageById('stage_2_1')?.title).toBe('2-1 크랙의 아지트');
     expect(getStageById('stage_2_1')?.background).toBe('crack_hideout');
     expect(getStageById('stage_2_1')?.rewards.currency).toBe(30);
@@ -87,7 +87,8 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     expect(getNextStage('stage_2_1')?.stageId).toBe('stage_2_2');
     expect(getNextStage('stage_2_5')?.stageId).toBe('stage_3_1');
     expect(getNextStage('stage_3_1')?.stageId).toBe('stage_3_2');
-    expect(getNextStage('stage_3_3')?.stageId).toBe('stage_4_1');
+    expect(getNextStage('stage_3_3')?.stageId).toBe('stage_3_5');
+    expect(getNextStage('stage_3_5')?.stageId).toBe('stage_4_1');
     expect(getNextStage('stage_4_5')?.stageId).toBe('stage_5_1');
     expect(getNextStage('stage_5_5')).toBeNull();
     expect(isStageUnlocked('stage_2_1', clearedUpTo4)).toBe(false);
@@ -103,6 +104,11 @@ describe('Stage catalog, unlock rules, and stage 1-1 ~ 1-5 rewards', () => {
     expect(isStageUnlocked('stage_3_2', [...clearedUpTo25, 'stage_3_1'])).toBe(true);
     expect(isStageUnlocked('stage_3_3', [...clearedUpTo25, 'stage_3_1'])).toBe(false);
     expect(isStageUnlocked('stage_3_3', [...clearedUpTo25, 'stage_3_1', 'stage_3_2'])).toBe(true);
+    // 3-4 미구현 상태에서 3-3 클리어 시 3-5 금서고 해금, 3-5 클리어 시 4-1 해금
+    expect(isStageUnlocked('stage_3_5', [...clearedUpTo25, 'stage_3_1', 'stage_3_2'])).toBe(false);
+    expect(isStageUnlocked('stage_3_5', [...clearedUpTo25, 'stage_3_1', 'stage_3_2', 'stage_3_3'])).toBe(true);
+    expect(isStageUnlocked('stage_4_1', [...clearedUpTo25, 'stage_3_1', 'stage_3_2', 'stage_3_3'])).toBe(false);
+    expect(isStageUnlocked('stage_4_1', [...clearedUpTo25, 'stage_3_1', 'stage_3_2', 'stage_3_3', 'stage_3_5'])).toBe(true);
   });
 
   it('resolves companions: stage_1_1 uses log, stage_1_2+ uses save party.joined', () => {

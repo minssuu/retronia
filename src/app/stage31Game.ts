@@ -2,6 +2,7 @@ import { BUILD_QS } from "./buildId";
 import { lucidQs } from "./lucidAppearance";
 import { releaseIframe } from "./releaseIframe";
 import { createSfxVolumeSync } from "@/app/stageSfxVolume";
+import { mapBossHud, type BossStateRaw } from "@/app/bossHud";
 import { createStageHealBridge, isBattleItem, type HealedMessage } from "@/app/stageHealBridge";
 import { extractUpgradeTreeFromBundle } from "@/app/upgrade/skillTree";
 import type {
@@ -329,7 +330,9 @@ export const createArchiveStageGame =
         outcome: end.win ? "clear" : "fail",
         elapsedMs: Date.now() - startedAt,
         seenEventIds: [],
-        joinedCompanions: end.win ? (stage?.joinedCompanions ?? ["cache"]) : [],
+        joinedCompanions: end.win
+          ? (stage?.joinedCompanions ?? (cfg.key === "31" ? ["cache"] : []))
+          : [],
       };
       if (typeof end.cracksMax === "number") result.cracksMax = end.cracksMax;
       if (end.win) {
@@ -446,4 +449,14 @@ export const createStage33Game = createArchiveStageGame({
   baseCurrency: 45,
   useProgress: true,
   joinHint: false,
+});
+export const createStage35Game = createArchiveStageGame({
+  key: "35",
+  baseCurrency: 65,
+  useProgress: true,
+  joinHint: false,
+  extendHud: (snap, raw) => {
+    const boss = mapBossHud("35", raw.boss as BossStateRaw | null | undefined);
+    return boss ? { ...snap, boss } : snap;
+  },
 });

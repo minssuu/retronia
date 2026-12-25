@@ -33,7 +33,7 @@ function createProgressSave(overrides?: {
         'stage_1_3',
         'stage_1_4',
         'stage_1_5',
-        'stage_2_1',
+        'stage_1_6',
       ],
     },
     party: {
@@ -54,12 +54,13 @@ describe('UpgradeScreen (튜닝 랩 v2 · 역할별)', () => {
     vi.restoreAllMocks();
   });
 
-  it('클리어 스테이지 기준으로 총 AP를 계산한다(일반 1, 구역 보스 *_5 = 3)', () => {
+  it('클리어 스테이지 기준으로 총 AP를 계산한다(일반 1, 보스 stage_1_6 및 *_5 = 3)', () => {
     expect(calculateTotalAp([])).toBe(0);
     expect(calculateTotalAp(['stage_1_1', 'stage_1_2'])).toBe(2);
+    // 1구역: stage_1_1~1_5 일반 각 1 AP (총 5 AP), stage_1_6 보스 3 AP (총 8 AP)
     expect(
       calculateTotalAp(['stage_1_1', 'stage_1_2', 'stage_1_3', 'stage_1_4', 'stage_1_5']),
-    ).toBe(7);
+    ).toBe(5);
     expect(
       calculateTotalAp([
         'stage_1_1',
@@ -67,11 +68,24 @@ describe('UpgradeScreen (튜닝 랩 v2 · 역할별)', () => {
         'stage_1_3',
         'stage_1_4',
         'stage_1_5',
-        'stage_2_1',
+        'stage_1_6',
       ]),
     ).toBe(8);
-    // 중복 및 구버전 1-6/1-7 무시
-    expect(calculateTotalAp(['stage_1_1', 'stage_1_1', 'stage_1_6', 'stage_1_7'])).toBe(1);
+    expect(
+      calculateTotalAp([
+        'stage_1_1',
+        'stage_1_2',
+        'stage_1_3',
+        'stage_1_4',
+        'stage_1_5',
+        'stage_1_6',
+        'stage_2_1',
+      ]),
+    ).toBe(9);
+    // 2~5구역 보스(stage_2_5, 3_5, 4_5, 5_5) 각 3 AP
+    expect(calculateTotalAp(['stage_2_5', 'stage_3_5', 'stage_4_5', 'stage_5_5'])).toBe(12);
+    // 중복 및 구버전 1-7 무시
+    expect(calculateTotalAp(['stage_1_1', 'stage_1_1', 'stage_1_7', 'stage_2_6'])).toBe(1);
   });
 
   it('기획서 8장의 칸 ID·최대 랭크와 같다', () => {

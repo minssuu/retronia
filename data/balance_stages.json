@@ -69,13 +69,13 @@
    "party": 1.0,
    "mobHp": 75,
    "eliteHp": 209,
-   "bossHp": 3367,
+   "bossHp": 3000,
    "ultDamage": 209,
    "lucidHp": 100,
    "mobAtk": 7,
    "mobTelegraphAtk": 12,
    "eliteAtk": 13,
-   "bossBigAtk": 28
+   "bossBigAtk": 26
   },
   "2-1": {
    "atk": 11.5,
@@ -139,13 +139,13 @@
    "party": 1.6,
    "mobHp": 155,
    "eliteHp": 434,
-   "bossHp": 6998,
+   "bossHp": 7400,
    "ultDamage": 434,
    "lucidHp": 115,
    "mobAtk": 8,
    "mobTelegraphAtk": 14,
    "eliteAtk": 15,
-   "bossBigAtk": 32
+   "bossBigAtk": 30
   },
   "3-1": {
    "atk": 13.2,
@@ -187,7 +187,8 @@
    "mobAtk": 9,
    "mobTelegraphAtk": 16,
    "eliteAtk": 17,
-   "bossBigAtk": 37
+   "bossBigAtk": 37,
+   "cacheDrone": 66
   },
   "3-4": {
    "atk": 13.2,
@@ -279,13 +280,14 @@
    "party": 1.6,
    "mobHp": 252,
    "eliteHp": 705,
-   "bossHp": 11379,
+   "bossHp": 10500,
    "ultDamage": 705,
    "lucidHp": 152,
    "mobAtk": 11,
-   "mobTelegraphAtk": 18,
+   "mobTelegraphAtk": 14,
    "eliteAtk": 20,
-   "bossBigAtk": 43
+   "bossBigAtk": 40,
+   "cacheDrone": 76
   },
   "5-1": {
    "atk": 17.5,
@@ -355,7 +357,8 @@
    "mobAtk": 12,
    "mobTelegraphAtk": 21,
    "eliteAtk": 23,
-   "bossBigAtk": 49
+   "bossBigAtk": 49,
+   "cacheDrone": 88
   },
   "6-1": {
    "atk": 20.1,

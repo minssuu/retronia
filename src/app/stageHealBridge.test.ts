@@ -3,7 +3,7 @@ import type { CreateGame, GameStartOptions } from '@/shared/game-interface';
 import { createStage11Game } from './stage11Game';
 import { createStage12Game } from './stage12Game';
 import { createStage21Game } from './stage21Game';
-import { createStage31Game, createStage32Game, createStage33Game } from './stage31Game';
+import { createStage31Game, createStage32Game, createStage33Game, createStage35Game } from './stage31Game';
 import { HEAL_RESPONSE_TIMEOUT_MS } from './stageHealBridge';
 
 function makeOptions(stageId: string): GameStartOptions {
@@ -34,6 +34,7 @@ const ADAPTER_CASES: Array<{
   { label: 'stage31Game', stageId: 'stage_3_1', source: 'retronia-stage31', factory: createStage31Game },
   { label: 'stage32Game', stageId: 'stage_3_2', source: 'retronia-stage32', factory: createStage32Game },
   { label: 'stage33Game', stageId: 'stage_3_3', source: 'retronia-stage33', factory: createStage33Game },
+  { label: 'stage35Game', stageId: 'stage_3_5', source: 'retronia-stage35', factory: createStage35Game },
 ];
 
 describe('본편 iframe 어댑터 회복팩 브리지 (useItem -> post heal -> healed -> itemUsed)', () => {

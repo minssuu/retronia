@@ -119,7 +119,15 @@ export function getPreviousStageId(stageId: string): string | null {
     return null;
   }
   if (chapter === 1 && stageNumber === 1) return null;
-  if (stageNumber > 1) return `stage_${chapter}_${stageNumber - 1}`;
+  if (stageNumber > 1) {
+    // 직전 번호 스테이지가 아직 미구현(예: 3-4)이면 같은 장의 바로 앞 구현 스테이지(예: 3-3)를 선행 조건으로 삼는다.
+    const directPrev = `stage_${chapter}_${stageNumber - 1}`;
+    if (STAGES_BY_ID.has(directPrev)) return directPrev;
+    const prevInChapter = getStagesByChapter(chapter)
+      .filter((s) => s.stageNumber < stageNumber)
+      .at(-1);
+    return prevInChapter ? prevInChapter.stageId : directPrev;
+  }
   if (chapter > 1) {
     // 앞 장의 마지막 스테이지 (1장은 2026-12-18 개편으로 6개: 인트로 + 1-1~1-5)
     const last = getStagesByChapter(chapter - 1).at(-1);
@@ -145,7 +153,7 @@ export function getNextStage(stageId: string): StageDefinition | null {
  */
 // 자동 테스트(vitest)에서는 원래 해금 규칙을 검사하도록 비워 둔다.
 export const TEST_OPEN_STAGES: readonly string[] =
-  import.meta.env.MODE === 'test' ? [] : ['stage_1_2', 'stage_2_1', 'stage_3_1', 'stage_3_2', 'stage_3_3', 'stage_4_1', 'stage_4_2', 'stage_4_3', 'stage_4_4', 'stage_4_5', 'stage_5_1', 'stage_5_2', 'stage_5_3', 'stage_5_4', 'stage_5_5'];
+  import.meta.env.MODE === 'test' ? [] : ['stage_1_2', 'stage_2_1', 'stage_3_1', 'stage_3_2', 'stage_3_3', 'stage_3_5', 'stage_4_1', 'stage_4_2', 'stage_4_3', 'stage_4_4', 'stage_4_5', 'stage_5_1', 'stage_5_2', 'stage_5_3', 'stage_5_4', 'stage_5_5'];
 
 export function isStageUnlocked(stageId: string, clearedStages: readonly string[]): boolean {
   const stage = getStageById(stageId);
