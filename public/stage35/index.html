@@ -1880,6 +1880,7 @@ const bossFrames=[
 ]
 const warnCrops=[[24,74,464,108],[536,74,464,108],[87,330,338,108],[615,330,306,108]]
 function bossWarn(x,y,width,age,dur=1){
+ age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
  if(width<=2)return
  const u=unit(age/Math.max(.1,dur))
  const f=u>=.84?3:u>=.62?2:(Math.floor(age*7)%2)

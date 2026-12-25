@@ -4611,6 +4611,7 @@ function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
 const warnFloorCrops=[[21,77,471,103],[533,77,471,103],[83,333,347,103],[604,333,329,103]]
 const warnLaserCrops=[[19,611,475,59],[579,611,379,59],[110,867,293,59],[739,867,59,59]]
 function bossWarn(x,y,width,age,dur=1,mode='floor'){
+ age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
  if(width<=2)return
  const u=unit(age/Math.max(.1,dur))
  c.save();c.imageSmoothingEnabled=false

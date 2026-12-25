@@ -2503,6 +2503,7 @@ function bossCel(img,i,x,y,w,h,d=1,cols=4,alpha=1){
  c.restore()
 }
 function bossWarn(x,y,width,age,thin=false){
+ age=Math.max(0,+age||0) // 예고 시작 순간 age가 -1e-14 같은 음수가 되면 그림 칸이 -1이 되어 루프가 멈춘다
  c.save();c.imageSmoothingEnabled=false
  if(warnFX.naturalWidth){
   const idx=Math.floor(age*10)%4
