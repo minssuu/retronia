@@ -148,7 +148,7 @@ window.__perfLazy=(()=>{
  },2000)
  let warmed=false
  // 처음 그릴 때 압축을 푸느라 화면이 끊기지 않게, 쓰는 그림을 로딩 중에 한 번 풀어 그려 둔다.
- // 푼 그림(ImageBitmap)은 그린 즉시 버린다. 쥐고 있으면 전투를 옮겨 갈 때 크롬 탭이 죽는다(STATUS_ACCESS_VIOLATION).
+ // createImageBitmap은 쓰지 않는다. 쥐고 있으면 크롬 탭이 죽고, close()하면 원본 그림까지 비어 캐릭터·배경이 안 그려진다.
  async function warm(){
   const nw=Object.getOwnPropertyDescriptor(proto,'naturalWidth').get
   const list=window.__preloadList||[]
@@ -157,7 +157,7 @@ window.__perfLazy=(()=>{
   const x=cv.getContext('2d')
   await Promise.all([0,1,2,3].map(async()=>{
    for(let im;im=jobs.shift();)try{
-    const once=await createImageBitmap(im);draw.call(x,once,0,0,1280,660);once.close()
+    await im.decode();draw.call(x,im,0,0)
    }catch(e){}
   }))
   // 첫 스킬 때 잘라 만들던 동작 그림도 여기서 만들어 둔다(화면 밖에 그려 캐시만 채운다).
