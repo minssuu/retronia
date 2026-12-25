@@ -33,14 +33,57 @@ header small{color:#a3f6ed;letter-spacing:.16em}header h1{font-size:1.83cqw;lett
 <footer id="review" hidden><select id="motion"><option>대기</option><option>달리기</option><option>점프 · 착지</option><option>기본 공격</option><option>공중 공격</option><option>피격</option><option>대시</option><option>크랙 광역기</option><option>크랙 레이저</option><option>합동</option></select><button id="flip">방향 전환</button><i></i><span id="number"></span><i></i><button id="slow">1×</button><button id="prev">◀ 이전</button><button id="next">다음 ▶</button></footer>
 <div id="end" hidden><small>STAGE　04 – 05</small><h1></h1><p id="result"></p><button onclick="start()">다시 시작</button></div></main>
 <script>
+/* 안전장치: 한 장면에서 오류가 나도 그 장면만 건너뛰고 전투를 이어 간다.
+   오류는 이 기기의 localStorage('retronia.battleErrors')에 최근 30개까지 남긴다. 서버로 보내지 않는다. */
+window.__guard=(()=>{
+ const KEY='retronia.battleErrors',LIMIT=2000
+ const stage=(location.pathname.match(/stage(\d+)/)||[])[1]||'?'
+ const P=CanvasRenderingContext2D.prototype,save=P.save,restore=P.restore
+ // 그리다 만 캔버스를 되돌리려고, 아직 닫히지 않은 save() 수를 센다. 정상 장면이 끝나면 비워진다.
+ const open=new Map(),seen=new Map()
+ P.save=function(){open.set(this,(open.get(this)||0)+1);return save.call(this)}
+ P.restore=function(){const n=open.get(this);if(n>1)open.set(this,n-1);else if(n)open.delete(this);return restore.call(this)}
+ let bad=0,failed=false,stopped=false
+ function log(where,err){
+  const message=String(err?.message||err),stack=String(err?.stack||'').split('\n').slice(0,6).join('\n')
+  const id=where+message+stack,row=seen.get(id)
+  if(row){row.count++;if(row.count%60)return}
+  else{seen.set(id,{count:1});console.error('[전투 오류] stage'+stage+' '+where,err)}
+  try{
+   const list=JSON.parse(localStorage.getItem(KEY)||'[]').filter(e=>e.id!==id)
+   list.push({id,stage,where,message,stack,count:seen.get(id).count,at:new Date().toISOString(),battleTime:typeof t==='number'?+t.toFixed(2):null})
+   localStorage.setItem(KEY,JSON.stringify(list.slice(-30)))
+  }catch{}
+ }
+ function run(where,work){
+  try{work()}catch(err){
+   failed=true
+   for(const [ctx,n] of open)for(let i=0;i<n;i++)restore.call(ctx)
+   log(where,err)
+  }
+ }
+ // 오류가 2초쯤 이어지면 전투를 세우고 웹 화면에 다시 시작·나가기 창을 부탁한다.
+ function frame(dt){
+  open.clear()
+  bad=failed?bad+dt*1000:Math.max(0,bad-dt*500);failed=false
+  if(bad<LIMIT||stopped)return
+  stopped=true;paused=true
+  try{parent.postMessage({source:'retronia-stage'+stage,kind:'fatal'},'*')}catch{}
+ }
+ return {run,frame,log,reset(){bad=0;stopped=false}}
+})()
+</script>
+<script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["065e8a5763.webp", "0c8d6fbcbc.webp", "0e1187c955.webp", "102b5636ed.webp", "161a79cdc3.webp", "1b10ddc04e.webp", "1c2d240120.webp", "2643fd08f3.webp", "2d19bc824a.webp", "3cfc73f5f0.webp", "3cfdb627c2.webp", "46b2c1c079.webp", "470555db51.webp", "5d38f33041.webp", "65ab59e406.webp", "65fc8a2af4.webp", "6a745c144b.webp", "7bc677815f.webp", "7bf0341b0e.webp", "8c1acfde26.webp", "946944ebb5.webp", "9a1a9ba890.webp", "aa0ae3ed0c.webp", "ab68247627.webp", "b34954b80d.webp", "b456036071.webp", "b90ca69d17.webp", "c382b59250.webp", "ca484a1798.webp", "cefc6bc5b0.webp", "d718e7a914.webp", "db5b5dcb34.webp", "dc7b668456.webp", "df1d420d4b.webp", "e13cd46c14.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "portal-69bafa367d.png", "f1512c438b.webp", "vfx_cache_holo_barrier.webp", "vfx_arcade_gimmicks.webp", "vfx_boss_warn_telegraph.webp", "vfx_null_umbrella_shield.webp", "vfx_null_root_crack.webp"];
+window.__preloadList=["vfx_arcade_gimmicks.webp", "0c8d6fbcbc.webp", "0aa73049da.webp", "0e1187c955.webp", "ab68247627.webp", "6a745c144b.webp", "065e8a5763.webp", "201865db36.webp", "portal-69bafa367d.png", "b226b25561.webp", "b34954b80d.webp", "vfx_cache_holo_barrier.webp", "2f55ea2624.webp", "17dae834b7.webp", "6a61a4a6bd.webp", "8823f993c9.webp", "2d19bc824a.webp", "46ce22bc86.webp", "3202c2ec6a.webp", "ca484a1798.webp", "9cd178c244.webp", "c382b59250.webp", "vfx_boss_warn_telegraph.webp", "85868e68bb.webp", "9a1a9ba890.webp", "7bf0341b0e.webp", "1b10ddc04e.webp", "102b5636ed.webp", "21bd272e88.webp", "d718e7a914.webp", "79f3423c5a.webp", "65fc8a2af4.webp", "65ab59e406.webp", "46b2c1c079.webp", "161a79cdc3.webp", "7bc677815f.webp", "946944ebb5.webp", "vfx_null_umbrella_shield.webp", "470555db51.webp", "df1d420d4b.webp", "e13cd46c14.webp", "4e9731a938.webp", "3cfc73f5f0.webp", "dc7b668456.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "e767899dd7.webp", "1c2d240120.webp", "2643fd08f3.webp", "3cfdb627c2.webp", "5d38f33041.webp", "8c1acfde26.webp", "aa0ae3ed0c.webp", "b456036071.webp", "b90ca69d17.webp", "cefc6bc5b0.webp", "db5b5dcb34.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "f1512c438b.webp", "vfx_null_root_crack.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
  const Native=window.Image, pending=new Set(), requests=new WeakMap(), urls=new Set()
  let live=false
  const all=[]
+ // 압축을 푼 그림. 원본 <img>는 처음 그릴 때(그리고 오래 안 쓴 뒤 다시 그릴 때) 압축을 풀어 화면이 끊긴다.
+ const bitmaps=new WeakMap()
  // 루시드 외형: 주소에 lucid=m 이 있으면 루시드 그림 4장만 남자 버전으로 바꿔 부른다(칸 배치·발 위치가 같다).
  // 그림은 모든 스테이지가 함께 쓰는 public/assets/lucid/ 에 있다(Log-Sprites/lucid_m/web_export_lucid_m.py).
  const male=(()=>{try{return new URLSearchParams(location.search).get('lucid')==='m'}catch(e){return false}})()
@@ -71,7 +114,7 @@ window.__perfLazy=(()=>{
   const im=new Native(...args)
   all.push(im)
   Object.defineProperty(im,'src',{configurable:true,get(){return requests.get(im)||src.get.call(im)},
-   set(url){url=pick(url);requests.set(im,url);if(url)urls.add(url)}})
+   set(url){url=pick(url);bitmaps.delete(im);requests.set(im,url);if(url)urls.add(url)}})
   for(const key of ['naturalWidth','naturalHeight','width','height']){
    const d=Object.getOwnPropertyDescriptor(proto,key)
    Object.defineProperty(im,key,{get(){need(im);return d.get.call(im)},set:d.set})
@@ -94,7 +137,7 @@ window.__perfLazy=(()=>{
   if(requests.has(im)&&outside(this,args))return
   need(im)
   if(im instanceof Native&&!im.naturalWidth)return
-  return draw.call(this,im,...args)
+  return draw.call(this,bitmaps.get(im)||im,...args)
  }
  // A processed texture replaces its source. Drop idle textures between casts.
  const entries=new Set()
@@ -124,12 +167,30 @@ window.__perfLazy=(()=>{
   for(const e of entries)if(performance.now()-e.last>8000&&!list.some(n=>String(e.url).endsWith(n))){e.reset();entries.delete(e)}
  },2000)
  let warmed=false
- // 받은 그림을 한 번씩 작은 캔버스에 그려 디코딩을 미리 끝낸다.
- function warm(){
-  const cv=document.createElement('canvas');cv.width=cv.height=2
+ // 이 스테이지에서 쓰는 그림의 압축을 로딩 중에 풀어 쥐고 있고, GPU에도 한 번 올려 둔다.
+ // __preloadList는 자주 쓰는 순서다. 휴대폰은 메모리를 아끼려고 앞에서부터 PHONE_MB까지만 쥔다.
+ const PHONE_MB=160
+ async function warm(){
+  const nw=Object.getOwnPropertyDescriptor(proto,'naturalWidth').get,nh=Object.getOwnPropertyDescriptor(proto,'naturalHeight').get
+  const list=window.__preloadList||[],size=im=>nw.call(im)*nh.call(im)*4/1e6
+  let left=full?Infinity:PHONE_MB
+  const rank=im=>list.findIndex(n=>src.get.call(im).endsWith(n))
+  const jobs=all.filter(im=>nw.call(im)&&rank(im)>=0).sort((a,b)=>rank(a)-rank(b))
+   .filter(im=>{const s=size(im);if(s>left)return false;left-=s;return true})
+  const cv=document.createElement('canvas');cv.width=1280;cv.height=660
   const x=cv.getContext('2d')
-  const nw=Object.getOwnPropertyDescriptor(proto,'naturalWidth').get
-  for(const im of all)if(nw.call(im))try{draw.call(x,im,0,0,2,2)}catch(e){}
+  await Promise.all([0,1,2,3].map(async()=>{
+   for(let im;im=jobs.shift();)try{
+    const from=src.get.call(im),bitmap=await createImageBitmap(im)
+    if(src.get.call(im)!==from)continue
+    bitmaps.set(im,bitmap);draw.call(x,bitmap,0,0,1280,660)
+   }catch(e){}
+  }))
+  // 첫 스킬 때 잘라 만들던 동작 그림도 여기서 만들어 둔다(화면 밖에 그려 캐시만 채운다).
+  try{heldBody()}catch(e){}
+  try{for(let i=0;i<skillPoses.length;i++)drawSkillPose(i,-9999,-9999,1)}catch(e){}
+  for(const pair of skillCache.values())for(const sprite of pair)draw.call(x,sprite,0,0)
+  x.getImageData(0,0,1,1) // 여기서 압축 풀기와 GPU로 올리는 일이 실제로 끝난다
  }
  function ready(){
   return new Promise(resolve=>window.addEventListener('load',()=>{
@@ -140,8 +201,8 @@ window.__perfLazy=(()=>{
    }
    function check(){
     if(pending.size){setTimeout(check,16);return}
-    if(!warmed){warmed=true;warm();setTimeout(check,16);return}
-    render()
+    if(!warmed){warmed=true;warm().catch(()=>{}).then(check);return}
+    __guard.run('ready',()=>render())
     if(pending.size)setTimeout(check,16)
     else{live=true;if(!full)prefetch();resolve()}
    }
@@ -2364,10 +2425,12 @@ const gridD=(()=>{
  }
  function body(e){return cubeFloor(e)-lift(e)-44}
  function hurt(f,n,amount){
-  const e=n.e
+  const e=n.e,before=hits.at(-1)
   hitEnemy(e,dmg(BAL.joint[amount===10?0:amount===5?n.marks:4]),f.d,amount===35?315:0,credit(f,e,spRates.joint),false,0,true)
   e.y=cubeFloor(e)-lift(e)
-  hits.at(-1).gridLabel={small:amount!==35,dx:round(20*rand(193*n.id+31*n.marks)-10)}
+  // 등장 연출 중인 보스처럼 피해가 안 들어가면 새 숫자가 없다. 그때 꾸미려다 게임이 멈췄다.
+  const label=hits.at(-1)
+  if(label&&label!==before)label.gridLabel={small:amount!==35,dx:round(20*rand(193*n.id+31*n.marks)-10)}
   splash(f,n,'joint',amount===5?'mark'+n.marks:amount,dmg(BAL.joint[amount===10?0:amount===5?n.marks:4]),f.d,amount===35?315:0,spRates.joint)
  }
  function airborne(f,a){
@@ -3806,8 +3869,11 @@ let last=0
 function loop(ms){
  if(!__perfLazy.live&&__perfLazy.pending.size){last=ms;requestAnimationFrame(loop);return}
  let dt=Math.min(.05,(ms-last)/1000);last=ms
- if(!paused&&!ended){if(review)rt+=dt*rate;else if(stopTime>0){let spent=Math.min(stopTime,dt);stopTime-=spent;advanceCut(spent);dt-=spent}if(!review)while(dt>0&&!ended&&!stopTime){step(Math.min(dt,1/120));dt-=1/120}}
- render();requestAnimationFrame(loop)
+ const frameDt=dt
+ __guard.run('step',()=>{if(!paused&&!ended){if(review)rt+=dt*rate;else if(stopTime>0){let spent=Math.min(stopTime,dt);stopTime-=spent;advanceCut(spent);dt-=spent}if(!review)while(dt>0&&!ended&&!stopTime){step(Math.min(dt,1/120));dt-=1/120}}})
+ __guard.run('render',()=>render())
+ __guard.frame(frameDt)
+ requestAnimationFrame(loop)
 }
 const protoFX=(()=>{
  let g=c,lightBuffer

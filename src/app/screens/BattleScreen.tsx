@@ -250,6 +250,7 @@ export function BattleScreen({
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
   const [resultSummary, setResultSummary] = useState<ApplyStageResultOutcome | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
+  const [fatalIsRuntime, setFatalIsRuntime] = useState(false);
   const [starResult, setStarResult] = useState<StageStarResult | null>(null);
   const [usedHealCount, setUsedHealCount] = useState(0);
   // 방어 칩·오버클럭 앰플 (전투당 1개)
@@ -458,6 +459,7 @@ export function BattleScreen({
         if (err.fatal) {
           markReadyRef.current();
           setFatalError(err.message);
+          setFatalIsRuntime(err.code === 'RUNTIME');
         }
       }),
     ];
@@ -1215,11 +1217,13 @@ export function BattleScreen({
             <p className="rt-section-title" style={{ color: 'var(--rt-danger)', marginBottom: 4 }}>
               ERROR
             </p>
-            <h2 className="rt-battle-overlay__title">전투를 시작할 수 없어요</h2>
+            <h2 className="rt-battle-overlay__title">
+              {fatalIsRuntime ? '전투에 문제가 생겼어요' : '전투를 시작할 수 없어요'}
+            </h2>
             <p className="rt-battle-overlay__desc">{fatalError}</p>
             <div className="rt-card-stack" style={{ width: '100%', marginTop: 6 }}>
               <Button variant="primary" fullWidth onClick={handleRetry}>
-                다시 시도
+                {fatalIsRuntime ? '다시 시작' : '다시 시도'}
               </Button>
               <Button variant="default" fullWidth sfx="none" onClick={() => onNavigate('/field')}>
                 나가기

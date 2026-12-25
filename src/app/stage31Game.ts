@@ -1,3 +1,4 @@
+import { BATTLE_RUNTIME_ERROR } from "./battleRuntimeError";
 import { BUILD_QS } from "./buildId";
 import { lucidQs } from "./lucidAppearance";
 import { releaseIframe } from "./releaseIframe";
@@ -368,6 +369,13 @@ export const createArchiveStageGame =
         heal.handleMessage(d as HealedMessage);
       } else if (d.kind === "end") {
         finish(d as Stage31EndMessage);
+      } else if (d.kind === "fatal" && state !== "finished") {
+        // 전투 안 안전장치(__guard): 오류가 2초쯤 이어져 스스로 멈췄다
+        emit("error", {
+          code: "RUNTIME",
+          message: BATTLE_RUNTIME_ERROR,
+          fatal: true,
+        });
       }
     };
     window.addEventListener("message", onMessage);
