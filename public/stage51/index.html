@@ -82,8 +82,6 @@ window.__perfLazy=(()=>{
  const Native=window.Image, pending=new Set(), requests=new WeakMap(), urls=new Set()
  let live=false
  const all=[]
- // 압축을 푼 그림. 원본 <img>는 처음 그릴 때(그리고 오래 안 쓴 뒤 다시 그릴 때) 압축을 풀어 화면이 끊긴다.
- const bitmaps=new WeakMap()
  // 루시드 외형: 주소에 lucid=m 이 있으면 루시드 그림 4장만 남자 버전으로 바꿔 부른다(칸 배치·발 위치가 같다).
  // 그림은 모든 스테이지가 함께 쓰는 public/assets/lucid/ 에 있다(Log-Sprites/lucid_m/web_export_lucid_m.py).
  const male=(()=>{try{return new URLSearchParams(location.search).get('lucid')==='m'}catch(e){return false}})()
@@ -114,7 +112,7 @@ window.__perfLazy=(()=>{
   const im=new Native(...args)
   all.push(im)
   Object.defineProperty(im,'src',{configurable:true,get(){return requests.get(im)||src.get.call(im)},
-   set(url){url=pick(url);bitmaps.delete(im);requests.set(im,url);if(url)urls.add(url)}})
+   set(url){url=pick(url);requests.set(im,url);if(url)urls.add(url)}})
   for(const key of ['naturalWidth','naturalHeight','width','height']){
    const d=Object.getOwnPropertyDescriptor(proto,key)
    Object.defineProperty(im,key,{get(){need(im);return d.get.call(im)},set:d.set})
@@ -137,7 +135,7 @@ window.__perfLazy=(()=>{
   if(requests.has(im)&&outside(this,args))return
   need(im)
   if(im instanceof Native&&!im.naturalWidth)return
-  return draw.call(this,bitmaps.get(im)||im,...args)
+  return draw.call(this,im,...args)
  }
  // A processed texture replaces its source. Drop idle textures between casts.
  const entries=new Set()
@@ -167,23 +165,17 @@ window.__perfLazy=(()=>{
   for(const e of entries)if(performance.now()-e.last>8000&&!list.some(n=>String(e.url).endsWith(n))){e.reset();entries.delete(e)}
  },2000)
  let warmed=false
- // 이 스테이지에서 쓰는 그림의 압축을 로딩 중에 풀어 쥐고 있고, GPU에도 한 번 올려 둔다.
- // __preloadList는 자주 쓰는 순서다. 휴대폰은 메모리를 아끼려고 앞에서부터 PHONE_MB까지만 쥔다.
- const PHONE_MB=160
+ // 처음 그릴 때 압축을 푸느라 화면이 끊기지 않게, 쓰는 그림을 로딩 중에 한 번 풀어 그려 둔다.
+ // 푼 그림(ImageBitmap)은 그린 즉시 버린다. 쥐고 있으면 전투를 옮겨 갈 때 크롬 탭이 죽는다(STATUS_ACCESS_VIOLATION).
  async function warm(){
-  const nw=Object.getOwnPropertyDescriptor(proto,'naturalWidth').get,nh=Object.getOwnPropertyDescriptor(proto,'naturalHeight').get
-  const list=window.__preloadList||[],size=im=>nw.call(im)*nh.call(im)*4/1e6
-  let left=full?Infinity:PHONE_MB
-  const rank=im=>list.findIndex(n=>src.get.call(im).endsWith(n))
-  const jobs=all.filter(im=>nw.call(im)&&rank(im)>=0).sort((a,b)=>rank(a)-rank(b))
-   .filter(im=>{const s=size(im);if(s>left)return false;left-=s;return true})
+  const nw=Object.getOwnPropertyDescriptor(proto,'naturalWidth').get
+  const list=window.__preloadList||[]
+  const jobs=all.filter(im=>nw.call(im)&&list.some(n=>src.get.call(im).endsWith(n)))
   const cv=document.createElement('canvas');cv.width=1280;cv.height=660
   const x=cv.getContext('2d')
   await Promise.all([0,1,2,3].map(async()=>{
    for(let im;im=jobs.shift();)try{
-    const from=src.get.call(im),bitmap=await createImageBitmap(im)
-    if(src.get.call(im)!==from)continue
-    bitmaps.set(im,bitmap);draw.call(x,bitmap,0,0,1280,660)
+    const once=await createImageBitmap(im);draw.call(x,once,0,0,1280,660);once.close()
    }catch(e){}
   }))
   // 첫 스킬 때 잘라 만들던 동작 그림도 여기서 만들어 둔다(화면 밖에 그려 캐시만 채운다).

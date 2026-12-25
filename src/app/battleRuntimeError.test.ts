@@ -52,6 +52,9 @@ describe('전투 안전장치', () => {
     const html = fs.readFileSync(path.join(root, stage, 'index.html'), 'utf8');
     expect(html).toContain("__guard.run('step'");
     expect(html).toContain("__guard.run('render'");
+    // 푼 그림을 쥐고 있으면 전투를 옮겨 갈 때 크롬 탭이 강제 종료된다. 그린 즉시 버려야 한다.
+    expect(html).toContain('once.close()');
+    expect(html).not.toContain('bitmaps');
     const list = JSON.parse(/__preloadList=(\[.*?\])/.exec(html)?.[1] ?? '[]') as string[];
     expect(list.length).toBeGreaterThan(0);
     const missing = list.filter((n) => !fs.existsSync(path.join(root, stage, 'assets', n)));
