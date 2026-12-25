@@ -75,7 +75,7 @@ window.__guard=(()=>{
 </script>
 <script>
 /* 웹사이트 연결: 그림 로딩 추적 (본편 스크립트보다 먼저) */
-window.__preloadList=["vfx_arcade_gimmicks.webp", "0c8d6fbcbc.webp", "0aa73049da.webp", "0e1187c955.webp", "ab68247627.webp", "6a745c144b.webp", "065e8a5763.webp", "201865db36.webp", "portal-69bafa367d.png", "b226b25561.webp", "b34954b80d.webp", "vfx_cache_holo_barrier.webp", "2f55ea2624.webp", "17dae834b7.webp", "6a61a4a6bd.webp", "8823f993c9.webp", "2d19bc824a.webp", "46ce22bc86.webp", "3202c2ec6a.webp", "ca484a1798.webp", "9cd178c244.webp", "c382b59250.webp", "vfx_boss_warn_telegraph.webp", "85868e68bb.webp", "9a1a9ba890.webp", "7bf0341b0e.webp", "1b10ddc04e.webp", "102b5636ed.webp", "21bd272e88.webp", "d718e7a914.webp", "79f3423c5a.webp", "65fc8a2af4.webp", "65ab59e406.webp", "46b2c1c079.webp", "161a79cdc3.webp", "7bc677815f.webp", "946944ebb5.webp", "vfx_null_umbrella_shield.webp", "470555db51.webp", "df1d420d4b.webp", "e13cd46c14.webp", "4e9731a938.webp", "3cfc73f5f0.webp", "dc7b668456.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "e767899dd7.webp", "1c2d240120.webp", "2643fd08f3.webp", "3cfdb627c2.webp", "5d38f33041.webp", "8c1acfde26.webp", "aa0ae3ed0c.webp", "b456036071.webp", "b90ca69d17.webp", "cefc6bc5b0.webp", "db5b5dcb34.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "f1512c438b.webp", "vfx_null_root_crack.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp"];
+window.__preloadList=["vfx_arcade_gimmicks.webp", "0c8d6fbcbc.webp", "0aa73049da.webp", "0e1187c955.webp", "ab68247627.webp", "6a745c144b.webp", "065e8a5763.webp", "201865db36.webp", "portal-69bafa367d.png", "b226b25561.webp", "b34954b80d.webp", "vfx_cache_holo_barrier.webp", "2f55ea2624.webp", "17dae834b7.webp", "6a61a4a6bd.webp", "8823f993c9.webp", "2d19bc824a.webp", "46ce22bc86.webp", "3202c2ec6a.webp", "ca484a1798.webp", "9cd178c244.webp", "c382b59250.webp", "vfx_boss_warn_telegraph.webp", "85868e68bb.webp", "9a1a9ba890.webp", "7bf0341b0e.webp", "1b10ddc04e.webp", "102b5636ed.webp", "21bd272e88.webp", "d718e7a914.webp", "79f3423c5a.webp", "65fc8a2af4.webp", "65ab59e406.webp", "46b2c1c079.webp", "161a79cdc3.webp", "7bc677815f.webp", "946944ebb5.webp", "vfx_null_umbrella_shield.webp", "470555db51.webp", "df1d420d4b.webp", "e13cd46c14.webp", "4e9731a938.webp", "3cfc73f5f0.webp", "dc7b668456.webp", "7ef3396aea.webp", "85149899db.webp", "e23eddf5bf.webp", "e767899dd7.webp", "1c2d240120.webp", "2643fd08f3.webp", "3cfdb627c2.webp", "5d38f33041.webp", "8c1acfde26.webp", "aa0ae3ed0c.webp", "b456036071.webp", "b90ca69d17.webp", "cefc6bc5b0.webp", "db5b5dcb34.webp", "e575f3ff27.webp", "e7249f393e.webp", "fb6c5d62f5.webp", "f1512c438b.webp", "vfx_null_root_crack.webp", "70fb9c86df.webp", "90ce86b256.webp", "63ea1a93c1.webp", "81105f2a20.webp", "cfef709298.webp", "b5f60449c5.webp", "6b6f764c06.webp", "4c4b255884.webp", "edf8bd9e52.webp", "f2374d9e4e.webp", "5c407f52cc.webp", "4885cff5bf.webp", "855377450d.webp"];
 // Only installed in the standalone battle iframe. Keep native Image instances
 // so drawImage, onload, and the game's naturalWidth guards retain their API.
 window.__perfLazy=(()=>{
@@ -1340,21 +1340,27 @@ function orbitCrests(g,a,front,kick,drawIn,finish=false,release=1){
    const X=theta=>Math.round(R*Math.sin(theta)*.5)*2
    const count=Math.abs(X(hi)-X(lo))/2
    let x0=X(lo)
-   for(let k=1;k<=count;k++){
-    const x1=x0+(front?2:-2)
+   // 정면에 가까운 줄은 거의 평평하니 여러 줄을 묶어 한 번에 그린다(그리는 수 약 1/3). 옆면은 한 줄씩.
+   // 뒤쪽 고리는 그림이 좌우로 뒤집혀 흐르므로 통째로 뒤집어 그린다.
+   if(!front){g.save();g.scale(-1,1)}
+   for(let k=0;k<count;){
+    const facing=1-(x0/R)**2,n=Math.min(count-k,facing>.64?6:facing>.25?3:1)
+    k+=n
+    const x1=x0+(front?2:-2)*n,lean=x0+(x1-x0)*(n-1)/(2*n)
 
     const mid=center+Math.asin(clamp((x0+x1)/(2*R)*(front?1:-1),-1,1)),depth=Math.cos(mid)
     const u=1-(tip-mid)/span
-    const y=-(altitude*(1-.58*drawIn))+(j?24:0)+depth*R*.128-x0*.053-(u-.5)*rise*32
+    const y=-(altitude*(1-.58*drawIn))+(j?24:0)+depth*R*.128-lean*.053-(u-.5)*rise*32
     const h=height*(.89+.11*depth)*(.1+.9*ramp(0,.54,Math.abs(depth)))
     const dx=Math.abs(x1-x0)
-    const sw=Math.min(8,Math.max(1,2*tex.width/(R*span*Math.max(.1,Math.abs(depth)))))
+    const sw=n*Math.min(8,Math.max(1,2*tex.width/(R*span*Math.max(.1,Math.abs(depth)))))
     const base=release*dim*power*(j?.77:1)*(.78+.21*depth)*(.35+.65*ramp(.03,.28,Math.abs(depth)))
-    const sx=Math.max(0,u*tex.width-sw/2),left=Math.min(x0,x1)
+    const sx=Math.max(0,u*tex.width-sw/2),left=front?x0:-x0
     g.globalAlpha=base
     g.drawImage(tex,sx,0,sw,tex.height,left,y-h*.5,dx,h)
     x0=x1
    }
+   if(!front)g.restore()
   }
  }
  g.globalAlpha=1
@@ -3860,7 +3866,7 @@ for(let b of document.querySelectorAll('[data-k]')){
 let last=0
 function loop(ms){
  if(!__perfLazy.live&&__perfLazy.pending.size){last=ms;requestAnimationFrame(loop);return}
- let dt=Math.min(.05,(ms-last)/1000);last=ms
+ let dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms
  const frameDt=dt
  __guard.run('step',()=>{if(!paused&&!ended){if(review)rt+=dt*rate;else if(stopTime>0){let spent=Math.min(stopTime,dt);stopTime-=spent;advanceCut(spent);dt-=spent}if(!review)while(dt>0&&!ended&&!stopTime){step(Math.min(dt,1/120));dt-=1/120}}})
  __guard.run('render',()=>render())

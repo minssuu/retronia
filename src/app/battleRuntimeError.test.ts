@@ -55,6 +55,10 @@ describe('전투 안전장치', () => {
     // createImageBitmap은 쥐고 있으면 크롬 탭이 죽고, close()하면 원본 <img>까지 비어 캐릭터·배경이 안 그려진다.
     expect(html).not.toContain('createImageBitmap(');
     expect(html).toContain('await im.decode();draw.call(x,im,0,0)');
+    // 시계가 거꾸로 가도 타격 정지 시간이 불어나 전투가 멈추지 않아야 한다.
+    expect(html).toContain('Math.max(0,Math.min(.05,(ms-last)/1000))');
+    // 충돌 판정용 그림은 전투 중이 아니라 로딩 중에 만든다(처음 닿을 때 0.2초 넘게 멈추던 문제).
+    if (html.includes('function mask(k,f,d)')) expect(html).toContain('try{warmMasks()}');
     const list = JSON.parse(/__preloadList=(\[.*?\])/.exec(html)?.[1] ?? '[]') as string[];
     expect(list.length).toBeGreaterThan(0);
     const missing = list.filter((n) => !fs.existsSync(path.join(root, stage, 'assets', n)));
