@@ -13,6 +13,8 @@ export interface BgmAudioLike {
   volume: number;
   currentTime: number;
   readonly paused: boolean;
+  readonly readyState?: number;
+  load?(): void;
   play(): Promise<void> | void;
   pause(): void;
   addEventListener(type: string, listener: EventListenerOrEventListenerObject): void;
@@ -29,6 +31,8 @@ export interface BgmPlayerOptions {
 
 export interface BgmPlaybackOptions {
   crossfadeMs?: number;
+  /** 곡의 이 지점(초)부터 재생. 이미 재생 중인 곡이면 그 지점으로 옮긴다 */
+  startAtSec?: number;
 }
 
 export interface BgmPlayerState {
@@ -65,6 +69,25 @@ function defaultPlayInBackground(): boolean {
   return window.matchMedia('(hover: hover) and (pointer: fine)')?.matches === true;
 }
 
+function seekAudio(audio: BgmAudioLike, sec: number): void {
+  const seek = () => {
+    try {
+      audio.currentTime = sec;
+    } catch {
+      // ignore
+    }
+  };
+  seek();
+  // 아직 곡 정보를 못 받았으면 브라우저에 따라 위치가 무시되므로, 받은 뒤 한 번 더 옮긴다
+  if (sec > 0 && audio.readyState === 0) {
+    const onReady = () => {
+      audio.removeEventListener('loadedmetadata', onReady);
+      seek();
+    };
+    audio.addEventListener('loadedmetadata', onReady);
+  }
+}
+
 function defaultCreateAudio(url: string): BgmAudioLike {
   const audio = new Audio();
   audio.preload = 'auto';
@@ -87,6 +110,7 @@ export class BgmPlayer {
 
   private active: ActiveTrackSlot | null = null;
   private fadingOut: ActiveTrackSlot[] = [];
+  private prepared: { trackId: BgmTrackId; audio: BgmAudioLike } | null = null;
 
   private soundEnabled = true;
   private bgmVolume = DEFAULT_BGM_VOLUME;
@@ -372,6 +396,23 @@ export class BgmPlayer {
   };
 
   /**
+   * 잠시 뒤 탭 없이 시작할 곡을 미리 받아 둡니다. 반드시 탭 처리 안에서 호출하세요.
+   * 아이폰은 탭 안에서 load() 한 오디오만 나중에 스스로 재생할 수 있습니다.
+   */
+  prepareTrack(trackId: BgmTrackId): void {
+    if (this.destroyed || this.prepared?.trackId === trackId || this.active?.trackId === trackId) return;
+    try {
+      const audio = this.createAudio(getBgmTrackUrl(trackId, this.baseUrl));
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.load?.();
+      this.prepared = { trackId, audio };
+    } catch {
+      this.prepared = null;
+    }
+  }
+
+  /**
    * 대상 곡으로 전환합니다.
    * - 같은 곡이면 재시작하지 않고 유지합니다.
    * - 다른 곡이면 기본 800ms 크로스페이드로 전환합니다.
@@ -388,6 +429,12 @@ export class BgmPlayer {
 
     // 같은 곡이면 끊지 않고 계속 재생
     if (this.active && this.active.trackId === trackId && !this.active.failed) {
+      if (options?.startAtSec !== undefined) {
+        seekAudio(this.active.audio, options.startAtSec);
+        this.active.fadeGain = 0;
+        this.attemptStartSlot(this.active, crossfadeMs);
+        return;
+      }
       if (this.active.fadeTo < 1) {
         this.attemptStartSlot(this.active, crossfadeMs);
       } else if (this.unlocked && !this.hidden && this.active.audio.paused) {
@@ -402,10 +449,11 @@ export class BgmPlayer {
     const url = getBgmTrackUrl(trackId, this.baseUrl);
     let audio: BgmAudioLike;
     try {
-      audio = this.createAudio(url);
+      audio = this.prepared?.trackId === trackId ? this.prepared.audio : this.createAudio(url);
     } catch {
       return;
     }
+    if (this.prepared?.trackId === trackId) this.prepared = null;
     audio.loop = true;
     audio.preload = 'auto';
 
@@ -432,6 +480,8 @@ export class BgmPlayer {
       },
     };
     audio.addEventListener('error', slot.onError);
+
+    if (options?.startAtSec !== undefined) seekAudio(audio, options.startAtSec);
 
     this.active = slot;
     this.applySlotVolume(slot);
@@ -506,5 +556,6 @@ export class BgmPlayer {
       this.releaseSlot(slot);
     }
     this.fadingOut = [];
+    this.prepared = null;
   }
 }

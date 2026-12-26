@@ -125,7 +125,7 @@
 - 하루 제한과 무관. 반지를 주면 **결혼 이벤트 컷씬** 재생 → 끝나면 그 동료의 **웨딩 일러스트 해금**(홈 일러스트 선택지에 `wedding` 추가).
 - 동료마다 한 번씩(결혼한 동료에게는 다시 줄 수 없음, 다른 동료는 가능). 수첩에는 반지 칸에 결혼 도장(반지 모양).
 - 저장: `marriage: { [companionId]: { at: ISO날짜 } }` (save_data 안, 새 테이블 없음).
-- 컷씬 대본: Claude 작성 `data/story/wedding_<id>.json` (기존 컷씬 재생기 사용). 웨딩 일러스트: 인선 제작 `assets/ui/home/<id>_wedding.webp` (1080×1920). 컷씬 구현은 `src/app/wedding/` — 고백(탭) → 암전 → 일러스트 공개 → 서약 → 기념 카드. 웨딩 곡은 `assets/audio/bgm/wedding.mp3`를 넣고 `BGM_TRACK_AVAILABLE.wedding`을 켠다.
+- 컷씬 대본: Claude 작성 `data/story/wedding_<id>.json` (기존 컷씬 재생기 사용). 웨딩 일러스트: 인선 제작 `assets/ui/home/<id>_wedding.webp` (1080×1920). 컷씬 구현은 `src/app/wedding/` — 고백(탭) → 암전 → 일러스트 공개 → 서약 → 기념 카드. 웨딩 곡은 `assets/audio/bgm/wedding.mp3`(인선 제작): 팡파르(18.22초)가 기념 카드가 자리 잡는 순간에 맞도록 시작 시각을 역산한다. 곡을 바꾸면 `weddingTimeline.ts`의 `WEDDING_SONG_HIT_SEC`도 바꾼다.
 
 ### 7-3. 아이콘 다시 그리기 (Codex)
 - `healPack` 회복팩: 다른 아이콘과 같은 도트 화풍으로 다시.

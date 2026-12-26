@@ -87,8 +87,7 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   result_clear: true,
   result_fail: true,
   restricted: true,
-  // 인선이 만드는 중 — public/assets/audio/bgm/wedding.mp3 를 넣고 true 로 켜면 웨딩 일러스트가 드러날 때 재생된다
-  wedding: false,
+  wedding: true,
 };
 
 export interface ResolveBgmTrackInput {

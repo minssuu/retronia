@@ -31,6 +31,11 @@ const CARD_SHRINK_SEC = 1.85;
 const CARD_UI_DELAY = 1.8;
 const CARD_UI_SEC = 1.05;
 
+/** wedding.mp3 에서 피아노가 끝나고 팡파르가 터지는 지점(초). 곡을 바꾸면 이 값도 바꾼다 */
+export const WEDDING_SONG_HIT_SEC = 18.22;
+/** 카드가 시작된 뒤 그림이 액자 자리로 들어앉는 순간. 팡파르를 여기에 맞춘다 */
+const CARD_HIT_DELAY = 1.2;
+
 /** 기념 카드 안의 사진 자리 (1080×1920 기준) */
 export const WEDDING_CARD_PHOTO = { x: 212, y: 268, width: 656, height: 1166 } as const;
 
@@ -217,6 +222,8 @@ export interface WeddingFrame {
 }
 
 export interface WeddingMarks {
+  /** 웨딩 곡을 처음부터 틀기 시작하는 시각 */
+  music: number;
   reveal: number;
   revealEnd: number;
   vowLine1: number;
@@ -248,6 +255,7 @@ export function createWeddingTimeline(scene: WeddingScene, vowLine2: string): We
   const vowLine2At = vowLine1 + scene.vowLine1Sec + VOW_PAUSE;
   const vowLine2End = vowLine2At + line2.duration;
   const card = vowLine2End + VOW_HOLD;
+  const music = card + CARD_HIT_DELAY - WEDDING_SONG_HIT_SEC;
   const shrinkStart = card + CARD_SHRINK_DELAY;
   const cardUi = card + CARD_UI_DELAY;
   const end = cardUi + CARD_UI_SEC;
@@ -371,7 +379,7 @@ export function createWeddingTimeline(scene: WeddingScene, vowLine2: string): We
   }
 
   return {
-    marks: { reveal, revealEnd, vowLine1, vowLine2: vowLine2At, card, cardUi, end },
+    marks: { music, reveal, revealEnd, vowLine1, vowLine2: vowLine2At, card, cardUi, end },
     petals,
     evaluate,
   };

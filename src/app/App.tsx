@@ -53,7 +53,6 @@ import {
   SfxSynth,
   getActiveFileSfxPlayer,
   playUiSfx,
-  BGM_TRACK_AVAILABLE,
   resolveBgmTrack,
   resolveLoginSuccessSfx,
   resolveTransitionSfx,
@@ -74,7 +73,7 @@ import { SelectAppearanceContext } from './lucidAppearance';
 import { PrologueScreen } from './screens/PrologueScreen';
 import { HomeScreen } from './screens/PlaceholderScreens';
 import { WorldScreen, type RestrictedBgmMode } from './screens/WorldScreen';
-import type { WeddingBgmPhase } from './wedding';
+import type { WeddingBgmHandler, WeddingBgmPhase } from './wedding';
 import { FieldMapScreen } from './screens/FieldMapScreen';
 import { ShopScreen } from './screens/ShopScreen';
 import { UpgradeScreen } from './screens/UpgradeScreen';
@@ -130,7 +129,7 @@ import { PcBackdrop } from './PcBackdrop';
 
 /** 웨딩 컷씬에서 홈 곡이 잦아드는 시간 / 공개와 함께 곡이 들어오는 시간 */
 const WEDDING_BGM_OUT_MS = 1500;
-const WEDDING_BGM_IN_MS = 2600;
+const WEDDING_BGM_SKIP_IN_MS = 300;
 
 const createDevHudPreviewGame: CreateGame = (container) => {
   const listeners = new Map<GameEventName, Set<(event: unknown) => void>>();
@@ -282,7 +281,7 @@ export function App({
   const [currentBgmTrack, setCurrentBgmTrack] = useState<BgmTrackId | null>(null);
   const [worldBgmSuppressed, setWorldBgmSuppressed] = useState(false);
   const preRestrictedBgmRef = useRef<BgmTrackId | null>(null);
-  const [weddingBgmPhase, setWeddingBgmPhase] = useState<WeddingBgmPhase>('off');
+  const [weddingBgmPhase, setWeddingBgmPhase] = useState<Exclude<WeddingBgmPhase, 'prepare'>>('off');
   const clearedStages = saveData?.story.clearedStages ?? [];
 
   const ownedBgmRef = useRef<BgmPlayer | null>(null);
@@ -578,6 +577,24 @@ export function App({
     [bgm],
   );
 
+  const handleWeddingBgmPhase = useCallback<WeddingBgmHandler>(
+    (phase, songSec = 0) => {
+      if (phase === 'prepare') {
+        bgm.prepareTrack('wedding');
+        return;
+      }
+      if (phase === 'song') {
+        // 처음부터면 피아노 첫 음을 그대로, 건너뛰어 중간부터면 짧게 부풀려 튼다
+        bgm.playTrack('wedding', {
+          startAtSec: songSec,
+          crossfadeMs: songSec > 0.5 ? WEDDING_BGM_SKIP_IN_MS : 0,
+        });
+      }
+      setWeddingBgmPhase(phase);
+    },
+    [bgm],
+  );
+
   const handleRestrictedBgmChange = useCallback(
     (mode: RestrictedBgmMode) => {
       if (mode === 'start-restricted') {
@@ -758,14 +775,13 @@ export function App({
       return;
     }
 
-    // 웨딩 컷씬: 암전에서 홈 곡이 잦아들고, 웨딩 일러스트가 드러날 때 웨딩 곡(없으면 홈 곡)이 천천히 들어온다
+    // 웨딩 컷씬: 암전에서 홈 곡이 잦아들고, 웨딩 곡은 handleWeddingBgmPhase 가 시간에 맞춰 튼다
     if (route === '/home' && weddingBgmPhase === 'silent') {
       bgm.fadeOut(WEDDING_BGM_OUT_MS);
       setCurrentBgmTrack(null);
       return;
     }
-    if (route === '/home' && weddingBgmPhase === 'reveal' && BGM_TRACK_AVAILABLE.wedding) {
-      bgm.playTrack('wedding', { crossfadeMs: WEDDING_BGM_IN_MS });
+    if (route === '/home' && weddingBgmPhase === 'song') {
       setCurrentBgmTrack('wedding');
       return;
     }
@@ -778,9 +794,7 @@ export function App({
       previousTrack: bgm.getCurrentTrack(),
       battleResult: route === '/battle' ? battleResult : null,
     });
-    bgm.playTrack(targetTrack, {
-      crossfadeMs: weddingBgmPhase === 'reveal' ? WEDDING_BGM_IN_MS : BGM_CROSSFADE_MS,
-    });
+    bgm.playTrack(targetTrack, { crossfadeMs: BGM_CROSSFADE_MS });
     setCurrentBgmTrack(targetTrack);
   }, [
     bgm,
@@ -1140,7 +1154,7 @@ export function App({
           onSelectFeaturedCompanion={handleSelectFeaturedCompanion}
           onSelectHomeIllust={handleSelectHomeIllust}
           onGiveGift={handleGiveGift}
-          onWeddingBgmPhase={setWeddingBgmPhase}
+          onWeddingBgmPhase={handleWeddingBgmPhase}
           onUpdateRealName={handleUpdateRealName}
           onToggleFullscreen={handleToggleFullscreen}
           onToggleSound={handleToggleSound}

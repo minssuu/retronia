@@ -240,6 +240,33 @@ describe('BgmPlayer (연속 유지, 800ms 크로스페이드, 자동재생 잠�
     player.destroy();
   });
 
+  it('plays a track prepared during a tap from the start, then jumps to a later point on request', () => {
+    const { created, factory } = createFakeAudioPool();
+    const player = new BgmPlayer({ createAudio: factory, now: () => Date.now(), baseUrl: '/' });
+    player.setSettings({ sound: true, bgmVolume: 100 });
+    player.playTrack('home_log');
+    player.prepareTrack('wedding');
+    player.prepareTrack('wedding');
+    expect(created).toHaveLength(2);
+    expect(created[1]!.playCalls).toBe(0);
+
+    player.playTrack('wedding', { startAtSec: 0, crossfadeMs: 0 });
+    expect(created).toHaveLength(2);
+    expect(created[1]!.playCalls).toBe(1);
+    expect(created[1]!.volume).toBeCloseTo(0.5, 6);
+
+    // 같은 곡을 위치 없이 다시 부르면 그대로 이어지고, 위치를 주면 그 지점으로 옮긴다
+    created[1]!.currentTime = 4;
+    player.playTrack('wedding');
+    expect(created[1]!.currentTime).toBe(4);
+    player.playTrack('wedding', { startAtSec: 17, crossfadeMs: 300 });
+    expect(created[1]!.currentTime).toBe(17);
+    expect(created[1]!.volume).toBe(0);
+    vi.advanceTimersByTime(350);
+    expect(created[1]!.volume).toBeCloseTo(0.5, 6);
+    player.destroy();
+  });
+
   it('waits silently when autoplay is blocked and starts after the first user gesture', async () => {
     let clock = 0;
     const { created, factory } = createFakeAudioPool({ rejectFirstPlay: true });

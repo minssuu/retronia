@@ -94,10 +94,11 @@ describe('homeLines service', () => {
     expect(canSelectHomeIllustration('crack', 59, 3, false)).toBe(false);
     expect(canSelectHomeIllustration('log', 30, 2, false)).toBe(true);
 
-    // Missing artwork (stage 4 or companions without art) cannot be selected even at affection 100
+    // Missing artwork (stage 4 of log/crack) cannot be selected even at affection 100
     expect(canSelectHomeIllustration('log', 100, 4, false)).toBe(false);
     expect(canSelectHomeIllustration('crack', 100, 4, false)).toBe(false);
-    expect(canSelectHomeIllustration('tilt', 100, 1, false)).toBe(false);
+    expect(canSelectHomeIllustration('tilt', 99, 4, false)).toBe(false);
+    expect(canSelectHomeIllustration('tilt', 100, 4, false)).toBe(true);
     expect(canSelectHomeIllustration('cache', 99, 4, false)).toBe(false);
     expect(canSelectHomeIllustration('cache', 100, 4, false)).toBe(true);
 
@@ -106,7 +107,7 @@ describe('homeLines service', () => {
     expect(resolveSelectedHomeIllustStage('log', 45, 3, false)).toBe(1);
     expect(resolveSelectedHomeIllustStage('log', 100, 4, false)).toBe(1);
     expect(resolveSelectedHomeIllustStage('log', 60, 3, false)).toBe(3);
-    expect(resolveSelectedHomeIllustStage('tilt', 100, 1, false)).toBeNull();
+    expect(resolveSelectedHomeIllustStage('tilt', 60, 3, false)).toBe(3);
   });
 
   it('opens stages 1~3 for log and crack when TEST_UNLOCK_ALL_ILLUST is true while keeping stage 4 WIP', () => {
@@ -123,7 +124,7 @@ describe('homeLines service', () => {
     expect(canSelectHomeIllustration('crack', 0, 3, true)).toBe(true);
     expect(canSelectHomeIllustration('crack', 100, 4, true)).toBe(false);
     expect(canSelectHomeIllustration('cache', 0, 4, true)).toBe(true);
-    expect(canSelectHomeIllustration('tilt', 0, 1, true)).toBe(false);
+    expect(canSelectHomeIllustration('tilt', 0, 4, true)).toBe(true);
   });
 
   it('picks a line from the highest matching tier, replaces {name} with 루시드, and avoids immediate repeat', () => {
@@ -157,7 +158,7 @@ describe('homeLines service', () => {
     );
     expect(getHomeIllustrationUrl('log', 4, '/')).toBeNull();
     expect(getHomeIllustrationUrl('cache', 4, '/')).toBe('/assets/ui/home/cache_4.webp');
-    expect(getHomeIllustrationUrl('tilt', 1, '/')).toBeNull();
+    expect(getHomeIllustrationUrl('tilt', 1, '/')).toBe('/assets/ui/home/tilt_1.webp');
 
     expect(getNextAdventureStage([]).stageId).toBe('stage_1_1');
     expect(getNextAdventureStage(['stage_1_1', 'stage_1_2']).stageId).toBe('stage_1_3');

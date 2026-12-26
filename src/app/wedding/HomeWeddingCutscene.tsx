@@ -15,8 +15,10 @@ import { WEDDING_ART_WIDTH, WEDDING_SCENES } from './weddingScenes';
 import { createPetalSprites, drawWeddingFx, type WeddingPetalSprite } from './weddingFx';
 import { createWeddingTimeline, getWeddingStage, type WeddingFrame } from './weddingTimeline';
 
-/** 고백 중(원래 곡 유지) → 암전(소리 끔) → 공개(웨딩 곡) → 끝(원래 곡으로) */
-export type WeddingBgmPhase = 'silent' | 'reveal' | 'off';
+/** 고백 중(원래 곡 유지, 탭할 때 웨딩 곡 준비) → 암전(소리 끔) → 웨딩 곡 → 끝(원래 곡으로) */
+export type WeddingBgmPhase = 'prepare' | 'silent' | 'song' | 'off';
+/** songSec: 'song'일 때 곡의 몇 초 지점부터 틀지 */
+export type WeddingBgmHandler = (phase: WeddingBgmPhase, songSec?: number) => void;
 
 export interface HomeWeddingCutsceneProps {
   companionId: CompanionId | null;
@@ -28,7 +30,7 @@ export interface HomeWeddingCutsceneProps {
   onUnlock?: (companionId: CompanionId) => boolean | Promise<boolean>;
   onSetHome: (companionId: CompanionId) => void | Promise<void>;
   onClose: () => void;
-  onBgmPhase?: (phase: WeddingBgmPhase) => void;
+  onBgmPhase?: WeddingBgmHandler;
 }
 
 /** 초점이 덜 맞은 듯한 그림: 조금씩 어긋나게 겹쳐 평균을 낸다 (아이폰에서도 되는 방식) */
@@ -59,23 +61,10 @@ const SKIP_IN_SEC = 0.6;
 /** 그림을 못 받아도 암전에서 영원히 멈추지 않게 하는 한계 */
 const ART_WAIT_SEC = 8;
 
-/** 홈 일러스트가 아직 없는 동료의 고백 장면 배경 */
-const FALLBACK_BACKDROP: Partial<Record<CompanionId, { file: string; position: string }>> = {
-  tilt: { file: 'assets/ui/world/card_tilt.webp', position: '78% center' },
-};
-
 /** 고백 장면 배경: 지문(천문대·네온 옥상 등)과 맞는, 그 동료의 가장 높은 호감도 일러스트 */
-function getBackdrop(id: CompanionId) {
+function getBackdropUrl(id: CompanionId): string | null {
   const top = [...HOME_ILLUST_STAGES].reverse().find((stage) => hasHomeIllustration(id, stage));
-  const url = top ? getHomeIllustrationUrl(id, top) : null;
-  if (url) return { url, position: undefined };
-  const fallback = FALLBACK_BACKDROP[id];
-  if (!fallback) return null;
-  const base = import.meta.env.BASE_URL || '/';
-  return {
-    url: `${base.endsWith('/') ? base : `${base}/`}${fallback.file}`,
-    position: fallback.position,
-  };
+  return top ? getHomeIllustrationUrl(id, top) : null;
 }
 
 function formatWeddingDate(iso: string | null | undefined): string {
@@ -123,7 +112,7 @@ function WeddingCutsceneScene({
   const vow2 = script?.vow?.[1]?.lines.join(' ') ?? '';
   const scene = WEDDING_SCENES[companionId];
   const timeline = useMemo(() => createWeddingTimeline(scene, vow2), [scene, vow2]);
-  const [backdrop] = useState(() => getBackdrop(companionId));
+  const [backdropUrl] = useState(() => getBackdropUrl(companionId));
   const [dateLabel] = useState(() => formatWeddingDate(marriedAt));
   const name = COMPANION_NAMES[companionId];
 
@@ -206,7 +195,8 @@ function WeddingCutsceneScene({
     let time = 0;
     let waited = 0;
     let last: number | null = null;
-    let revealed = false;
+    let songOn = false;
+    const artGate = Math.min(marks.music, marks.reveal);
     let cardShown = false;
     let skipFrom: number | null = null;
     let shownChars = -1;
@@ -281,20 +271,23 @@ function WeddingCutsceneScene({
           veil = elapsed / SKIP_OUT_SEC;
         } else {
           veil = Math.max(0, 1 - (elapsed - SKIP_OUT_SEC) / SKIP_IN_SEC);
-          time = Math.max(time, marks.card);
+          if (time < marks.card) {
+            time = marks.card;
+            songOn = false;
+          }
         }
       }
 
       let next = time + dt;
-      if (next >= marks.reveal && time < marks.reveal && !artReadyRef.current && waited < ART_WAIT_SEC) {
+      if (next >= artGate && time < artGate && !artReadyRef.current && waited < ART_WAIT_SEC) {
         waited += dt;
         next = time;
       }
       time = next;
 
-      if (time >= marks.reveal && !revealed) {
-        revealed = true;
-        callbacksRef.current.onBgmPhase?.('reveal');
+      if (time >= marks.music && !songOn) {
+        songOn = true;
+        callbacksRef.current.onBgmPhase?.('song', time - marks.music);
       }
       if (time >= marks.card && !unlockCalledRef.current) {
         unlockCalledRef.current = true;
@@ -354,17 +347,11 @@ function WeddingCutsceneScene({
       data-line-index={lineIndex}
       data-sfx="none"
       style={{ '--wed-night': scene.night } as CSSProperties}
+      onClickCapture={() => onBgmPhase?.('prepare')}
       onClick={handleRootClick}
     >
       <div className="rt-wed__home" aria-hidden="true">
-        {backdrop && (
-          <img
-            src={backdrop.url}
-            alt=""
-            className="rt-wed__home-img"
-            style={backdrop.position ? { objectPosition: backdrop.position } : undefined}
-          />
-        )}
+        {backdropUrl && <img src={backdropUrl} alt="" className="rt-wed__home-img" />}
         <div className="rt-wed__night" />
       </div>
 

@@ -50,7 +50,7 @@ import {
   type ActiveGiftReaction,
 } from './HomeGiftOverlay';
 
-import { HomeWeddingCutscene, type WeddingBgmPhase } from '@/app/wedding';
+import { HomeWeddingCutscene, type WeddingBgmHandler } from '@/app/wedding';
 
 interface SharedScreenProps {
   session: AuthSession | null;
@@ -80,7 +80,7 @@ interface HomeScreenProps extends SharedScreenProps {
     giftId: string,
   ) => GiveGiftOutcome | Promise<GiveGiftOutcome>;
   /** 웨딩 컷씬 진행에 맞춘 배경음악 전환 */
-  onWeddingBgmPhase?: (phase: WeddingBgmPhase) => void;
+  onWeddingBgmPhase?: WeddingBgmHandler;
 }
 
 function SettingsSheet({

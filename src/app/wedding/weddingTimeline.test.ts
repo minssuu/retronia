@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getWeddingIllustrationUrl, getWeddingScript } from '@/services';
 import type { CompanionId } from '@/ui/tokens';
 import { WEDDING_ART_HEIGHT, WEDDING_ART_WIDTH, WEDDING_SCENES } from './weddingScenes';
-import { createWeddingTimeline } from './weddingTimeline';
+import { createWeddingTimeline, WEDDING_SONG_HIT_SEC } from './weddingTimeline';
 
 const IDS: CompanionId[] = ['log', 'crack', 'cache', 'tilt'];
 /** 9:16 기본, 길쭉한 폰, PC 틀 */
@@ -56,6 +56,19 @@ describe('웨딩 컷씬', () => {
         prev = cur;
       }
     }
+  });
+
+  it.each(IDS)('%s: 웨딩 곡의 팡파르가 그림이 카드로 들어앉는 순간에 울린다', (id) => {
+    const { evaluate, marks } = build(id);
+    // 홈 곡이 꺼진 뒤, 반지가 보이는 순간 전후로 시작한다
+    expect(marks.music).toBeGreaterThan(1.5);
+    expect(Math.abs(marks.music - marks.reveal)).toBeLessThan(1.3);
+    const from = evaluate(marks.card, 390, 844).rect.width;
+    const to = evaluate(marks.end, 390, 844).rect.width;
+    const atHit = evaluate(marks.music + WEDDING_SONG_HIT_SEC, 390, 844).rect.width;
+    const progress = (from - atHit) / (from - to);
+    expect(progress).toBeGreaterThan(0.35);
+    expect(progress).toBeLessThan(0.65);
   });
 
   it('그림은 암전이 완전히 내려온 뒤에만 깔리고, 서약 → 카드 순서로 이어진다', () => {
