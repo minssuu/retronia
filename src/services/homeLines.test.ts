@@ -97,14 +97,16 @@ describe('homeLines service', () => {
     // Missing artwork (stage 4 or companions without art) cannot be selected even at affection 100
     expect(canSelectHomeIllustration('log', 100, 4, false)).toBe(false);
     expect(canSelectHomeIllustration('crack', 100, 4, false)).toBe(false);
-    expect(canSelectHomeIllustration('cache', 100, 1, false)).toBe(false);
+    expect(canSelectHomeIllustration('tilt', 100, 1, false)).toBe(false);
+    expect(canSelectHomeIllustration('cache', 99, 4, false)).toBe(false);
+    expect(canSelectHomeIllustration('cache', 100, 4, false)).toBe(true);
 
     // Selected stage fallback: missing or locked -> stage 1 (NOT highest unlocked stage)
     expect(resolveSelectedHomeIllustStage('log', 75, undefined, false)).toBe(1);
     expect(resolveSelectedHomeIllustStage('log', 45, 3, false)).toBe(1);
     expect(resolveSelectedHomeIllustStage('log', 100, 4, false)).toBe(1);
     expect(resolveSelectedHomeIllustStage('log', 60, 3, false)).toBe(3);
-    expect(resolveSelectedHomeIllustStage('cache', 100, 1, false)).toBeNull();
+    expect(resolveSelectedHomeIllustStage('tilt', 100, 1, false)).toBeNull();
   });
 
   it('opens stages 1~3 for log and crack when TEST_UNLOCK_ALL_ILLUST is true while keeping stage 4 WIP', () => {
@@ -120,7 +122,8 @@ describe('homeLines service', () => {
 
     expect(canSelectHomeIllustration('crack', 0, 3, true)).toBe(true);
     expect(canSelectHomeIllustration('crack', 100, 4, true)).toBe(false);
-    expect(canSelectHomeIllustration('cache', 0, 1, true)).toBe(false);
+    expect(canSelectHomeIllustration('cache', 0, 4, true)).toBe(true);
+    expect(canSelectHomeIllustration('tilt', 0, 1, true)).toBe(false);
   });
 
   it('picks a line from the highest matching tier, replaces {name} with 루시드, and avoids immediate repeat', () => {
@@ -153,7 +156,8 @@ describe('homeLines service', () => {
       '/retronia/assets/ui/home/crack_2.webp',
     );
     expect(getHomeIllustrationUrl('log', 4, '/')).toBeNull();
-    expect(getHomeIllustrationUrl('cache', 1, '/')).toBeNull();
+    expect(getHomeIllustrationUrl('cache', 4, '/')).toBe('/assets/ui/home/cache_4.webp');
+    expect(getHomeIllustrationUrl('tilt', 1, '/')).toBeNull();
 
     expect(getNextAdventureStage([]).stageId).toBe('stage_1_1');
     expect(getNextAdventureStage(['stage_1_1', 'stage_1_2']).stageId).toBe('stage_1_3');

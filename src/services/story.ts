@@ -33,6 +33,13 @@ export interface StoryScript {
   background?: string;
   next?: string;
   lines: StoryLine[];
+  /** 웨딩 컷씬에서 웨딩 일러스트 위에 뜨는 서약 두 마디 (lines = 화면 줄바꿈) */
+  vow?: StoryVow[];
+}
+
+export interface StoryVow {
+  speaker: StorySpeaker;
+  lines: string[];
 }
 
 interface StoryFile {

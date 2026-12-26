@@ -6,18 +6,14 @@ import {
   getDailyGiftRemaining,
   getGiftNotebookProgress,
   getGiftStampUrl,
-  getHomeIllustrationUrl,
   getKnownGiftReaction,
   getShopIconUrl,
-  getSpeakerMeta,
-  getWeddingScript,
   isCompanionMarried,
   normalizeInventoryCount,
   type GiftReactionTier,
   type GiveGiftOutcome,
   type SaveData,
 } from '@/services';
-import { DialogBox } from '@/ui/components';
 import { COMPANION_COLORS, COMPANION_NAMES, type CompanionId } from '@/ui/tokens';
 import { playUiSfx } from '@/app/audio';
 
@@ -497,85 +493,6 @@ export function HomeGiftNotebookModal({
           </footer>
         </div>
       </section>
-    </div>
-  );
-}
-
-export interface HomeWeddingCutsceneProps {
-  companionId: CompanionId | null;
-  onComplete: (companionId: CompanionId) => void | Promise<void>;
-}
-
-/** 결혼반지 이벤트 컷씬 재생기 (data/story/wedding_<id>.json + 기존 DialogBox 사용) */
-export function HomeWeddingCutscene({ companionId, onComplete }: HomeWeddingCutsceneProps) {
-  const [lineIndex, setLineIndex] = useState(0);
-
-  useEffect(() => {
-    setLineIndex(0);
-  }, [companionId]);
-
-  if (!companionId) return null;
-
-  const script = getWeddingScript(companionId);
-  const lines = script?.lines ?? [];
-  const currentLine = lines[lineIndex] ?? lines[lines.length - 1];
-  const companionName = COMPANION_NAMES[companionId];
-  const companionColor = COMPANION_COLORS[companionId];
-  const bgUrl = getHomeIllustrationUrl(companionId, 1);
-
-  if (!currentLine) {
-    return null;
-  }
-
-  const meta = getSpeakerMeta(currentLine.speaker);
-
-  const handleAdvance = () => {
-    playUiSfx('tap');
-    if (lineIndex + 1 >= lines.length) {
-      void onComplete(companionId);
-      return;
-    }
-    setLineIndex((prev) => prev + 1);
-  };
-
-  return (
-    <div
-      className="rt-hg-wedding"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${companionName} 결혼 이벤트`}
-      data-testid="wedding-cutscene"
-      data-line-index={lineIndex}
-      style={{ '--rt-wedding-accent': companionColor } as CSSProperties}
-    >
-      {bgUrl && <img src={bgUrl} alt="" className="rt-hg-wedding__bg" aria-hidden="true" />}
-      <div className="rt-hg-wedding__veil" aria-hidden="true" />
-      <div className="rt-hg-wedding__glow" aria-hidden="true" />
-
-      <header className="rt-hg-wedding__top">
-        <span className="rt-step rt-arcade rt-hg-wedding__badge">♥ WEDDING</span>
-        <span className="rt-step rt-arcade rt-hg-wedding__count" data-testid="wedding-cutscene-count">
-          {lineIndex + 1}/{lines.length}
-        </span>
-      </header>
-
-      <div className="rt-hg-wedding__ring-stage" aria-hidden="true">
-        <div className="rt-step rt-hg-wedding__ring-orb">
-          <img src={getShopIconUrl('g_ring.png')} alt="" className="rt-shop-pixel-icon" />
-        </div>
-      </div>
-
-      <div className="rt-hg-wedding__bottom">
-        <DialogBox
-          key={`wedding-${companionId}-${lineIndex}`}
-          speakerName={meta.name ?? undefined}
-          speakerColor={meta.color}
-          tone={meta.tone}
-          metaLabel={`PROMISE · ${companionId.toUpperCase()}`}
-          text={currentLine.text}
-          onNext={handleAdvance}
-        />
-      </div>
     </div>
   );
 }

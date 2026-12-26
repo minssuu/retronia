@@ -25,7 +25,8 @@ export type BgmTrackId =
   | 'battle_final'
   | 'result_clear'
   | 'result_fail'
-  | 'restricted';
+  | 'restricted'
+  | 'wedding';
 
 export const BGM_CROSSFADE_MS = 800;
 export const BGM_MAX_GAIN = 0.5;
@@ -55,6 +56,7 @@ export const BGM_TRACK_FILES: Record<BgmTrackId, string> = {
   result_clear: 'result_clear.mp3',
   result_fail: 'result_fail.mp3',
   restricted: 'restricted.mp3',
+  wedding: 'wedding.mp3',
 };
 
 /**
@@ -85,6 +87,8 @@ export const BGM_TRACK_AVAILABLE: Record<BgmTrackId, boolean> = {
   result_clear: true,
   result_fail: true,
   restricted: true,
+  // 인선이 만드는 중 — public/assets/audio/bgm/wedding.mp3 를 넣고 true 로 켜면 웨딩 일러스트가 드러날 때 재생된다
+  wedding: false,
 };
 
 export interface ResolveBgmTrackInput {

@@ -1,37 +1,56 @@
 {
-  "version": "0.1.0",
-  "status": "초안 (인선 검토 대기)",
+  "version": "0.2.0",
+  "status": "확정 (인선 2026-12-26)",
   "spec": "docs/03_ui/SHOP_GIFTS.md#7-2",
   "scripts": {
     "wedding_cache": {
       "lines": [
         {
           "speaker": "narration",
-          "text": "아카이브의 가장 안쪽, 오래된 책들 사이."
+          "text": "자정을 넘긴 천문대. 캐시가 식은 차를 새로 따르고 있다."
         },
         {
           "speaker": "cache",
-          "text": "어머… 루시드, 이건…",
-          "expression": "surprised"
-        },
-        {
-          "speaker": "cache",
-          "text": "저는 이 세계의 모든 기록을 지켜 왔어요. 그런데 가장 지키고 싶은 기록은 처음이에요.",
-          "expression": "default"
-        },
-        {
-          "speaker": "cache",
-          "text": "오늘을, 지우지 않고 가장 앞 장에 적어 둘게요.",
-          "expression": "smile"
-        },
-        {
-          "speaker": "cache",
-          "text": "앞으로의 모든 날도 같이 적어요. 네?",
-          "expression": "smile"
+          "text": "안 자고 왔네. …이리 와, 손이 차다."
         },
         {
           "speaker": "narration",
-          "text": "먼지 낀 책장 사이로, 새 페이지가 하나 펼쳐진다."
+          "text": "찻잔 대신 반지를 내밀자, 주전자를 든 손이 멈춘다."
+        },
+        {
+          "speaker": "cache",
+          "text": "…아. 이건 좀, 반칙인데."
+        },
+        {
+          "speaker": "narration",
+          "text": "그가 늘 쥐고 있던 멈춘 회중시계를, 처음으로 내려놓는다."
+        },
+        {
+          "speaker": "cache",
+          "text": "나 원래 궁금한 건 끝까지 파헤치는 사람이거든. 근데 너는… 그냥, 안 묻고 싶더라."
+        },
+        {
+          "speaker": "cache",
+          "text": "그러니까 다른 건 됐고. 밥 잘 먹고, 잘 자고… 그걸 내 옆에서 해 줘."
+        },
+        {
+          "speaker": "cache",
+          "text": "자, 손."
+        }
+      ],
+      "vow": [
+        {
+          "speaker": "cache",
+          "lines": [
+            "졸리면 기대서 자, 루시드.",
+            "계속 옆에 있을게."
+          ]
+        },
+        {
+          "speaker": "cache",
+          "lines": [
+            "…안 깨도 괜찮으니까."
+          ]
         }
       ]
     }

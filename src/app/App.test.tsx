@@ -1031,20 +1031,33 @@ describe('App routing, auth, save persistence, and settings flow', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('wedding-cutscene')).toBeInTheDocument();
-      expect(screen.getByTestId('wedding-cutscene-count')).toHaveTextContent('1/7');
     });
+    const cutscene = screen.getByTestId('wedding-cutscene');
 
-    // 컷씬 7줄 끝까지 진행 (DialogBox 타자 효과 스킵 + 다음 줄 진행)
-    for (let i = 0; i < 16; i++) {
-      const cutscene = screen.queryByTestId('wedding-cutscene');
-      if (!cutscene || cutscene.closest('[data-win="closing"]')) break;
-      await user.click(within(cutscene).getByRole('button'));
+    // 고백 장면: 화면을 눌러 바로 시작하고, 대사 8줄을 끝까지 넘긴다
+    await user.click(cutscene);
+    for (let i = 0; i < 20 && cutscene.dataset.stage === 'proposal'; i++) {
+      await user.click(within(cutscene).getByRole('button', { name: /다음으로|전체 보기/ }));
     }
+    expect(cutscene).toHaveAttribute('data-stage', 'cinema');
+    expect(cutscene).toHaveAttribute('data-line-index', '7');
 
+    // 기념 카드 전에는 결혼이 저장되지 않는다 (중간에 꺼도 반지가 남는다)
+    expect(saves.getCached()?.marriage.log).toBeUndefined();
+    expect(saves.getCached()?.inventory.g_ring).toBe(1);
+
+    // 공개 장면은 자동 진행. 화면을 누르면 건너뛰기가 나온다
+    expect(screen.queryByTestId('wedding-skip')).not.toBeInTheDocument();
+    await user.click(cutscene);
+    await user.click(screen.getByTestId('wedding-skip'));
+    await waitFor(() => expect(cutscene).toHaveAttribute('data-stage', 'card'), { timeout: 6000 });
+    expect(saves.getCached()?.marriage.log?.at).toBeTruthy();
+    expect(saves.getCached()?.inventory.g_ring).toBe(0);
+
+    await user.click(screen.getByTestId('wedding-close'));
     await waitFor(() => {
       expect(screen.queryByTestId('wedding-cutscene')).not.toBeInTheDocument();
-      expect(screen.getByText('로그 웨딩 일러스트가 해금되었어요!')).toBeInTheDocument();
-    });
+    }, { timeout: 3000 });
 
     // 호감도 시트에 웨딩 일러스트 선택지 해금 확인 + 선택
     await user.click(screen.getByTestId('home-affection-btn'));
@@ -1052,6 +1065,7 @@ describe('App routing, auth, save persistence, and settings flow', () => {
     expect(weddingCard).toBeInTheDocument();
     await user.click(weddingCard);
     expect(screen.getByText('웨딩 일러스트로 설정했어요')).toBeInTheDocument();
+    expect(screen.getByTestId('wedding-replay-btn')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '닫기' }));
 
     // 수첩 반지 칸에 결혼 도장 확인
@@ -1072,5 +1086,5 @@ describe('App routing, auth, save persistence, and settings flow', () => {
       'data-stage-state',
       'active',
     );
-  });
+  }, 20000);
 });

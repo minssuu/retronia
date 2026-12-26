@@ -234,6 +234,8 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* 화면 밖으로 살짝 나간 옆 탭 때문에 홈이 옆으로 밀리지 않게 한다 */
+  overflow: clip;
   background: #050816;
   color: var(--rt-text-primary);
 }
@@ -12694,109 +12696,374 @@
   color: #ffd23f;
 }
 
-.rt-hg-wedding {
+.rt-aff-replay {
+  width: 100%;
+  padding: 13px 12px;
+  border: 0;
+  color: #f2e5c4;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* =====================================================================
+   웨딩 컷씬 (src/app/wedding)
+   --wu = 1080×1920 기준 1px. 카드·서약 글자는 모두 이 단위로 화면에 맞춰진다.
+   ===================================================================== */
+.rt-wed {
+  --wu: calc(100vw / 1080);
   position: absolute;
   inset: 0;
   z-index: 60;
-  background: #070818;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: calc(var(--safe-top) + 14px) 14px calc(var(--safe-bottom) + 18px);
   overflow: hidden;
+  isolation: isolate;
+  word-break: keep-all;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.rt-hg-wedding__bg {
+.rt-wed__home,
+.rt-wed__night,
+.rt-wed__blackout,
+.rt-wed__card-backdrop,
+.rt-wed__vignette,
+.rt-wed__fx {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+
+/* 홈 화면 위에 같은 그림이 서서히 겹치면서 메뉴만 사라지는 것처럼 보인다 */
+.rt-wed__home {
+  background: #0a1030;
+  animation: rt-win-fade 1400ms cubic-bezier(0.6, 0, 0.35, 1) 450ms both;
+}
+
+.rt-wed__home-img {
   width: 100%;
   height: 100%;
+  display: block;
   object-fit: cover;
-  opacity: 0.42;
-  filter: saturate(0.85) blur(1px);
-  pointer-events: none;
+  object-position: center 18%;
+  transform-origin: 50% 36%;
+  animation: rt-wed-drift 32s linear both;
 }
 
-.rt-hg-wedding__veil {
-  position: absolute;
-  inset: 0;
+@keyframes rt-wed-drift {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+.rt-wed__night {
+  opacity: var(--wed-night, 1);
   background:
-    radial-gradient(circle at 50% 34%, rgba(255, 210, 63, 0.22), transparent 56%),
-    linear-gradient(180deg, rgba(10, 8, 28, 0.58) 0%, rgba(12, 10, 32, 0.42) 48%, rgba(6, 7, 20, 0.94) 100%);
-  pointer-events: none;
+    radial-gradient(ellipse at 50% 38%, rgba(16, 26, 62, 0.14) 0%, rgba(7, 11, 28, 0.56) 72%, rgba(4, 6, 18, 0.82) 100%),
+    linear-gradient(180deg, rgba(6, 10, 26, 0.6) 0%, rgba(8, 13, 34, 0.46) 44%, rgba(5, 8, 22, 0.9) 100%);
+  animation: rt-wed-night 1150ms ease-in-out 1150ms both;
 }
 
-.rt-hg-wedding__glow {
+@keyframes rt-wed-night {
+  from {
+    opacity: 0;
+  }
+}
+
+.rt-wed__ring {
+  position: absolute;
+  left: 50%;
+  top: 77%;
+  width: calc(236 * var(--wu));
+  height: calc(236 * var(--wu));
+  margin: calc(-118 * var(--wu)) 0 0 calc(-118 * var(--wu));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(242, 193, 78, 0.28) 0%, rgba(242, 193, 78, 0.1) 42%, transparent 70%);
+  animation: rt-wed-ring 1550ms linear 250ms both;
+}
+
+.rt-wed__ring img {
+  width: calc(152 * var(--wu));
+  height: calc(152 * var(--wu));
+  image-rendering: pixelated;
+}
+
+@keyframes rt-wed-ring {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.88);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  28% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(calc(-458 * var(--wu))) scale(1.01);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-490 * var(--wu))) scale(1.02);
+  }
+}
+
+.rt-wed__dialog {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--safe-bottom, 0px) + 28px);
+  animation: rt-win-fade 420ms ease both;
+}
+
+.rt-wed__blackout {
+  background: #04050b;
+  visibility: hidden;
+  z-index: 5;
+}
+
+.rt-wed__card-backdrop {
+  visibility: hidden;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 42%, #111834 0%, #070a18 58%, #03050d 100%);
+}
+
+.rt-wed__card {
+  position: absolute;
+  z-index: 3;
+  visibility: hidden;
+  left: calc(var(--wed-x, 0px) + 190 * var(--wu));
+  top: calc(var(--wed-y, 0px) + 246 * var(--wu));
+  width: calc(700 * var(--wu));
+  height: calc(1324 * var(--wu));
+  padding: max(1px, calc(4 * var(--wu)));
+  clip-path: var(--rt-step-clip);
+  background: linear-gradient(155deg, rgba(236, 213, 154, 0.68) 0%, rgba(217, 181, 102, 0.28) 48%, rgba(236, 213, 154, 0.52) 100%);
+}
+
+.rt-wed__card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  clip-path: var(--rt-step-clip);
+  background: linear-gradient(180deg, #13182e 0%, #0e1326 100%);
+}
+
+.rt-wed__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(132 * var(--wu));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--wu));
+  line-height: 1;
+}
+
+.rt-wed__pair {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  font-size: calc(33 * var(--wu));
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: #f3e4bc;
+}
+
+.rt-wed__date {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: calc(25 * var(--wu));
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  color: rgba(225, 193, 122, 0.85);
+}
+
+.rt-wed__art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rt-wed__art img,
+.rt-wed__art canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  display: block;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.rt-wed__art canvas {
+  image-rendering: auto;
+}
+
+.rt-wed__vignette {
+  z-index: 4;
+  visibility: hidden;
+  background: radial-gradient(ellipse at 50% 47%, transparent 44%, rgba(4, 6, 16, 0.36) 78%, rgba(3, 5, 14, 0.68) 100%);
+}
+
+.rt-wed__fx {
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+}
+
+.rt-wed__vow {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding: calc(150 * var(--wu)) calc(30 * var(--wu)) calc(var(--safe-bottom, 0px) + 58 * var(--wu));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(18 * var(--wu));
+}
+
+.rt-wed__vow-shade {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255, 232, 150, 0.03) 0 1px,
-    transparent 1px 4px
-  );
+  background: linear-gradient(180deg, rgba(4, 6, 15, 0) 0%, rgba(4, 6, 15, 0.42) 34%, rgba(4, 6, 15, 0.78) 70%, rgba(3, 5, 12, 0.9) 100%);
+}
+
+.rt-wed__vow-line {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 1.4em;
+  font-family: 'Nanum Myeongjo', 'Noto Serif KR', Georgia, serif;
+  font-size: calc(52 * var(--wu));
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: #f4f1ea;
+  text-shadow: 0 1px 5px rgba(2, 4, 12, 0.92), 0 1px 1px rgba(0, 0, 0, 0.85);
+}
+
+.rt-wed__vow-line--second {
+  color: #ebe6dc;
+  letter-spacing: 0.05em;
+}
+
+.rt-wed__card-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  visibility: hidden;
   pointer-events: none;
 }
 
-.rt-hg-wedding__top {
-  position: relative;
-  z-index: 2;
+.rt-wed__card-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--wed-y, 0px) + 122 * var(--wu));
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  gap: calc(18 * var(--wu));
+  transform: translateY(calc(var(--wed-rise, 0px) * -0.6));
 }
 
-.rt-hg-wedding__badge {
-  padding: 5px 10px;
-  background: linear-gradient(90deg, rgba(255, 210, 63, 0.24), rgba(255, 61, 168, 0.24));
-  box-shadow: inset 0 0 0 1.5px #ffd23f;
-  color: #fff2b2;
-  font-size: 9px;
+.rt-wed__card-head strong {
+  font-size: calc(38 * var(--wu));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  line-height: 1.3;
+  color: #f2e5c4;
 }
 
-.rt-hg-wedding__count {
-  padding: 5px 9px;
-  background: rgba(11, 14, 38, 0.85);
-  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.45);
-  color: #ffd23f;
-  font-size: 9px;
+.rt-wed__card-rule {
+  width: calc(270 * var(--wu));
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217, 181, 102, 0.8), transparent);
 }
 
-.rt-hg-wedding__ring-stage {
-  position: relative;
-  z-index: 2;
-  flex: 1;
+.rt-wed__card-actions {
+  position: absolute;
+  left: calc(var(--wed-x, 0px) + 190 * var(--wu));
+  top: calc(var(--wed-y, 0px) + 1622 * var(--wu));
+  width: calc(700 * var(--wu));
+  display: grid;
+  grid-template-columns: 1.75fr 1fr;
+  gap: calc(22 * var(--wu));
+  pointer-events: auto;
+  transform: translateY(var(--wed-rise, 0px));
+}
+
+.rt-wed__btn {
+  min-height: max(44px, calc(112 * var(--wu)));
+  padding: max(1px, calc(4 * var(--wu)));
+  border: 0;
+  clip-path: var(--rt-step-clip);
+  background: rgba(138, 152, 194, 0.42);
+  color: #c8cfe6;
+  font: inherit;
+  font-size: max(13px, calc(34 * var(--wu)));
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+}
+
+.rt-wed__btn span {
   display: grid;
   place-items: center;
+  clip-path: var(--rt-step-clip);
+  background: linear-gradient(180deg, #131931 0%, #0b1022 100%);
 }
 
-.rt-hg-wedding__ring-orb {
-  width: 96px;
-  height: 96px;
-  background: radial-gradient(circle, rgba(255, 210, 63, 0.36), rgba(14, 16, 40, 0.78) 72%);
-  box-shadow: inset 0 0 0 2px #ffd23f, 0 0 32px rgba(255, 210, 63, 0.5);
-  display: grid;
-  place-items: center;
-  animation: rt-wedding-float 3s ease-in-out infinite;
+.rt-wed__btn--primary {
+  background: linear-gradient(135deg, rgba(236, 213, 154, 0.85), rgba(186, 146, 72, 0.72));
+  color: #f6e7be;
 }
 
-.rt-hg-wedding__ring-orb img {
-  width: 68px;
-  height: 68px;
+.rt-wed__btn--primary span {
+  background: linear-gradient(180deg, #1d233d 0%, #12172c 100%);
 }
 
-@keyframes rt-wedding-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+.rt-wed__btn:active span {
+  filter: brightness(1.25);
 }
 
-.rt-hg-wedding__bottom {
-  position: relative;
-  z-index: 2;
+.rt-wed__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.rt-wed__skip {
+  position: absolute;
+  z-index: 9;
+  top: calc(var(--safe-top, 0px) + 12px);
+  right: 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: rgba(6, 9, 22, 0.55);
+  color: rgba(237, 235, 245, 0.86);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  animation: rt-win-fade 320ms ease both;
 }
 
 /* PC HUD 회복팩 새 도트 아이콘 */
@@ -13099,7 +13366,6 @@
 @media (prefers-reduced-motion: reduce) {
   .rt-shop-gcell--ring::before,
   .rt-shop-detail--ring,
-  .rt-hg-wedding__ring-orb,
   .rt-obj.is-bump .rt-obj__val,
   .rt-obj.is-bump .rt-obj__icon,
   .rt-obj__done-banner,
@@ -13167,10 +13433,6 @@
   animation: rt-win-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.rt-hg-wedding {
-  animation: rt-win-fade 520ms ease both;
-}
-
 .rt-save-banner {
   animation: rt-win-fade 320ms ease both;
 }
@@ -13183,8 +13445,8 @@
   animation: rt-win-fade-out 200ms ease both;
 }
 
-.rt-win[data-win='closing'] .rt-hg-wedding {
-  animation: rt-win-fade-out 420ms ease both;
+.rt-win[data-win='closing'] .rt-wed {
+  animation: rt-win-fade-out 620ms ease both;
 }
 
 .rt-win[data-win='closing'] .rt-hg-sheet {

@@ -46,10 +46,11 @@ import {
   HomeGiftNotebookModal,
   HomeGiftReactionOverlay,
   HomeGiftSheet,
-  HomeWeddingCutscene,
   buildActiveGiftReaction,
   type ActiveGiftReaction,
 } from './HomeGiftOverlay';
+
+import { HomeWeddingCutscene, type WeddingBgmPhase } from '@/app/wedding';
 
 interface SharedScreenProps {
   session: AuthSession | null;
@@ -78,6 +79,8 @@ interface HomeScreenProps extends SharedScreenProps {
     companionId: CompanionId,
     giftId: string,
   ) => GiveGiftOutcome | Promise<GiveGiftOutcome>;
+  /** 웨딩 컷씬 진행에 맞춘 배경음악 전환 */
+  onWeddingBgmPhase?: (phase: WeddingBgmPhase) => void;
 }
 
 function SettingsSheet({
@@ -520,6 +523,7 @@ export function HomeScreen({
   onSelectFeaturedCompanion,
   onSelectHomeIllust,
   onGiveGift,
+  onWeddingBgmPhase,
   onUpdateRealName,
   onToggleFullscreen,
   onToggleSound,
@@ -541,7 +545,9 @@ export function HomeScreen({
   const [companionSheetOpen, setCompanionSheetOpen] = useState(false);
   const [giftSheetOpen, setGiftSheetOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
-  const [weddingCutsceneCompanion, setWeddingCutsceneCompanion] = useState<CompanionId | null>(null);
+  const [weddingScene, setWeddingScene] = useState<{ companionId: CompanionId; replay: boolean } | null>(
+    null,
+  );
   const [activeGiftReaction, setActiveGiftReaction] = useState<ActiveGiftReaction | null>(null);
   const giftRxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const preserveReactionLineRef = useRef(false);
@@ -642,9 +648,7 @@ export function HomeScreen({
   const handleSelectIllustStage = async (stage: HomeIllustStage | 'wedding') => {
     if (stage === 'wedding') {
       if (!isMarried) return;
-      setLocalHomeIllust((prev) => ({ ...prev, [companion]: 'wedding' }));
-      await onSelectHomeIllust?.(companion, 'wedding');
-      showToast('웨딩 일러스트로 설정했어요', 'success');
+      await handleSetWeddingHome(companion);
       return;
     }
     const targetCard = illustStageCards.find((card) => card.stage === stage);
@@ -656,16 +660,31 @@ export function HomeScreen({
     showToast(`${stage}단계 일러스트로 설정했어요`, 'success');
   };
 
-  const handleCompleteWeddingCutscene = async (marriedCompId: CompanionId) => {
-    setWeddingCutsceneCompanion(null);
-    if (!onGiveGift) return;
+  /** 기념 카드가 나오는 순간 결혼을 저장한다. 그 전에 끄면 반지는 그대로 남는다 */
+  const handleUnlockWedding = async (marriedCompId: CompanionId): Promise<boolean> => {
+    if (!onGiveGift) return false;
     preserveReactionLineRef.current = true;
-    const outcome = await onGiveGift(marriedCompId, RING_ITEM_ID);
-    preserveReactionLineRef.current = false;
-    if (outcome.ok && outcome.married) {
-      playUiSfx('reward');
-      showToast(`${COMPANION_NAMES[marriedCompId]} 웨딩 일러스트가 해금되었어요!`, 'success');
+    try {
+      const outcome = await onGiveGift(marriedCompId, RING_ITEM_ID);
+      if (outcome.ok && outcome.married) return true;
+    } catch {
+      // 아래에서 같은 안내로 처리
+    } finally {
+      preserveReactionLineRef.current = false;
     }
+    showToast('결혼을 저장하지 못했어요. 반지는 그대로 있어요.');
+    return false;
+  };
+
+  const handleSetWeddingHome = async (marriedCompId: CompanionId) => {
+    setLocalHomeIllust((prev) => ({ ...prev, [marriedCompId]: 'wedding' }));
+    await onSelectHomeIllust?.(marriedCompId, 'wedding');
+    showToast('웨딩 일러스트로 설정했어요', 'success');
+  };
+
+  const handleCloseWedding = () => {
+    setWeddingScene(null);
+    onWeddingBgmPhase?.('off');
   };
 
   const handleGiveGiftToCompanion = async (giftId: string) => {
@@ -679,8 +698,8 @@ export function HomeScreen({
       }
       if (ringStatus === 'ready') {
         setGiftSheetOpen(false);
-        playUiSfx('reward');
-        setWeddingCutsceneCompanion(companion);
+        playUiSfx('tap');
+        setWeddingScene({ companionId: companion, replay: false });
         return;
       }
     }
@@ -1019,6 +1038,19 @@ export function HomeScreen({
                 </button>
               )}
             </div>
+            {isMarried && (
+              <button
+                type="button"
+                className="rt-step rt-glass rt-press rt-aff-replay"
+                data-testid="wedding-replay-btn"
+                onClick={() => {
+                  setAffectionSheetOpen(false);
+                  setWeddingScene({ companionId: companion, replay: true });
+                }}
+              >
+                웨딩 장면 다시 보기
+              </button>
+            )}
           </div>
         )}
       </BottomSheet>
@@ -1086,10 +1118,15 @@ export function HomeScreen({
         />
       </WindowPresence>
 
-      <WindowPresence open={weddingCutsceneCompanion !== null} exitMs={420}>
+      <WindowPresence open={weddingScene !== null} exitMs={620}>
         <HomeWeddingCutscene
-          companionId={weddingCutsceneCompanion}
-          onComplete={handleCompleteWeddingCutscene}
+          companionId={weddingScene?.companionId ?? null}
+          marriedAt={weddingScene ? saveData?.marriage?.[weddingScene.companionId]?.at : null}
+          replay={weddingScene?.replay}
+          onUnlock={weddingScene?.replay ? undefined : handleUnlockWedding}
+          onSetHome={handleSetWeddingHome}
+          onClose={handleCloseWedding}
+          onBgmPhase={onWeddingBgmPhase}
         />
       </WindowPresence>
 
