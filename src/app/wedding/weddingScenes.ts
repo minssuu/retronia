@@ -110,7 +110,7 @@ export const WEDDING_SCENES: Record<CompanionId, WeddingScene> = {
     eyeSlowCenter: 0.36,
     glint: null,
     vowAnchor: { x: 500, y: 820 },
-    vowLine1Sec: 2.58,
+    vowLine1Sec: 3.1,
     petalSeed: 20261227,
     leafIds: [],
     face: { xMin: 180, xMax: 740, yMin: 560, yMax: 1080 },

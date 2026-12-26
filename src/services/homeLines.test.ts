@@ -146,8 +146,12 @@ describe('homeLines service', () => {
     expect(pickHomeLine('crack', 0, null, () => 0)).toContain('루시드');
     expect(pickHomeLine('crack', 100, null, () => 0)).toContain('유일본');
 
-    // Companion without custom lines falls back cleanly
-    expect(pickHomeLine('tilt', 0, null, () => 0)).toContain('다음 모험을 준비해 볼까요?');
+    // Every companion has its own lines at each affection stage, never the generic fallback
+    for (const id of ['log', 'crack', 'cache', 'tilt'] as const) {
+      const seen = AFFECTION_CHECKPOINTS.map((aff) => pickHomeLine(id, aff, null, () => 0));
+      expect(new Set(seen).size, id).toBe(4);
+      expect(seen.join(' '), id).not.toContain('다음 모험을 준비해 볼까요?');
+    }
   });
 
   it('builds WebP home illustration URL by companion and stage, returning null when art is absent', () => {
